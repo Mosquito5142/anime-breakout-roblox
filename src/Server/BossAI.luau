@@ -1,0 +1,512 @@
+--!strict
+-- Shadow Shogun 2-Phase Active 3D Boss AI (Plan v2).
+-- Fires visible 3D Dark Katana Slash Waves, Falling Shadow Meteors, Phase 2 Heavy Shadow Lasers,
+-- and Barrier Summons (< 12 blocks), with Stun / Energy Drain / Heart Loss and Perfect Dodge (+25 Energy)!
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local BossAI = {}
+BossAI.__index = BossAI
+
+export type BossCallbacks = {
+	onBossDefeated: () -> (),
+}
+
+type SlashWaveObj = {
+	part: BasePart,
+	x: number,
+	z: number,
+	width: number,
+	speed: number,
+	resolvedPlayers: { [Player]: boolean },
+}
+
+type MeteorObj = {
+	part: BasePart,
+	x: number,
+	z: number,
+	radius: number,
+	elapsed: number,
+	duration: number,
+	startY: number,
+	endY: number,
+}
+
+type PendingLaserObj = {
+	centerX: number,
+	worldCenterX: number,
+	width: number,
+	startZ: number,
+	endZ: number,
+	y: number,
+	elapsed: number,
+	duration: number,
+}
+
+local function getEffectsFolder(): Folder
+	local world = Workspace:FindFirstChild("World")
+	if not world then
+		world = Instance.new("Folder")
+		world.Name = "World"
+		world.Parent = Workspace
+	end
+	local arena = world:FindFirstChild("Arena")
+	if not arena then
+		arena = Instance.new("Folder")
+		arena.Name = "Arena"
+		arena.Parent = world
+	end
+	local effects = arena:FindFirstChild("Effects")
+	if effects and effects:IsA("Folder") then
+		return effects
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Effects"
+	folder.Parent = arena
+	return folder
+end
+
+function BossAI.new(engine: any, playerStates: { [Player]: any }, callbacks: BossCallbacks)
+	local self = setmetatable({}, BossAI)
+
+	local bossCfg = GameConfig.Boss.ShadowShogun
+	self.config = bossCfg
+	self.engine = engine
+	self.playerStates = playerStates
+	self.callbacks = callbacks
+
+	self.maxHP = bossCfg.MaxHP
+	self.hp = bossCfg.MaxHP
+	self.phase = 1
+	self.running = false
+	self.attackIndex = 0
+	self.nextAttackTimer = 2.5
+
+	self.effectsFolder = getEffectsFolder()
+	self.slashWaves = {} :: { SlashWaveObj }
+	self.meteors = {} :: { MeteorObj }
+	self.pendingLasers = {} :: { PendingLaserObj }
+	self.heartbeatConn = nil :: RBXScriptConnection?
+
+	return self
+end
+
+function BossAI:Start()
+	if self.running then
+		return
+	end
+	self.running = true
+	self.nextAttackTimer = 2.5
+
+	self.heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
+		if not self.running or self.hp <= 0 then
+			return
+		end
+		-- Pause all boss timers & 3D projectiles during 2.5s R Cutscenes
+		if self.engine and self.engine:IsFrozen() then
+			return
+		end
+		local clampedDt = math.min(dt, 0.05)
+		self:Step(clampedDt)
+	end)
+end
+
+function BossAI:Stop()
+	self.running = false
+	if self.heartbeatConn then
+		self.heartbeatConn:Disconnect()
+		self.heartbeatConn = nil
+	end
+	self:ClearProjectiles()
+end
+
+function BossAI:ClearProjectiles()
+	for _, wave in ipairs(self.slashWaves) do
+		if wave.part and wave.part.Parent then
+			wave.part:Destroy()
+		end
+	end
+	table.clear(self.slashWaves)
+
+	for _, meteor in ipairs(self.meteors) do
+		if meteor.part and meteor.part.Parent then
+			meteor.part:Destroy()
+		end
+	end
+	table.clear(self.meteors)
+	table.clear(self.pendingLasers)
+end
+
+function BossAI:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
+	if not self.running or self.hp <= 0 then
+		return
+	end
+
+	self.hp = math.max(0, self.hp - math.floor(amount))
+
+	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+	vfxEvent:FireAllClients("BossHit", {
+		Position = hitPos or self.config.Position,
+		Damage = math.floor(amount),
+		BossHP = self.hp,
+		BossMaxHP = self.maxHP,
+	})
+
+	if self.phase == 1 and self.hp > 0 and (self.hp / self.maxHP) <= self.config.Phase2Threshold then
+		self.phase = 2
+		vfxEvent:FireAllClients("BossPhase2", {
+			Position = self.config.Position,
+			BossName = self.config.Name,
+		})
+	end
+
+	if self.hp <= 0 then
+		self.running = false
+		self:ClearProjectiles()
+		vfxEvent:FireAllClients("BossDefeated", {
+			Position = self.config.Position,
+			BossName = self.config.Name,
+		})
+		self.callbacks.onBossDefeated()
+	end
+end
+
+function BossAI:GetActivePlayerXs(): { number }
+	local xs: { number } = {}
+	for _, pState in pairs(self.playerStates) do
+		table.insert(xs, pState.x)
+	end
+	if #xs == 0 then
+		table.insert(xs, 0)
+	end
+	return xs
+end
+
+function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: boolean)
+	local now = os.clock()
+	local origin = GameConfig.ARENA_ORIGIN
+	local pos = Vector3.new(origin.X + pState.x, origin.Y + 2.5, origin.Z + GameConfig.PADDLE_Z)
+	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+
+	local isDashing = pState.isDashing or (now < pState.dashIFramesUntil)
+	if isDashing then
+		-- PERFECT DODGE! Award +25 Energy
+		local bonus = self.config.PerfectDodgeEnergy or 25
+		if self.engine then
+			self.engine:AddEnergy(player, bonus)
+		end
+		vfxEvent:FireAllClients("PerfectDodge", {
+			Position = pos,
+			EnergyGain = bonus,
+			PlayerName = player.Name,
+			UserId = player.UserId,
+		})
+		return
+	end
+
+	-- HIT! Stun for 1.5s + drain 15 Energy (+ deduct 1 Team Heart if Heavy Laser)
+	local stunDur = self.config.StunDuration or 1.5
+	local drain = self.config.EnergyDrain or 15
+	pState.stunUntil = math.max(pState.stunUntil or 0, now + stunDur)
+	pState.energy = math.max(0, pState.energy - drain)
+
+	vfxEvent:FireAllClients("PlayerStunned", {
+		Position = pos,
+		Duration = stunDur,
+		EnergyDrain = drain,
+		PlayerName = player.Name,
+		UserId = player.UserId,
+	})
+
+	if isHeavyLaser and self.engine then
+		self.engine:DeductHeart(1)
+	end
+end
+
+function BossAI:Step(dt: number)
+	local origin = GameConfig.ARENA_ORIGIN
+
+	-- 1. Attack cadence timer
+	self.nextAttackTimer -= dt
+	if self.nextAttackTimer <= 0 then
+		self:ExecuteNextAttack()
+		local cadence = (self.phase == 2) and (self.config.Phase2Cadence or 4.2) or (self.config.Phase1Cadence or 5.5)
+		self.nextAttackTimer = cadence
+	end
+
+	-- 2. Move visible 3D Dark Katana Slash Waves
+	for i = #self.slashWaves, 1, -1 do
+		local wave = self.slashWaves[i]
+		wave.z += wave.speed * dt
+		if wave.part and wave.part.Parent then
+			wave.part.CFrame = CFrame.new(origin.X + wave.x, origin.Y + 2.0, origin.Z + wave.z)
+		end
+
+		if math.abs(wave.z - GameConfig.PADDLE_Z) <= 2.4 then
+			for player, pState in pairs(self.playerStates) do
+				if not wave.resolvedPlayers[player] then
+					if math.abs(pState.x - wave.x) <= (wave.width * 0.5 + 1.4) then
+						wave.resolvedPlayers[player] = true
+						self:ResolvePlayerHit(player, pState, false)
+					end
+				end
+			end
+		end
+
+		if wave.z >= 38 then
+			if wave.part and wave.part.Parent then
+				wave.part:Destroy()
+			end
+			table.remove(self.slashWaves, i)
+		end
+	end
+
+	-- 3. Move visible 3D Falling Shadow Meteors (Y = 38 -> Y = 2 over 1.6s)
+	for i = #self.meteors, 1, -1 do
+		local m = self.meteors[i]
+		m.elapsed += dt
+		local alpha = math.clamp(m.elapsed / m.duration, 0, 1)
+		local curY = m.startY + (m.endY - m.startY) * (alpha * alpha)
+		if m.part and m.part.Parent then
+			m.part.CFrame = CFrame.new(origin.X + m.x, curY, origin.Z + m.z) * CFrame.Angles(m.elapsed * 4, m.elapsed * 3, 0)
+		end
+
+		if m.elapsed >= m.duration then
+			local impactPos = Vector3.new(origin.X + m.x, origin.Y + 1.0, origin.Z + m.z)
+			for player, pState in pairs(self.playerStates) do
+				if math.abs(pState.x - m.x) <= m.radius then
+					self:ResolvePlayerHit(player, pState, false)
+				end
+			end
+
+			local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+			vfxEvent:FireAllClients("BossImpact", {
+				Type = "DarkMeteor",
+				Positions = { impactPos },
+				Radius = m.radius,
+			})
+
+			if m.part and m.part.Parent then
+				m.part:Destroy()
+			end
+			table.remove(self.meteors, i)
+		end
+	end
+
+	-- 4. Resolve pending Phase 2 Heavy Shadow Lasers
+	for i = #self.pendingLasers, 1, -1 do
+		local laser = self.pendingLasers[i]
+		laser.elapsed += dt
+		if laser.elapsed >= laser.duration then
+			local halfW = laser.width * 0.5
+			for player, pState in pairs(self.playerStates) do
+				if math.abs(pState.x - laser.centerX) <= halfW then
+					self:ResolvePlayerHit(player, pState, true)
+					if not self.running then
+						return
+					end
+				end
+			end
+
+			local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+			vfxEvent:FireAllClients("BossImpact", {
+				Type = "ShadowSlashLaser",
+				CenterX = laser.worldCenterX,
+				Width = laser.width,
+				StartZ = laser.startZ,
+				EndZ = laser.endZ,
+				Y = laser.y + 0.8,
+			})
+			table.remove(self.pendingLasers, i)
+		end
+	end
+end
+
+function BossAI:ExecuteNextAttack()
+	if not self.running then
+		return
+	end
+
+	self.attackIndex += 1
+	local blockCount = self.engine and self.engine:GetActiveBlockCount() or 20
+
+	-- Attack 4: Barrier Summon only if fewer than 12 blocks remain
+	if blockCount < 12 and self.attackIndex % 3 == 0 then
+		self:TriggerBarrierSummon()
+		return
+	end
+
+	if self.phase == 1 then
+		-- Phase 1 alternates Dark Katana Slash Wave and Falling Shadow Meteors
+		if self.attackIndex % 2 == 1 then
+			self:TriggerDarkKatanaSlashWave()
+		else
+			self:TriggerFallingMeteors()
+		end
+	else
+		-- Phase 2 rotates Dark Katana Slash Wave -> Falling Meteors -> Heavy Shadow Laser
+		local mod = self.attackIndex % 3
+		if mod == 1 then
+			self:TriggerDarkKatanaSlashWave()
+		elseif mod == 2 then
+			self:TriggerFallingMeteors()
+		else
+			self:TriggerHeavyShadowLaser()
+		end
+	end
+end
+
+function BossAI:TriggerDarkKatanaSlashWave()
+	local origin = GameConfig.ARENA_ORIGIN
+	local playerXs = self:GetActivePlayerXs()
+	local targetX = math.clamp(playerXs[math.random(1, #playerXs)], GameConfig.PADDLE_MIN_X + 2, GameConfig.PADDLE_MAX_X - 2)
+	local width = self.config.SlashWaveWidth or 10
+	local speed = self.config.SlashWaveSpeed or 38
+
+	local wavePart = Instance.new("Part")
+	wavePart.Name = "DarkKatanaSlashWave"
+	wavePart.Size = Vector3.new(width, 1.4, 2.2)
+	wavePart.Anchored = true
+	wavePart.CanCollide = false
+	wavePart.CanTouch = false
+	wavePart.CanQuery = false
+	wavePart.Material = Enum.Material.Neon
+	wavePart.Color = Color3.fromRGB(255, 35, 60)
+	wavePart.CFrame = CFrame.new(origin.X + targetX, origin.Y + 2.0, origin.Z - 30)
+	wavePart.Parent = self.effectsFolder
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 35, 60)
+	light.Range = 20
+	light.Brightness = 3.2
+	light.Parent = wavePart
+
+	local wave: SlashWaveObj = {
+		part = wavePart,
+		x = targetX,
+		z = -30,
+		width = width,
+		speed = speed,
+		resolvedPlayers = {},
+	}
+	table.insert(self.slashWaves, wave)
+
+	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+	vfxEvent:FireAllClients("BossSlashWave", {
+		Position = wavePart.Position,
+		Width = width,
+	})
+end
+
+function BossAI:TriggerFallingMeteors()
+	local count = (self.phase == 2) and (self.config.MeteorCountP2 or 3) or (self.config.MeteorCountP1 or 2)
+	local radius = self.config.MeteorRadius or 6.5
+	local fallDuration = 1.6
+	local origin = GameConfig.ARENA_ORIGIN
+	local playerXs = self:GetActivePlayerXs()
+
+	local positions: { Vector3 } = {}
+
+	for i = 1, count do
+		local baseX = playerXs[((i - 1) % #playerXs) + 1]
+		local jitter = (i == 1) and math.random(-2, 2) or math.random(-14, 14)
+		local targetX = math.clamp(baseX + jitter, GameConfig.PADDLE_MIN_X, GameConfig.PADDLE_MAX_X)
+		local targetZ = GameConfig.PADDLE_Z
+
+		table.insert(positions, Vector3.new(origin.X + targetX, origin.Y + 0.4, origin.Z + targetZ))
+
+		local sphere = Instance.new("Part")
+		sphere.Name = "FallingShadowMeteor"
+		sphere.Shape = Enum.PartType.Ball
+		sphere.Size = Vector3.new(5.5, 5.5, 5.5)
+		sphere.Anchored = true
+		sphere.CanCollide = false
+		sphere.CanTouch = false
+		sphere.CanQuery = false
+		sphere.Material = Enum.Material.Neon
+		sphere.Color = Color3.fromRGB(220, 25, 45)
+		sphere.CFrame = CFrame.new(origin.X + targetX, 38, origin.Z + targetZ)
+		sphere.Parent = self.effectsFolder
+
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 40, 50)
+		light.Range = 22
+		light.Brightness = 3.5
+		light.Parent = sphere
+
+		table.insert(self.meteors, {
+			part = sphere,
+			x = targetX,
+			z = targetZ,
+			radius = radius,
+			elapsed = 0,
+			duration = fallDuration,
+			startY = 38,
+			endY = origin.Y + 2.0,
+		})
+	end
+
+	local warningRemote = Remotes.BossAttackWarning :: RemoteEvent
+	warningRemote:FireAllClients({
+		Type = "DarkMeteor",
+		Positions = positions,
+		Radius = radius,
+		Duration = fallDuration,
+	})
+end
+
+function BossAI:TriggerHeavyShadowLaser()
+	local warningTime = self.config.LaserWarningTime or 1.6
+	local laserWidth = self.config.LaserWidth or 10
+	local origin = GameConfig.ARENA_ORIGIN
+	local playerXs = self:GetActivePlayerXs()
+
+	local targetX = math.clamp(playerXs[math.random(1, #playerXs)], GameConfig.PADDLE_MIN_X + 3, GameConfig.PADDLE_MAX_X - 3)
+	local worldCenterX = origin.X + targetX
+	local startZ = origin.Z + GameConfig.BOSS_Z
+	local endZ = origin.Z + GameConfig.LOSE_Z
+	local y = origin.Y + 0.4
+
+	local warningRemote = Remotes.BossAttackWarning :: RemoteEvent
+	warningRemote:FireAllClients({
+		Type = "ShadowSlashLaser",
+		CenterX = worldCenterX,
+		Width = laserWidth,
+		StartZ = startZ,
+		EndZ = endZ,
+		Y = y,
+		Duration = warningTime,
+		IsHeavy = true,
+	})
+
+	table.insert(self.pendingLasers, {
+		centerX = targetX,
+		worldCenterX = worldCenterX,
+		width = laserWidth,
+		startZ = startZ,
+		endZ = endZ,
+		y = y,
+		elapsed = 0,
+		duration = warningTime,
+	})
+end
+
+function BossAI:TriggerBarrierSummon()
+	if self.engine and self.engine.SpawnArmoredRow then
+		self.engine:SpawnArmoredRow(-23.5)
+	end
+
+	local origin = GameConfig.ARENA_ORIGIN
+	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+	vfxEvent:FireAllClients("BarrierSummon", {
+		Position = Vector3.new(origin.X, origin.Y + 2, origin.Z - 23.5),
+	})
+end
+
+return BossAI

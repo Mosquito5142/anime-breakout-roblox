@@ -1,0 +1,14 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# Roblox Studio locks / backups
+*.rbxl.lock
+*.rbxlx.lock
+*.bak
+
+# Blender autosaves
+*.blend1
+*.blend2
