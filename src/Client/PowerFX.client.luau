@@ -50,14 +50,14 @@ function kinds.boom(at, color, d)
 	FX.Ring(up(at, 0.4), 1, r, color, 0.4)
 	FX.Puffs(up(at, 1), 5, r * 0.8, 1.6, INK:Lerp(color, 0.35), 0.6, 3)
 	FX.Burst(up(at, 1.5), "spark", 18, WHITE, color, 36, 1.4, 0.45)
-	FX.Sound("boom", 1.2 + rng:NextNumber(0, 0.4), 0.6)
+	FX.Sound("blast", 1.2 + rng:NextNumber(0, 0.4), 0.6)
 	FX.Shake(0.7)
 end
 function kinds.ring(at, color, d)
 	FX.Ring(up(at, 0.5), 1, d.Radius, color, 0.25 + d.Radius * 0.014)
 	FX.Ring(up(at, 0.8), 0.5, d.Radius * 0.8, WHITE, 0.25 + d.Radius * 0.01, "FX_Ring")
 	if d.Radius > 6 then
-		FX.Sound("boom", 0.8, 0.5)
+		FX.Sound("sub", 1, 0.5)
 		FX.Shake(0.4 + d.Radius * 0.02)
 	end
 end
@@ -78,12 +78,26 @@ function kinds.cut(at, color, d)
 	FX.Sound("slash", 1 + rng:NextNumber(0, 0.3), 1)
 	FX.Shake(0.5)
 end
+function kinds.slay(at, color, d) -- blades out of nowhere across the boss's body; the last pair is the big one
+	local n = d.Last and 2 or 3
+	for i = 1, n do
+		local p = up(at, d.Last and 9 or rng:NextNumber(3, 15)) + V(d.Last and 0 or rng:NextNumber(-7, 7), 0, 1)
+		local tilt = d.Last and (i == 1 and 0.7 or -0.7) or rng:NextNumber(-1.3, 1.3)
+		FX.Cut(CFrame.new(p) * A(-0.5, 0, tilt), d.Last and 40 or rng:NextNumber(13, 24), i == 1 and WHITE or color, d.Last and 0.6 or 0.26, d.Last and 2 or 0.8)
+	end
+	FX.Sound(d.Last and "cleave" or "slash", d.Last and 0.7 or rng:NextNumber(0.8, 1.6), d.Last and 1.4 or 0.6)
+	FX.Shake(d.Last and 2 or 0.7)
+	if d.Last then
+		FX.Ring(up(at, 0.5), 1, 22, color, 0.5)
+		FX.Flash(color, 0.35, 0.3)
+	end
+end
 function kinds.kick(at, color, d)
 	local ball = FX.Ball(up(at, 2), 2.2, color:Lerp(WHITE, 0.4), 0)
 	FX.Fade(ball, 0.16, { CFrame = CFrame.new(up(d.To, 2)) }, "Linear")
 	streak(at, d.To, color, 1, 0.3, 2)
 	FX.Star(CFrame.new(up(d.To, 2.5)) * A(-1, 0, 0), 4, WHITE, 0.25)
-	FX.Sound("land", 1.4, 1)
+	FX.Sound("punch", 1.2, 0.8)
 	FX.Shake(0.5)
 end
 function kinds.echo(at, color, d)
@@ -94,7 +108,7 @@ function kinds.echo(at, color, d)
 	end
 	streak(at, d.To, color, d.Width, 0.45, 2)
 	FX.Sound("tick", 0.7, 1.5)
-	FX.Sound("boom", 1.1, 0.7)
+	FX.Sound("energyBlast", 1.1, 0.7)
 	FX.Shake(0.9)
 end
 function kinds.crack(at, color, d)
@@ -109,16 +123,17 @@ function kinds.crack(at, color, d)
 		FX.Puffs(p, 1, 2, 1.6, color:Lerp(INK, 0.5), 0.6, 4)
 		last = p
 	end
-	FX.Sound("boom", 0.7, 0.7)
+	FX.Sound("rock", 0.8, 0.9)
 	FX.Shake(1)
 end
 function kinds.flame(at, color)
 	local f = FX.Mesh("FX_Flame", CFrame.new(up(at, 0.2)), 2.4, color, 0.15)
 	FX.Fade(f, 0.7, { Size = f.Size * V(0.5, 1.7, 0.5) })
 	FX.Burst(up(at, 1), "spark", 8, Color3.fromHex("FFE08A"), color, 14, 1.2, 0.6, V(0, 20, 0))
-	FX.Sound("boom", 1.8, 0.25)
+	FX.Sound("fireWhoosh", 1.2, 0.4)
 end
 function kinds.frost(at, color)
+	FX.Sound("ice", 1.3, 0.3)
 	for i = 1, 3 do
 		local s = FX.Box(CFrame.new(up(at, 1.6)) * A(rng:NextNumber(-0.5, 0.5), i, rng:NextNumber(-0.5, 0.5)), V(0.5, 0.2, 0.5), color, 0.1)
 		FX.Fade(s, 0.9, { Size = V(0.7, rng:NextNumber(3, 5), 0.7) })
@@ -126,7 +141,7 @@ function kinds.frost(at, color)
 end
 function kinds.bolt(at, color, d)
 	FX.Bolt(d.Sky and up(at, 15) or up(at, 2), d.Sky and up(at, 0.5) or up(d.To, 2), color, 0.28, 1.4, 0.7)
-	FX.Sound("boom", 1.9, 0.35)
+	FX.Sound("zap", 1 + rng:NextNumber(0, 0.4), 0.6)
 	FX.Shake(0.25)
 end
 function kinds.sky(at, color, d)
@@ -135,7 +150,7 @@ function kinds.sky(at, color, d)
 	end
 	FX.Ring(up(at, 0.4), 1, d.Radius, color, 0.45)
 	FX.Burst(up(at, 1), "spark", 24, WHITE, color, 44, 1.6, 0.5)
-	FX.Sound("boom", 1.7 - d.Radius * 0.06, 1)
+	FX.Sound("thunder", 1.7 - d.Radius * 0.06, 1)
 	FX.Shake(d.Radius * 0.13)
 end
 
@@ -160,7 +175,7 @@ function kinds.breaker(at, color, d)
 	FX.Burst(up(at, 1.5), "spark", 40, WHITE, color, 60, 2, 0.5)
 	FX.Puffs(up(at, 1), 9, r * 0.8, 2.6, INK:Lerp(WHITE, 0.65), 0.9, 3)
 	FX.Flash(WHITE, 0.4, 0.2)
-	FX.Sound("boom", 0.7, 1.4)
+	FX.Sound("rock", 0.7, 1.4)
 	FX.Shake(2.4)
 end
 function kinds.inferno(at, color, d) -- a wall of fire runs from the player to the boss
@@ -187,8 +202,8 @@ function kinds.inferno(at, color, d) -- a wall of fire runs from the player to t
 		end
 	end)
 	FX.Ring(V(0, FLOOR + 0.5, 8), 4, 40, color, 0.9)
-	FX.Sound("boom", 0.5, 1.8)
-	FX.Sound("wind", 0.6, 1.4, 1.4)
+	FX.Sound("fireBlast", 0.6, 1.8)
+	FX.Sound("fireWhoosh", 0.7, 1.4)
 	FX.Shake(2.6)
 end
 
@@ -246,7 +261,7 @@ function kinds.beam(at, color, d) -- a solid bar of light from the ball to the b
 		FX.Ring(CFrame.lookAt(a:Lerp(b, i / 4.5), b) * A(math.pi / 2, 0, 0), w * 0.5, w * 2.2, color, 0.3 + i * 0.05, "FX_Ring")
 	end
 	FX.Flash(color, 0.35, 0.2)
-	FX.Sound("boom", 0.8, 1.1)
+	FX.Sound("energyBlast", 0.9, 1.1)
 	FX.Sound("lunge", 0.6, 1)
 	FX.Shake(1.4)
 end
@@ -267,7 +282,7 @@ function kinds.nova(at, color, d) -- the big one: a dome that swells, pops, and 
 	FX.Burst(up(at, 2), "spark", 30 + r, WHITE, color, 30 + r * 2, 2.2, 0.7)
 	FX.Puffs(up(at, 1), 9, r * 0.9, 1.4 + r * 0.08, INK:Lerp(color, 0.45), 0.9, 4)
 	FX.Flash(color, 0.4, 0.25)
-	FX.Sound("boom", 1.15 - r * 0.02, 1.5)
+	FX.Sound("blastBig", 1.15 - r * 0.02, 1.5)
 	FX.Shake(0.8 + r * 0.07)
 end
 function kinds.pillar(at, color, d) -- fire that stands up out of the asphalt
@@ -285,7 +300,7 @@ function kinds.pillar(at, color, d) -- fire that stands up out of the asphalt
 	end
 	FX.Ring(up(at, 0.4), 1, r, color, 0.4)
 	FX.Burst(up(at, 2), "spark", 24, WHITE, color, 38, 1.8, 0.7, V(0, 30, 0))
-	FX.Sound("boom", 0.9, 1)
+	FX.Sound("fireBlast", 0.9, 1)
 	FX.Shake(1.1)
 end
 function kinds.vortex(at, color, d) -- space wound up like a drain
@@ -311,9 +326,9 @@ function kinds.vortex(at, color, d) -- space wound up like a drain
 		end
 		FX.Ring(up(at, 1), r, 0.5, color, 0.2)
 		FX.Star(CFrame.new(up(at, 3)) * A(-1, 0, 0), 6, WHITE, 0.25)
-		FX.Sound("draw", 0.6, 1.4)
+		FX.Sound("charge", 0.6, 1.2)
 	end)
-	FX.Sound("wind", 0.6, 1.4, d.Time)
+	FX.Sound("void", 0.7, 1.4, d.Time)
 	FX.Shake(0.8)
 end
 function kinds.blackflash(at, color, d) -- space distorts: ink-black lightning with a red edge
@@ -330,8 +345,8 @@ function kinds.blackflash(at, color, d) -- space distorts: ink-black lightning w
 	FX.Star(CFrame.new(centre) * A(-0.9, 0, 0), r * 0.8, WHITE, 0.22)
 	FX.Ring(up(at, 0.4), 1, r * 1.1, color, 0.35)
 	FX.ImpactFrame(color)
-	FX.Sound("boom", 1.3, 1.2)
-	FX.Sound("slash", 0.6, 1)
+	FX.Sound("punch", 0.9, 1.2)
+	FX.Sound("zap", 0.8, 1)
 	FX.Shake(0.6 + r * 0.1)
 end
 function kinds.gale(at, color, d) -- a punch's worth of wind: rings and dust tearing up the lane
@@ -347,7 +362,7 @@ function kinds.gale(at, color, d) -- a punch's worth of wind: rings and dust tea
 		streak(at + V(i * d.Width * 0.22, 0, 0), d.To + V(i * d.Width * 0.3, 0, 0), i == 0 and color or WHITE, 0.4, 0.35, 2 + math.abs(i))
 	end
 	FX.Sound("wind", 1.3, 1.6, 0.6)
-	FX.Sound("boom", 0.8, 1)
+	FX.Sound("sub", 1, 1)
 	FX.Shake(1.4)
 end
 function kinds.spike(at, color, d) -- a cluster of ice shoots out of the ground
@@ -365,7 +380,7 @@ function kinds.spike(at, color, d) -- a cluster of ice shoots out of the ground
 		task.delay(0.75 + i * 0.04, FX.Fade, p, 0.35, { Size = V(0.1, h * 0.4, 0.1) })
 	end
 	FX.Burst(up(at, 1.5), "spark", 12, WHITE, color, 24, 1.3, 0.5)
-	FX.Sound("draw", 1.4 + rng:NextNumber(0, 0.4), 0.8)
+	FX.Sound("ice", 1 + rng:NextNumber(0, 0.4), 0.8)
 	FX.Shake(0.45)
 end
 

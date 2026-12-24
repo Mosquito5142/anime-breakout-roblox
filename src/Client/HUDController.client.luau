@@ -23,6 +23,11 @@ local GameStateUpdate: RemoteEvent = Remotes.GameStateUpdate
 local CutsceneEvent: RemoteEvent = Remotes.CutsceneEvent
 local QuickStartSolo: RemoteEvent = Remotes.QuickStartSolo
 local LeaveQueue: RemoteEvent = Remotes.LeaveQueue
+local SetCircleSize: RemoteEvent = Remotes.SetCircleSize
+local Stages = require(ReplicatedStorage.Shared:WaitForChild("Stages"))
+local StagePicker = require(script.Parent:WaitForChild("StagePicker"))
+local play = { stage = 1, cleared = 0 } -- the stage picked for playing alone, and the highest one won
+local MOST_HEARTS: number = require(ReplicatedStorage.Shared:WaitForChild("TeamRules")).For(4).Hearts
 local TriggerUltimate: RemoteEvent = Remotes.TriggerUltimate
 local TriggerTeamSync: RemoteEvent = Remotes.TriggerTeamSync
 local TriggerDash: RemoteEvent = Remotes.TriggerDash
@@ -60,14 +65,17 @@ local unlockedSet: { [string]: boolean } = {
 	[GameConfig.GachaPool.StarterId] = true,
 }
 local unlockedHeroes: { [string]: boolean } = {}
-for _, h in GameConfig.Heroes do
-	unlockedHeroes[h.Id] = h.UnlockedByDefault == true
-end
+local profileKnown = false -- the server has told us what we own
+local firstFree = false -- nobody summoned yet: the first one costs nothing
 local gachaTab = "Event" -- which banner the shrine shows: a GameConfig.Banners id, or "Orb"
 local gachaHero: string? = GameConfig.Banners[1].Featured -- the hero page open on that banner; nil = the list with every chance
 local pity: { [string]: number } = {}
 local equippedStyleId: string = GameConfig.GachaPool.StarterId
-local equippedHeroId: string = GameConfig.STARTER_HERO or "Santoryu"
+local equippedHeroId: string = "" -- "" = nobody yet
+-- who stands in the shop and by the lockers: our own ball, or the featured one before we have any
+local function performer(): string
+	return equippedHeroId ~= "" and equippedHeroId or GameConfig.Banners[1].Featured or GameConfig.STARTER_HERO
+end
 local isRollingGacha: boolean = false
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local shownCoins: number? = nil
@@ -194,7 +202,7 @@ coinLabel.Parent = coinPill
 local queueBanner = Instance.new("Frame")
 queueBanner.Name = "QueueBanner"
 queueBanner.AnchorPoint = Vector2.new(0.5, 0)
-queueBanner.Position = UDim2.new(0.5, 0, 0, 20)
+queueBanner.Position = UDim2.new(0.5, 0, 0, 72) -- below the buttons along the top
 queueBanner.Size = UDim2.new(0, 360, 0, 42)
 queueBanner.BackgroundColor3 = COLORS.BgDark
 queueBanner.BackgroundTransparency = 0.1
@@ -208,9 +216,9 @@ queueText.BackgroundTransparency = 1
 queueText.Position = UDim2.new(0, 14, 0, 0)
 queueText.Size = UDim2.new(1, -110, 1, 0)
 queueText.Font = Enum.Font.GothamBold
-queueText.Text = "RAID QUEUE: 1/4 (5s)"
+queueText.Text = ""
 queueText.TextColor3 = COLORS.Emerald
-queueText.TextSize = 14
+queueText.TextSize = 16
 queueText.TextXAlignment = Enum.TextXAlignment.Left
 queueText.Parent = queueBanner
 
@@ -225,6 +233,48 @@ local leaveQueueBtn = makeButton({
 	TextSize = 13,
 	Parent = queueBanner,
 })
+
+-- Whoever stepped in first says how many may join.
+local sizeRow = Instance.new("Frame")
+sizeRow.Name = "SizeRow"
+sizeRow.Position, sizeRow.Size = UDim2.new(0, 0, 1, 8), UDim2.new(1, 0, 0, 44)
+sizeRow.BackgroundColor3, sizeRow.BackgroundTransparency, sizeRow.Visible = COLORS.BgDark, 0.1, false
+sizeRow.Parent = queueBanner
+addCorner(sizeRow, 10)
+local sizeLabel = queueText:Clone()
+sizeLabel.Text, sizeLabel.TextColor3, sizeLabel.TextSize = "รับกี่คน", COLORS.TextMain, 18
+sizeLabel.Parent = sizeRow
+local sizeBtns: { TextButton } = {}
+for n = 1, 4 do
+	sizeBtns[n] = makeButton({
+		Name = "Size" .. n,
+		Text = tostring(n),
+		Size = UDim2.fromOffset(48, 32),
+		Position = UDim2.new(1, -10 - (4 - n) * 56, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
+		BgColor = COLORS.BgCard,
+		StrokeColor = COLORS.Emerald,
+		Parent = sizeRow,
+	})
+	sizeBtns[n].MouseButton1Click:Connect(function()
+		SetCircleSize:FireServer(n)
+	end)
+end
+
+local stageRow = Instance.new("Frame")
+stageRow.Name = "StageRow"
+stageRow.Position, stageRow.Size = UDim2.new(0, 0, 1, 58), UDim2.new(1, 0, 0, 56)
+stageRow.BackgroundColor3, stageRow.BackgroundTransparency, stageRow.Visible = COLORS.BgDark, 0.1, false
+stageRow.Parent = queueBanner
+addCorner(stageRow, 10)
+do
+	local l = sizeLabel:Clone()
+	l.Text = "เลือกด่าน"
+	l.Parent = stageRow
+end
+local circlePicker = StagePicker.new(stageRow, UDim2.fromOffset(96, 7), 254, function(n: number)
+	Remotes.SetCircleStage:FireServer(n)
+end)
 
 -- The dock: three pictures of what you have, and the one button that starts the fight.
 local lobbyDock = Instance.new("Frame")
@@ -290,18 +340,29 @@ startSoloBtn.Position, startSoloBtn.Size = UDim2.fromOffset(500, 0), UDim2.fromO
 startSoloBtn.BackgroundColor3 = COLORS.Sign
 startSoloBtn.Parent = lobbyDock
 addCorner(startSoloBtn, 14)
+local fightBig, fightSub = Instance.new("TextLabel"), Instance.new("TextLabel")
 do
-	local big = Instance.new("TextLabel")
+	local big = fightBig
 	big.BackgroundTransparency, big.Position, big.Size = 1, UDim2.fromOffset(0, 16), UDim2.new(1, 0, 0, 70)
 	big.FontFace, big.Text, big.TextSize, big.TextColor3 = COMIC, "FIGHT!", 72, COLORS.Ink
 	big.Rotation = -3
 	big.Parent = startSoloBtn
-	local sub = Instance.new("TextLabel")
+	local sub = fightSub
 	sub.BackgroundTransparency, sub.Position, sub.Size = 1, UDim2.new(0, 0, 1, -34), UDim2.new(1, 0, 0, 18)
+	sub.Name = "Sub"
 	sub.Font, sub.Text, sub.TextSize, sub.TextColor3 = Enum.Font.GothamBlack, "BOSS: YOMIGURA", 13, COLORS.Ink
 	sub.Parent = startSoloBtn
 end
 LobbyShow.Juice(startSoloBtn)
+local soloPicker: StagePicker.Picker
+local function showStage()
+	soloPicker.show(play.stage, play.cleared)
+	fightSub.Text = `LV{play.stage} • {string.upper(Stages.List[play.stage].Name)}`
+end
+soloPicker = StagePicker.new(lobbyDock, UDim2.fromOffset(500, -50), 248, function(n: number)
+	play.stage = n
+	showStage()
+end)
 
 --------------------------------------------------------------------------------
 -- 3. GACHA & LOADOUT MODALS
@@ -540,9 +601,9 @@ addCorner(gachaResultBanner, 8)
 local rollGachaBtn = makeButton({
 	Name = "RollBtn",
 	Text = string.format("SUMMON   %d", GameConfig.GachaPool.ROLL_COST),
-	Size = UDim2.new(0, 250, 0, 48),
-	Position = UDim2.new(0.5, 0, 1, -18),
-	AnchorPoint = Vector2.new(0.5, 1),
+	Size = UDim2.new(0, 246, 0, 48),
+	Position = UDim2.new(0, 18, 1, -18),
+	AnchorPoint = Vector2.new(0, 1),
 	BgColor = COLORS.Sign,
 	StrokeColor = COLORS.Gold,
 	TextSize = 17,
@@ -550,6 +611,17 @@ local rollGachaBtn = makeButton({
 })
 
 rollGachaBtn.TextColor3 = COLORS.Ink
+local rollTenBtn = makeButton({
+	Name = "RollTenBtn",
+	Text = "SUMMON x10",
+	Size = UDim2.new(0, 246, 0, 48),
+	Position = UDim2.new(1, -18, 1, -18),
+	AnchorPoint = Vector2.new(1, 1),
+	BgColor = COLORS.Purple,
+	StrokeColor = COLORS.Purple,
+	TextSize = 17,
+	Parent = gachaModal,
+})
 local gachaTabs: { [string]: TextButton } = {}
 for i, tab in ipairs({ { "Event", "FEATURED" }, { "Standard", "BALLS" }, { "Orb", "POWERS" } }) do
 	gachaTabs[tab[1]] = makeButton({
@@ -701,7 +773,8 @@ heartsLayout.Padding = UDim.new(0, 6)
 heartsLayout.Parent = heartsPanel
 
 local heartLabels: { TextLabel } = {}
-for i = 1, GameConfig.TEAM_MAX_HEARTS do
+heartsLayout.Wraps = true -- a full team's hearts take two rows
+for i = 1, MOST_HEARTS do
 	local h = Instance.new("TextLabel")
 	h.Name = "Heart" .. tostring(i)
 	h.BackgroundTransparency = 1
@@ -711,6 +784,8 @@ for i = 1, GameConfig.TEAM_MAX_HEARTS do
 	h.TextColor3 = COLORS.Crimson
 	h.TextSize = 24
 	h.Parent = heartsPanel
+	h.LayoutOrder = i
+	h.Visible = i <= GameConfig.TEAM_MAX_HEARTS
 	table.insert(heartLabels, h)
 end
 
@@ -811,7 +886,7 @@ local syncText = Instance.new("TextLabel")
 syncText.BackgroundTransparency = 1
 syncText.Size = UDim2.fromScale(1, 1)
 syncText.Font = Enum.Font.GothamBlack
-syncText.Text = "TEAM SYNC 0%"
+syncText.Text = "FUSION 0%"
 syncText.TextColor3 = COLORS.TextMain
 syncText.TextSize = 15
 syncText.TextStrokeTransparency = 0.4
@@ -830,20 +905,10 @@ skillsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 skillsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 skillsLayout.Padding = UDim.new(0, 8)
 skillsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-local SKILL_BLURB: { [string]: string } = {
-	BandanaDashSlash = "Draw three blades, chase and cut",
-	SwordTornado = "Spin into a shredding tornado",
-	AsuraBlades = "Nine swords cut the boss",
-	GravityPull = "A blue void crushes blocks",
-	RepulsionBlast = "Red burst throws all away",
-	HollowPurple = "Erases a whole lane + boss",
-	RubberRicochet = "Punch from block to block",
-	GiantBalloon = "Bite, blow, become huge",
-	BajrangGun = "Giant fist from the sky",
-}
+local SKILL_BLURB: { [string]: string } = {}
 for _, h in GameConfig.Heroes do
 	for _, sk in h.Skills do
-		SKILL_BLURB[sk.Behavior] = SKILL_BLURB[sk.Behavior] or sk.Blurb
+		SKILL_BLURB[sk.Behavior] = sk.Blurb
 	end
 end
 local SKILL_ORDER = { Dash = 1, Q = 2, E = 3, R = 4, TeamSync = 5 }
@@ -931,7 +996,7 @@ end)
 createSkillCard("R", "R", "Asura: 9-Sword", 75, COLORS.Purple, false, function()
 	TriggerUltimate:FireServer("R")
 end)
-createSkillCard("TeamSync", "F", "TEAM SYNC", GameConfig.Ultimates.TeamSync.Cost, COLORS.Gold, true, function()
+createSkillCard("TeamSync", "F", "FUSION", GameConfig.Ultimates.TeamSync.Cost, COLORS.Gold, true, function()
 	TriggerTeamSync:FireServer()
 end)
 createSkillCard("Dash", "SPC", "DASH", 0, COLORS.Emerald, false, function()
@@ -1026,13 +1091,18 @@ cutInName.TextXAlignment = Enum.TextXAlignment.Left
 cutInName.Parent = cutIn
 
 local cutInToken = 0
-local function playCutIn(kanji: string, skillName: string, accent: Color3, duration: number)
+-- `titles`: a fusion names several techniques in a row, { At, Kanji, Name, Color } each; the first replaces the others.
+local function playCutIn(kanji: string, skillName: string, accent: Color3, duration: number, titles: { any }?)
 	cutInToken += 1
 	local mine = cutInToken
-	cutInKanji.Text = (string.gsub(kanji, "%s*•%s*", "・"))
-	cutInName.Text = string.upper(skillName)
-	cutInName.TextColor3 = accent
-	cutInEdge.BackgroundColor3 = accent
+	local function write(k: string, name: string, color: Color3)
+		cutInKanji.Text = (string.gsub(k, "%s*•%s*", "・"))
+		cutInName.Text = string.upper(name)
+		cutInName.TextColor3 = color
+		cutInEdge.BackgroundColor3 = color
+	end
+	local first = titles and titles[1]
+	write(first and first.Kanji or kanji, first and first.Name or skillName, first and first.Color or accent)
 	cutIn.GroupTransparency = 0
 	cutIn.Position = UDim2.new(-0.7, 0, 1, -14)
 	inCutscene = true
@@ -1040,14 +1110,25 @@ local function playCutIn(kanji: string, skillName: string, accent: Color3, durat
 	local slide = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 	TweenService:Create(letterboxTop, slide, { Position = UDim2.new(0, 0, 0, 0) }):Play()
 	TweenService:Create(letterboxBottom, slide, { Position = UDim2.new(0, 0, 1, 0) }):Play()
-	task.delay(math.min(0.5, duration * 0.3), function()
+	for i, t in titles or {} do
+		if i > 1 then
+			task.delay(t.At, function()
+				if mine == cutInToken then
+					write(t.Kanji, t.Name, t.Color)
+					cutIn.Position = UDim2.new(-0.4, 0, 1, -14)
+					TweenService:Create(cutIn, slide, { Position = UDim2.new(0, 48, 1, -14) }):Play()
+				end
+			end)
+		end
+	end
+	task.delay(titles and 0.1 or math.min(0.5, duration * 0.3), function()
 		if mine == cutInToken then
 			cutIn.Visible = true
 			TweenService:Create(cutIn, slide, { Position = UDim2.new(0, 48, 1, -14) }):Play()
 			TweenService:Create(cutIn, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Rotation = -4 }):Play()
 		end
 	end)
-	task.delay(math.min(duration - 0.25, 2.4), function()
+	task.delay(titles and duration - 0.25 or math.min(duration - 0.25, 2.4), function()
 		if mine == cutInToken then
 			TweenService:Create(cutIn, TweenInfo.new(0.22), { GroupTransparency = 1, Position = UDim2.new(0, 120, 1, -14) }):Play()
 		end
@@ -1068,7 +1149,7 @@ end
 
 CutsceneEvent.OnClientEvent:Connect(function(data: any)
 	if type(data) == "table" and inMatch then
-		playCutIn(data.Kanji or "", data.Name or "", typeof(data.Color) == "Color3" and data.Color or COLORS.Gold, tonumber(data.Duration) or 2)
+		playCutIn(data.Kanji or "", data.Name or "", typeof(data.Color) == "Color3" and data.Color or COLORS.Gold, tonumber(data.Duration) or 2, data.Titles)
 	end
 end)
 
@@ -1079,7 +1160,7 @@ local resultOverlay = Instance.new("Frame")
 resultOverlay.Name = "ResultOverlay"
 resultOverlay.AnchorPoint = Vector2.new(0.5, 0.5)
 resultOverlay.Position = UDim2.fromScale(0.5, 0.45)
-resultOverlay.Size = UDim2.new(0, 460, 0, 190)
+resultOverlay.Size = UDim2.new(0, 460, 0, 204)
 resultOverlay.BackgroundColor3 = COLORS.BgDark
 resultOverlay.BackgroundTransparency = 0.06
 resultOverlay.Visible = false
@@ -1090,7 +1171,7 @@ local resultStroke = addStroke(resultOverlay, COLORS.Gold, 3, 0.05)
 
 local resultTitle = Instance.new("TextLabel")
 resultTitle.BackgroundTransparency = 1
-resultTitle.Position = UDim2.new(0, 0, 0, 22)
+resultTitle.Position = UDim2.new(0, 0, 0, 16)
 resultTitle.Size = UDim2.new(1, 0, 0, 54)
 resultTitle.Font = Enum.Font.GothamBlack
 resultTitle.Text = "VICTORY!"
@@ -1100,17 +1181,23 @@ resultTitle.Parent = resultOverlay
 
 local resultCoinsLbl = Instance.new("TextLabel")
 resultCoinsLbl.BackgroundTransparency = 1
-resultCoinsLbl.Position = UDim2.new(0, 0, 0, 86)
-resultCoinsLbl.Size = UDim2.new(1, 0, 0, 36)
+resultCoinsLbl.Position = UDim2.new(0, 0, 0, 112)
+resultCoinsLbl.Size = UDim2.new(1, 0, 0, 28)
 resultCoinsLbl.Font = Enum.Font.GothamBlack
 resultCoinsLbl.Text = "+250 COINS EARNED"
 resultCoinsLbl.TextColor3 = COLORS.TextMain
-resultCoinsLbl.TextSize = 22
+resultCoinsLbl.TextSize = 18
 resultCoinsLbl.Parent = resultOverlay
 
+local resultScoreLbl = resultCoinsLbl:Clone()
+resultScoreLbl.Name = "Score"
+resultScoreLbl.Position, resultScoreLbl.Size, resultScoreLbl.TextSize = UDim2.fromOffset(0, 74), UDim2.new(1, 0, 0, 36), 26
+resultScoreLbl.Parent = resultOverlay
+
 local resultSubLbl = Instance.new("TextLabel")
+resultSubLbl.Name = "Sub" -- TeamHUD moves it below a team's table
 resultSubLbl.BackgroundTransparency = 1
-resultSubLbl.Position = UDim2.new(0, 0, 0, 134)
+resultSubLbl.Position = UDim2.new(0, 0, 0, 158)
 resultSubLbl.Size = UDim2.new(1, 0, 0, 26)
 resultSubLbl.Font = Enum.Font.GothamMedium
 resultSubLbl.Text = "Heading back to the station..."
@@ -1142,15 +1229,41 @@ local function updateProfileUI()
 		b.TextColor3 = on and COLORS.BgDark or COLORS.TextMuted
 	end
 	if not isRollingGacha then
-		rollGachaBtn.Text = heroTab and string.format("SUMMON   %d", GameConfig.HeroBanner.ROLL_COST) or string.format("SUMMON   %d", GameConfig.GachaPool.ROLL_COST)
+		local free = heroTab and firstFree
+		local cost = free and 0 or heroTab and GameConfig.HeroBanner.ROLL_COST or GameConfig.GachaPool.ROLL_COST
+		rollGachaBtn.Text = free and "SUMMON   FREE" or string.format("SUMMON   %d", cost)
+		rollGachaBtn.Size = UDim2.new(0, free and 504 or 246, 0, 48) -- the free one comes alone
+		rollTenBtn.Visible = not free
+		rollTenBtn.Text = string.format("SUMMON x10   %d", cost * 10)
+		rollTenBtn.BackgroundColor3 = profileCoins >= cost * 10 and COLORS.Purple or COLORS.BgCard
 		gachaResultBanner.Text = heroTab and string.format("%d coins   |   %s", profileCoins, pityText(GameConfig.BannerById[gachaTab])) or string.format("You have %d coins", profileCoins)
-		gachaResultBanner.TextColor3 = if profileCoins >= (heroTab and GameConfig.HeroBanner.ROLL_COST or GameConfig.GachaPool.ROLL_COST) then COLORS.Gold else COLORS.TextMuted
+		if free then
+			gachaResultBanner.Text = "Your first ball is free!   |   " .. pityText(GameConfig.BannerById[gachaTab])
+		end
+		gachaResultBanner.TextColor3 = if profileCoins >= cost then COLORS.Gold else COLORS.TextMuted
 	end
 
 	local equippedCfg = GameConfig.GachaPool.ById[equippedStyleId] or GameConfig.GachaPool.BallStyles[1]
 	dockShow(powerCard, equippedCfg.Id, equippedCfg.Name, equippedCfg.Color, Thumb.Orb)
-	local heroCfg = GameConfig.HeroById[equippedHeroId] or GameConfig.Heroes[1]
-	dockShow(ballCard, heroCfg.Id, heroCfg.Id, heroCfg.Color, Thumb.Hero)
+	local heroCfg = GameConfig.HeroById[equippedHeroId]
+	if heroCfg then
+		dockShow(ballCard, heroCfg.Id, heroCfg.Id, heroCfg.Color, Thumb.Hero)
+	else
+		dockShow(ballCard, profileKnown and "None" or "Loading", profileKnown and "NO BALL YET" or "...", COLORS.TextMuted, function(art)
+			local q = Instance.new("TextLabel")
+			q.BackgroundTransparency, q.Size, q.FontFace, q.Text = 1, UDim2.fromScale(1, 1), COMIC, "?"
+			q.TextSize, q.TextColor3 = 64, COLORS.TextMuted
+			q.Parent = art
+			return q
+		end)
+	end
+	local noHero = profileKnown and heroCfg == nil
+	fightBig.Text, fightBig.TextSize = noHero and "SUMMON" or "FIGHT!", noHero and 58 or 72
+	showStage()
+	soloPicker.frame.Visible = not noHero
+	if noHero then
+		fightSub.Text = "YOUR FIRST BALL IS FREE"
+	end
 
 	for styleId, btn in pairs(loadoutRowButtons) do
 		local isUnlocked = unlockedSet[styleId] == true
@@ -1188,13 +1301,17 @@ local function applyProfileData(data: any)
 	end
 
 	local hero = data.EquippedHero or data.equippedHero
-	if type(hero) == "string" and GameConfig.HeroById[hero] then
+	if type(hero) == "string" and (hero == "" or GameConfig.HeroById[hero]) then
 		equippedHeroId = hero
+	end
+	if type(data.FirstFree) == "boolean" then
+		profileKnown, firstFree = true, data.FirstFree
 	end
 
 	if type(data.Pity) == "table" then
 		pity = data.Pity
 	end
+	play.cleared = tonumber(data.Cleared) or play.cleared
 
 	if type(data.UnlockedHeroes) == "table" then
 		table.clear(unlockedHeroes)
@@ -1353,7 +1470,7 @@ end
 local function openGachaModal()
 	closeAllModals()
 	local star = gachaTab ~= "Orb" and gachaHero or nil
-	LobbyShow.GachaIdle(star or equippedHeroId, star ~= nil)
+	LobbyShow.GachaIdle(star or performer(), star ~= nil)
 	gachaModal.Visible = true
 	updateProfileUI()
 	LobbyShow.Pop(gachaModal)
@@ -1362,7 +1479,7 @@ end
 -- the hero whose page is open waits next to the machine
 function openHeroPage(heroId: string?)
 	gachaHero = heroId
-	LobbyShow.GachaIdle(heroId or equippedHeroId, heroId ~= nil)
+	LobbyShow.GachaIdle(heroId or performer(), heroId ~= nil)
 	updateProfileUI()
 end
 function previewSkill(heroId: string, key: string)
@@ -1377,7 +1494,7 @@ end
 
 local function openLoadoutModal()
 	closeAllModals()
-	LobbyShow.LoadoutScene(equippedHeroId, equippedStyleId)
+	LobbyShow.LoadoutScene(performer(), equippedStyleId)
 	loadoutModal.Visible = true
 	LobbyShow.Pop(loadoutModal)
 	fetchProfileAsync()
@@ -1390,9 +1507,14 @@ gachaCloseBtn.MouseButton1Click:Connect(leaveScene)
 loadoutCloseBtn.MouseButton1Click:Connect(leaveScene)
 
 startSoloBtn.MouseButton1Click:Connect(function()
+	if profileKnown and equippedHeroId == "" then
+		gachaTab, gachaHero = "Standard", nil -- every ball and its chance
+		openGachaModal()
+		return
+	end
 	closeAllModals()
 	LobbyShow.Cover("RAID START", 0.3)
-	QuickStartSolo:FireServer()
+	QuickStartSolo:FireServer(play.stage)
 	task.delay(1.6, function()
 		if not LobbyShow.InMatch then
 			LobbyShow.Reveal(0.4)
@@ -1416,19 +1538,21 @@ local function equipStyle(styleId: string): boolean
 	return good
 end
 
-local function rollGacha()
+local function rollGacha(count: number)
 	if isRollingGacha then
 		return
 	end
 	isRollingGacha = true
 	local bannerId = gachaTab
 	local heroRoll = bannerId ~= "Orb"
-	rollGachaBtn.Text = "ROLLING..."
+	local roller = performer() -- a first ball is put on at once: it must not give the prize away
+	local pressed = count > 1 and rollTenBtn or rollGachaBtn
+	pressed.Text = "ROLLING..."
 	local ok, res = pcall(function()
 		if heroRoll then
-			return RollHero:InvokeServer(bannerId)
+			return RollHero:InvokeServer(bannerId, count)
 		end
-		return RollGacha:InvokeServer()
+		return RollGacha:InvokeServer(count)
 	end)
 	isRollingGacha = false
 	updateProfileUI()
@@ -1438,13 +1562,15 @@ local function rollGacha()
 			return
 		end
 		gachaModal.Visible = false
-		LobbyShow.PlayGacha(equippedHeroId, res, {
-			cost = heroRoll and GameConfig.HeroBanner.ROLL_COST or nil,
+		LobbyShow.PlayGacha(roller, res, {
+			cost = count * (heroRoll and GameConfig.HeroBanner or GameConfig.GachaPool).ROLL_COST,
 			equipped = function(): string
 				return heroRoll and equippedHeroId or equippedStyleId
 			end,
 			equip = heroRoll and equipHero or equipStyle,
-			again = rollGacha,
+			again = function()
+				rollGacha(count)
+			end,
 			close = leaveScene,
 		})
 	else
@@ -1453,7 +1579,12 @@ local function rollGacha()
 		LobbyShow.Pop(gachaModal)
 	end
 end
-rollGachaBtn.MouseButton1Click:Connect(rollGacha)
+rollGachaBtn.MouseButton1Click:Connect(function()
+	rollGacha(1)
+end)
+rollTenBtn.MouseButton1Click:Connect(function()
+	rollGacha(10)
+end)
 for id, b in gachaTabs do
 	b.MouseButton1Click:Connect(function()
 		if gachaTab ~= id then
@@ -1540,10 +1671,27 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 		resultTitle.Text = if isWin then "VICTORY!" else "DEFEAT"
 		resultTitle.TextColor3 = if isWin then COLORS.Gold else COLORS.Crimson
 		resultStroke.Color = if isWin then COLORS.Gold else COLORS.Crimson
+		if payload.Endless then -- nobody wins this one: it is about how far they got
+			resultTitle.Text = `LEVEL {payload.Endless.Level}`
+			resultTitle.TextColor3, resultStroke.Color = COLORS.Gold, COLORS.Gold
+		end
 
-		local earned = payload.CoinsAwarded or payload.coinsAwarded or payload.coinsEarned or payload.CoinsEarned or payload.rewardCoins
-			or (if isWin then GameConfig.Boss.ShadowShogun.RewardCoinsWin else GameConfig.Boss.ShadowShogun.RewardCoinsLoss)
-		resultCoinsLbl.Text = string.format("+%d COINS EARNED", math.floor(earned))
+		local earned = payload.Earned or { Coins = 0, Quests = 0, QuestCoins = 0 }
+		resultCoinsLbl.Text = `+{earned.Coins} COINS`
+			.. (earned.Capped and "  วันนี้เก็บเงินจากด่านครบแล้ว" or "")
+		resultSubLbl.Text = earned.Quests > 0 and `เควสสำเร็จ {earned.Quests} อย่าง  +{earned.QuestCoins} COINS` or "Heading back to the station..."
+		resultSubLbl.TextColor3 = earned.Quests > 0 and COLORS.Emerald or COLORS.TextMuted
+		resultSubLbl.TextSize = earned.Quests > 0 and 18 or 14
+		local score = payload.Score or 0
+		resultScoreLbl.TextColor3 = score > 0 and COLORS.Gold or COLORS.TextMuted
+		if payload.NotCounted then
+			resultScoreLbl.Text = "ใช้พลังเต็มตลอด ตานี้ไม่นับคะแนน"
+		elseif score > 0 then
+			resultScoreLbl.Text = `{Stages.Points(score)} คะแนน` .. (payload.NewBest and "  สถิติใหม่!" or "")
+		else
+			resultScoreLbl.Text = payload.Endless and "ยังไม่ได้คะแนน ตีบอสให้โดนก่อนนะ" or "ยังไม่ได้คะแนน ชนะบอสก่อนนะ"
+		end
+		resultScoreLbl.TextSize = score > 0 and 26 or 18
 		if stateChanged then
 			fetchProfileAsync()
 		end
@@ -1556,24 +1704,31 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 		end
 	end
 
-	local queueCount = payload.QueueCount or payload.queueCount
-	local queueTimer = payload.QueueCountdown or payload.queueCountdown
-	local inQueue = payload.InQueue or payload.inQueue
-	if state == "Queue" or (state == "Lobby" and (inQueue == true or (type(queueCount) == "number" and queueCount > 0 and type(queueTimer) == "number"))) then
-		queueBanner.Visible = true
-		queueText.Text = string.format(
-			"RAID QUEUE: %d/%d (%ds)",
-			queueCount or 1,
-			GameConfig.QUEUE_MAX_PLAYERS,
-			math.max(0, math.ceil(queueTimer or 0))
-		)
-	elseif state == "Lobby" then
-		queueBanner.Visible = false
+	local circle = state == "Queue" and payload.Circles and payload.Circles[payload.Circle]
+	queueBanner.Visible = circle ~= nil and circle ~= false
+	if circle then
+		queueText.Text = `LV{circle.Stage} • ทีม {circle.Count}/{circle.Size} • เริ่มใน {circle.Left} วิ`
+		sizeRow.Visible = payload.Leads == true
+		stageRow.Visible = payload.Leads == true
+		circlePicker.show(circle.Stage, play.cleared)
+		for n, btn in sizeBtns do
+			btn.BackgroundColor3 = n == circle.Size and COLORS.Emerald or COLORS.BgCard
+			btn.TextTransparency = n < circle.Count and 0.6 or 0
+		end
 	end
 
+	if payload.Stage then
+		bossNameLbl.Text = string.upper(Stages.List[payload.Stage].Name)
+	end
 	local bossHP = payload.bossHP or payload.BossHP
 	local bossMaxHP = payload.bossMaxHP or payload.BossMaxHP or GameConfig.Boss.ShadowShogun.MaxHP
-	if type(bossHP) == "number" and bossMaxHP > 0 then
+	local endless = payload.Endless
+	if endless then
+		TweenService:Create(bossBarFill, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = UDim2.fromScale(endless.Shield or endless.Share, 1),
+		}):Play()
+		bossHpText.Text = endless.Shield and `โล่รูน ตีให้แตกก่อน  •  {Stages.Points(endless.Dealt)} คะแนน` or `{Stages.Points(endless.Dealt)} คะแนน`
+	elseif type(bossHP) == "number" and bossMaxHP > 0 then
 		local ratio = math.clamp(bossHP / bossMaxHP, 0, 1)
 		TweenService:Create(bossBarFill, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Size = UDim2.fromScale(ratio, 1),
@@ -1582,7 +1737,10 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	end
 
 	local phase = payload.phase or payload.Phase
-	if type(phase) == "number" then
+	if endless then
+		phaseBadge.Text = `LEVEL {endless.Level}`
+		phaseBadge.BackgroundColor3 = if endless.Level >= 2 then COLORS.Crimson else Color3.fromRGB(45, 65, 110)
+	elseif type(phase) == "number" then
 		if phase >= 2 then
 			phaseBadge.Text = "PHASE 2 ENRAGE"
 			phaseBadge.BackgroundColor3 = COLORS.Crimson
@@ -1594,7 +1752,13 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 
 	local hearts = payload.hearts or payload.Hearts
 	if type(hearts) == "number" then
+		local most = payload.MaxHearts or GameConfig.TEAM_MAX_HEARTS
+		local small = most > 5
+		heartsLayout.Padding = UDim.new(0, small and 3 or 6)
 		for i, lbl in ipairs(heartLabels) do
+			lbl.Visible = i <= most
+			lbl.Size = small and UDim2.fromOffset(26, 19) or UDim2.fromOffset(28, 28)
+			lbl.TextSize = small and 19 or 24
 			lbl.TextColor3 = if i <= hearts then COLORS.Crimson else Color3.fromRGB(60, 65, 82)
 		end
 	end
@@ -1663,7 +1827,7 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	energyText.Text = string.format("ENERGY %d", math.floor(personalEnergy))
 
 	syncBarFill.Size = UDim2.fromScale(syncRatio, 1)
-	syncText.Text = string.format("TEAM SYNC %d%%", math.floor(syncRatio * 100))
+	syncText.Text = string.format("FUSION %d%%", math.floor(syncRatio * 100))
 
 	updateSkillCardGlow(personalEnergy, teamGauge, dashCD)
 end)

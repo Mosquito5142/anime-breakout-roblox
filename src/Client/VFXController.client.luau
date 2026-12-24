@@ -51,7 +51,7 @@ function on.BlockBreak(d, pos)
 		return
 	end
 	debris(pos, d.Color or WHITE, d.Sliced == true)
-	FX.Sound("land", rng:NextNumber(0.8, 1.15), 0.7)
+	FX.Sound("rock", rng:NextNumber(0.8, 1.15), 0.7)
 	if d.IsBomb then
 		FX.Sound("boom", 1.1)
 		FX.Fade(FX.Ball(pos, 3, hex("FF8A2E"), 0.05), 0.4, { Size = V(17, 17, 17) })
@@ -75,6 +75,12 @@ end
 
 function on.BossHit(d, pos)
 	local big = (d.Damage or 0) >= 100
+	if (d.Damage or 0) <= 24 then -- one of a storm of small hits: numbers rain all over the boss, each one light
+		FX.Text(pos + V(rng:NextNumber(-11, 11), rng:NextNumber(-9, -1), 4), tostring(d.Damage or ""), WHITE, 36, 0.6)
+		FX.Burst(pos + V(rng:NextNumber(-4, 4), rng:NextNumber(-3, 5), 0), "spark", 6, WHITE, hex("B04BFF"), 26, 1.3, 0.35)
+		FX.Sound("land", 0.8, 0.35)
+		return
+	end
 	FX.Text(pos + V(rng:NextNumber(-3, 3), 5, 0), tostring(d.Damage or ""), big and GOLD or WHITE, big and 60 or 32, big and 1.2 or 0.7)
 	FX.Burst(pos + V(0, 2, 0), "spark", big and 30 or 10, WHITE, hex("B04BFF"), big and 44 or 24, 1.5, 0.5)
 	FX.Sound("land", 0.6, 0.9)
@@ -84,13 +90,13 @@ end
 function on.HeartLost()
 	FX.Flash(RED, 0.35, 0.5)
 	FX.Shake(1.2)
-	FX.Sound("boom", 0.7, 0.6)
+	FX.Sound("hurt", 0.8, 1)
 end
 
 function on.PerfectDodge(_, pos)
 	FX.Ring(V(pos.X, FLOOR + 0.3, pos.Z), 1, 9, GOLD, 0.45)
 	FX.Text(pos + V(0, 5, 0), "PERFECT DODGE  +25", GOLD, 38, 1)
-	FX.Sound("draw", 1.6)
+	FX.Sound("chime", 1.2)
 end
 
 function on.PlayerStunned(_, pos)
@@ -109,21 +115,12 @@ function on.Dash(d, pos)
 	FX.Sound("lunge", 1.4, 0.5)
 end
 
-function on.AlleyOop(_, pos)
-	FX.Ring(V(pos.X, FLOOR + 0.3, pos.Z), 1, 9, GOLD, 0.5)
-	FX.Text(pos + V(0, 5, 0), "ALLEY-OOP!", GOLD, 42, 1)
-	FX.Sound("jump", 1.5)
+function on.AlleyOop(d, pos)
+	local c = d.Color or GOLD
+	FX.Ring(V(pos.X, FLOOR + 0.3, pos.Z), 1, 9, c, 0.5)
+	FX.Text(pos + V(0, 5, 0), "ALLEY-OOP!", c, 42, 1)
+	FX.Sound("chime", 1.5)
 	FX.Shake(0.5)
-end
-
-function on.TeamSync(_, pos)
-	FX.ImpactFrame(GOLD)
-	FX.Flash(GOLD, 0.5, 0.5)
-	FX.Fade(FX.Box(CFrame.new(pos + V(0, 45, 0)), V(9, 100, 9), GOLD, 0.15), 0.8, { Size = V(0.2, 100, 0.2) }, "Quad", "In")
-	FX.Ring(V(pos.X, FLOOR + 0.4, pos.Z + 5), 3, 32, GOLD, 0.8)
-	FX.Text(pos + V(0, 20, 0), "TEAM SYNC!", GOLD, 64, 1.4)
-	FX.Sound("boom", 0.6, 1.6)
-	FX.Shake(2.4)
 end
 
 function on.GiantBalloon(d, pos)
@@ -145,7 +142,7 @@ function on.Singularity(d, pos)
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness = tint, 40, 3
 	l.Parent = core
-	FX.Sound("wind", 0.55, 1.2, d.Duration)
+	FX.Sound("void", 0.6, 1.2, d.Duration)
 	local t0, nextStreak = os.clock(), 0
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
@@ -155,7 +152,7 @@ function on.Singularity(d, pos)
 			for _, p in { core, halo, swirl, disc } do p:Destroy() end
 			FX.Fade(FX.Ball(pos, 2, hex("9FD0FF"), 0.1), 0.35, { Size = V(16, 16, 16) })
 			FX.Ring(V(pos.X, FLOOR + 0.3, pos.Z), 1, 13, tint, 0.45)
-			FX.Sound("boom", 1.2, 0.9)
+			FX.Sound("energyBlast", 1.2, 0.9)
 			FX.Shake(1.2)
 			return
 		end
@@ -182,6 +179,15 @@ function on.BossSlashWave(_, pos)
 end
 
 -- The ball leaves for the boss: a kick of dust where it stood and a shock ring it punches through.
+-- a team's Q or E goes off without a scene: the ball itself has to show it
+function on.TeamCast(d, pos)
+	local color: Color3 = d.Color or WHITE
+	local at = V(pos.X, FLOOR + 3, pos.Z)
+	FX.Star(CFrame.new(at + V(0, 2, 0)) * CFrame.Angles(-math.pi / 3, 0, 0), 9, color, 0.35)
+	FX.Ring(V(pos.X, FLOOR + 0.4, pos.Z), 7, 1, color, 0.25)
+	FX.Burst(at, "spark", 18, WHITE, color, 26, 1.4, 0.35)
+end
+
 function on.SkillLaunch(d, pos)
 	local color: Color3 = d.Color or WHITE
 	local at = V(pos.X, FLOOR + 3, pos.Z)
@@ -219,11 +225,12 @@ function on.SkillStrike(d, pos)
 	FX.Shake(2)
 end
 
-function on.BossPhase2(_, pos)
+local CRY: { [string]: string } = { Shirogane = "THE KING LETS GO", Verdan = "THE FOREST WAKES" } -- by boss, when it gets serious
+function on.BossPhase2(d, pos)
 	FX.ImpactFrame(RED)
 	FX.Ring(V(pos.X, FLOOR + 0.4, pos.Z + 5), 3, 40, RED, 1)
-	FX.Text(pos + V(0, 24, 0), "THE CURSE AWAKENS", RED, 54, 2)
-	FX.Sound("boom", 0.4, 1.6)
+	FX.Text(pos + V(0, 24, 0), CRY[d.BossName] or "THE CURSE AWAKENS", RED, 54, 2)
+	FX.Sound("blastBig", 0.6, 1.6)
 	FX.Shake(2.4)
 end
 
@@ -234,7 +241,7 @@ function on.BossDefeated(_, pos)
 		task.delay(i * 0.18, function()
 			local at = pos + V(rng:NextNumber(-7, 7), rng:NextNumber(2, 16), rng:NextNumber(0, 6))
 			FX.Fade(FX.Ball(at, 3, i % 2 == 0 and hex("B04BFF") or WHITE, 0.1), 0.5, { Size = V(18, 18, 18) })
-			FX.Sound("boom", 0.6 + i * 0.1, 1.1)
+			FX.Sound("blastBig", 0.6 + i * 0.1, 1.1)
 			FX.Shake(1.6)
 		end)
 	end
@@ -250,7 +257,7 @@ function on.BossImpact(d, _)
 			FX.Sound("boom", 0.9)
 		end
 		FX.Shake(1.3)
-	else
+	elseif d.Type == "ShadowSlashLaser" then
 		local len = math.abs(d.EndZ - d.StartZ) + 6
 		local cf = CFrame.new(d.CenterX, FLOOR + 3, (d.StartZ + d.EndZ) / 2)
 		FX.Fade(FX.Box(cf, V(d.Width * 0.45, 5, len), WHITE, 0), 0.35, { Size = V(0.1, 0.2, len) }, "Quad", "In")
@@ -279,8 +286,8 @@ local function flatDisc(pos: Vector3, r: number, color: Color3, tr: number): Par
 end
 
 (Remotes.BossAttackWarning :: RemoteEvent).OnClientEvent:Connect(function(d: any)
-	if type(d) ~= "table" then
-		return
+	if type(d) ~= "table" or (d.Type ~= "DarkMeteor" and d.Type ~= "ShadowSlashLaser") then
+		return -- the later stages draw their own warnings, see StageKit
 	end
 	local t = d.Duration or 1.6
 	if d.Type == "DarkMeteor" then

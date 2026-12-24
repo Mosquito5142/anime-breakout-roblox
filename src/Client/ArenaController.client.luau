@@ -26,9 +26,8 @@ local CutsceneEvent: RemoteEvent = Remotes.CutsceneEvent
 -- Constants from GameConfig
 local ARENA_ORIGIN: Vector3 = GameConfig.ARENA_ORIGIN
 local PADDLE_Z: number = ARENA_ORIGIN.Z + GameConfig.PADDLE_Z
-local PADDLE_MIN_X: number = ARENA_ORIGIN.X + GameConfig.PADDLE_MIN_X
-local PADDLE_MAX_X: number = ARENA_ORIGIN.X + GameConfig.PADDLE_MAX_X
-local PADDLE_MOVE_SPEED: number = GameConfig.PADDLE_MOVE_SPEED or 24
+local reachX: number = require(Shared:WaitForChild("TeamRules")).For(1).ReachX -- the server sends the match's own value
+local moveSpeed: number = GameConfig.PADDLE_MOVE_SPEED -- so is this one
 local DASH_COOLDOWN: number = GameConfig.DASH_COOLDOWN or 2.5
 local DASH_DURATION: number = GameConfig.DASH_DURATION or 0.2
 local DASH_DISTANCE: number = GameConfig.DASH_DISTANCE or 10
@@ -56,7 +55,13 @@ local isDashing: boolean = false
 local dashEndTime: number = 0
 local dashCooldownEnd: number = 0
 local slowMultiplier: number = 1.0
+local ice: { X: number, Width: number }? = nil -- slippery stretch of the players' line (LV2)
+local slide = 0 -- studs per second: on ice the shield keeps its momentum
+local ICE_GRIP = 2.6
 local isStunned: boolean = false
+local mirrored = false -- left is right (LV3)
+local tied = false -- vines around the shield until a dash (LV3)
+local VINE_SPEED = 0.35
 
 local cutsceneActive: boolean = false
 local cutsceneUntil: number = 0
@@ -81,8 +86,20 @@ local function getCharacterParts(): (Model?, BasePart?, Humanoid?)
 	return char, nil, hum
 end
 
+-- What the player is steering towards, -1, 0 or 1.
+local function steering(): number
+	local dir = 0
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or stickX < -0.25 then
+		dir -= 1
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or stickX > 0.25 then
+		dir += 1
+	end
+	return mirrored and -dir or dir
+end
+
 local function clampPaddleX(x: number): number
-	return math.clamp(x, PADDLE_MIN_X, PADDLE_MAX_X)
+	return math.clamp(x, ARENA_ORIGIN.X - reachX, ARENA_ORIGIN.X + reachX)
 end
 
 local function screenPointToArenaX(screenX: number, screenY: number): number?
@@ -101,7 +118,7 @@ local function screenPointToArenaX(screenX: number, screenY: number): number?
 		return nil
 	end
 	local hitPoint = unitRay.Origin + unitRay.Direction * t
-	return clampPaddleX(hitPoint.X)
+	return clampPaddleX(mirrored and 2 * ARENA_ORIGIN.X - hitPoint.X or hitPoint.X)
 end
 
 -- The local player's shield is drawn locally so it tracks input with no network lag.
@@ -138,6 +155,14 @@ local function updateLocalPaddle()
 		g.LocalTransparencyModifier = 1
 	end
 	if localPaddle and localPaddle.PrimaryPart then
+		local bar = localPaddle.PrimaryPart
+		if bar.Size ~= s.Size then -- cut short, or whole again
+			bar.Size = s.Size
+			local mine = bar:FindFirstChild("Glow")
+			if mine and mine:IsA("BasePart") and g and g:IsA("BasePart") then
+				mine.Size = g.Size
+			end
+		end
 		localPaddle.PrimaryPart.CFrame = CFrame.new(currentX, ARENA_ORIGIN.Y + 1.4, PADDLE_Z - 1.2)
 			* CFrame.Angles(0, 0, -smoothedLean * 0.35) * CFrame.Angles(0, math.pi, 0)
 	end
@@ -232,16 +257,13 @@ local function performDash()
 	end
 	local now = os.clock()
 	if now < dashCooldownEnd then
+		if tied then -- tears the vines even while the dash itself is not ready
+			TriggerDash:FireServer(0)
+		end
 		return
 	end
 
-	local moveDir = 0
-	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or stickX < -0.25 then
-		moveDir -= 1
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or stickX > 0.25 then
-		moveDir += 1
-	end
+	local moveDir = steering()
 	if moveDir == 0 then
 		if math.abs(targetX - currentX) > 0.5 then
 			moveDir = if targetX > currentX then 1 else -1
@@ -273,6 +295,15 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	if type(heroId) == "string" and GameConfig.HeroById[heroId] then
 		equippedHeroId = heroId
 	end
+
+	if type(payload.ReachX) == "number" then
+		reachX = payload.ReachX
+	end
+	if type(payload.PaddleSpeed) == "number" then
+		moveSpeed = payload.PaddleSpeed
+	end
+	ice = payload.Ice
+	mirrored, tied = payload.Mirror == true, payload.Vines == true
 
 	local state = payload.state or payload.State
 	if type(state) == "string" then
@@ -321,8 +352,12 @@ end)
 
 CutsceneEvent.OnClientEvent:Connect(function(data: any)
 	if type(data) == "table" and isInArena then
+		local now, duration = os.clock(), tonumber(data.Duration) or 2
 		cutsceneActive = true
-		cutsceneUntil = os.clock() + (tonumber(data.Duration) or 2)
+		cutsceneUntil = now + duration
+		if dashCooldownEnd > now then
+			dashCooldownEnd += duration -- the server's cooldown waits through the scene too
+		end
 	end
 end)
 
@@ -463,30 +498,42 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if not isStunned and not cutsceneActive then
 		local keyDir = 0
 		if not UserInputService:GetFocusedTextBox() then
-			if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or stickX < -0.25 then
-				keyDir -= 1
-			end
-			if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or stickX > 0.25 then
-				keyDir += 1
-			end
+			keyDir = steering()
 		end
 
-		local effectiveSpeed = PADDLE_MOVE_SPEED * slowMultiplier
+		local effectiveSpeed = moveSpeed * (tied and VINE_SPEED or slowMultiplier)
 		if isDashing then
 			effectiveSpeed *= 2.5
 		end
 
-		if keyDir ~= 0 then
+		if ice and math.abs(currentX - ice.X) <= ice.Width / 2 and not isDashing then
+			-- slow to get going, slow to stop; a dash cuts through it
+			local want = keyDir * effectiveSpeed
+			if keyDir ~= 0 then
+				useTouchTarget, lastMoveDir = false, keyDir
+			elseif useTouchTarget then
+				want = math.clamp((targetX - currentX) * 5, -effectiveSpeed * 1.5, effectiveSpeed * 1.5)
+			end
+			slide += (want - slide) * math.min(1, ICE_GRIP * dt)
+			currentX = clampPaddleX(currentX + slide * dt)
+			moveVelocityDir = math.clamp(slide / effectiveSpeed, -1, 1)
+			if not useTouchTarget then
+				targetX = currentX
+			end
+		elseif keyDir ~= 0 then
 			useTouchTarget = false
+			slide = keyDir * effectiveSpeed
 			lastMoveDir = keyDir
 			moveVelocityDir = keyDir
 			currentX = clampPaddleX(currentX + keyDir * effectiveSpeed * dt)
 			targetX = currentX
 		else
-			local diff = targetX - currentX
+			slide = 0
+			currentX = clampPaddleX(currentX) -- the reach changes with the length of the shield
+			local diff = clampPaddleX(targetX) - currentX
 			local maxStep = effectiveSpeed * (if useTouchTarget then 1.5 else 2.2) * dt
 			if math.abs(diff) <= maxStep then
-				currentX = targetX
+				currentX += diff
 			else
 				local dir = if diff > 0 then 1 else -1
 				lastMoveDir = dir

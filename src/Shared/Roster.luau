@@ -1,7 +1,9 @@
 --!strict
--- The gacha heroes: Plan v3's thirteen anime heroes, next to the three starters in GameConfig (Luffy, Zoro, Gojo).
+-- Every hero in the game. All of them come from summoning; nobody starts with one.
 -- Rarer means stronger; drop rates live in GameConfig.Banners.
+-- Luffy, Zoro and Gojo are the three the game was built on, so they are Mythic.
 -- Every skill is its own thing: the Id picks its effect (HeroPowers) and its cutscene (Client/AnimeScenes).
+-- The first three keep their scenes in Client/SkillShow, where Behavior picks them.
 local hex = Color3.fromHex
 
 export type Skill = { [string]: any }
@@ -9,15 +11,12 @@ export type Skill = { [string]: any }
 -- Per-rarity power: how hard ultimates hit the boss and how much everything else scales.
 local POWER: { [string]: { Boss: number, Mult: number } } = {
 	Common = { Boss = 260, Mult = 1.0 },
-	Rare = { Boss = 330, Mult = 1.12 },
-	Epic = { Boss = 420, Mult = 1.3 },
+	Rare = { Boss = 355, Mult = 1.12 },
+	Epic = { Boss = 460, Mult = 1.3 },
 	Legendary = { Boss = 500, Mult = 1.45 },
 	Mythic = { Boss = 600, Mult = 1.7 },
 	Prism = { Boss = 740, Mult = 1.95 },
 }
-
--- true hands every hero to every player, for testing; false = heroes come from the summon machine
-local UNLOCK_ALL = false
 
 local CREWS = {
 	{ Id = "OnePiece", Name = "One Piece", Kanji = "海賊", Color = hex("FFC337") },
@@ -32,7 +31,7 @@ local function hero(id: string, crew: string, rarity: string, name: string, kanj
 	local power = POWER[rarity]
 	for key, sk in skills do
 		sk.Key = key
-		sk.Behavior = sk.Id
+		sk.Behavior = sk.Behavior or sk.Id
 		sk.Cost = COST[key]
 		sk.CastTime, sk.HitAt = sk.Cast, sk.Hit
 		sk.Color = hex(sk.Color)
@@ -44,13 +43,23 @@ local function hero(id: string, crew: string, rarity: string, name: string, kanj
 	return {
 		Id = id, Crew = crew, Rarity = rarity,
 		Name = name, Kanji = kanji, Tagline = tagline,
-		Color = hex(c1), SecondaryColor = hex(c2), WeaponType = id, UnlockedByDefault = UNLOCK_ALL,
+		Color = hex(c1), SecondaryColor = hex(c2),
 		Skills = skills,
 	}
 end
 
 local HEROES = {
 	------------------------------------------------------------------ One Piece
+	hero("SunGod", "OnePiece", "Mythic", "Gear 5 Sun God", "太陽神", "Laughs, stretches, wins", "F5F5FF", "FFD74B", {
+		Q = { Id = "RubberRicochet", Behavior = "RubberRicochet", Name = "Gomu Rubber Whip", Kanji = "ゴムゴムの鞭", Cast = 1.55, Hit = 1.55, Color = "F5F5FF", Blurb = "Punches from block to block, then the boss" },
+		E = { Id = "GiantBalloon", Behavior = "GiantBalloon", Name = "Gum-Gum Giant", Kanji = "ゴムゴムの巨人", Cast = 2.9, Hit = 2.9, Color = "FFE678", RadiusMult = 2.4, Blurb = "Bite, blow, become huge" },
+		R = { Id = "BajrangGun", Behavior = "BajrangGun", Name = "Bajrang Gun", Kanji = "ゴムゴムの猿神銃", Cast = 5.2, Hit = 4.35, Color = "FF4137", Blurb = "A giant fist from the sky" },
+	}),
+	hero("Santoryu", "OnePiece", "Mythic", "Santoryu Swordsman", "三刀流", "Three blades, no hesitation", "2DE173", "106E3A", {
+		Q = { Id = "OniGiri", Behavior = "BandanaDashSlash", Name = "Bandana Oni Giri", Kanji = "三刀流 • 鬼斬り", Cast = 1.7, Hit = 1.7, Color = "2DE173", Blurb = "Draws three blades, chases and cuts" },
+		E = { Id = "DragonTwister", Behavior = "SwordTornado", Name = "Dragon Twister", Kanji = "黒縄 • 大龍巻", Cast = 2.1, Hit = 2.1, Color = "3CFFA5", Blurb = "Spins into a shredding tornado" },
+		R = { Id = "AsuraNineBlades", Behavior = "AsuraBlades", Name = "Asura: 9-Sword", Kanji = "鬼気九刀流 • 阿修羅", Cast = 5.0, Hit = 4.25, Color = "9B4BFF", Blurb = "Nine swords, and six blades that keep cutting" },
+	}),
 	hero("BlackLeg", "OnePiece", "Common", "Black Leg Ifrit", "魔神風脚", "A cook never uses his hands", "37AFFF", "FF8228", {
 		Q = { Id = "DiableConcasse", Name = "Diable Concasse", Kanji = "粗砕", Cast = 1.6, Hit = 1.25, Color = "FF7D23", Blurb = "A flaming heel drops down the lane to the boss" },
 		E = { Id = "IfritBoeufBurst", Name = "Ifrit Boeuf Burst", Kanji = "牛肉バースト", Cast = 1.8, Hit = 1.4, Color = "41C3FF", Blurb = "Blue fire spirals out step after step" },
@@ -83,6 +92,11 @@ local HEROES = {
 		R = { Id = "TengaiShinsei", Name = "Tengai Shinsei", Kanji = "天碍震星", Cast = 5.2, Hit = 3.9, Color = "DC4B2D", Blurb = "One meteor. Then the second one." },
 	}),
 	------------------------------------------------------------------ Jujutsu Kaisen
+	hero("Infinity", "JujutsuKaisen", "Mythic", "Infinity Sorcerer", "無下限", "Nobody gets close", "A546FF", "3CAAFF", {
+		Q = { Id = "LapseBlue", Behavior = "GravityPull", Name = "Lapse: Blue (Pull)", Kanji = "術式順転「蒼」", Cast = 1.75, Hit = 1.75, Color = "37A5FF", Blurb = "A blue void crushes blocks and the boss" },
+		E = { Id = "ReversalRed", Behavior = "RepulsionBlast", Name = "Reversal: Red (Blast)", Kanji = "術式反転「赫」", Cast = 2.0, Hit = 1.5, Color = "FF3741", Blurb = "A red burst throws everything away" },
+		R = { Id = "HollowPurple", Behavior = "HollowPurple", Name = "Hollow Purple", Kanji = "虚式「茈」", Cast = 5.2, Hit = 4.35, Color = "AF41FF", Blurb = "Erases the whole lane, then the boss" },
+	}),
 	hero("BlackFlash", "JujutsuKaisen", "Common", "Black Flash Brawler", "黒閃", "Hits first, hits twice", "E62D46", "2A7CFF", {
 		Q = { Id = "DivergentFist", Name = "Divergent Fist", Kanji = "逕庭拳", Cast = 1.6, Hit = 1.25, Color = "41A5F5", Blurb = "Every hit lands a second time" },
 		E = { Id = "BlackFlashChain", Name = "Black Flash Chain", Kanji = "黒閃連撃", Cast = 1.8, Hit = 1.35, Color = "EB2337", Blurb = "Four critical flashes, each one harder" },

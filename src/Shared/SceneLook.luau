@@ -21,6 +21,20 @@ SceneLook.Presets = {
 		Grade = { Saturation = 0.12, Contrast = 0.14, TintColor = hex("F4F0FF") },
 		Bloom = { Intensity = 0.32, Size = 18, Threshold = 1.35 },
 	},
+	-- Stage 2, the lantern street: moonlight above, warm windows below.
+	Arena2 = {
+		Lighting = { ClockTime = 0.4, Brightness = 1.9, Ambient = hex("857D94"), OutdoorAmbient = hex("938BA8"), ColorShift_Top = hex("D8D6F0"), ExposureCompensation = 0.12 },
+		Atmosphere = { Density = 0.24, Offset = 0.1, Color = hex("8A84A8"), Decay = hex("2E2C58"), Glare = 0, Haze = 1.1 },
+		Grade = { Saturation = 0.08, Contrast = 0.1, TintColor = hex("FFF4E6") },
+		Bloom = { Intensity = 0.32, Size = 18, Threshold = 1.4 },
+	},
+	-- Stage 3, the throne hall: cold moonlight through a missing roof, green fire along the walls.
+	Arena3 = {
+		Lighting = { ClockTime = 0.4, Brightness = 2.1, Ambient = hex("96939C"), OutdoorAmbient = hex("A2A0AA"), ColorShift_Top = hex("E6E8F0"), ExposureCompensation = 0.14 },
+		Atmosphere = { Density = 0.22, Offset = 0.1, Color = hex("8FA39C"), Decay = hex("26423A"), Glare = 0, Haze = 1.2 },
+		Grade = { Saturation = 0.08, Contrast = 0.1, TintColor = hex("FAFFFB") },
+		Bloom = { Intensity = 0.32, Size = 18, Threshold = 1.4 },
+	},
 }
 
 function SceneLook.Apply(name: string, seconds: number?)

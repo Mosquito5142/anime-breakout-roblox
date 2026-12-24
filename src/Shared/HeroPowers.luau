@@ -1,5 +1,5 @@
 --!strict
--- What each roster skill does to the match: one function per skill Id, plus the small hooks the
+-- What each hero's skill does to the match: one function per skill Id, plus the small hooks the
 -- engine calls while a lasting power is active. x / z are arena coordinates, like in BreakoutEngine.
 -- Runs on the server in a raid, and on the client against SkillPreview's practice street, so that what a
 -- player sees before summoning is exactly what the skill does.
@@ -20,7 +20,7 @@ local rng = Random.new()
 local BOSS = GameConfig.Boss.ShadowShogun.Position
 local abs, sqrt, floor, max, min = math.abs, math.sqrt, math.floor, math.max, math.min
 
-type C = { e: any, pl: Player, sk: any, color: Color3, x: number, z: number, x0: number, z0: number, ball: any, pow: number }
+type C = { e: any, pl: Player, sk: any, color: Color3, x: number, z: number, x0: number, z0: number, ball: any, pow: number, cast: number }
 
 ------------------------------------------------------------------ helpers
 local function fx(c: C, kind: string, x: number, z: number, more: { [string]: any }?)
@@ -33,15 +33,15 @@ local function world(c: C, x: number, z: number): Vector3
 	return Vector3.new(c.e.arenaOrigin.X + x, c.e.arenaOrigin.Y, c.e.arenaOrigin.Z + z)
 end
 local function later(c: C, t: number, fn: () -> ())
-	task.delay(t, function()
+	c.e.clock:After(t, function()
 		if c.e.running then
 			fn()
 		end
-	end)
+	end, c.cast)
 end
--- lasting powers start counting when the cutscene lets go
+-- lasting powers start counting when the cutscene lets go: match time stands still until then
 local function untilT(c: C, dur: number): number
-	return max(os.clock(), c.e.cutsceneFrozenUntil) + dur
+	return c.e.clock:Now() + dur
 end
 local function boss(c: C, amount: number)
 	if c.e.running and amount > 0 then
@@ -104,12 +104,12 @@ local function along(c: C, k: number): (number, number)
 end
 -- Powers may shove blocks about, but the street keeps its layout: call this before moving one and it
 -- slides back home once the power lets go (see HeroPowers.Step).
-function HeroPowers.Shove(b: any)
+function HeroPowers.Shove(e: any, b: any)
 	b.homeX, b.homeZ = b.homeX or b.x, b.homeZ or b.z
-	b.shovedAt = os.clock()
+	b.shovedAt = e.clock:Now()
 end
 local function move(c: C, b: any, x: number, z: number)
-	HeroPowers.Shove(b)
+	HeroPowers.Shove(c.e, b)
 	b.x = math.clamp(x, -c.e.halfWidth + 3, c.e.halfWidth - 3)
 	b.z = math.clamp(z, -c.e.halfDepth + 12, GameConfig.PADDLE_Z - 12)
 	c.e:UpdateBlockCFrame(b)
@@ -143,10 +143,11 @@ local function tint(b: any, color: Color3)
 		b.part:SetAttribute("PowerTint", color)
 	end
 end
+-- kept per player: two people may run the same power side by side
 local function lasting(c: C, key: string, dur: number, extra: { [string]: any }?): any
 	local s: any = extra or {}
 	s.untilT, s.c = untilT(c, dur), c
-	c.e.powers[key] = s
+	c.e.powers[key .. c.pl.UserId] = s
 	return s
 end
 local function transform(c: C, dur: number, speed: number, dmg: number)
@@ -205,6 +206,89 @@ local function swarm(c: C, n: number, dur: number, spread: number)
 end
 local BLUE, FIRE, INK = Color3.fromHex("41C3FF"), Color3.fromHex("FF7D23"), Color3.fromHex("1A1024")
 
+------------------------------------------------------------------ Santoryu: three swords, then nine
+function cast.OniGiri(c)
+	transform(c, 5, 1.75, 1.2)
+	c.ball.transformHitsLeft, c.ball.piercing = 9, true
+end
+function cast.DragonTwister(c)
+	transform(c, 4.5, 0.95, 1.6)
+	c.ball.transformRadius = 6
+end
+function cast.AsuraNineBlades(c)
+	ult(c)
+	if c.e.running then
+		transform(c, 4.5, 1.3, 1.6)
+		c.ball.piercing = true
+		swarm(c, 6, 4.5, 2)
+	end
+end
+
+------------------------------------------------------------------ Sun God: rubber
+function cast.RubberRicochet(c)
+	transform(c, 4.5, 1.4, 1.5)
+	c.ball.transformHitsLeft = 9
+end
+function cast.GiantBalloon(c)
+	transform(c, 5, 0.9, 2)
+	local b = c.ball
+	b.transformRadius = 11
+	b.radius = b.baseRadius * c.sk.RadiusMult
+	b.part.Size = Vector3.one * b.radius * 2
+	-- grow away from the rails so the first frame is not already a bounce
+	b.x = math.clamp(b.x, -c.e.halfWidth + b.radius + 0.1, c.e.halfWidth - b.radius - 0.1)
+	b.z = math.clamp(b.z, -c.e.halfDepth + b.radius + 0.1, GameConfig.PADDLE_Z - b.radius - 2)
+	c.e:TriggerBalloonShockwave(b)
+end
+function cast.BajrangGun(c)
+	-- the fist lands on the boss; only what stands under the shockwave goes with it
+	if c.e:DamageWhere(c.pl, 3, function(b)
+		return (b.x - c.x) ^ 2 + (b.z - c.z) ^ 2 <= 20 * 20
+	end) then
+		ult(c)
+	end
+end
+
+------------------------------------------------------------------ Infinity: pull, push, erase
+function cast.LapseBlue(c)
+	local dur = 3.4
+	local left = max(0, dur - c.e.clock.frozen) -- it opens during the scene, like its picture
+	table.insert(c.e.singularities, { x = c.x, z = c.z, radius = 16, untilT = untilT(c, left), tickAt = 0, owner = c.pl })
+	emit(c.e, "Singularity", { Position = world(c, c.x, c.z) + Vector3.new(0, 3, 0), Radius = 16, Duration = dur })
+	for i = 1, 5 do -- it opens at the boss's feet, so he is crushed as well
+		later(c, i * 0.4, function()
+			boss(c, 14 * c.pow)
+		end)
+	end
+end
+function cast.ReversalRed(c)
+	local thrown = {}
+	for _, b in live(c) do
+		local dx, dz = b.x - c.x, b.z - c.z
+		local d = max(0.5, sqrt(dx * dx + dz * dz))
+		if d <= 18 then
+			local push = 14 * (1 - d / 18 * 0.6)
+			move(c, b, b.x + dx / d * push, b.z + dz / d * push)
+			table.insert(thrown, b)
+		end
+	end
+	for _, b in thrown do
+		c.e:DamageBlock(b, 2, c.pl, true)
+	end
+	boss(c, 140 * c.pow)
+end
+function cast.HollowPurple(c)
+	-- the sphere erases the lane it really flies through: ball to boss
+	local dx, dz = BOSS.X - c.e.arenaOrigin.X - c.x0, BOSS.Z - c.e.arenaOrigin.Z - c.z0
+	local len = max(0.01, dx * dx + dz * dz)
+	if c.e:DamageWhere(c.pl, 99, function(b)
+		local k = math.clamp(((b.x - c.x0) * dx + (b.z - c.z0) * dz) / len, 0, 1)
+		return (b.x - c.x0 - dx * k) ^ 2 + (b.z - c.z0 - dz * k) ^ 2 <= 10 * 10
+	end) then
+		ult(c)
+	end
+end
+
 ------------------------------------------------------------------ Black Leg: kicks
 function cast.DiableConcasse(c)
 	local x, z = along(c, 1)
@@ -253,7 +337,7 @@ function cast.HikenFireFist(c)
 end
 function cast.HiganFireGun(c)
 	swarm(c, 8, 5, 2.4)
-	boss(c, 30 * c.pow)
+	boss(c, 60 * c.pow)
 end
 function cast.DaiEnkaiEntei(c)
 	local x, z = along(c, 0.85)
@@ -278,7 +362,7 @@ end
 ------------------------------------------------------------------ Nine-Tails: clones, wind, the fox
 function cast.ShadowClone(c)
 	swarm(c, 8, 7, 2.2)
-	boss(c, 25 * c.pow)
+	boss(c, 60 * c.pow)
 end
 function cast.Rasenshuriken(c)
 	local x, z = along(c, 0.8)
@@ -339,8 +423,8 @@ end
 
 ------------------------------------------------------------------ Copy Ninja: lightning blade, Kamui
 function cast.Raikiri(c)
-	transform(c, 5, 1.9, 1.6 * c.pow)
-	c.ball.transformHitsLeft, c.ball.piercing = 16, true
+	transform(c, 5, 1.9, 0.6 * c.pow)
+	c.ball.transformHitsLeft, c.ball.piercing = 6, true
 end
 function cast.KamuiVortex(c)
 	local x, z = along(c, 0.45)
@@ -434,14 +518,22 @@ function cast.DivineFlame(c)
 		boss(c, 85 * c.pow)
 	end)
 end
+-- A storm of small hits: the cuts share the skill's BossDamage, so their number changes the look, not the
+-- strength. 740 / 37 is a whole number, nothing gets lost in rounding.
+local SHRINE_CUTS, SHRINE_MARCH, SHRINE_TIME = 37, 14, 3
 function cast.MalevolentShrine(c)
-	for i = 1, 14 do -- one cut after another, all the way to the boss
-		later(c, (i - 1) * 0.075, function()
-			local x, z = along(c, (i - 0.5) / 14)
-			local a = rng:NextNumber(-0.9, 0.9)
-			local dx, dz = math.cos(a) * 11, math.sin(a) * 11
-			cut(c, x - dx, z - dz, x + dx, z + dz, 1.2, 2, "cut")
-			ult(c, 1 / 14)
+	for i = 1, SHRINE_CUTS do -- faster and faster
+		later(c, SHRINE_TIME * ((i - 1) / (SHRINE_CUTS - 1)) ^ 0.85, function()
+			if i <= SHRINE_MARCH then -- down the street, through the blocks
+				local x, z = along(c, (i - 0.5) / SHRINE_MARCH)
+				local a = rng:NextNumber(-0.9, 0.9)
+				local dx, dz = math.cos(a) * 11, math.sin(a) * 11
+				cut(c, x - dx, z - dz, x + dx, z + dz, 1.2, 2, "cut")
+			else -- then all of them on the boss
+				local x, z = along(c, 1)
+				fx(c, "slay", x, z, { Last = i == SHRINE_CUTS })
+			end
+			ult(c, 1 / SHRINE_CUTS)
 		end)
 	end
 end
@@ -691,8 +783,8 @@ end
 ------------------------------------------------------------------ engine hooks
 HeroPowers.Cast = cast
 
-function HeroPowers.Land(e: any, player: Player, skill: any, color: Color3, aimX: number, aimZ: number, ball: any)
-	cast[skill.Id]({ e = e, pl = player, sk = table.clone(skill), color = color, x = aimX, z = aimZ, x0 = ball.x, z0 = ball.z, ball = ball, pow = skill.Power })
+function HeroPowers.Land(e: any, player: Player, skill: any, color: Color3, aimX: number, aimZ: number, ball: any, castId: number)
+	cast[skill.Id]({ e = e, pl = player, sk = table.clone(skill), color = color, x = aimX, z = aimZ, x0 = ball.x, z0 = ball.z, ball = ball, pow = skill.Power, cast = castId })
 end
 
 ------------------------------------------------------------------ the strike
@@ -710,7 +802,7 @@ function HeroPowers.BeginStrike(e: any, ball: any, player: Player, skill: any, c
 	ball.strike = {
 		player = player, color = color, skill = skill.Id,
 		damage = 40 * (skill.Power or 1),
-		from = max(os.clock(), e.cutsceneFrozenUntil),
+		from = e.clock:Now(),
 	}
 	if ball.transformUntil and ball.transformUntil > 0 then
 		ball.transformUntil += 1 -- the flight does not eat into a lasting form
@@ -776,9 +868,9 @@ function HeroPowers.StepStrike(e: any, ball: any, now: number, dt: number): bool
 	return true
 end
 
-local function active(e: any, key: string): any
-	local s = e.powers[key]
-	return s and os.clock() < s.untilT and s or nil
+local function active(e: any, key: string, player: Player?): any
+	local s = player and e.powers[key .. player.UserId]
+	return s and e.clock:Now() < s.untilT and s or nil
 end
 
 function HeroPowers.Step(e: any, now: number, dt: number)
@@ -808,7 +900,7 @@ end
 
 -- a ball touched a block (called after the ball's own damage)
 function HeroPowers.BlockHit(e: any, ball: any, block: any)
-	local d = not ball.isClone and active(e, "divergent")
+	local d = not ball.isClone and active(e, "divergent", ball.owner)
 	if d then -- the cursed energy arrives a moment after the fist
 		local x, z = block.x, block.z
 		later(d.c, 0.16, function()

@@ -15,7 +15,12 @@ local REMOTE_EVENTS = {
 	"BossAttackWarning",
 	"QuickStartSolo",
 	"LeaveQueue",
+	"SetCircleSize",
+	"SetCircleStage",
 	"CutsceneEvent",
+	"SetAudio",
+	"Notice",
+	"TestEnergy",
 }
 
 local REMOTE_FUNCTIONS = {

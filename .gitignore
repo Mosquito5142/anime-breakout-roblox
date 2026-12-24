@@ -12,3 +12,7 @@ Thumbs.db
 # Blender autosaves
 *.blend1
 *.blend2
+
+# Local only
+__pycache__/
+_backup*/

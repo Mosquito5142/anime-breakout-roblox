@@ -126,6 +126,8 @@ return function(kit: any): { [string]: (any) -> () }
 		FX.Star(CFrame.new(at), size, color or WHITE, 0.3)
 		FX.Sound("tick", 2, 1)
 	end
+	-- FusionShow stages its scenes with the same crew
+	kit.prop, kit.statue, kit.blaze, kit.crackle, kit.face, kit.foot, kit.every = prop, statue, blaze, crackle, face, foot, every
 
 	local scenes: { [string]: (any) -> () } = {}
 

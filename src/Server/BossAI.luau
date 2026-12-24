@@ -1,5 +1,6 @@
 --!strict
--- Two-phase boss AI for Yomigura, the curse at the crossing.
+-- Two-phase boss AI for Yomigura, the curse at the crossing (LV1), and what every boss shares: cadence, waves,
+-- lanes, stuns, dodges and phases. The other stages build on it, see Shirogane.
 -- Claw waves, rubble dropped on the players, cars thrown into the middle of the street that stay there as
 -- obstacles, and a phase-2 mouth beam, with Stun / Energy Drain / Heart Loss and Perfect Dodge (+25 Energy)!
 
@@ -15,8 +16,12 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local BossAI = {}
 BossAI.__index = BossAI
 
+local ESCAPE = 14 -- studs: falling debris always leaves everybody a safe spot this close. With the warning time that
+-- is a brisk walk, no dash needed
+
 export type BossCallbacks = {
 	onBossDefeated: () -> (),
+	onDodge: ((player: Player) -> ())?,
 }
 
 type SlashWaveObj = {
@@ -26,6 +31,8 @@ type SlashWaveObj = {
 	width: number,
 	speed: number,
 	resolvedPlayers: { [Player]: boolean },
+	vx: number?, -- waves of helpers drift sideways to where they were aimed
+	onHit: ((player: Player, pState: any) -> ())?, -- instead of the usual stun
 }
 
 type MeteorObj = {
@@ -37,6 +44,7 @@ type MeteorObj = {
 	duration: number,
 	startY: number,
 	endY: number,
+	met: { [Player]: boolean }?, -- shared by one volley: whom it has already hit, or who dashed through it
 	-- cars only: thrown in an arc from the boss, parked where they land
 	car: string?,
 	fromX: number?,
@@ -78,17 +86,16 @@ local function getEffectsFolder(): Folder
 	return folder
 end
 
-function BossAI.new(engine: any, playerStates: { [Player]: any }, callbacks: BossCallbacks)
-	local self = setmetatable({}, BossAI)
+function BossAI.new(engine: any, playerStates: { [Player]: any }, callbacks: BossCallbacks, class: any?): any
+	local self: any = setmetatable({}, class or BossAI)
 
-	local bossCfg = GameConfig.Boss.ShadowShogun
-	self.config = bossCfg
+	self.config = (GameConfig.Boss :: any)[engine.rules.Stage.Boss]
 	self.engine = engine
 	self.playerStates = playerStates
 	self.callbacks = callbacks
 
-	self.maxHP = bossCfg.MaxHP
-	self.hp = bossCfg.MaxHP
+	self.maxHP = engine.rules.BossHP
+	self.hp = self.maxHP
 	self.phase = 1
 	self.running = false
 	self.attackIndex = 0
@@ -197,30 +204,43 @@ function BossAI:GetActivePlayerXs(): { number }
 	return xs
 end
 
-function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: boolean)
-	local now = os.clock()
+local function standing(pState: any): Vector3
 	local origin = GameConfig.ARENA_ORIGIN
-	local pos = Vector3.new(origin.X + pState.x, origin.Y + 2.5, origin.Z + GameConfig.PADDLE_Z)
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+	return Vector3.new(origin.X + pState.x, origin.Y + 2.5, origin.Z + GameConfig.PADDLE_Z)
+end
 
-	local isDashing = pState.isDashing or (now < pState.dashIFramesUntil)
-	if isDashing then
-		-- PERFECT DODGE! Award +25 Energy
-		local bonus = self.config.PerfectDodgeEnergy or 25
-		if self.engine then
-			self.engine:AddEnergy(player, bonus)
+-- True when this attack does nothing to them: dashed through (rewarded), or stunned only a moment ago. Nobody is
+-- hit twice in a row, so there is always time to get back to the ball.
+function BossAI:Spared(player: Player, pState: any): boolean
+	local now = self.engine.clock:Now()
+	if pState.isDashing or now < pState.dashIFramesUntil then
+		local bonus = self.config.PerfectDodgeEnergy
+		self.engine:AddEnergy(player, bonus)
+		if self.callbacks.onDodge then
+			self.callbacks.onDodge(player)
 		end
-		vfxEvent:FireAllClients("PerfectDodge", {
-			Position = pos,
+		;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("PerfectDodge", {
+			Position = standing(pState),
 			EnergyGain = bonus,
 			PlayerName = player.Name,
 			UserId = player.UserId,
 		})
+		return true
+	end
+	return now < (pState.stunUntil or 0) + self.config.StunGrace
+end
+
+function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: boolean)
+	if self:Spared(player, pState) then
 		return
 	end
+	local now = self.engine.clock:Now()
+	local pos = standing(pState)
+	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 
-	-- HIT! Stun for 1.5s + drain 15 Energy (+ deduct 1 Team Heart if Heavy Laser)
-	local stunDur = self.config.StunDuration or 1.5
+	-- HIT! Stun and drain 15 Energy. The beam takes a heart instead of a long stun: with both, one mistake
+	-- would cost the ball as well, and so a second heart.
+	local stunDur = isHeavyLaser and self.config.LaserStunDuration or self.config.StunDuration
 	local drain = self.config.EnergyDrain or 15
 	pState.stunUntil = math.max(pState.stunUntil or 0, now + stunDur)
 	pState.energy = math.max(0, pState.energy - drain)
@@ -244,15 +264,16 @@ function BossAI:Step(dt: number)
 	-- 1. Attack cadence timer
 	self.nextAttackTimer -= dt
 	if self.nextAttackTimer <= 0 then
-		self:ExecuteNextAttack()
+		local again: number? = self:ExecuteNextAttack() -- a boss who could not attack just now says when to ask again
 		local cadence = (self.phase == 2) and (self.config.Phase2Cadence or 4.2) or (self.config.Phase1Cadence or 5.5)
-		self.nextAttackTimer = cadence
+		self.nextAttackTimer = again or cadence
 	end
 
 	-- 2. Move visible 3D Dark Katana Slash Waves
 	for i = #self.slashWaves, 1, -1 do
 		local wave = self.slashWaves[i]
 		wave.z += wave.speed * dt
+		wave.x += (wave.vx or 0) * dt
 		if wave.part and wave.part.Parent then
 			wave.part.CFrame = CFrame.new(origin.X + wave.x, origin.Y + 2.0, origin.Z + wave.z)
 		end
@@ -260,9 +281,13 @@ function BossAI:Step(dt: number)
 		if math.abs(wave.z - GameConfig.PADDLE_Z) <= 2.4 then
 			for player, pState in pairs(self.playerStates) do
 				if not wave.resolvedPlayers[player] then
-					if math.abs(pState.x - wave.x) <= (wave.width * 0.5 + 1.4) then
+					if math.abs(pState.x - wave.x) <= wave.width * 0.5 then -- what you see is what hits
 						wave.resolvedPlayers[player] = true
-						self:ResolvePlayerHit(player, pState, false)
+						if wave.onHit then
+							wave.onHit(player, pState)
+						else
+							self:ResolvePlayerHit(player, pState, false)
+						end
 					end
 				end
 			end
@@ -301,7 +326,8 @@ function BossAI:Step(dt: number)
 				self.engine:LandCar(m.x, m.z, m.car, m.yaw :: number)
 			else
 				for player, pState in pairs(self.playerStates) do
-					if math.abs(pState.x - m.x) <= m.radius then
+					if math.abs(pState.x - m.x) <= m.radius and not m.met[player] then
+						m.met[player] = true
 						self:ResolvePlayerHit(player, pState, false)
 					end
 				end
@@ -327,9 +353,11 @@ function BossAI:Step(dt: number)
 		laser.elapsed += dt
 		if laser.elapsed >= laser.duration then
 			local halfW = laser.width * 0.5
+			local heartsBefore = self.engine.hearts
 			for player, pState in pairs(self.playerStates) do
 				if math.abs(pState.x - laser.centerX) <= halfW then
-					self:ResolvePlayerHit(player, pState, true)
+					-- one shot costs the team one heart at most, however many it catches
+					self:ResolvePlayerHit(player, pState, self.engine.hearts == heartsBefore)
 					if not self.running then
 						return
 					end
@@ -338,7 +366,7 @@ function BossAI:Step(dt: number)
 
 			local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 			vfxEvent:FireAllClients("BossImpact", {
-				Type = "ShadowSlashLaser",
+				Type = self.config.LaserLook or "ShadowSlashLaser",
 				CenterX = laser.worldCenterX,
 				Width = laser.width,
 				StartZ = laser.startZ,
@@ -350,9 +378,9 @@ function BossAI:Step(dt: number)
 	end
 end
 
-function BossAI:ExecuteNextAttack()
+function BossAI:ExecuteNextAttack(): number?
 	if not self.running then
-		return
+		return nil
 	end
 
 	self.attackIndex += 1
@@ -379,12 +407,13 @@ function BossAI:ExecuteNextAttack()
 			self:TriggerHeavyShadowLaser()
 		end
 	end
+	return nil
 end
 
 function BossAI:TriggerDarkKatanaSlashWave()
 	local origin = GameConfig.ARENA_ORIGIN
 	local playerXs = self:GetActivePlayerXs()
-	local targetX = math.clamp(playerXs[math.random(1, #playerXs)], GameConfig.PADDLE_MIN_X + 2, GameConfig.PADDLE_MAX_X - 2)
+	local targetX = math.clamp(playerXs[math.random(1, #playerXs)], -self.engine.rules.ReachX + 2, self.engine.rules.ReachX - 2)
 	local width = self.config.SlashWaveWidth or 10
 	local speed = self.config.SlashWaveSpeed or 38
 
@@ -419,19 +448,67 @@ function BossAI:TriggerDarkKatanaSlashWave()
 	})
 end
 
+-- How far somebody at x has to go to stand clear of all these landing spots. math.huge: no safe spot at all.
+function BossAI.Escape(x: number, spots: { number }, radius: number, reach: number): number
+	local clear = radius + 0.5
+	local function safe(at: number): boolean
+		if math.abs(at) > reach then
+			return false
+		end
+		for _, s in spots do
+			if math.abs(at - s) < clear - 0.001 then
+				return false
+			end
+		end
+		return true
+	end
+	if safe(x) then
+		return 0
+	end
+	local best = math.huge
+	for _, s in spots do
+		for _, at in { s - clear, s + clear } do
+			if safe(at) then
+				best = math.min(best, math.abs(at - x))
+			end
+		end
+	end
+	return best
+end
+
+-- Where one volley comes down: close to the players, but never so that somebody cannot get away.
+function BossAI.Volley(playerXs: { number }, count: number, radius: number, reach: number): { number }
+	local spots: { number } = {}
+	for i = 1, count do
+		local baseX = playerXs[((i - 1) % #playerXs) + 1]
+		for _ = 1, 8 do
+			local jitter = (i == 1) and math.random(-2, 2) or math.random(-14, 14)
+			table.insert(spots, math.clamp(baseX + jitter, -reach, reach))
+			local fair = true
+			for _, x in playerXs do
+				fair = fair and BossAI.Escape(x, spots, radius, reach) <= ESCAPE
+			end
+			if fair then
+				break
+			end
+			table.remove(spots)
+		end
+	end
+	return spots
+end
+
 function BossAI:TriggerFallingMeteors()
 	local count = (self.phase == 2) and (self.config.MeteorCountP2 or 3) or (self.config.MeteorCountP1 or 2)
+	count += self.engine.rules.ExtraMeteors
 	local radius = self.config.MeteorRadius or 6.5
 	local fallDuration = 1.6
 	local origin = GameConfig.ARENA_ORIGIN
 	local playerXs = self:GetActivePlayerXs()
 
 	local positions: { Vector3 } = {}
+	local met: { [Player]: boolean } = {}
 
-	for i = 1, count do
-		local baseX = playerXs[((i - 1) % #playerXs) + 1]
-		local jitter = (i == 1) and math.random(-2, 2) or math.random(-14, 14)
-		local targetX = math.clamp(baseX + jitter, GameConfig.PADDLE_MIN_X, GameConfig.PADDLE_MAX_X)
+	for i, targetX in BossAI.Volley(playerXs, count, radius, self.engine.rules.ReachX) do
 		local targetZ = GameConfig.PADDLE_Z
 
 		table.insert(positions, Vector3.new(origin.X + targetX, origin.Y + 0.4, origin.Z + targetZ))
@@ -462,6 +539,7 @@ function BossAI:TriggerFallingMeteors()
 			duration = fallDuration,
 			startY = 38,
 			endY = origin.Y + 2.0,
+			met = met,
 		})
 	end
 
@@ -480,7 +558,7 @@ function BossAI:TriggerHeavyShadowLaser()
 	local origin = GameConfig.ARENA_ORIGIN
 	local playerXs = self:GetActivePlayerXs()
 
-	local targetX = math.clamp(playerXs[math.random(1, #playerXs)], GameConfig.PADDLE_MIN_X + 3, GameConfig.PADDLE_MAX_X - 3)
+	local targetX = math.clamp(playerXs[math.random(1, #playerXs)], -self.engine.rules.ReachX + 3, self.engine.rules.ReachX - 3)
 	local worldCenterX = origin.X + targetX
 	local startZ = origin.Z + GameConfig.BOSS_Z
 	local endZ = origin.Z + GameConfig.LOSE_Z
@@ -488,7 +566,7 @@ function BossAI:TriggerHeavyShadowLaser()
 
 	local warningRemote = Remotes.BossAttackWarning :: RemoteEvent
 	warningRemote:FireAllClients({
-		Type = "ShadowSlashLaser",
+		Type = self.config.LaserLook or "ShadowSlashLaser",
 		CenterX = worldCenterX,
 		Width = laserWidth,
 		StartZ = startZ,

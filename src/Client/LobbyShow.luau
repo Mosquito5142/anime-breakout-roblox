@@ -37,14 +37,15 @@ local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, hex("FF5A6E")), ColorSequenceKeypoint.new(0.2, hex("FFB84A")), ColorSequenceKeypoint.new(0.4, hex("7CF07A")),
 	ColorSequenceKeypoint.new(0.6, hex("54D8FF")), ColorSequenceKeypoint.new(0.8, hex("B07CFF")), ColorSequenceKeypoint.new(1, hex("FF6EC8")),
 })
-local HERO_JP: { [string]: { string } } = {
-	Santoryu = { "三刀流", "Three blades, no hesitation" },
-	Infinity = { "無下限", "Nobody gets close" },
-	SunGod = { "太陽神", "Laughs, stretches, wins" },
+-- the first three heroes stand and show off in their own way, everybody else like their crew
+local OWN_POSE: { [string]: boolean } = {
+	Santoryu = true,
+	Infinity = true,
+	SunGod = true,
 }
 
 local function jpOf(h: any): { string }
-	return HERO_JP[h.Id] or { h.Kanji or h.Name, h.Tagline or "" }
+	return { h.Kanji, h.Tagline }
 end
 
 local LobbyShow = {
@@ -517,7 +518,7 @@ local function attitude(rig: any, heroId: string, t: number)
 	local p = rig.pose
 	local s = sin(t * 2.6) * 0.04
 	local cfg = GameConfig.HeroById[heroId]
-	if cfg and cfg.Crew then
+	if cfg and not OWN_POSE[heroId] then
 		-- each crew has its own way of standing around
 		if cfg.Crew == "Tide" then
 			p.mouth = "MouthGrin"
@@ -705,7 +706,67 @@ local function resultCard(s: Session, style: any, res: any, opts: any)
 	end
 end
 
--- res is the server's answer to RollGacha; the show only dresses up what was already decided.
+-- Ten at once: everything that came out, the best first.
+local function manyCard(s: Session, res: any, opts: any)
+	local Thumb = require(script.Parent:WaitForChild("Thumb")) :: any
+	local card = keep(s, make("Frame", { Name = "ManyCard", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 460), Size = UDim2.fromOffset(640, 372), BackgroundColor3 = INK, BackgroundTransparency = 0.06 }, gui))
+	round(card, 18, GOLD, 3)
+	make("UIScale", { Scale = panelFit(640, 372, 0.95, 0.72) }, card)
+	local rolls = table.clone(res.Rolls)
+	local order = {}
+	for i, r in rolls do
+		order[r] = i
+	end
+	table.sort(rolls, function(a, b)
+		local ra, rb = rarityIndex(a.Rarity), rarityIndex(b.Rarity)
+		if ra ~= rb then
+			return ra > rb
+		end
+		return order[a] < order[b]
+	end)
+	local fresh = 0
+	for i, r in rolls do
+		local tier = RARITY[rarityIndex(r.Rarity)]
+		local cell = make("Frame", { Name = "Roll" .. i, Position = UDim2.fromOffset(18 + (i - 1) % 5 * 122, 50 + (i - 1) // 5 * 124), Size = UDim2.fromOffset(116, 118), BackgroundColor3 = INK:Lerp(tier.color, 0.22) }, card)
+		round(cell, 12, tier.color, 2)
+		LobbyShow.Rarity(cell:FindFirstChildOfClass("UIStroke"), tier.id, "Color")
+		local art = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 2), Size = UDim2.fromOffset(80, 80) }, cell)
+		if r.HeroId then
+			Thumb.Face(art, r.HeroId)
+		else
+			Thumb.Orb(art, r.StyleId)
+		end
+		local name = r.HeroId or GameConfig.GachaPool.ById[r.StyleId].Name
+		text(cell, name, 13, WHITE, UDim2.fromOffset(4, 80), UDim2.new(1, -8, 0, 16), { TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd })
+		LobbyShow.Rarity(text(cell, r.Rarity, 12, tier.color, UDim2.fromOffset(4, 97), UDim2.new(1, -8, 0, 15), { TextXAlignment = Enum.TextXAlignment.Center }), tier.id, "TextColor3")
+		if not r.IsDuplicate then
+			fresh += 1
+			local new = text(cell, "NEW!", 22, GOLD, UDim2.new(1, -46, 0, -8), UDim2.fromOffset(52, 24), { FontFace = COMIC, Rotation = 9, TextXAlignment = Enum.TextXAlignment.Center })
+			make("UIStroke", { Color = INK, Thickness = 3 }, new)
+		end
+	end
+	text(card, `ได้ของใหม่ {fresh} ชิ้น`, 20, WHITE, UDim2.fromOffset(20, 12), UDim2.fromOffset(300, 28), { FontFace = BOLD })
+	text(card, `ของซ้ำคืน {res.Refund} เหรียญ`, 18, GOLD, UDim2.new(1, -320, 0, 12), UDim2.fromOffset(300, 28), { FontFace = BOLD, TextXAlignment = Enum.TextXAlignment.Right })
+	local rich = (res.Coins or 0) >= opts.cost
+	local again = button(card, rich and `SUMMON x{#rolls} ({opts.cost})` or `NEED {opts.cost} COINS`, rich and GOLD or hex("5A5668"), UDim2.fromOffset(18, 308), UDim2.fromOffset(296, 48))
+	again.Name, again.Active = "Again", rich
+	again.MouseButton1Click:Connect(function()
+		if rich then
+			rich = false
+			opts.again()
+		end
+	end)
+	local close = button(card, "DONE", hex("8A84A0"), UDim2.fromOffset(326, 308), UDim2.fromOffset(296, 48))
+	close.Name = "Done"
+	close.MouseButton1Click:Connect(function()
+		opts.close()
+	end)
+	FX.Tween(card, 0.45, { Position = UDim2.new(0.5, 0, 1, -20) }, "Back")
+	LobbyShow.Select(close)
+end
+
+-- res is the server's answer to RollGacha; the show only dresses up what was already decided. Of ten, the
+-- machine hands out the best one, and the card shows them all.
 function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, equipped: () -> string, equip: (string) -> boolean, again: () -> (), close: () -> () })
 	-- the prize is an orb style or, on the hero banner, a whole character
 	local prize: any = res.HeroId and GameConfig.HeroById[res.HeroId]
@@ -807,7 +868,11 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 		end
 		task.delay(0.55, function()
 			if session == s then
-				resultCard(s, style, res, opts)
+				if res.Rolls then
+					manyCard(s, res, opts)
+				else
+					resultCard(s, style, res, opts)
+				end
 			end
 		end)
 	end
@@ -1135,15 +1200,15 @@ end
 local ROOF = CFrame.new(GameConfig.LOBBY_ORIGIN.X, 52, 0)
 function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, unlocked: { [string]: boolean }, choose: (string) -> boolean, close: () -> (), start: string?)
 	local s = begin("Heroes")
-	local pages: { { name: string, color: Color3, list: { any } } } = { { name = "STARTERS", color = hex("C9C2DC"), list = {} } }
+	local pages: { { name: string, color: Color3, list: { any } } } = {}
 	local pageOf: { [string]: number } = {}
 	for i, crew in GameConfig.HeroBanner.Crews do
-		pages[i + 1] = { name = string.upper(crew.Name), color = crew.Color, list = {} }
-		pageOf[crew.Id] = i + 1
+		pages[i] = { name = string.upper(crew.Name), color = crew.Color, list = {} }
+		pageOf[crew.Id] = i
 	end
 	local page, focus = 1, 1
 	for _, h in GameConfig.Heroes do
-		local at = h.Crew and pageOf[h.Crew] or 1
+		local at = pageOf[h.Crew]
 		table.insert(pages[at].list, h)
 		if h.Id == (start or equipped) then
 			page, focus = at, #pages[at].list
@@ -1251,20 +1316,14 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 		local owned = unlocked[h.Id] == true
 		jp.Text, jp.TextColor3 = j[1], h.Color
 		name.Text = h.Name
-		line.Text = h.Rarity and string.format("%s  -  %s", string.upper(h.Rarity), j[2]) or j[2]
-		if h.Rarity then
-			LobbyShow.Rarity(line, h.Rarity, "TextColor3")
-		else
-			LobbyShow.Rarity(line, "Common", "TextColor3") -- drops a rainbow left by the last hero
-			line.TextColor3 = hex("B9B2CC")
-		end
+		line.Text = string.format("%s  -  %s", string.upper(h.Rarity), j[2])
+		LobbyShow.Rarity(line, h.Rarity, "TextColor3")
 		stroke.Color, key.Color = h.Color, h.Color:Lerp(WHITE, 0.7)
 		for k, r in rows do
 			local sk = h.Skills[k]
 			r.badge.BackgroundColor3 = sk.Color
 			r.name.Text, r.jp.Text, r.jp.TextColor3 = sk.Name, sk.Kanji, sk.Color
 			r.info.Text, r.cost.Text = blurbs[sk.Behavior] or "", sk.Cost .. " EN"
-			r.watch.Visible = h.Crew ~= nil
 		end
 		pick.Text = not owned and "SUMMON TO UNLOCK" or h.Id == equipped and "IN USE" or "PLAY AS THIS BALL"
 		pick.Active = owned
@@ -1408,7 +1467,7 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 		local p = rig.pose
 		local world = ROOF * CFrame.new(floor)
 		local front = ROOF.LookVector -- towards the camera
-		if h.Crew then
+		if not OWN_POSE[h.Id] then
 			-- leaps, hangs in the air with the crew's power gathering, then lands it
 			local up, down = out(seg(e, 0.05, 0.45)), seg(e, 0.6, 0.8) ^ 2
 			stand(p, world.Position, yaw + smooth(seg(e, 0.05, 0.6)) * pi * 2, t, (up - down) * 2.2, rad(-10) * down)

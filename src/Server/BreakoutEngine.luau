@@ -1,9 +1,9 @@
 --!strict
 -- Server-authoritative 60Hz analytical 2D-on-XZ Breakout physics engine (Plan v2).
 -- Balls are plain spheres here; clients draw them as hero characters from the Hero/Mode attributes.
--- Every skill freezes the match for skill.CastTime while clients play its cutscene, then lands at HitAt.
+-- A skill with a cutscene freezes the match for skill.CastTime while clients play it, then lands at HitAt.
+-- Solo that is every skill. In a team only R has one, and they queue up; Q and E land without stopping anybody.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -12,21 +12,26 @@ local Kit = ReplicatedStorage:WaitForChild("Kit")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
-local HeroPowers = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HeroPowers"))
+local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
+local MatchClock = require(Shared:WaitForChild("MatchClock"))
+local TeamRules = require(Shared:WaitForChild("TeamRules"))
+local UltimateQueue = require(script.Parent:WaitForChild("UltimateQueue"))
+local TeamFusion = require(script.Parent:WaitForChild("TeamFusion"))
 
 local BreakoutEngine = {}
 BreakoutEngine.__index = BreakoutEngine
 
 local MAX_TOTAL_BALLS = 50
 local ENERGY_BLOCK_GAIN = 25
-local BALL_RESPAWN_DELAY = 1.5
 local BOSS_HIT_COOLDOWN = 0.16
 local PIERCE_BLOCK_COOLDOWN = 0.18
 local HITSTOP_TIMESCALE = 0.06
+local QUICK_CAST = 0.25 -- a team's Q and E connect this long after the key
 local BLOCK_FLIP = CFrame.Angles(0, math.pi, 0)
 
 export type PlayerPaddleState = {
 	player: Player,
+	seat: number,
 	x: number,
 	z: number,
 	width: number,
@@ -45,7 +50,12 @@ export type PlayerPaddleState = {
 }
 
 export type EngineCallbacks = {
-	onBossDamaged: (damage: number, attacker: Player?, hitPos: Vector3) -> (),
+	-- `team`: a fusion's damage belongs to all of them
+	onBossDamaged: (damage: number, attacker: Player?, hitPos: Vector3, team: { Player }?) -> (),
+	bossHP: (() -> number)?,
+	-- somebody sent a friend's ball back up; ownerDistance: how far its owner's shield was from it
+	onPass: ((player: Player, ownerDistance: number) -> ())?,
+	onCount: ((player: Player, what: string) -> ())?, -- "casts" or "blocks", for the daily quests
 	onDefeat: () -> (),
 }
 
@@ -74,8 +84,10 @@ type BallObj = {
 	baseRadius: number,
 	isClone: boolean,
 	piercing: boolean,
-	lastHitBy: Player?,
+	owner: Player?, -- whose hero it is; never changes
+	lastHitBy: Player?, -- who gets the energy and the damage
 	superchargedUntil: number,
+	boostColor: Color3?, -- seat colour of whoever passed it
 	expiresAt: number?,
 	lastBossHitAt: number,
 	pierceCooldowns: { [number]: number },
@@ -95,6 +107,9 @@ type BallObj = {
 	transformTickAt: number,
 	transformVfxAt: number,
 	steerAt: number,
+	punchedUntil: number, -- a helper of the boss has struck it back
+	heldUntil: number?, -- waiting inside a gate (LV3)
+	gateAt: number?, -- when it last went through one
 }
 
 local LEGACY_SKILL_KEY_MAP: { [string]: string } = {
@@ -162,7 +177,7 @@ local function resolveHeroSkill(hero: any, skillKeyOrId: string): any?
 	return nil
 end
 
-function BreakoutEngine.new(playerStates: { [Player]: PlayerPaddleState }, callbacks: EngineCallbacks)
+function BreakoutEngine.new(playerStates: { [Player]: PlayerPaddleState }, callbacks: EngineCallbacks, rules: TeamRules.Rules)
 	local self = setmetatable({}, BreakoutEngine)
 
 	self.playerStates = playerStates
@@ -187,33 +202,35 @@ function BreakoutEngine.new(playerStates: { [Player]: PlayerPaddleState }, callb
 	self.nextBlockId = 1
 	self.nextBallId = 1
 
-	self.hearts = GameConfig.TEAM_MAX_HEARTS
-	self.maxHearts = GameConfig.TEAM_MAX_HEARTS
+	self.rules = rules
+	self.hearts = rules.Hearts
+	self.maxHearts = rules.Hearts
 	self.combo = 0
 	self.teamGauge = 0
-	self.pendingRespawnAt = nil :: number?
+	self.pendingBalls = {} :: { [Player]: number } -- match time at which a player's ball comes (back) into play
 	self.hitstopUntil = 0
 	self.pace = 0 -- extra ball speed earned by keeping the rally alive
-	self.cutsceneFrozenUntil = 0
+	self.clock = MatchClock.new() -- every gameplay timer runs on this, never on os.clock
 	self.singularities = {} :: { any }
 	self.powers = {} :: { [string]: any } -- lasting roster powers, see HeroPowers
+	self.queue = UltimateQueue.new() -- a team's R techniques
+	self.heldKeys = {} :: { [Player]: string } -- Q or E pressed during somebody's scene, used when it ends
+	self.landing = 0 -- quick casts between key and impact
+	self.fusion = TeamFusion.new(self) -- the F technique
 
 	return self
 end
 
-function BreakoutEngine:FreezeForCutscene(duration: number)
-	local targetUntil = os.clock() + duration
-	if targetUntil > self.cutsceneFrozenUntil then
-		self.cutsceneFrozenUntil = targetUntil
-	end
+function BreakoutEngine:FreezeForCutscene(duration: number): number
+	return self.clock:Freeze(duration)
 end
 
 function BreakoutEngine:IsFrozen(): boolean
-	return os.clock() < self.cutsceneFrozenUntil
+	return self.clock:IsFrozen()
 end
 
 function BreakoutEngine:ApplyHitstop(duration: number)
-	local targetUntil = os.clock() + duration
+	local targetUntil = self.clock:Now() + duration
 	if targetUntil > self.hitstopUntil then
 		self.hitstopUntil = targetUntil
 	end
@@ -254,15 +271,34 @@ function BreakoutEngine:Start()
 
 	self:ClearArenaObjects()
 	self:SpawnInitialLayout()
-	self:SpawnPrimaryBall()
+	for player, pState in pairs(self.playerStates) do
+		if pState.seat == 1 then
+			self:SpawnPrimaryBall(player)
+		else
+			self.pendingBalls[player] = (pState.seat - 1) * TeamRules.LAUNCH_GAP
+		end
+	end
 
 	self.heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
 		if not self.running then
 			return
 		end
-		local clampedDt = math.min(dt, 0.05)
-		self:Step(clampedDt)
+		self:Step(dt)
 	end)
+end
+
+-- Somebody left mid-match: their ball and shield go with them, and it costs the team nothing.
+function BreakoutEngine:RemovePlayer(player: Player)
+	self.pendingBalls[player] = nil
+	self.heldKeys[player] = nil
+	self.queue:Cancel(player)
+	self.fusion:Remove(player)
+	for i = #self.balls, 1, -1 do
+		if self.balls[i].owner == player then
+			self.balls[i].part:Destroy()
+			table.remove(self.balls, i)
+		end
+	end
 end
 
 function BreakoutEngine:Stop()
@@ -271,6 +307,9 @@ function BreakoutEngine:Stop()
 		self.heartbeatConn:Disconnect()
 		self.heartbeatConn = nil
 	end
+	self.clock:Clear()
+	self.queue:Clear()
+	self.fusion:Clear()
 	self:ClearArenaObjects()
 end
 
@@ -320,15 +359,6 @@ function BreakoutEngine:ClearArenaObjects()
 	self.ballsFolder:ClearAllChildren()
 end
 
-function BreakoutEngine:GetFirstActivePlayer(): Player?
-	for player, _ in pairs(self.playerStates) do
-		if player.Parent == Players then
-			return player
-		end
-	end
-	return nil
-end
-
 function BreakoutEngine:UpdateBlockCFrame(block: BlockObj)
 	if not block.part or not block.part.Parent then
 		return
@@ -350,9 +380,19 @@ function BreakoutEngine:CreateBlock(typeId: string, x: number, z: number, mesh: 
 	local size: Vector3 = cfg.Size
 
 	local src = (mesh and Kit:FindFirstChild(mesh) or Kit:FindFirstChild("Block_" .. typeId) or Kit.Block_Normal) :: BasePart
-	local part = src:Clone()
+	local part: BasePart
+	if cfg.Actor then
+		part = Instance.new("Part")
+		part.Size, part.Transparency = size, 1
+		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
+		part:SetAttribute("Actor", typeId)
+		part:SetAttribute("HP", cfg.MaxHP)
+		part:SetAttribute("MaxHP", cfg.MaxHP)
+	else
+		part = src:Clone()
+	end
 	part.Name = string.format("Block_%s_%d", typeId, self.nextBlockId)
-	part.CastShadow = true
+	part.CastShadow = not cfg.Actor
 	part.CFrame = CFrame.new(self.arenaOrigin.X + x, self.blockY, self.arenaOrigin.Z + z)
 	local glowSrc = Kit:FindFirstChild("Block_" .. typeId .. "_Glow")
 	local accent: BasePart? = nil
@@ -378,7 +418,9 @@ function BreakoutEngine:CreateBlock(typeId: string, x: number, z: number, mesh: 
 		accentPart = accent,
 		destroyed = false,
 	}
-	if mesh then -- a prop standing in for a block: modelled at its own scale, resting on the ground
+	if cfg.Actor then
+		(block :: any).baseY = self.arenaOrigin.Y + size.Y / 2
+	elseif mesh then -- a prop standing in for a block: modelled at its own scale, resting on the ground
 		part.Size = src.Size * GameConfig.CAR_SCALE
 		;(block :: any).turn = CFrame.Angles(0, yaw or 0, 0)
 		;(block :: any).baseY = self.arenaOrigin.Y + part.Size.Y / 2
@@ -414,7 +456,7 @@ end
 function BreakoutEngine:FindObstacleSpot(halfW: number, halfD: number): (number?, number?)
 	local cars = 0
 	for _, b in ipairs(self.blocks) do
-		if not b.destroyed and b.typeId == "Car" then
+		if not b.destroyed and GameConfig.BlockTypes[b.typeId].Obstacle then
 			cars += 1
 		end
 	end
@@ -441,10 +483,27 @@ end
 
 -- A thrown car has landed: from now on it is an obstacle like any other block.
 function BreakoutEngine:LandCar(x: number, z: number, mesh: string, yaw: number)
-	if not self.running then
-		return
+	self:Drop("Car", x, z, mesh, yaw)
+end
+
+-- What is left of somebody's shield: 1 is all of it.
+function BreakoutEngine:SetShield(pState: PlayerPaddleState, share: number)
+	local width = self.rules.PaddleWidth * share
+	local stretch = Vector3.new(width / pState.width, 1, 1)
+	pState.width = width
+	local bar = (pState :: any).paddlePart
+	if bar then
+		bar.Size *= stretch
+		bar.Glow.Size *= stretch
 	end
-	local cfg = GameConfig.BlockTypes.Car
+end
+
+-- Puts a block into a running match.
+function BreakoutEngine:Drop(typeId: string, x: number, z: number, mesh: string?, yaw: number?): BlockObj?
+	if not self.running then
+		return nil
+	end
+	local cfg = GameConfig.BlockTypes[typeId]
 	-- whatever it lands on is moved out of the way first: balls are never caught inside it
 	for _, ball in ipairs(self.balls) do
 		if math.abs(ball.x - x) < cfg.Size.X / 2 + ball.radius and math.abs(ball.z - z) < cfg.Size.Z / 2 + ball.radius then
@@ -452,7 +511,7 @@ function BreakoutEngine:LandCar(x: number, z: number, mesh: string, yaw: number)
 			ball.vz = -math.abs(ball.vz)
 		end
 	end
-	self:CreateBlock("Car", x, z, mesh, yaw)
+	return self:CreateBlock(typeId, x, z, mesh, yaw)
 end
 
 function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number, isClone: boolean, owner: Player?, expiresAt: number?, customColor: Color3?): BallObj?
@@ -494,6 +553,11 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 	part:SetAttribute("BallId", self.nextBallId)
 	part:SetAttribute("Hero", ownerState and ownerState.heroId or GameConfig.STARTER_HERO)
 	part:SetAttribute("Mode", "")
+	if owner and ownerState then
+		part:SetAttribute("OwnerId", owner.UserId)
+		part:SetAttribute("OwnerName", owner.DisplayName)
+		part:SetAttribute("Seat", ownerState.seat)
+	end
 
 	part.Parent = self.ballsFolder
 
@@ -514,6 +578,7 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 		baseRadius = baseRadius,
 		isClone = isClone,
 		piercing = false,
+		owner = owner,
 		lastHitBy = owner,
 		superchargedUntil = 0,
 		expiresAt = expiresAt,
@@ -534,18 +599,15 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 		transformTickAt = 0,
 		transformVfxAt = 0,
 		steerAt = 0,
+		punchedUntil = 0,
 	}
 	self.nextBallId += 1
 	table.insert(self.balls, ball)
 	return ball
 end
 
-function BreakoutEngine:SpawnPrimaryBall(preferredOwner: Player?): BallObj?
-	local owner = preferredOwner or self:GetFirstActivePlayer()
-	local spawnX = 0
-	if owner and self.playerStates[owner] then
-		spawnX = self.playerStates[owner].x
-	end
+function BreakoutEngine:SpawnPrimaryBall(owner: Player): BallObj?
+	local spawnX = self.playerStates[owner].x
 
 	local angle = math.rad(math.random(-24, 24))
 	if math.abs(angle) < math.rad(8) then
@@ -556,18 +618,28 @@ function BreakoutEngine:SpawnPrimaryBall(preferredOwner: Player?): BallObj?
 	return self:CreateBall(spawnX, GameConfig.PADDLE_Z - 4.5, vx, vz, false, owner, nil, nil)
 end
 
--- The ball a cast belongs to: the player's own, else any real ball in play. nil while none is.
+-- The ball a cast belongs to: always the player's own, whoever touched it last. nil while it is not in play.
 function BreakoutEngine:GetPrimaryBall(player: Player): BallObj?
-	local any: BallObj? = nil
 	for _, b in ipairs(self.balls) do
-		if not b.isClone then
-			if b.lastHitBy == player then
-				return b
-			end
-			any = any or b
+		if not b.isClone and b.owner == player then
+			return b
 		end
 	end
-	return any
+	return nil
+end
+
+-- Shields may overlap: the ball goes to the one whose middle is closest, and to its owner on a tie.
+function BreakoutEngine:FindReceiver(ball: BallObj): Player?
+	local best: Player?, bestDist = nil, math.huge
+	for player, pState in pairs(self.playerStates) do
+		if circleIntersectsAABB(ball.x, ball.z, ball.radius, pState.x, pState.z, pState.width * 0.5, pState.depth * 0.5) then
+			local dist = math.abs(ball.x - pState.x)
+			if dist < bestDist - 0.01 or (dist <= bestDist + 0.01 and player == ball.owner) then
+				best, bestDist = player, dist
+			end
+		end
+	end
+	return best
 end
 
 function BreakoutEngine:FindNearestBlock(x: number, z: number, excludeBlockId: number?): BlockObj?
@@ -593,14 +665,15 @@ function BreakoutEngine:SnapBallTowardBoss(ball: BallObj, speedScale: number)
 	local dz = bossPos.Z - self.arenaOrigin.Z - ball.z
 	local dist = math.sqrt(dx * dx + dz * dz)
 	if dist > 0.01 then
-		local spd = math.min(ball.speed * speedScale, GameConfig.BALL_MAX_SPEED * 1.25)
+		local spd = math.min(ball.speed * speedScale, self.rules.BallMax * 1.25)
 		ball.vx = (dx / dist) * spd
 		ball.vz = (dz / dist) * spd
 	end
 end
 
+-- Balls a skill has thrown in never fill the gauges: they would pay for the next cast on their own.
 function BreakoutEngine:AddEnergy(player: Player?, amount: number)
-	if amount <= 0 then
+	if amount <= 0 or self.helperTurn then
 		return
 	end
 	if player and self.playerStates[player] then
@@ -616,7 +689,10 @@ function BreakoutEngine:AddEnergy(player: Player?, amount: number)
 end
 
 function BreakoutEngine:AddTeamGauge(amount: number)
-	self.teamGauge = math.clamp(self.teamGauge + amount, 0, GameConfig.TEAM_SYNC_MAX)
+	if self.helperTurn then
+		return
+	end
+	self.teamGauge = math.clamp(self.teamGauge + amount * self.rules.GaugeMult, 0, GameConfig.TEAM_SYNC_MAX)
 end
 
 function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: Player?, fromBomb: boolean?)
@@ -639,6 +715,9 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 			return
 		end
 		self.combo += 1
+		if attacker and self.callbacks.onCount then
+			self.callbacks.onCount(attacker, "blocks")
+		end
 		local energyAward = (block.typeId == "Energy") and ENERGY_BLOCK_GAIN or (cfg.EnergyGain or 4)
 		self:AddEnergy(attacker, energyAward)
 		self:AddTeamGauge(cfg.TeamSyncGain or 2)
@@ -680,6 +759,9 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 		end
 	else
 		self:UpdateBlockCFrame(block)
+		if cfg.Actor then
+			block.part:SetAttribute("HP", block.hp)
+		end
 		local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 		vfxEvent:FireAllClients("BlockHit", {
 			Position = worldPos,
@@ -722,8 +804,10 @@ function BreakoutEngine:TriggerBalloonShockwave(ball: BallObj)
 	end
 end
 
+-- Returns true when the technique was cast or, for a team's R, booked.
 function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): boolean
-	if not self.running or self:IsFrozen() then
+	local team = self.rules.Team
+	if not self.running or (self:IsFrozen() and not team) then
 		return false
 	end
 	local pState = self.playerStates[player]
@@ -731,14 +815,17 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 		return false
 	end
 
-	local now = os.clock()
-	if now < pState.stunUntil then
-		return false
-	end
-
 	local hero = pState.hero or GameConfig.HeroById[GameConfig.STARTER_HERO]
 	local skill = resolveHeroSkill(hero, skillKeyOrId)
 	if not skill then
+		return false
+	end
+	if self:IsFrozen() and skill.Key ~= "R" then
+		self.heldKeys[player] = skill.Key
+		return false
+	end
+
+	if self.clock:Now() < pState.stunUntil then
 		return false
 	end
 
@@ -749,7 +836,94 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 	if not primaryBall then
 		return false -- nothing in play to cast from; the energy is kept
 	end
+	if team and skill.Key == "R" and not self.queue:Add(player, skill) then
+		return false
+	end
 	pState.energy -= skill.Cost
+	if skill.Key == "R" and self.callbacks.onCount then
+		self.callbacks.onCount(player, "casts")
+	end
+	if not team then
+		self:PlayScene(player, skill, primaryBall, 1)
+	elseif skill.Key ~= "R" then
+		self:QuickCast(player, skill, primaryBall)
+	end
+	return true
+end
+
+function BreakoutEngine:Refund(player: Player, skill: any)
+	local pState = self.playerStates[player]
+	if pState then
+		pState.energy = math.min(GameConfig.ENERGY_MAX, pState.energy + skill.Cost)
+	end
+end
+
+-- A team's Q or E: no scene, the match runs on.
+function BreakoutEngine:QuickCast(player: Player, skill: any, ball: BallObj)
+	local pState = self.playerStates[player]
+	local color: Color3 = skill.Color or pState.hero.Color
+	;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("TeamCast", {
+		Position = ball.part.Position,
+		BallId = ball.id,
+		Color = color,
+		HeroId = pState.hero.Id,
+		Seat = pState.seat,
+		Name = skill.Name,
+	})
+	self.landing += 1
+	self.clock:After(QUICK_CAST, function()
+		self.landing -= 1
+		if not self.running then
+			return
+		end
+		if not ball.part.Parent then
+			self:Refund(player, skill) -- it fell in that quarter second
+			return
+		end
+		self:ClearBallTransform(ball)
+		HeroPowers.EndStrike(ball)
+		local aimX, aimZ = HeroPowers.Aim(self)
+		self:LandSkill(player, skill, color, aimX, aimZ, ball, 0)
+	end)
+end
+
+-- Team only: keys that waited for a scene to end, then the next booked technique.
+function BreakoutEngine:StepCasts(now: number)
+	local held = self.heldKeys
+	self.heldKeys = {}
+	for player, key in held do
+		self:TriggerUltimate(player, key)
+	end
+	self.fusion:Step(now)
+	if self.landing > 0 then
+		return -- a quick cast is about to connect, let it
+	end
+	local striking = false
+	for _, ball in self.balls do
+		striking = striking or ball.strike ~= nil
+	end
+	local entry, chain = self.queue:Step(now, striking)
+	if entry and entry.team then
+		if not self.fusion:Start(entry.team, chain) then
+			self.queue.chain -= 1 -- nothing was played
+		end
+		return
+	end
+	local ball = entry and self:GetPrimaryBall(entry.player)
+	if entry and ball then
+		self:PlayScene(entry.player, entry.skill, ball, chain)
+	end
+end
+
+-- Holds the match for the skill's cutscene; it lands at HitAt. `chain`: how many techniques in a row this makes.
+function BreakoutEngine:PlayScene(player: Player, skill: any, primaryBall: BallObj, chain: number)
+	local hero = self.playerStates[player].hero
+	if chain > 1 then
+		local bonus = UltimateQueue.Bonus(chain)
+		skill = table.clone(skill)
+		skill.BossDamage = skill.BossDamage and skill.BossDamage * bonus
+		skill.Power = (skill.Power or 1) * bonus
+	end
 
 	local behavior: string = skill.Behavior or ""
 	local skillColor: Color3 = skill.Color or hero.Color
@@ -765,7 +939,7 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 	local castTime: number = skill.CastTime or 1.6
 	local hitAt: number = skill.HitAt or castTime
 	local aimX, aimZ = HeroPowers.Aim(self)
-	self:FreezeForCutscene(castTime)
+	local castId = self:FreezeForCutscene(castTime)
 
 	cutsceneEvent:FireAllClients({
 		HeroId = hero.Id,
@@ -786,14 +960,14 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 		SecondaryColor = hero.SecondaryColor,
 		PlayerName = player.Name,
 		UserId = player.UserId,
+		Chain = chain,
 	})
 
-	task.delay(hitAt, function()
+	self.clock:After(hitAt, function()
 		if self.running then
-			self:LandSkill(player, skill, skillColor, aimX, aimZ, primaryBall)
+			self:LandSkill(player, skill, skillColor, aimX, aimZ, primaryBall, castId)
 		end
-	end)
-	return true
+	end, castId)
 end
 
 -- The one roster power that borrows the homing sprint physics.
@@ -804,7 +978,7 @@ function BreakoutEngine:BeginTransform(ball: BallObj, player: Player, skill: any
 	local kind = BALL_KIND[skill.Behavior]
 	ball.transformBehavior = kind or skill.Behavior
 	ball.transformVfx = kind and "HeroRush" or nil
-	ball.transformUntil = os.clock() + (skill.Duration or 4.5) + math.max(0, self.cutsceneFrozenUntil - os.clock())
+	ball.transformUntil = self.clock:Now() + (skill.Duration or 4.5)
 	ball.transformColor = color
 	ball.transformSpeedMult = speedMult
 	ball.transformDamageMult = damageMult
@@ -835,115 +1009,18 @@ function BreakoutEngine:DamageWhere(player: Player, damage: number, test: (Block
 end
 
 -- Applies a skill's gameplay effect once its cutscene connects.
-function BreakoutEngine:LandSkill(player: Player, skill: any, color: Color3, aimX: number, aimZ: number, ball: BallObj)
-	local behavior: string = skill.Behavior
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	local bossPos = GameConfig.Boss.ShadowShogun.Position
+function BreakoutEngine:LandSkill(player: Player, skill: any, color: Color3, aimX: number, aimZ: number, ball: BallObj, castId: number)
 	if not ball.part.Parent then
 		return
 	end
 	-- the flight at the boss starts when the cutscene lets go, whatever else the skill does
-	task.defer(function()
+	self.clock:After(0, function()
 		if self.running and ball.part.Parent then
 			HeroPowers.BeginStrike(self, ball, player, skill, color)
 		end
-	end)
+	end, castId)
 
-	if behavior == "BandanaDashSlash" then
-		self:BeginTransform(ball, player, skill, color, 1.75, 1.2)
-		ball.transformHitsLeft = skill.DashHits or 9
-		ball.piercing = true
-	elseif behavior == "SwordTornado" then
-		self:BeginTransform(ball, player, skill, color, 0.95, 1.6)
-		ball.transformRadius = skill.Radius or 6
-	elseif behavior == "RubberRicochet" then
-		self:BeginTransform(ball, player, skill, color, 1.4, 1.5)
-		ball.transformHitsLeft = skill.ChainHits or 9
-	elseif behavior == "GiantBalloon" then
-		self:BeginTransform(ball, player, skill, color, 0.9, 2.0)
-		ball.transformRadius = skill.ShockRadius or 11
-		ball.radius = ball.baseRadius * (skill.RadiusMult or 2.4)
-		ball.part.Size = Vector3.one * ball.radius * 2
-		-- grow away from the rails so the first frame is not already a bounce
-		ball.x = math.clamp(ball.x, -self.halfWidth + ball.radius + 0.1, self.halfWidth - ball.radius - 0.1)
-		ball.z = math.clamp(ball.z, -self.halfDepth + ball.radius + 0.1, GameConfig.PADDLE_Z - ball.radius - 2)
-		self:TriggerBalloonShockwave(ball)
-	elseif behavior == "GravityPull" then
-		local dur = skill.Duration or 3.4
-		table.insert(self.singularities, { x = aimX, z = aimZ, radius = skill.PullRadius or 16, untilT = os.clock() + dur, tickAt = 0, owner = player })
-		vfxEvent:FireAllClients("Singularity", {
-			Position = Vector3.new(self.arenaOrigin.X + aimX, self.arenaOrigin.Y + 3, self.arenaOrigin.Z + aimZ),
-			Radius = skill.PullRadius or 16,
-			Duration = dur,
-		})
-	elseif behavior == "RepulsionBlast" then
-		self:Repulse(player, skill, aimX, aimZ)
-	elseif behavior == "HollowPurple" then
-		local half = (skill.LaneWidth or 17) / 2
-		-- the sphere erases the lane it really flies through: ball to boss
-		local dx, dz = bossPos.X - self.arenaOrigin.X - ball.x, bossPos.Z - self.arenaOrigin.Z - ball.z
-		local len = math.max(0.01, dx * dx + dz * dz)
-		if not self:DamageWhere(player, 99, function(b)
-			local k = math.clamp(((b.x - ball.x) * dx + (b.z - ball.z) * dz) / len, 0, 1)
-			return (b.x - ball.x - dx * k) ^ 2 + (b.z - ball.z - dz * k) ^ 2 <= (half + 1.5) ^ 2
-		end) then
-			return
-		end
-		self.callbacks.onBossDamaged(skill.BossDamage or 460, player, bossPos + Vector3.new(0, 8, 0))
-	elseif behavior == "BajrangGun" then
-		-- the fist lands on the boss; only what stands under the shockwave goes with it
-		if not self:DamageWhere(player, 3, function(b)
-			return (b.x - aimX) ^ 2 + (b.z - aimZ) ^ 2 <= 20 * 20
-		end) then
-			return
-		end
-		self.callbacks.onBossDamaged(skill.BossDamage or 480, player, bossPos + Vector3.new(0, 8, 0))
-	elseif behavior == "AsuraBlades" then
-		self.callbacks.onBossDamaged(skill.BossDamage or 300, player, bossPos + Vector3.new(0, 8, 0))
-		if not self.running then
-			return
-		end
-		-- keeps cutting: piercing sprint plus six spectral blades
-		self:BeginTransform(ball, player, skill, color, 1.3, 1.6)
-		ball.piercing = true
-		local expires = ball.transformUntil
-		for i = 1, 6 do
-			local ang = (((i - 1) / 5) * 2 - 1) * math.rad(40)
-			local blade = self:CreateBall(ball.x, ball.z, math.sin(ang), -math.cos(ang), true, player, expires, color)
-			if blade then
-				(blade :: any).curl = true -- the six blades bend in on the boss as well
-			end
-		end
-	elseif HeroPowers.Cast[skill.Id] then
-		HeroPowers.Land(self, player, skill, color, aimX, aimZ, ball)
-	end
-end
-
--- Reversal: everything around the point is thrown outward, then breaks.
-function BreakoutEngine:Repulse(player: Player, skill: any, cx: number, cz: number)
-	local blastRadius = skill.BlastRadius or 18
-	local pushForce = skill.PushForce or 14
-	local blasted: { BlockObj } = {}
-	for _, block in ipairs(self.blocks) do
-		if not block.destroyed then
-			local dx, dz = block.x - cx, block.z - cz
-			local dist = math.max(0.5, math.sqrt(dx * dx + dz * dz))
-			if dist <= blastRadius then
-				local push = pushForce * (1 - dist / blastRadius * 0.6)
-				HeroPowers.Shove(block)
-				block.x = math.clamp(block.x + dx / dist * push, -self.halfWidth + 3, self.halfWidth - 3)
-				block.z = math.clamp(block.z + dz / dist * push, -self.halfDepth + 12, GameConfig.PADDLE_Z - 12)
-				self:UpdateBlockCFrame(block)
-				table.insert(blasted, block)
-			end
-		end
-	end
-	for _, block in ipairs(blasted) do
-		self:DamageBlock(block, 2, player, true)
-	end
-	local bossPos = GameConfig.Boss.ShadowShogun.Position
-	local near = math.abs(bossPos.Z - self.arenaOrigin.Z - cz) <= blastRadius + 14
-	self.callbacks.onBossDamaged(math.floor((near and 140 or 80) * (skill.Power or 1)), player, bossPos + Vector3.new(0, 8, 0))
+	HeroPowers.Land(self, player, skill, color, aimX, aimZ, ball, castId)
 end
 
 function BreakoutEngine:StepSingularities(now: number, dt: number)
@@ -962,7 +1039,7 @@ function BreakoutEngine:StepSingularities(now: number, dt: number)
 				local dx, dz = s.x - block.x, s.z - block.z
 				local dist = math.sqrt(dx * dx + dz * dz)
 				if dist <= s.radius then
-					HeroPowers.Shove(block)
+					HeroPowers.Shove(self, block)
 					if dist > 0.4 then
 						-- accelerate inward with a little swirl
 						local pull = math.min(dist, (8 + 14 * (1 - dist / s.radius)) * dt)
@@ -982,39 +1059,27 @@ function BreakoutEngine:StepSingularities(now: number, dt: number)
 	end
 end
 
+-- F: alone it plays at once, in a team it opens or joins the fusion window.
 function BreakoutEngine:TriggerTeamSync(player: Player): boolean
-	if not self.running or self:IsFrozen() then
+	return self.fusion:Press(player)
+end
+
+-- LV3: self.portals is a pair of gates, { {x, z}, {x, z} }, while they are open. Into one, out of the other.
+local GATE_HOLD, GATE_REST = 0.45, 1.2 -- seconds inside, and before the same ball can go through again
+function BreakoutEngine:PassGate(ball: BallObj, now: number): boolean
+	if now - (ball.gateAt or -99) < GATE_REST then
 		return false
 	end
-	if self.teamGauge < GameConfig.TEAM_SYNC_MAX then
-		return false
-	end
-
-	self.teamGauge = 0
-	self:ApplyHitstop(GameConfig.HITSTOP_ULTIMATE or 0.45)
-
-	local ultCfg = GameConfig.Ultimates.TeamSync
-	local bossDamage = ultCfg.BossDamage or 350
-
-	for _, block in ipairs(self.blocks) do
-		if not block.destroyed then
-			self:DamageBlock(block, 2, player, true)
-			if not self.running then
-				return true
-			end
+	local r = GameConfig.Boss.Verdan.GateRadius
+	for i, g in self.portals do
+		if (ball.x - g.x) ^ 2 + (ball.z - g.z) ^ 2 < r * r then
+			local out = self.portals[3 - i]
+			ball.x, ball.z, ball.gateAt, ball.heldUntil = out.x, out.z, now, now + GATE_HOLD
+			;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("GatePass", { From = i, BallId = ball.id })
+			return true
 		end
 	end
-
-	local bossPos = GameConfig.Boss.ShadowShogun.Position
-	self.callbacks.onBossDamaged(bossDamage, player, bossPos)
-
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients("TeamSync", {
-		Position = bossPos,
-		Damage = bossDamage,
-		PlayerName = player.Name,
-	})
-	return true
+	return false
 end
 
 function BreakoutEngine:HasPrimaryBall(): boolean
@@ -1070,11 +1135,18 @@ function BreakoutEngine:StepBallTransformAura(ball: BallObj, now: number, simDt:
 end
 
 function BreakoutEngine:Step(dt: number)
-	local now = os.clock()
-
 	-- The whole match holds its breath while a cutscene plays
-	if now < self.cutsceneFrozenUntil then
+	self.clock:Advance(dt)
+	if not self.running or self.clock:IsFrozen() then
 		return
+	end
+	local now = self.clock:Now()
+	dt = math.min(dt, 0.05)
+	if self.rules.Team then
+		self:StepCasts(now)
+		if self.clock:IsFrozen() then
+			return
+		end
 	end
 
 	local simDt = dt
@@ -1082,10 +1154,12 @@ function BreakoutEngine:Step(dt: number)
 		simDt = dt * HITSTOP_TIMESCALE
 	end
 
-	if self.pendingRespawnAt and now >= self.pendingRespawnAt then
-		self.pendingRespawnAt = nil
-		if self.hearts > 0 and not self:HasPrimaryBall() then
-			self:SpawnPrimaryBall()
+	for player, at in pairs(self.pendingBalls) do
+		if now >= at then
+			self.pendingBalls[player] = nil
+			if self.playerStates[player] and not self:GetPrimaryBall(player) then
+				self:SpawnPrimaryBall(player)
+			end
 		end
 	end
 
@@ -1105,13 +1179,14 @@ function BreakoutEngine:Step(dt: number)
 	local maxX = self.halfWidth
 	local minZ = -self.halfDepth
 
-	-- The longer the rally, the faster every ball flies (capped at BALL_MAX_SPEED)
+	-- The longer the rally, the faster every ball flies (up to the stage's limit)
 	if self:HasPrimaryBall() then
-		self.pace = math.min(self.pace + GameConfig.BALL_PACE_PER_SEC * simDt, GameConfig.BALL_MAX_SPEED - GameConfig.BALL_BASE_SPEED)
+		self.pace = math.min(self.pace + GameConfig.BALL_PACE_PER_SEC * simDt, self.rules.BallMax - GameConfig.BALL_BASE_SPEED)
 	end
 
 	for i = #self.balls, 1, -1 do
 		local ball = self.balls[i]
+		self.helperTurn = ball.curl == true
 
 		if ball.expiresAt and now >= ball.expiresAt then
 			ball.part:Destroy()
@@ -1122,6 +1197,14 @@ function BreakoutEngine:Step(dt: number)
 		-- Expire active ball transformation
 		if ball.transformBehavior and ball.transformUntil > 0 and now >= ball.transformUntil then
 			self:ClearBallTransform(ball)
+		end
+
+		-- Held in the gate it has come out of, so that everybody sees where it is before it flies on
+		if ball.heldUntil then
+			if now < ball.heldUntil then
+				continue
+			end
+			ball.heldUntil = nil
 		end
 
 		-- A cast sends the ball straight at the boss before normal play resumes
@@ -1140,8 +1223,11 @@ function BreakoutEngine:Step(dt: number)
 		end
 
 		local isSupercharged = now < ball.superchargedUntil
-		local targetSpeed = math.min(ball.speed + self.pace, GameConfig.BALL_MAX_SPEED) * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult
-		targetSpeed = math.min(targetSpeed, GameConfig.BALL_MAX_SPEED * 1.25)
+		local targetSpeed = math.min(ball.speed + self.pace, self.rules.BallMax) * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult
+		targetSpeed = math.min(targetSpeed, self.rules.BallMax * 1.25)
+		if now < ball.punchedUntil then -- never past the stage's own limit
+			targetSpeed = math.max(targetSpeed, math.min(targetSpeed * 1.35, self.rules.BallMax))
+		end
 
 		local curMag = math.sqrt(ball.vx * ball.vx + ball.vz * ball.vz)
 		if curMag > 0.001 then
@@ -1149,8 +1235,12 @@ function BreakoutEngine:Step(dt: number)
 			ball.vz = (ball.vz / curMag) * targetSpeed
 		end
 
+		if ball.boostColor and not isSupercharged then
+			ball.boostColor = nil
+			ball.part:SetAttribute("BoostColor", nil)
+		end
 		if not ball.transformBehavior then
-			ball.part.Color = isSupercharged and Color3.fromRGB(255, 225, 70) or (ball.customColor or ball.style.Color)
+			ball.part.Color = ball.boostColor or ball.customColor or ball.style.Color
 		end
 
 		-- Transformed balls keep coming back at the boss for as long as the form lasts
@@ -1179,6 +1269,10 @@ function BreakoutEngine:Step(dt: number)
 		for _ = 1, substeps do
 			ball.x += ball.vx * subDt
 			ball.z += ball.vz * subDt
+
+			if self.portals and self:PassGate(ball, now) then
+				break
+			end
 
 			-- Left / Right Walls
 			local bouncedWall = false
@@ -1229,14 +1323,18 @@ function BreakoutEngine:Step(dt: number)
 				table.remove(self.balls, i)
 				removed = true
 
-				if not ball.isClone and not self:HasPrimaryBall() then
+				if not ball.isClone then -- every hero that falls costs the team a heart
 					self.pace *= GameConfig.BALL_PACE_KEEP
 					self:DeductHeart(1)
 					if not self.running then
 						return
 					end
-					if self.hearts > 0 then
-						self.pendingRespawnAt = now + BALL_RESPAWN_DELAY
+					if ball.owner and self.playerStates[ball.owner] then
+						self.pendingBalls[ball.owner] = now + self.rules.RespawnDelay
+						local booked = self.queue:Cancel(ball.owner)
+						if booked then
+							self:Refund(ball.owner, booked.skill)
+						end
 					end
 				end
 				break
@@ -1244,45 +1342,49 @@ function BreakoutEngine:Step(dt: number)
 
 			-- Player Paddles
 			if ball.vz > 0 then
-				for player, pState in pairs(self.playerStates) do
-					local hit, _, _ = circleIntersectsAABB(
-						ball.x,
-						ball.z,
-						ball.radius,
-						pState.x,
-						pState.z,
-						pState.width * 0.5,
-						pState.depth * 0.5
-					)
-					if hit then
+				do
+					local player = self:FindReceiver(ball)
+					if player then
+						local pState = self.playerStates[player]
 						local relX = math.clamp((ball.x - pState.x) / (pState.width * 0.5), -1, 1)
 						local bounceAngle = relX * math.rad(58)
-						local nextSpeed = math.min(ball.speed + 0.5, GameConfig.BALL_MAX_SPEED)
+						local nextSpeed = math.min(ball.speed + 0.5, self.rules.BallMax)
 						ball.speed = nextSpeed
+						ball.punchedUntil = 0
 						ball.vx = math.sin(bounceAngle) * nextSpeed
 						ball.vz = -math.cos(bounceAngle) * nextSpeed
 						ball.z = pState.z - pState.depth * 0.5 - ball.radius - 0.05
 
-						if not ball.isClone then
+						if not ball.isClone and self.rules.BounceHitstop then
 							self:ApplyHitstop(GameConfig.HITSTOP_BOUNCE or 0.06)
 						end
 
 						local hitWorldPos = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
 						local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 
-						if ball.lastHitBy ~= nil and ball.lastHitBy ~= player then
+						local seatColor = TeamRules.Seats[pState.seat].Color
+						if not ball.isClone and player ~= ball.owner and player ~= ball.lastHitBy then
+							-- a pass: somebody new sends a friend's hero back up. The face stays, the glow is the passer's
 							ball.superchargedUntil = now + GameConfig.ALLEY_OOP_DURATION
+							ball.boostColor = seatColor
+							ball.part:SetAttribute("BoostColor", seatColor)
 							self:AddTeamGauge(10)
+							local ownerState = self.playerStates[ball.owner]
+							if self.callbacks.onPass and ownerState then
+								self.callbacks.onPass(player, math.abs(ownerState.x - ball.x))
+							end
 							vfxEvent:FireAllClients("AlleyOop", {
+								BallId = ball.id,
 								Position = hitWorldPos,
+								Color = seatColor,
 								PlayerName = player.Name,
 							})
 						elseif not ball.isClone then
 							vfxEvent:FireAllClients("PaddleBounce", {
 								BallId = ball.id,
 								Position = hitWorldPos,
-								HeroId = pState.heroId,
-								Color = (pState.hero and pState.hero.Color) or ball.style.Color,
+								HeroId = ball.part:GetAttribute("Hero"),
+								Color = self.rules.Team and seatColor or (pState.hero and pState.hero.Color) or ball.style.Color,
 								PlayerName = player.Name,
 							})
 						end
@@ -1303,13 +1405,8 @@ function BreakoutEngine:Step(dt: number)
 						end
 
 						ball.lastHitBy = player
-						ball.part:SetAttribute("Hero", pState.heroId)
-						if pState.style then
-							ball.style = pState.style
-						end
 						self:AddEnergy(player, 4)
 						self:AddTeamGauge(2)
-						break
 					end
 				end
 			end
@@ -1374,6 +1471,10 @@ function BreakoutEngine:Step(dt: number)
 
 							local styleMult = (ball.style and ball.style.BlockDmgMult) or 1.0
 							local dmg = (isSupercharged or styleMult >= 1.2 or ball.transformDamageMult >= 1.5) and 2 or 1
+							if GameConfig.BlockTypes[block.typeId].Punch and ball.vz > 0 then
+								ball.punchedUntil = now + 1.5
+								;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("BallPunched", { Position = ball.part.Position, BlockPart = block.part })
+							end
 							self:DamageBlock(block, dmg, ball.lastHitBy, false)
 							HeroPowers.BlockHit(self, ball, block)
 							if not self.running then
@@ -1415,7 +1516,8 @@ function BreakoutEngine:Step(dt: number)
 				bossHalfD
 			)
 			if hitBoss then
-				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" then
+				-- piercing goes through blocks, not through him: inside, it would hit again and again
+				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "AsuraBlades" then
 					ball.steerAt = now + 0.4 -- let the rebound breathe before homing again
 					local overlapX = (bossHalfW + ball.radius) - math.abs(ball.x - bossLocalX)
 					local overlapZ = (bossHalfD + ball.radius) - math.abs(ball.z - bossLocalZ)
@@ -1470,6 +1572,8 @@ function BreakoutEngine:Step(dt: number)
 			ball.part.CFrame = CFrame.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
 		end
 	end
+
+	self.helperTurn = false
 
 	if #self.blocks > 0 then
 		for j = #self.blocks, 1, -1 do

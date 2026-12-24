@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
+local TeamRules = require(ReplicatedStorage.Shared:WaitForChild("TeamRules"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -34,7 +35,14 @@ task.spawn(function()
 	end
 end)
 
-type View = { part: BasePart, comet: any?, halo: BasePart?, rig: any?, blade: BasePart?, pos: Vector3, trail: any, tornado: { any }? }
+local inTeam = false -- several players in this raid: rings then tell whose ball it is
+;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
+	if type(p) == "table" and p.State then
+		inTeam = p.State == "Playing" and p.Team == true
+	end
+end)
+
+type View = { aura: BasePart?, mark: BasePart?, tag: BillboardGui?, seen: Vector3?, landX: number?, part: BasePart, comet: any?, halo: BasePart?, rig: any?, blade: BasePart?, pos: Vector3, trail: any, tornado: { any }? }
 local HALO_BASE = (Kit:WaitForChild("FX_Ring") :: BasePart).Size
 local views: { [BasePart]: View } = {}
 
@@ -73,8 +81,8 @@ local function remove(part: Instance)
 			FX.Puffs(v.pos, 6, 5, 1.3, Color3.new(1, 1, 1), 0.5)
 			v.rig:Destroy()
 		end
-		if v.halo then
-			v.halo:Destroy()
+		for _, extra in { v.halo, v.aura, v.mark } do
+			extra:Destroy()
 		end
 		if v.blade then
 			v.blade:Destroy()
@@ -160,6 +168,79 @@ local function comet(v: View, on: boolean, color: Color3)
 	end
 end
 
+-- Where a falling ball will reach the shields, walls included. nil while it is not on its way down.
+local LAND_Z = GameConfig.ARENA_ORIGIN.Z + GameConfig.PADDLE_Z
+local PAST_BLOCKS = GameConfig.ARENA_ORIGIN.Z + 3
+local function landing(from: Vector3, to: Vector3, radius: number): number?
+	local d = to - from
+	if d.Z <= 0.01 or to.Z < PAST_BLOCKS or to.Z > LAND_Z then
+		return nil
+	end
+	local half = GameConfig.ARENA_WIDTH / 2 - radius
+	local x = to.X - GameConfig.ARENA_ORIGIN.X + d.X / d.Z * (LAND_Z - to.Z)
+	local u = (x + half) % (4 * half) -- unfold the bounces off both walls
+	return GameConfig.ARENA_ORIGIN.X + (u <= 2 * half and u - half or 3 * half - u)
+end
+
+-- Team look: a ring in the seat's colour, strong for your own ball, faint with a name for a friend's.
+local function teamLook(v: View, halo: BasePart)
+	local part = v.part
+	local seat = TeamRules.Seats[part:GetAttribute("Seat") or 0]
+	local own = part:GetAttribute("OwnerId") == Players.LocalPlayer.UserId
+	local on = inTeam and seat ~= nil
+	if on then
+		local grow = own and 1.25 or 1
+		if part:GetAttribute("BoostColor") then
+			grow *= 1.6 -- stay outside the pass glow, or the owner's colour is lost under it
+		end
+		halo.Size *= Vector3.new(grow, 1, grow)
+		halo.Color = seat.Color
+		halo.Transparency = own and 0 or 0.3
+	end
+
+	-- a passed ball glows in the passer's colour until the boost is gone
+	local boost = part:GetAttribute("BoostColor")
+	if boost and not v.aura then
+		v.aura = FX.Mesh("FX_Shock", CFrame.new(v.pos), 1, boost, 0.45)
+	elseif not boost and v.aura then
+		FX.Fade(v.aura, 0.25, { Size = v.aura.Size * 1.4 })
+		v.aura = nil
+	end
+	if v.aura then
+		local r = part.Size.X / 2 * (1.6 + 0.12 * math.sin(os.clock() * 14))
+		v.aura.Color = boost
+		v.aura.Size = HALO_BASE * Vector3.new(r, 6, r)
+		v.aura.CFrame = CFrame.new(v.pos.X, FLOOR + 0.5, v.pos.Z) * CFrame.Angles(0, os.clock() * 6, 0)
+	end
+
+	if on and not own and not v.tag then
+		local g = Instance.new("BillboardGui")
+		g.Size, g.StudsOffsetWorldSpace, g.LightInfluence = UDim2.fromOffset(140, 20), Vector3.new(0, 1, 5), 0
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency, l.Size, l.Font, l.TextSize = 1, UDim2.fromScale(1, 1), Enum.Font.GothamBold, 15
+		l.Text, l.TextColor3, l.TextStrokeTransparency = part:GetAttribute("OwnerName") or seat.Tag, seat.Color, 0.3
+		l.Parent = g
+		g.Parent = v.trail
+		v.tag = g
+	end
+
+	-- your own ball shows where it is about to come down
+	if v.seen ~= part.Position then
+		v.landX = v.seen and landing(v.seen, part.Position, part.Size.X / 2)
+		v.seen = part.Position
+	end
+	local x = on and own and v.landX
+	if x then
+		local mark = v.mark or FX.Mesh("FX_Ring", CFrame.new(0, -90, 0), 1, seat.Color, 0.2)
+		v.mark = mark
+		local r = 1.7 + 0.25 * math.sin(os.clock() * 12)
+		mark.Size = HALO_BASE * Vector3.new(r, 1, r)
+		mark.CFrame = CFrame.new(x, FLOOR + 0.3, LAND_Z)
+	elseif v.mark then
+		v.mark.CFrame = CFrame.new(0, -90, 0)
+	end
+end
+
 RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, function(dt: number)
 	for part, v in views do
 		local target = part.Position
@@ -194,7 +275,14 @@ RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, fu
 			halo.Size = HALO_BASE * Vector3.new(r, 1, r)
 			halo.CFrame = CFrame.new(v.pos.X, FLOOR + 0.32, v.pos.Z)
 			halo.Color = Color3.new(1, 1, 1):Lerp(hero2 and hero2.Color or part.Color, 0.45)
-			halo.Transparency = v.rig.puppet and 1 or 0.15
+			halo.Transparency = 0.15
+			teamLook(v, halo)
+			if v.tag then
+				v.tag.Enabled = not SkillShow.Active -- names have no place in a cutscene
+			end
+			if v.rig.puppet then
+				halo.Transparency = 1
+			end
 			tornado(v, mode == "SwordTornado" and not v.rig.puppet, 6, Color3.fromHex("35F08A"))
 		elseif v.blade then
 			local t = os.clock()
@@ -222,18 +310,43 @@ end
 local function playCutscene(data: any)
 	-- the ball may have been spawned by this very cast, or the last scene may still be closing
 	local t0 = os.clock()
+	local members: { any } = data.Fusion and data.Fusion.Members or { data }
 	local function present(): boolean
+		local found = 0
 		for p, v in views do
-			if v.rig and p:GetAttribute("BallId") == data.BallId then
-				return true
+			for _, m in members do
+				if v.rig and p:GetAttribute("BallId") == m.BallId then
+					found += 1
+				end
 			end
 		end
-		return false
+		return found >= #members
 	end
 	while os.clock() - t0 < 0.8 and (SkillShow.Active or not present()) do
 		task.wait()
 	end
 	data.Elapsed = os.clock() - t0
+	if data.Fusion then
+		local team, extras = {}, {}
+		for i, m in members do
+			local rig, part = nil, nil
+			for p, v in views do
+				if v.rig and p:GetAttribute("BallId") == m.BallId then
+					rig, part = v.rig, p
+				end
+			end
+			if not rig then -- its ball has not reached this client: a stand-in plays the part
+				rig = OrbHero.new(m.HeroId)
+				table.insert(extras, rig)
+			end
+			team[i] = { rig = rig, part = part, heroId = m.HeroId, at = m.BallPosition }
+		end
+		SkillShow.Play(data, team[1].rig, team)
+		for _, rig in extras do
+			rig:Destroy()
+		end
+		return
+	end
 	local rig, part = rigNear(data.BallId, data.BallPosition)
 	if rig then
 		data.BallPart = part
@@ -257,7 +370,7 @@ local swing = 0
 	if type(data) ~= "table" or typeof(data.Position) ~= "Vector3" then
 		return
 	end
-	if kind == "BandanaDashSlash" or kind == "HeroRush" or kind == "RubberRicochet" or kind == "PaddleBounce" then
+	if kind == "BandanaDashSlash" or kind == "HeroRush" or kind == "RubberRicochet" or kind == "PaddleBounce" or kind == "AlleyOop" then
 		local rig = rigNear(data.BallId, data.Position)
 		if not rig then
 			return
@@ -285,7 +398,7 @@ local swing = 0
 		else
 			rig.hopT = 0
 			FX.Ring(Vector3.new(pos.X, FLOOR + 0.3, pos.Z), 0.6, 4, data.Color or Color3.new(1, 1, 1), 0.3, "FX_Ring")
-			FX.Sound("jump", 1.25, 0.6)
+			FX.Sound("bounce", 1.25, 0.8)
 			FX.Shake(0.15)
 		end
 	end

@@ -13,6 +13,7 @@ local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
+local MatchClock = require(Shared:WaitForChild("MatchClock"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 
 local V = Vector3.new
@@ -51,7 +52,7 @@ local function newEngine(arena: any, heroId: string): any
 	self.halfWidth, self.halfDepth = GameConfig.ARENA_WIDTH * 0.5, GameConfig.ARENA_DEPTH * 0.5
 	self.blockY = self.arenaOrigin.Y + 1.3
 	self.blocks, self.balls, self.powers, self.singularities = {}, {}, {}, {}
-	self.cutsceneFrozenUntil, self.running = 0, true
+	self.clock, self.settledAt, self.running = MatchClock.new(), 0, true
 	self.nextId = 1
 	self.broken, self.bossDamage = 0, 0
 	self.callbacks = {
@@ -113,7 +114,7 @@ function Engine:CreateBall(x: number, z: number, vx: number, vz: number, isClone
 	part:SetAttribute("Mode", "")
 	self.nextId += 1
 	local ball = {
-		id = part:GetAttribute("BallId"), x = x, z = z, vx = vx / m * speed, vz = vz / m * speed, speed = speed, radius = r, baseRadius = r,
+		id = part:GetAttribute("BallId"), owner = Players.LocalPlayer, x = x, z = z, vx = vx / m * speed, vz = vz / m * speed, speed = speed, radius = r, baseRadius = r,
 		isClone = isClone, expiresAt = expiresAt, part = part, hitAt = 0,
 		transformBehavior = nil, transformUntil = 0, transformSpeedMult = 1, transformDamageMult = 1, piercing = false,
 	}
@@ -170,7 +171,15 @@ function Engine:DamageWhere(who: any, dmg: number, test: (any) -> boolean): bool
 	end
 	return self.running
 end
+function Engine:TriggerBalloonShockwave(ball: any)
+	Engine.emit("GiantBalloon", { Position = ball.part.Position, Radius = ball.transformRadius })
+	self:DamageWhere(ball.owner, 2, function(b)
+		return (b.x - ball.x) ^ 2 + (b.z - ball.z) ^ 2 <= ball.transformRadius ^ 2
+	end)
+end
 function Engine:ClearBallTransform(ball: any)
+	ball.radius = ball.baseRadius
+	ball.part.Size = Vector3.one * ball.radius * 2
 	ball.transformBehavior, ball.transformUntil = nil, 0
 	ball.transformSpeedMult, ball.transformDamageMult, ball.piercing = 1, 1, false
 	ball.part:SetAttribute("Mode", "")
@@ -178,7 +187,7 @@ end
 function Engine:BeginTransform(ball: any, _, skill: any, _, speed: number, dmg: number)
 	self:ClearBallTransform(ball)
 	ball.transformBehavior = skill.Behavior
-	ball.transformUntil = math.max(os.clock(), self.cutsceneFrozenUntil) + (skill.Duration or 4.5)
+	ball.transformUntil = self.clock:Now() + (skill.Duration or 4.5)
 	ball.transformSpeedMult, ball.transformDamageMult = speed, dmg
 	ball.piercing = skill.Behavior == "Raikiri"
 	ball.part:SetAttribute("Mode", skill.Behavior)
@@ -192,8 +201,8 @@ function Engine:Standing(): number
 	return n
 end
 function Engine:Busy(): boolean -- something of the last skill is still going on
-	local now = os.clock()
-	if now < self.cutsceneFrozenUntil + 0.6 or #self.singularities > 0 or #self.balls > 1 then
+	local now = self.clock:Now()
+	if self.clock:IsFrozen() or now < self.settledAt or #self.singularities > 0 or #self.balls > 1 then
 		return true
 	end
 	for _, s in self.powers do
@@ -205,10 +214,12 @@ function Engine:Busy(): boolean -- something of the last skill is still going on
 end
 
 function Engine:Step(dt: number)
-	local now = os.clock()
-	if now < self.cutsceneFrozenUntil then
+	self.clock:Advance(dt)
+	if not self.running or self.clock:IsFrozen() then
 		return
 	end
+	local now = self.clock:Now()
+	dt = math.min(dt, 1 / 20)
 	for i = #self.singularities, 1, -1 do
 		local s = self.singularities[i]
 		if now >= s.untilT then
@@ -246,6 +257,12 @@ function Engine:Step(dt: number)
 		if ball.transformBehavior and now > ball.transformUntil then
 			self:ClearBallTransform(ball)
 		end
+		if ball.transformBehavior == "SwordTornado" and now >= ball.hitAt and not ball.strike then
+			ball.hitAt = now + 0.16
+			self:DamageWhere(ball.owner, 1, function(b)
+				return (b.x - ball.x) ^ 2 + (b.z - ball.z) ^ 2 <= (ball.transformRadius + 2.2) ^ 2
+			end)
+		end
 		if HeroPowers.StepStrike(self, ball, now, dt) then
 			ball.part.Position = V(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
 			continue
@@ -278,6 +295,14 @@ function Engine:Step(dt: number)
 					end
 					self:DamageBlock(b, ball.transformDamageMult >= 1.5 and 2 or 1, Players.LocalPlayer)
 					HeroPowers.BlockHit(self, ball, b)
+					if ball.transformBehavior == "GiantBalloon" then
+						self:TriggerBalloonShockwave(ball)
+					elseif ball.transformBehavior == "RubberRicochet" then -- from block to block
+						local next = self:FindNearestBlock(ball.x, ball.z, b.id)
+						if next then
+							ball.vx, ball.vz = next.x - ball.x, next.z - ball.z
+						end
+					end
 					break
 				end
 			end
@@ -316,12 +341,12 @@ function SkillPreview.Open(heroId: string): any
 	end
 	local conn = RunService.Heartbeat:Connect(function(dt)
 		veil(true)
-		e:Step(math.min(dt, 1 / 20))
+		e:Step(dt)
 	end)
 
 	local handle: any = { Engine = e }
 	function handle.Cast(key: string): boolean
-		if SkillShow.Active or os.clock() < e.cutsceneFrozenUntil or not e.running then
+		if SkillShow.Active or e.clock:IsFrozen() or not e.running then
 			return false
 		end
 		local hero = GameConfig.HeroById[heroId]
@@ -337,7 +362,8 @@ function SkillPreview.Open(heroId: string): any
 		HeroPowers.EndStrike(ball)
 		ball.curl = nil
 		local ax, az = HeroPowers.Aim(e)
-		e.cutsceneFrozenUntil = os.clock() + skill.CastTime
+		local castId = e.clock:Freeze(skill.CastTime)
+		e.settledAt = e.clock:Now() + 0.6
 		current = {
 			HeroId = heroId, HeroName = hero.Name, SkillKey = key, SkillId = skill.Id, Behavior = skill.Behavior, Name = skill.Name, Kanji = skill.Kanji,
 			Duration = skill.CastTime, HitAt = skill.HitAt, BallId = BALL_ID, BallPosition = ball.part.Position,
@@ -346,12 +372,12 @@ function SkillPreview.Open(heroId: string): any
 		}
 		local mine = current
 		task.spawn((FX :: any).PlayCutscene, mine)
-		task.delay(skill.HitAt, function()
+		e.clock:After(skill.HitAt, function()
 			if e.running and current == mine then
-				HeroPowers.Land(e, Players.LocalPlayer, skill, skill.Color, ax, az, ball)
+				HeroPowers.Land(e, Players.LocalPlayer, skill, skill.Color, ax, az, ball, castId)
 				HeroPowers.BeginStrike(e, ball, Players.LocalPlayer, skill, skill.Color)
 			end
-		end)
+		end, castId)
 		return true
 	end
 	function handle.InCutscene(): boolean

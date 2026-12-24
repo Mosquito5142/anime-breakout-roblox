@@ -1,15 +1,18 @@
 --!strict
--- Cutscenes: the three starters are staged here, the roster in AnimeScenes. The server freezes the match for data.Duration seconds;
+-- Cutscenes: the three starters are staged here, the roster in AnimeScenes. The F technique is in FusionShow.
+-- The server freezes the match for data.Duration seconds;
 -- here the ball character is taken over ("puppet") and performs the technique.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Fusion = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fusion"))
 
 local FLOOR = GameConfig.ARENA_ORIGIN.Y
 local BOSS = GameConfig.Boss.ShadowShogun.Position + Vector3.new(0, 8, 0)
@@ -20,6 +23,16 @@ local WHITE, BLUE, RED, PURPLE, GREEN = Color3.new(1, 1, 1), hex("2F8CFF"), hex(
 local rng = FX.Rng
 
 local SkillShow = { Active = false }
+
+-- A technique sounds like its hero's element, unless it is one of these.
+local SOUNDS_LIKE: { [string]: string } = {
+	Amaterasu = "Fire", DivineFlame = "Fire",
+	IceWall = "Ice", FlashfreezeHeatwave = "Ice",
+	WoodDragon = "Earth", TengaiShinsei = "Earth",
+	KamuiVortex = "Energy", KamuiShuriken = "Energy", DivineDogs = "Energy",
+	Mahoraga = "Slash",
+	NineSwordFist = "Slash", TailedBeastArrow = "Energy", DomainClash = "Energy", DoubleSmash = "Punch",
+}
 
 local function out(p: number, k: number?): number
 	return 1 - (1 - clamp(p, 0, 1)) ^ (k or 3)
@@ -46,7 +59,8 @@ local function reach(x: number, y: number, z: number, rx: number?, ry: number?, 
 	return CFrame.new(x, y, z) * A(rad(rx or 0), rad(ry or 0), rad(rz or 0))
 end
 
-type Ctx = { t0: number, rig: any, pose: any, S: number, pos: Vector3, data: any, trash: { Instance }, once: (string) -> boolean }
+-- crew and beats: a fusion only, see FusionShow
+type Ctx = { t0: number, rig: any, pose: any, S: number, pos: Vector3, data: any, trash: { Instance }, once: (string) -> boolean, crew: { any }, beats: { number } }
 
 -- Runs fn every frame until `untilT` seconds after the start of the scene.
 local function run(c: Ctx, untilT: number, fn: (p: number, dt: number, t: number) -> ())
@@ -60,7 +74,9 @@ local function run(c: Ctx, untilT: number, fn: (p: number, dt: number, t: number
 		local t = os.clock() - c.t0
 		local p = clamp((t - from) / span, 0, 1)
 		fn(p, dt, t)
-		c.rig:Render()
+		for _, a in c.crew do
+			a.rig:Render()
+		end
 		if p >= 1 then
 			break
 		end
@@ -815,6 +831,8 @@ local helpers = {
 	out = out, inn = inn, smooth = smooth, lerp = lerp, seg = seg,
 }
 local roster = require(script.Parent:WaitForChild("AnimeScenes"))(helpers)
+local fusions = require(script.Parent:WaitForChild("FusionShow"))(helpers)
+local STAGE = Vector3.new(0, FLOOR, GameConfig.ARENA_ORIGIN.Z + 15) -- the open part of the street, where a fusion meets
 
 ------------------------------------------------------------------ driver
 -- Players, projectiles and leftover smoke stay out of the picture. Obstacles never vanish: the performer
@@ -860,25 +878,40 @@ local function footing(x: number, z: number, scale: number): (number, { BasePart
 	return lift, glass
 end
 
-function SkillShow.Play(data: any, rig: any)
+-- `team`: the balls of a fusion, { rig, part, heroId, at }, the first one being `rig`.
+function SkillShow.Play(data: any, rig: any, team: { any }?)
 	local hero = GameConfig.HeroById[data.HeroId]
-	local scene = scenes[data.Behavior]
-	if hero and hero.Crew then
-		scene = roster[data.SkillId]
+	local scene = roster[data.SkillId] or scenes[data.Behavior]
+	if team then
+		scene = fusions[data.Fusion.Id]
 	end
 	if not scene or SkillShow.Active then
 		return
 	end
 	SkillShow.Active = true
+	Audio.Voice = SOUNDS_LIKE[team and data.Fusion.Id or data.SkillId or ""] or Fusion.ElementOf[data.HeroId]
+	Audio.Duck(true)
 	local done: { [string]: boolean } = {}
 	local pose = OrbHero.Rest()
 	pose.scale = math.min(rig.pose.scale, GameConfig.BALL_RADIUS * 0.77) -- a cast while still ballooned starts at normal size
 	rig.puppet, rig.pose = true, pose
-	local lift, glass = footing(data.BallPosition.X, data.BallPosition.Z, data.SkillKey == "R" and 2.3 or pose.scale)
-	local ground = V(data.BallPosition.X, FLOOR + lift, data.BallPosition.Z)
+	local spot: Vector3 = team and #team > 1 and STAGE or data.BallPosition
+	local lift, glass = footing(spot.X, spot.Z, data.SkillKey == "R" and 2.3 or pose.scale)
+	local ground = V(spot.X, FLOOR + lift, spot.Z)
+	local crew: { any } = { { rig = rig, pose = pose, home = ground, hero = hero, size = pose.scale } }
+	for i, a in team or {} do
+		if i > 1 then
+			local p = OrbHero.Rest()
+			p.scale = GameConfig.BALL_RADIUS * 0.77
+			a.rig.puppet, a.rig.pose = true, p
+			crew[i] = { rig = a.rig, pose = p, hero = GameConfig.HeroById[a.heroId], size = p.scale }
+		end
+		crew[i].home = V(a.at.X, FLOOR + (footing(a.at.X, a.at.Z, crew[i].size)), a.at.Z)
+	end
 	CameraRig.Bounds = { X = 37, MinZ = -40, MaxZ = 50 }
 	local c: Ctx = {
 		t0 = os.clock() - (data.Elapsed or 0), rig = rig, pose = pose, S = pose.scale, pos = ground, data = data, trash = {},
+		crew = crew, beats = team and data.Fusion.Beats or {},
 		once = function(key: string): boolean
 			if done[key] then return false end
 			done[key] = true
@@ -891,7 +924,13 @@ function SkillShow.Play(data: any, rig: any)
 	local keyLight = Instance.new("PointLight")
 	keyLight.Color, keyLight.Range, keyLight.Brightness = hex("FFF1E4"), 30, rig.cel and 0.3 or 0.8 -- cel shading is painted in, so it needs less
 	keyLight.Parent = key
-	local ballLight = data.BallPart and data.BallPart:FindFirstChildWhichIsA("PointLight")
+	local ballLights: { Light } = {}
+	for _, a in team or { { part = data.BallPart } } do
+		local l = a.part and a.part:FindFirstChildWhichIsA("PointLight")
+		if l then
+			table.insert(ballLights, l)
+		end
+	end
 	local lights: { Light } = {} -- shields glow in team colours; keep that off the actor's face
 	for _, h in hidden do
 		for _, q in h:GetChildren() do
@@ -915,8 +954,8 @@ function SkillShow.Play(data: any, rig: any)
 			local dir = lens.Position - actor
 			key.CFrame = CFrame.new(actor + dir.Unit * math.min(dir.Magnitude * 0.7, 9 * pose.scale / 2) + V(0, 3, 0))
 		end
-		if ballLight then
-			ballLight.Enabled = false
+		for _, l in ballLights do
+			l.Enabled = false
 		end
 		for _, p in hidden do
 			p.LocalTransparencyModifier = 1
@@ -929,11 +968,11 @@ function SkillShow.Play(data: any, rig: any)
 	end)
 	local ok, err = pcall(scene, c)
 	if not ok and not data.Stop then
-		warn("[SkillShow] " .. tostring(data.Behavior) .. ": " .. tostring(err))
+		warn("[SkillShow] " .. tostring(data.SkillId or data.Behavior) .. ": " .. tostring(err))
 	end
 	hideConn:Disconnect()
-	if ballLight then
-		ballLight.Enabled = true
+	for _, l in ballLights do
+		l.Enabled = true
 	end
 	for _, l in lights do
 		l.Enabled = true
@@ -951,9 +990,13 @@ function SkillShow.Play(data: any, rig: any)
 		t:Destroy()
 	end
 	FX.Mood()
-	rig.pose.squash = Vector3.one
-	rig.puppet = false
+	for _, a in crew do
+		a.rig.pose.squash = Vector3.one
+		a.rig.puppet = false
+	end
 	CameraRig.Release()
+	Audio.Voice = nil
+	Audio.Duck(false)
 	SkillShow.Active = false
 end
 

@@ -1,0 +1,326 @@
+--!strict
+-- What a team raid adds to the screen:
+--   friend cards: who is who, how charged they are, whether their ball is in play (hidden during cutscenes)
+--   whose technique plays next, and how long the chain is (shown during cutscenes too)
+--   a small portrait in the corner whenever somebody uses Q or E
+--   the call to press F too, while a fusion is open for joining
+--   the table of who did what, on the end screen
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Fusion = require(Shared:WaitForChild("Fusion"))
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local TeamRules = require(Shared:WaitForChild("TeamRules"))
+local Thumb = require(script.Parent:WaitForChild("Thumb"))
+
+local player = Players.LocalPlayer
+local hud = player:WaitForChild("PlayerGui"):WaitForChild("AnimeBreakoutHUD"):WaitForChild("MatchHUD")
+local INK = Color3.fromRGB(18, 13, 28)
+
+local list = Instance.new("Frame")
+list.Name = "TeamCards"
+list.BackgroundTransparency, list.Position, list.Size = 1, UDim2.fromOffset(18, 150), UDim2.fromOffset(190, 220)
+list.Visible = false
+list.Parent = hud
+local layout = Instance.new("UIListLayout")
+layout.Padding, layout.SortOrder = UDim.new(0, 6), Enum.SortOrder.LayoutOrder
+layout.Parent = list
+
+local function label(parent: Instance, x: number, y: number, w: number, h: number, size: number, color: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+	l.Font, l.TextSize, l.TextColor3 = Enum.Font.GothamBold, size, color
+	l.TextXAlignment, l.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
+	l.Parent = parent
+	return l
+end
+
+type Card = { frame: Frame, name: TextLabel, info: TextLabel, fill: Frame }
+local cards: { Card } = {}
+for seat, look in TeamRules.Seats do
+	local f = Instance.new("Frame")
+	f.Name, f.LayoutOrder, f.Size, f.Visible = look.Tag, seat, UDim2.fromOffset(190, 48), false
+	f.BackgroundColor3, f.BackgroundTransparency = INK, 0.14
+	f.Parent = list
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = f
+	local tag = label(f, 8, 6, 28, 28, 15, INK)
+	tag.Text, tag.TextXAlignment, tag.Font = look.Tag, Enum.TextXAlignment.Center, Enum.Font.GothamBlack
+	tag.BackgroundTransparency, tag.BackgroundColor3 = 0, look.Color
+	corner:Clone().Parent = tag
+	local bar = Instance.new("Frame")
+	bar.Position, bar.Size, bar.BorderSizePixel = UDim2.fromOffset(8, 39), UDim2.fromOffset(174, 4), 0
+	bar.BackgroundColor3 = Color3.fromRGB(60, 52, 82)
+	bar.Parent = f
+	local fill = Instance.new("Frame")
+	fill.Size, fill.BorderSizePixel, fill.BackgroundColor3 = UDim2.fromScale(0, 1), 0, look.Color
+	fill.Parent = bar
+	cards[seat] = {
+		frame = f,
+		name = label(f, 44, 4, 140, 16, 14, Color3.new(1, 1, 1)),
+		info = label(f, 44, 20, 140, 14, 12, Color3.fromRGB(165, 178, 205)),
+		fill = fill,
+	}
+end
+
+------------------------------------------------------------------ up next
+local ABOVE_BARS = 49 -- the cutscene's black bars are at 45
+local screen = hud.Parent :: ScreenGui
+local nextUp = Instance.new("TextLabel")
+nextUp.Name = "UpNext"
+nextUp.AnchorPoint, nextUp.Position, nextUp.Size = Vector2.new(1, 0), UDim2.new(1, -18, 0, 76), UDim2.fromOffset(0, 26)
+nextUp.AutomaticSize, nextUp.RichText, nextUp.ZIndex, nextUp.Visible = Enum.AutomaticSize.X, true, ABOVE_BARS, false
+nextUp.BackgroundColor3, nextUp.BackgroundTransparency = INK, 0.14
+nextUp.Font, nextUp.TextSize, nextUp.TextColor3 = Enum.Font.GothamBold, 14, Color3.new(1, 1, 1)
+nextUp.Parent = screen
+local pad = Instance.new("UIPadding")
+pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+pad.Parent = nextUp
+local round = Instance.new("UICorner")
+round.CornerRadius = UDim.new(1, 0)
+round.Parent = nextUp
+
+local function showNext(queue: { any })
+	local names = {}
+	for i, e in queue do
+		if e.Fusion then
+			names[i] = `<font color="#FFD75A">FUSION</font>`
+			continue
+		end
+		local hero = GameConfig.HeroById[e.HeroId]
+		names[i] = `<font color="#{TeamRules.Seats[e.Seat].Color:ToHex()}">{hero and hero.Name or e.HeroId}</font>`
+	end
+	nextUp.Visible = #names > 0
+	nextUp.Text = "ถัดไป: " .. table.concat(names, " → ")
+end
+
+local chainText = Instance.new("TextLabel")
+chainText.Name = "Chain"
+chainText.BackgroundTransparency, chainText.ZIndex, chainText.Visible = 1, ABOVE_BARS, false
+chainText.AnchorPoint, chainText.Position, chainText.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(420, 46)
+chainText.FontFace, chainText.TextSize = Font.new("rbxasset://fonts/families/Bangers.json"), 38
+chainText.TextColor3 = Color3.fromHex("FFCF4A")
+chainText.Parent = screen
+local chainShown = 0
+;(Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(d: any)
+	if type(d) ~= "table" then
+		return
+	end
+	chainShown += 1
+	local mine = chainShown
+	local n = d.Chain or 1
+	chainText.Visible = n > 1
+	if n > 1 then
+		chainText.Text = `CHAIN x{n}   +{15 * (math.min(n, 4) - 1)}%`
+		task.delay(d.Duration or 2, function()
+			if mine == chainShown then
+				chainText.Visible = false
+			end
+		end)
+	end
+end)
+
+------------------------------------------------------------------ Q and E portraits
+local pops = Instance.new("Frame")
+pops.Name = "Casts"
+pops.BackgroundTransparency, pops.AnchorPoint = 1, Vector2.new(1, 0)
+pops.Position, pops.Size = UDim2.new(1, -18, 0, 110), UDim2.fromOffset(230, 240)
+pops.Parent = hud
+local popLayout = layout:Clone()
+popLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+popLayout.Parent = pops
+-- A hero's meshes load the first time a portrait draws them. A speck of each teammate's hero, drawn from
+-- the start of the match, has them ready before the first cast.
+local warm = Instance.new("Frame")
+warm.Name = "Warm"
+warm.BackgroundTransparency, warm.Size = 1, UDim2.fromOffset(3, 3)
+warm.Parent = hud
+local warmed: { [string]: boolean } = {}
+local function warmUp(heroId: string)
+	if not warmed[heroId] then
+		warmed[heroId] = true
+		Thumb.Face(warm, heroId)
+	end
+end
+
+local popped = 0
+;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
+	if kind ~= "TeamCast" then
+		return
+	end
+	popped += 1
+	local color = TeamRules.Seats[d.Seat].Color
+	local f = Instance.new("CanvasGroup")
+	f.LayoutOrder, f.Size, f.BackgroundColor3, f.BackgroundTransparency = popped, UDim2.fromOffset(230, 54), INK, 0.14
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = f
+	local face = Instance.new("Frame")
+	face.Size, face.BackgroundColor3, face.BorderSizePixel = UDim2.fromOffset(54, 54), color, 0
+	face.Parent = f
+	Thumb.Face(face, d.HeroId)
+	local hero = GameConfig.HeroById[d.HeroId]
+	label(f, 64, 8, 160, 20, 16, Color3.new(1, 1, 1)).Text = d.Name
+	label(f, 64, 29, 160, 16, 12, color).Text = `{TeamRules.Seats[d.Seat].Tag} {hero and hero.Name or ""}`
+	f.Parent = pops
+	task.delay(1.2, function()
+		TweenService:Create(f, TweenInfo.new(0.2), { GroupTransparency = 1 }):Play()
+		task.wait(0.2)
+		f:Destroy()
+	end)
+end)
+
+------------------------------------------------------------------ press F too
+local GOLD = Color3.fromHex("FFD75A")
+local call = Instance.new("TextButton") -- a tap on it counts as F
+call.Name, call.Text, call.AutoButtonColor, call.Visible = "FusionCall", "", false, false
+-- under the boss's bar: further down it would cover the shields
+call.AnchorPoint, call.Position, call.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 78), UDim2.fromOffset(330, 96)
+call.BackgroundColor3, call.BackgroundTransparency = INK, 0.08
+call.Parent = hud
+local callCorner = Instance.new("UICorner")
+callCorner.CornerRadius = UDim.new(0, 14)
+callCorner.Parent = call
+local callEdge = Instance.new("UIStroke")
+callEdge.ApplyStrokeMode, callEdge.Color, callEdge.Thickness = Enum.ApplyStrokeMode.Border, GOLD, 3
+callEdge.Parent = call
+local callText = label(call, 0, 8, 330, 36, 28, GOLD)
+callText.TextXAlignment = Enum.TextXAlignment.Center
+local seats: { TextLabel } = {}
+for seat, look in TeamRules.Seats do
+	local chip = label(call, 0, 48, 52, 24, 14, INK)
+	chip.Text, chip.TextXAlignment = look.Tag, Enum.TextXAlignment.Center
+	callCorner:Clone().Parent = chip
+	seats[seat] = chip
+end
+local timeBar = Instance.new("Frame")
+timeBar.Position, timeBar.Size = UDim2.fromOffset(16, 82), UDim2.fromOffset(298, 5)
+timeBar.BorderSizePixel, timeBar.BackgroundColor3 = 0, GOLD
+timeBar.Parent = call
+call.Activated:Connect(function()
+	(Remotes.TriggerTeamSync :: RemoteEvent):FireServer()
+end)
+
+local function showCall(p: any)
+	local f = p.Fusion
+	if f and not call.Visible then
+		call.Size = UDim2.fromOffset(250, 72)
+		TweenService:Create(call, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(330, 96) }):Play()
+	end
+	call.Visible = f ~= nil
+	if not f then
+		return
+	end
+	callText.Text = table.find(f.Joined, p.Seat) and "รอเพื่อนกด F" or "กด F ร่วม!"
+	TweenService:Create(timeBar, TweenInfo.new(0.12, Enum.EasingStyle.Linear), { Size = UDim2.fromOffset(298 * math.clamp(f.Left / Fusion.WINDOW, 0, 1), 5) }):Play()
+	local here = {}
+	for _, d in p.Players do
+		table.insert(here, d.Seat)
+	end
+	table.sort(here)
+	for seat, chip in seats do
+		local i = table.find(here, seat)
+		chip.Visible = i ~= nil
+		if i then
+			local isIn = table.find(f.Joined, seat) ~= nil
+			chip.Position = UDim2.fromOffset(165 + (i - (#here + 1) / 2) * 62 - 26, 48)
+			chip.BackgroundColor3, chip.BackgroundTransparency = isIn and TeamRules.Seats[seat].Color or Color3.fromRGB(70, 62, 92), 0
+			chip.TextColor3 = isIn and INK or Color3.fromRGB(165, 178, 205)
+		end
+	end
+end
+
+------------------------------------------------------------------ the end screen
+local overlay = (hud.Parent :: Instance):WaitForChild("ResultOverlay") :: Frame
+local overlaySub = overlay:WaitForChild("Sub") :: TextLabel
+local soloSize, soloSub = overlay.Size, overlaySub.Position
+local ROW, WIDE, TOP = 40, 580, 148
+local MUTED = Color3.fromRGB(165, 178, 205)
+local resultTable: Frame? = nil
+
+local function showResults(rows: { any }?)
+	if not rows then
+		if resultTable then
+			resultTable:Destroy()
+			resultTable = nil
+			overlay.Size, overlaySub.Position = soloSize, soloSub
+		end
+		return
+	end
+	if resultTable then
+		return -- the numbers are final
+	end
+	local t = Instance.new("Frame")
+	t.Name, t.BackgroundTransparency = "TeamTable", 1
+	t.Position, t.Size = UDim2.fromOffset(20, TOP), UDim2.fromOffset(WIDE - 40, 26 + #rows * (ROW + 6))
+	t.Parent = overlay
+	resultTable = t
+	overlay.Size = UDim2.fromOffset(WIDE, TOP + t.Size.Y.Offset + 44)
+	overlaySub.Position = UDim2.fromOffset(0, TOP + t.Size.Y.Offset + 10)
+	local columns = { { "ดาเมจ", 300, 80 }, { "รับให้เพื่อน", 380, 90 }, { "เซฟ", 470, 60 } }
+	for _, col in columns do
+		local head = label(t, col[2] :: number, 0, col[3] :: number, 22, 16, MUTED)
+		head.Text, head.TextXAlignment = col[1] :: string, Enum.TextXAlignment.Center
+	end
+	for i, r in rows do
+		local look = TeamRules.Seats[r.Seat]
+		local row = Instance.new("Frame")
+		row.Position, row.Size = UDim2.fromOffset(0, 26 + (i - 1) * (ROW + 6)), UDim2.fromOffset(WIDE - 40, ROW)
+		row.BackgroundColor3, row.BackgroundTransparency = r.Mvp and GOLD or Color3.fromRGB(70, 62, 92), r.Mvp and 0.78 or 0.6
+		row.Parent = t
+		callCorner:Clone().Parent = row
+		local tag = label(row, 8, 7, 34, 26, 14, INK)
+		tag.Text, tag.TextXAlignment = look.Tag, Enum.TextXAlignment.Center
+		tag.BackgroundTransparency, tag.BackgroundColor3 = 0, look.Color
+		callCorner:Clone().Parent = tag
+		label(row, 52, 0, r.Mvp and 160 or 240, ROW, 17, Color3.new(1, 1, 1)).Text = r.Name
+		if r.Mvp then
+			label(row, 218, 0, 80, ROW, 17, GOLD).Text = "★ MVP"
+		end
+		for k, value in { r.Damage, r.Passes, r.Saves } do
+			local cell = label(row, columns[k][2] :: number, 0, columns[k][3] :: number, ROW, 18, r.Mvp and GOLD or Color3.new(1, 1, 1))
+			cell.Text, cell.TextXAlignment = tostring(value), Enum.TextXAlignment.Center
+		end
+	end
+	for _, d in t:GetDescendants() do -- the overlay sits on layer 30
+		if d:IsA("GuiObject") then
+			d.ZIndex = 31
+		end
+	end
+end
+
+;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
+	showResults(p.Results)
+	if type(p) ~= "table" then
+		return
+	end
+	local on = p.State == "Playing" and p.Team == true and type(p.Players) == "table"
+	list.Visible = on
+	showNext(on and p.UpNext or {})
+	if not on then
+		call.Visible = false
+		return
+	end
+	showCall(p)
+	local here: { [number]: any } = {}
+	for id, d in p.Players do
+		warmUp(d.HeroId)
+		if id ~= tostring(player.UserId) then
+			here[d.Seat] = d
+		end
+	end
+	for seat, card in cards do
+		local d = here[seat]
+		card.frame.Visible = d ~= nil
+		if d then
+			local hero = GameConfig.HeroById[d.HeroId]
+			card.name.Text = d.Name
+			card.info.Text = d.BallIn > 0 and `บอลกลับมาใน {math.ceil(d.BallIn)} วิ` or (hero and hero.Name or "")
+			card.fill.Size = UDim2.fromScale(math.clamp(d.Energy / GameConfig.ENERGY_MAX, 0, 1), 1)
+		end
+	end
+end)

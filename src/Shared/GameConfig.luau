@@ -3,6 +3,10 @@
 
 local GameConfig = {}
 
+-- The testing phase: everybody may pick every hero and every ball power, and fill their energy at will.
+-- Saves do not record any of it as owned. Set to false before the game opens to the public.
+GameConfig.TEST_MODE = true
+
 -- World & Arena Geometry
 GameConfig.ARENA_ORIGIN = Vector3.new(0, 2, 0)
 GameConfig.ARENA_WIDTH = 60
@@ -19,8 +23,8 @@ GameConfig.CAMERA_LOOK_AT = Vector3.new(0, 2, -2)
 -- Core Gameplay & Co-op Tuning (Bigger, Slower, Cinematic Anime Pacing)
 GameConfig.TEAM_MAX_HEARTS = 5
 GameConfig.BALL_BASE_SPEED = 24
-GameConfig.BALL_MAX_SPEED = 44
-GameConfig.BALL_PACE_PER_SEC = 0.2 -- every second of rally adds this much speed
+GameConfig.BALL_MAX_SPEED = 58
+GameConfig.BALL_PACE_PER_SEC = 0.4 -- every second of rally adds this much speed
 GameConfig.BALL_PACE_KEEP = 0.5 -- share of that pace kept after losing a heart
 GameConfig.BALL_RADIUS = 2.6
 GameConfig.BALL_BASE_DAMAGE = 25
@@ -46,8 +50,7 @@ GameConfig.ALLEY_OOP_DURATION = 4.0
 
 GameConfig.ENERGY_MAX = 100
 GameConfig.TEAM_SYNC_MAX = 100
-GameConfig.QUEUE_MAX_PLAYERS = 4
-GameConfig.QUEUE_COUNTDOWN = 5
+GameConfig.PARTY_CIRCLES = { Vector3.new(-924, 0.03, -1), Vector3.new(-900, 0.03, -1), Vector3.new(-876, 0.03, -1) } -- lobby gathering spots
 GameConfig.STARTING_COINS = 150
 -- Cars the boss hurls into the open middle of the street. They stay there as obstacles until broken.
 GameConfig.CAR_MAX = 5 -- on the street at once
@@ -90,16 +93,16 @@ GameConfig.Ultimates = {
 	},
 	TeamSync = {
 		Id = "TeamSync",
-		Name = "Team Sync Strike",
+		Name = "Fusion",
 		Key = "F",
 		Cost = 100,
 		UsesTeamGauge = true,
-		BossDamage = 350,
-		Description = "Full-team burst attack when Team Sync hits 100%",
+		Description = "Everybody who joins becomes one attack once the gauge is full, see Shared/Fusion",
 	},
 }
 
--- Boss Configuration (World 1: Night Crossing). The key stays ShadowShogun for save/script compatibility.
+-- One entry per stage, see Stages.Boss. All of them stand on the same spot with the same hitbox, so skills and
+-- cameras may go on using ShadowShogun's (that key is Yomigura; it stays for save/script compatibility).
 GameConfig.Boss = {
 	ShadowShogun = {
 		Id = "ShadowShogun",
@@ -114,6 +117,8 @@ GameConfig.Boss = {
 		SlashWaveSpeed = 38,
 		SlashWaveWidth = 10,
 		StunDuration = 1.5,
+		LaserStunDuration = 0.6,
+		StunGrace = 1.0, -- seconds after a stun in which nothing can stun again
 		EnergyDrain = 15,
 		PerfectDodgeEnergy = 25,
 		MeteorCountP1 = 2,
@@ -124,8 +129,69 @@ GameConfig.Boss = {
 		LaserWidth = 10,
 		SlowDuration = 1.5,
 		SlowMultiplier = 0.5,
-		RewardCoinsWin = 250,
-		RewardCoinsLoss = 60,
+	},
+	Shirogane = {
+		Id = "Shirogane",
+		Name = "Shirogane",
+		Title = "The Demon King in White",
+		Phase2Threshold = 0.5,
+		Position = Vector3.new(0, 2, -34),
+		HitboxSize = Vector3.new(16, 18, 10),
+		Phase1Cadence = 4.8,
+		Phase2Cadence = 3.7,
+		StunDuration = 1.4,
+		LaserStunDuration = 0.6,
+		StunGrace = 1.0,
+		EnergyDrain = 15,
+		PerfectDodgeEnergy = 25,
+		SlamWidth = 13, -- a grown fist coming down
+		SlamWarning = 1.4,
+		SweepWarning = 1.5, -- a grown arm wiping one side of the street
+		SweepTime = 0.35,
+		SweepWalk = 12, -- studs the furthest player has to walk to get out of it
+		LaserLook = "ArmLance", -- the arm shot straight ahead; this one takes a heart
+		LaserWarningTime = 1.5,
+		LaserWidth = 9,
+		HelperGap = 7, -- seconds of peace after a helper has fallen
+		ShortShield = 0.65, -- what Utsuro's cut leaves of a shield
+		ShortTime = 8,
+		IceWidth = 22,
+		IceTime = 6,
+	},
+	Verdan = {
+		Id = "Verdan",
+		Name = "Verdan",
+		Title = "The Sorcerer Beneath the Leaves",
+		Position = Vector3.new(0, 2, -34),
+		HitboxSize = Vector3.new(16, 18, 10),
+		Cadence = 4.6, -- seconds between attacks at the start
+		CadenceStep = 0.92, -- times this for every step of damage
+		CadenceMin = 1.9,
+		RuneHP = 200, -- his shield at every step, against one player
+		StunDuration = 1.3,
+		LaserStunDuration = 0.6,
+		StunGrace = 1.0,
+		EnergyDrain = 15,
+		PerfectDodgeEnergy = 25,
+		Bolts = 2,
+		BoltWidth = 7,
+		BoltSpeed = 52,
+		BoltWarning = 0.6, -- before they leave; the flight takes another second
+		LaserLook = "Thorns", -- roots bursting out of one lane; this one takes a heart
+		LaserWarningTime = 1.5,
+		LaserWidth = 10,
+		GateRadius = 4,
+		GateWarning = 1.2,
+		GateTime = 10,
+		HelperGap = 7,
+		SpellWarning = 1.1,
+		SpellSpeed = 38,
+		MirrorTime = 4, -- left is right
+		VineTime = 4, -- or until a dash
+		Drain = 25,
+		Ghosts = 2,
+		GhostSpeed = 26,
+		GhostDrain = 12,
 	},
 }
 
@@ -165,6 +231,7 @@ GameConfig.BlockTypes = {
 	},
 	Car = { -- thrown by the boss, never part of the opening layout
 		Id = "Car",
+		Obstacle = true,
 		MaxHP = 3,
 		Color = Color3.fromRGB(240, 180, 60),
 		AccentColor = Color3.fromRGB(255, 225, 140),
@@ -172,6 +239,87 @@ GameConfig.BlockTypes = {
 		EnergyGain = 12,
 		TeamSyncGain = 6,
 		Size = Vector3.new(7.4, 3.3, 3.6), -- parked sideways
+	},
+	-- Actor: the block is only the body that balls and skills hit, the stage's script on the client draws who it is.
+	-- Obstacle: counts towards CAR_MAX.
+	IcePillar = {
+		Id = "IcePillar",
+		MaxHP = 2,
+		Color = Color3.fromRGB(170, 230, 255),
+		AccentColor = Color3.fromRGB(225, 250, 255),
+		Score = 0,
+		EnergyGain = 6,
+		TeamSyncGain = 3,
+		Actor = true,
+		Obstacle = true,
+		Size = Vector3.new(5, 9, 3.6),
+	},
+	Utsuro = {
+		Id = "Utsuro",
+		MaxHP = 6,
+		Color = Color3.fromRGB(120, 70, 170),
+		AccentColor = Color3.fromRGB(255, 212, 90),
+		Score = 0,
+		EnergyGain = 22,
+		TeamSyncGain = 12,
+		Actor = true,
+		Size = Vector3.new(5.5, 11, 4.4),
+	},
+	Yukihana = {
+		Id = "Yukihana",
+		MaxHP = 6,
+		Color = Color3.fromRGB(170, 230, 255),
+		AccentColor = Color3.fromRGB(255, 225, 130),
+		Score = 0,
+		EnergyGain = 22,
+		TeamSyncGain = 12,
+		Actor = true,
+		Size = Vector3.new(5.5, 14, 4.4),
+	},
+	Dondoro = {
+		Id = "Dondoro",
+		MaxHP = 7,
+		Color = Color3.fromRGB(70, 150, 230),
+		AccentColor = Color3.fromRGB(255, 120, 160),
+		Score = 0,
+		EnergyGain = 22,
+		TeamSyncGain = 12,
+		Actor = true,
+		Punch = true, -- sends the ball back faster
+		Size = Vector3.new(6, 12, 4.4),
+	},
+	Carmine = {
+		Id = "Carmine",
+		MaxHP = 6,
+		Color = Color3.fromRGB(190, 40, 50),
+		AccentColor = Color3.fromRGB(255, 140, 110),
+		Score = 0,
+		EnergyGain = 22,
+		TeamSyncGain = 12,
+		Actor = true,
+		Size = Vector3.new(5.5, 12, 4.4),
+	},
+	Mauve = {
+		Id = "Mauve",
+		MaxHP = 6,
+		Color = Color3.fromRGB(110, 60, 170),
+		AccentColor = Color3.fromRGB(230, 170, 255),
+		Score = 0,
+		EnergyGain = 22,
+		TeamSyncGain = 12,
+		Actor = true,
+		Size = Vector3.new(5.5, 12, 4.4),
+	},
+	Fern = {
+		Id = "Fern",
+		MaxHP = 7,
+		Color = Color3.fromRGB(50, 110, 60),
+		AccentColor = Color3.fromRGB(215, 255, 125),
+		Score = 0,
+		EnergyGain = 22,
+		TeamSyncGain = 12,
+		Actor = true,
+		Size = Vector3.new(5.5, 12, 4.4),
 	},
 	Energy = {
 		Id = "Energy",
@@ -205,8 +353,8 @@ local ballStyles = {
 		Id = "CrimsonFireball",
 		Name = "Crimson Fireball",
 		Rarity = "Common",
-		Weight = 60,
-		DropRate = 0.60,
+		Weight = 64,
+		DropRate = 0.64,
 		Color = Color3.fromRGB(255, 90, 40),
 		TrailColor = Color3.fromRGB(255, 170, 50),
 		BlockDmgMult = 1.10,
@@ -233,8 +381,8 @@ local ballStyles = {
 		Id = "VoidRasenshuriken",
 		Name = "Void Rasenshuriken",
 		Rarity = "Epic",
-		Weight = 12,
-		DropRate = 0.12,
+		Weight = 9,
+		DropRate = 0.09,
 		Color = Color3.fromRGB(175, 70, 255),
 		TrailColor = Color3.fromRGB(220, 150, 255),
 		BlockDmgMult = 1.0,
@@ -247,8 +395,8 @@ local ballStyles = {
 		Id = "GoldenSpiritOrb",
 		Name = "Golden Spirit Orb",
 		Rarity = "Mythic",
-		Weight = 3,
-		DropRate = 0.03,
+		Weight = 2,
+		DropRate = 0.02,
 		Color = Color3.fromRGB(255, 215, 65),
 		TrailColor = Color3.fromRGB(255, 248, 210),
 		BlockDmgMult = 1.25,
@@ -266,169 +414,17 @@ end
 
 GameConfig.GachaPool = {
 	ROLL_COST = 100,
+	DUPLICATE_REFUND = 15,
 	StarterId = "SpiralRasengan",
 	BallStyles = ballStyles,
 	ById = ballStylesById,
 }
 
--- Anime Hero Kits (1 Match = 1 Chosen Hero with 3 Signature Skills Q/E/R)
+-- Stands in wherever some hero has to be shown. Nobody is given it: the first hero comes from the first, free summon.
 GameConfig.STARTER_HERO = "Santoryu"
 
-local heroes = {
-	{
-		Id = "Santoryu",
-		Name = "Santoryu Swordsman",
-		AnimeRef = "3-Sword Style",
-		Color = Color3.fromRGB(45, 225, 115),
-		SecondaryColor = Color3.fromRGB(16, 110, 58),
-		WeaponType = "ThreeKatanas",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "OniGiri",
-				Name = "Bandana Oni Giri",
-				Kanji = "三刀流 • 鬼斬り",
-				Cost = 35,
-				Behavior = "BandanaDashSlash",
-				CastTime = 1.7,
-				DashHits = 9,
-				Duration = 5.0,
-				Color = Color3.fromRGB(45, 225, 115),
-			},
-			E = {
-				Key = "E",
-				Id = "DragonTwister",
-				Name = "Dragon Twister",
-				Kanji = "黒縄 • 大龍巻",
-				Cost = 55,
-				Behavior = "SwordTornado",
-				CastTime = 2.1,
-				Radius = 6.0,
-				Duration = 4.5,
-				Color = Color3.fromRGB(60, 255, 165),
-			},
-			R = {
-				Key = "R",
-				Id = "AsuraNineBlades",
-				Name = "Asura: 9-Sword",
-				Kanji = "鬼気九刀流 • 阿修羅",
-				Cost = 75,
-				Behavior = "AsuraBlades",
-				CastTime = 5.0,
-				HitAt = 4.25,
-				BossDamage = 300,
-				Duration = 4.5,
-				DamageMult = 3.2,
-				Piercing = true,
-				Color = Color3.fromRGB(155, 75, 255),
-			},
-		},
-	},
-	{
-		Id = "Infinity",
-		Name = "Infinity Sorcerer",
-		AnimeRef = "Limitless Cursed Energy",
-		Color = Color3.fromRGB(165, 70, 255),
-		SecondaryColor = Color3.fromRGB(60, 170, 255),
-		WeaponType = "CursedOrbs",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "LapseBlue",
-				Name = "Lapse: Blue (Pull)",
-				Kanji = "術式順転「蒼」",
-				Cost = 35,
-				Behavior = "GravityPull",
-				CastTime = 1.75,
-				PullRadius = 16,
-				Duration = 3.4,
-				Color = Color3.fromRGB(55, 165, 255),
-			},
-			E = {
-				Key = "E",
-				Id = "ReversalRed",
-				Name = "Reversal: Red (Blast)",
-				Kanji = "術式反転「赫」",
-				Cost = 55,
-				Behavior = "RepulsionBlast",
-				CastTime = 2.0,
-				HitAt = 1.5,
-				BlastRadius = 18,
-				PushForce = 14,
-				Color = Color3.fromRGB(255, 55, 65),
-			},
-			R = {
-				Key = "R",
-				Id = "HollowPurple",
-				Name = "Hollow Purple",
-				Kanji = "虚式「茈」",
-				Cost = 80,
-				Behavior = "HollowPurple",
-				CastTime = 5.2,
-				HitAt = 4.35,
-				BossDamage = 460,
-				LaneWidth = 17,
-				Color = Color3.fromRGB(175, 65, 255),
-			},
-		},
-	},
-	{
-		Id = "SunGod",
-		Name = "Gear 5 Sun God",
-		AnimeRef = "Rubber Awakening",
-		Color = Color3.fromRGB(245, 245, 255),
-		SecondaryColor = Color3.fromRGB(255, 215, 75),
-		WeaponType = "Gear5Clouds",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "RubberRicochet",
-				Name = "Gomu Rubber Whip",
-				Kanji = "ゴムゴムの鞭",
-				Cost = 35,
-				Behavior = "RubberRicochet",
-				CastTime = 1.55,
-				ChainHits = 9,
-				Duration = 4.5,
-				Color = Color3.fromRGB(245, 245, 255),
-			},
-			E = {
-				Key = "E",
-				Id = "GiantBalloon",
-				Name = "Gum-Gum Giant",
-				Kanji = "ゴムゴムの巨人",
-				Cost = 55,
-				Behavior = "GiantBalloon",
-				CastTime = 2.9,
-				RadiusMult = 2.4,
-				ShockRadius = 11,
-				Duration = 5.0,
-				Color = Color3.fromRGB(255, 230, 120),
-			},
-			R = {
-				Key = "R",
-				Id = "BajrangGun",
-				Name = "Bajrang Gun",
-				Kanji = "ゴムゴムの猿神銃",
-				Cost = 80,
-				Behavior = "BajrangGun",
-				CastTime = 5.2,
-				HitAt = 4.35,
-				BossDamage = 480,
-				Color = Color3.fromRGB(255, 65, 55),
-			},
-		},
-	},
-}
-
--- The gacha roster lives in its own module; it joins the starters here.
 local Roster = require(script.Parent:WaitForChild("Roster"))
-for _, hero in ipairs(Roster.Heroes) do
-	table.insert(heroes, hero)
-end
+local heroes = Roster.Heroes
 
 local heroById = {}
 for _, hero in ipairs(heroes) do
@@ -453,8 +449,7 @@ end
 
 GameConfig.HeroBanner = {
 	ROLL_COST = 150,
-	DUPLICATE_REFUND = 75,
-	Pool = Roster.Heroes,
+	DUPLICATE_REFUND = 20,
 	Crews = Roster.Crews,
 	CrewById = Roster.CrewById,
 }
@@ -485,12 +480,12 @@ local function odds(tiers: { [string]: number }, featured: string?, featuredChan
 end
 GameConfig.Banners = {
 	{
-		Id = "Event", Name = "NEW HERO", Featured = EVENT_HERO, Pity = 60, PityText = "guaranteed",
-		Odds = odds({ Common = 44, Rare = 32, Epic = 12.5, Legendary = 6.5, Mythic = 2.5, Prism = 0.5 }, EVENT_HERO, 2),
+		Id = "Event", Name = "NEW HERO", Featured = EVENT_HERO, Pity = 80, PityText = "guaranteed",
+		Odds = odds({ Common = 47.6, Rare = 32, Epic = 14, Legendary = 3.4, Mythic = 1.7, Prism = 0.3 }, EVENT_HERO, 1),
 	},
 	{
-		Id = "Standard", Name = "ALL HEROES", Pity = 30, PityRank = 4, PityText = "Legendary or better guaranteed",
-		Odds = odds({ Common = 44, Rare = 32, Epic = 13, Legendary = 7, Mythic = 3, Prism = 1 }),
+		Id = "Standard", Name = "ALL HEROES", Pity = 40, PityRank = 4, PityText = "Legendary or better guaranteed",
+		Odds = odds({ Common = 47.6, Rare = 32, Epic = 14, Legendary = 4, Mythic = 2, Prism = 0.4 }),
 	},
 }
 GameConfig.BannerById = {}

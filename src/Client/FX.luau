@@ -5,11 +5,11 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 
@@ -307,37 +307,7 @@ function FX.ImpactFrame(tint: Color3?)
 	end)
 end
 
------------------------------------------------------------------- sound (Roblox stock sounds only)
-local SOUNDS = {
-	slash = { "rbxassetid://12222216", 0.5 },
-	lunge = { "rbxassetid://12222208", 0.5 },
-	draw = { "rbxassetid://12222225", 0.5 },
-	boom = { "rbxasset://sounds/impact_explosion_03.mp3", 0.6 },
-	jump = { "rbxasset://sounds/action_jump.mp3", 0.4 },
-	land = { "rbxasset://sounds/action_jump_land.mp3", 0.5 },
-	wind = { "rbxasset://sounds/action_falling.ogg", 0.4 },
-	water = { "rbxasset://sounds/impact_water.mp3", 0.4 },
-	tick = { "rbxasset://sounds/volume_slider.ogg", 0.5 },
-}
-local lastPlayed: { [string]: number } = {}
-function FX.Sound(name: string, pitch: number?, volume: number?, length: number?)
-	local def = (SOUNDS :: any)[name]
-	local now = os.clock()
-	if not def or now - (lastPlayed[name] or 0) < 0.035 then
-		return
-	end
-	lastPlayed[name] = now
-	local s = Instance.new("Sound")
-	s.SoundId, s.Volume, s.PlaybackSpeed = def[1], def[2] * (volume or 1), pitch or 1
-	s.Parent = SoundService
-	s:Play()
-	if length then
-		task.delay(length * 0.6, function()
-			FX.Tween(s, length * 0.4, { Volume = 0 })
-		end)
-	end
-	Debris:AddItem(s, length or 4)
-end
+FX.Sound = Audio.Play
 
 FX.Shake = CameraRig.Shake
 

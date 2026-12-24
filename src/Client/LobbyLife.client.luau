@@ -1,5 +1,5 @@
 --!strict
--- What makes the plaza feel alive: hero companions, the raid pad, station markers, police lights, wipes.
+-- What makes the plaza feel alive: hero companions, the gathering circles, station markers, police lights, wipes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Stages = require(Shared:WaitForChild("Stages"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
 local StyleOrb = require(script.Parent:WaitForChild("StyleOrb"))
@@ -42,13 +43,13 @@ local function companions(dt: number, t: number)
 		local char = pl.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local near = root and (root.Position - GameConfig.LOBBY_ORIGIN).Magnitude < 130 and (pl == player or (root.Position - cam).Magnitude < 90)
-		if not near or LobbyShow.Active or state == "Playing" or shown >= MAX_COMPANIONS then
+		local hero = pl:GetAttribute("Hero") -- nil: they have not summoned anybody yet
+		if not hero or not near or LobbyShow.Active or state == "Playing" or shown >= MAX_COMPANIONS then
 			drop(pl)
 			continue
 		end
 		shown += 1
 		local r = root :: BasePart
-		local hero = pl:GetAttribute("Hero") or GameConfig.STARTER_HERO
 		local style = pl:GetAttribute("Style") or GameConfig.GachaPool.StarterId
 		local flat = r.CFrame.LookVector * V(1, 0, 1)
 		flat = flat.Magnitude > 0.1 and flat.Unit or V(0, 0, -1)
@@ -91,36 +92,56 @@ local function companions(dt: number, t: number)
 	end
 end
 
------------------------------------------------------------------- raid pad
-local pad = lobby:WaitForChild("QueuePad") :: BasePart
-local PAD = pad.Position
-local steam = Instance.new("ParticleEmitter")
-steam.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-steam.Color, steam.LightEmission, steam.LightInfluence = ColorSequence.new(WHITE, MINT), 1, 0
-steam.Size, steam.Lifetime = NumberSequence.new(0.35, 0), NumberRange.new(0.8, 1.6)
-steam.Speed, steam.SpreadAngle, steam.Rate = NumberRange.new(3, 7), Vector2.new(4, 4), 16
-steam.EmissionDirection = Enum.NormalId.Top
-steam.Parent = pad
--- four thin light pillars mark the corners
-local pillars: { BasePart } = {}
-for _, c in { { -11.7, -4.2 }, { 11.7, -4.2 }, { -11.7, 4.2 }, { 11.7, 4.2 } } do
-	local p = FX.Box(CFrame.new(PAD + V(c[1], 3, c[2])), V(0.16, 6, 0.16), MINT, 0.45)
-	table.insert(pillars, p)
+------------------------------------------------------------------ gathering circles: stand in one with your friends
+local RADIUS = 6 -- PartyCircles.RADIUS on the server
+type Spot = { at: Vector3, color: Color3, disc: BasePart, ring: BasePart, stage: TextLabel, big: TextLabel, small: TextLabel, count: number, nextRing: number }
+local spots: { Spot } = {}
+local function signText(parent: Instance, y: number, h: number, color: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.fromScale(0, y), UDim2.fromScale(1, h)
+	l.Font, l.TextScaled, l.TextColor3, l.Text = Enum.Font.GothamBlack, true, color, ""
+	local s = Instance.new("UIStroke")
+	s.Thickness, s.Color = 2, Color3.fromHex("120D1C")
+	s.Parent = l
+	l.Parent = parent
+	return l
 end
-local nextRing = 0
-local function raidPad(t: number)
-	local busy = queued and 1 or 0
-	steam.Rate = queued and 70 or 16
-	pad.Transparency = 0.42 - 0.12 * sin(t * (queued and 7 or 2.2))
-	for i, p in pillars do
-		local h = (queued and 9 or 4.5) + sin(t * 2.4 + i * 1.3) * 1.2
-		p.Size = V(0.16, h, 0.16)
-		p.Position = V(p.Position.X, PAD.Y + h / 2, p.Position.Z)
-		p.Transparency = 0.55 - busy * 0.3
+for i, at in GameConfig.PARTY_CIRCLES do
+	local color = ({ Color3.fromHex("38D6FF"), MINT, Color3.fromHex("C07BFF") })[i]
+	local disc = FX.Box(CFrame.new(at + V(0, 0.05, 0)) * A(0, 0, pi / 2), V(0.1, RADIUS * 2, RADIUS * 2), color, 0.85)
+	;(disc :: Part).Shape = Enum.PartType.Cylinder
+	local ring = FX.Mesh("FX_Ring", CFrame.new(at + V(0, 0.16, 0)), V(RADIUS, 2, RADIUS), color, 0.1)
+	local board = Instance.new("BillboardGui")
+	board.Size, board.StudsOffsetWorldSpace, board.MaxDistance, board.LightInfluence = UDim2.fromScale(11, 4.2), V(0, 9.6, 0), 150, 0
+	board.Parent = ring -- not the disc: that one lies on its side, and the offset would turn with it
+	spots[i] = { at = at, color = color, disc = disc, ring = ring, stage = signText(board, 0, 0.27, Color3.fromHex("FFCD42")), big = signText(board, 0.29, 0.44, WHITE), small = signText(board, 0.76, 0.24, color), count = 0, nextRing = i * 0.5 }
+end
+local PAD = spots[2].at -- where the countdown beats: the circle you stand in
+local function gathering(t: number)
+	for _, s in spots do
+		local busy = s.count > 0
+		s.disc.Transparency = (busy and 0.62 or 0.86) + 0.05 * sin(t * (busy and 6 or 2.2))
+		s.ring.Transparency = busy and 0 or 0.25
+		if t > s.nextRing then
+			s.nextRing = t + (busy and 0.8 or 2.4)
+			FX.Ring(s.at + V(0, 0.3, 0), 1, RADIUS, s.color, busy and 0.8 or 1.4, "FX_Ring")
+		end
 	end
-	if t > nextRing then
-		nextRing = t + (queued and 0.7 or 2.4)
-		FX.Ring(PAD + V(0, 0.35, 0), 1, 3.9, MINT, queued and 0.7 or 1.4, "FX_Ring")
+end
+local function signs(list: any)
+	for i, s in spots do
+		local c = list[i]
+		if c then
+			s.count = c.Count
+			if c.Count == 0 then
+				s.stage.Text, s.big.Text, s.small.Text = "", "ยืนรวมทีมตรงนี้", "เล่นด้วยกันได้ 1-4 คน"
+			else
+				local full = c.Count >= c.Size and " เต็ม" or ""
+				s.stage.Text = `LV{c.Stage} {Stages.List[c.Stage].Name}`
+				s.big.Text = `{c.Count}/{c.Size}{full} • {c.Left} วิ`
+				s.small.Text = table.concat(c.Names, ", ")
+			end
+		end
 	end
 end
 local lastCount = -1
@@ -217,13 +238,13 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local playing = LobbyShow.InMatch
 	if playing ~= wasPlaying then
 		wasPlaying = playing
-		em.Enabled, steam.Enabled = not playing, not playing
+		em.Enabled = not playing
 	end
 	companions(dt, t)
 	if playing then
 		return
 	end
-	raidPad(t)
+	gathering(t)
 	for _, m in markers do
 		m.step(t)
 	end
@@ -244,8 +265,13 @@ end)
 	local before = state
 	state = p.State
 	queued = state == "Queue"
-	if queued then
-		countdown(math.ceil(p.QueueCountdown or 0))
+	if type(p.Circles) == "table" then
+		signs(p.Circles)
+	end
+	local mine = queued and p.Circles and p.Circles[p.Circle]
+	if mine then
+		PAD = spots[p.Circle].at
+		countdown(mine.Left)
 	else
 		lastCount = -1
 	end
@@ -258,7 +284,8 @@ end)
 			end
 			-- the server holds the match for RAID_INTRO; the engine needs that long to relight the street
 			task.wait(0.9)
-			LobbyShow.Title(string.upper(GameConfig.Boss.ShadowShogun.Name), string.upper(GameConfig.Boss.ShadowShogun.Title))
+			local boss = GameConfig.Boss[Stages.List[p.Stage].Boss]
+			LobbyShow.Title(string.upper(boss.Name), string.upper(boss.Title))
 			task.wait(GameConfig.RAID_INTRO - 1.4)
 			LobbyShow.Reveal(0.5)
 		end)

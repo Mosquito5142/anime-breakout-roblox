@@ -1,5 +1,6 @@
 --!strict
--- Living set: lighting per game state, the animated curse, trains, flickering signs and the big screen.
+-- Living set: scene and lighting per stage, the animated curse of LV1, trains, flickering signs and the big screen.
+-- The later stages bring a scene (ReplicatedStorage.StageSets) and a script of their own (Stage2, Stage3).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,12 +20,48 @@ local V, A, rad, sin = Vector3.new, CFrame.Angles, math.rad, math.sin
 
 ------------------------------------------------------------------ lighting
 SceneLook.Apply("Lobby")
-local look = "Lobby"
+local look = "Lobby" -- "Arena" is LV1, "Arena2" LV2, "Arena3" LV3
+
+-- The street of LV1 stands in the arena; for another stage this client puts it away and sets up that one's.
+local CASTS: { [number]: any } = {
+	[2] = require(script.Parent:WaitForChild("Stage2")),
+	[3] = require(script.Parent:WaitForChild("Stage3")),
+}
+local sets = ReplicatedStorage:WaitForChild("StageSets")
+local away = Instance.new("Folder")
+away.Name, away.Parent = "LV1Away", ReplicatedStorage
+local dressed = 1
+local function dress(stage: number)
+	if stage == dressed then
+		return
+	end
+	local cast = CASTS[dressed]
+	if cast then
+		cast.Leave()
+		local old = arena:FindFirstChild("Stage" .. dressed)
+		if old then
+			old.Parent = sets
+		end
+	end
+	for _, name in { "Geometry", "Props", "City", "ShadowShogun" } do
+		local own = arena:FindFirstChild(name) or away:FindFirstChild(name)
+		if own then
+			own.Parent = stage == 1 and arena or away
+		end
+	end
+	dressed = stage
+	if CASTS[stage] then
+		sets:WaitForChild("Stage" .. stage).Parent = arena
+		CASTS[stage].Enter(arena)
+	end
+end
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
 	local s = type(p) == "table" and p.State
-	local want = (s == "Playing" or s == "Victory" or s == "Defeat") and "Arena" or "Lobby"
+	local stage = (s == "Playing" or s == "Victory" or s == "Defeat") and (p.Stage or 1) or 0
+	local want = stage == 0 and "Lobby" or stage == 1 and "Arena" or "Arena" .. stage
 	if want ~= look then
 		look = want
+		dress(math.max(1, stage))
 		SceneLook.Apply(want) -- at once, behind the wipe: a tween would restart the light grid every frame
 	end
 end)
@@ -144,7 +181,9 @@ end)
 	end
 end)
 ;(Remotes.BossAttackWarning :: RemoteEvent).OnClientEvent:Connect(function(d: any)
-	play(d.Type == "DarkMeteor" and "hurl" or "beam", (d.Duration or 1.6) + 0.35)
+	if look == "Arena" then
+		play(d.Type == "DarkMeteor" and "hurl" or "beam", (d.Duration or 1.6) + 0.35)
+	end
 end)
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
 	if type(p) == "table" and (p.State == "Lobby" or p.State == "Queue") and (sink > 0 or enraged) then
@@ -167,7 +206,7 @@ end
 ;(Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(d: any)
 	frozenUntil = os.clock() + (d.Duration or 2)
 	local l = bigLabel
-	if l and d.SkillKey == "R" then
+	if l and (d.SkillKey == "R" or d.SkillKey == "F") then
 		local old, oldC = "緊急速報", l.TextColor3
 		l.Text, l.TextColor3 = (d.Kanji or ""):gsub("%s", ""), d.Color or oldC
 		task.delay((d.Duration or 3) + 1.5, function()
