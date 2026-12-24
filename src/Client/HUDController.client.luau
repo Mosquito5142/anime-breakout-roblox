@@ -1,10 +1,10 @@
 --!strict
--- HUDController.client.luau
+-- HUDController.client.luau (Plan v3 — 16 Anime Heroes across 4 Franchises)
 -- Procedurally builds the stylized Anime ScreenGui ("AnimeBreakoutHUD"):
--- Lobby bar + HERO SELECT modal (Santoryu / Infinity / Gear 5 Sun God),
--- Gacha & Loadout modals, In-Match Boss HP / Hearts / Combo / Energy / Team Sync /
--- Dynamic Hero Ultimate skill cards (Q/E/R/F/Space), Stunned badge,
--- Dramatic Anime Cut-In Banner + Movie Letterbox Black Bars on 2.5s R Cutscenes,
+-- Lobby bar + 4-Tab HERO SELECT modal (ONE PIECE / NARUTO / JUJUTSU KAISEN / MY HERO),
+-- Gacha & Loadout modals, narrow-viewport safe In-Match HUD (Boss HP / Hearts / Combo /
+-- Energy / Team Sync / Dynamic Hero Q/E/R skill cards / Stunned badge),
+-- Movie Letterbox Black Bars + Anime Cut-In Banner (hiding MatchHUD during 2.5s cutscenes),
 -- and Victory / Defeat reward overlay.
 
 local Players = game:GetService("Players")
@@ -54,13 +54,24 @@ local RARITY_COLORS: { [string]: Color3 } = {
 	Mythic = Color3.fromRGB(255, 215, 65),
 }
 
+local DEFAULT_FRANCHISES = {
+	{ Id = "OnePiece", Name = "ONE PIECE", Color = Color3.fromRGB(255, 195, 55) },
+	{ Id = "Naruto", Name = "NARUTO", Color = Color3.fromRGB(255, 125, 45) },
+	{ Id = "JujutsuKaisen", Name = "JUJUTSU KAISEN", Color = Color3.fromRGB(175, 75, 255) },
+	{ Id = "MyHeroAcademia", Name = "MY HERO", Color = Color3.fromRGB(45, 220, 130) },
+}
+
+local franchises = GameConfig.Franchises or DEFAULT_FRANCHISES
+
 local profileCoins: number = GameConfig.STARTING_COINS or 150
 local unlockedSet: { [string]: boolean } = {
 	[GameConfig.GachaPool.StarterId] = true,
 }
 local equippedStyleId: string = GameConfig.GachaPool.StarterId
 local equippedHeroId: string = GameConfig.STARTER_HERO or "Santoryu"
+local selectedFranchiseId: string = franchises[1].Id
 local isRollingGacha: boolean = false
+local lastState: string? = nil
 
 local function addCorner(parent: Instance, radius: number)
 	local corner = Instance.new("UICorner")
@@ -294,7 +305,7 @@ local startSoloBtn = makeButton({
 
 local openHeroesBtn = makeButton({
 	Name = "OpenHeroesBtn",
-	Text = "HERO SELECT",
+	Text = "HEROES (16)",
 	Size = UDim2.new(0, 155, 0, 46),
 	BgColor = Color3.fromRGB(24, 125, 78),
 	StrokeColor = COLORS.Emerald,
@@ -323,59 +334,127 @@ local openLoadoutBtn = makeButton({
 })
 
 --------------------------------------------------------------------------------
--- 2. HERO SELECT MODAL (Santoryu / Infinity / Gear 5 Sun God)
+-- 2. HERO SELECT MODAL (760x470 with 4 Franchise Tabs × 4 Hero Cards)
 --------------------------------------------------------------------------------
 local heroModal = Instance.new("Frame")
 heroModal.Name = "HeroSelectModal"
 heroModal.AnchorPoint = Vector2.new(0.5, 0.5)
-heroModal.Position = UDim2.fromScale(0.5, 0.5)
-heroModal.Size = UDim2.new(0, 680, 0, 420)
+heroModal.Position = UDim2.fromScale(0.5, 0.52)
+heroModal.Size = UDim2.new(0, 760, 0, 470)
 heroModal.BackgroundColor3 = COLORS.BgDark
 heroModal.BackgroundTransparency = 0.04
 heroModal.Visible = false
 heroModal.ZIndex = 22
 heroModal.Parent = screenGui
 addCorner(heroModal, 16)
-addStroke(heroModal, COLORS.Emerald, 2.5, 0.1)
+local heroModalStroke = addStroke(heroModal, COLORS.Emerald, 2.5, 0.1)
 
 local heroHeader = Instance.new("TextLabel")
 heroHeader.BackgroundTransparency = 1
-heroHeader.Position = UDim2.new(0, 20, 0, 12)
-heroHeader.Size = UDim2.new(1, -80, 0, 34)
+heroHeader.Position = UDim2.new(0, 20, 0, 10)
+heroHeader.Size = UDim2.new(1, -80, 0, 32)
 heroHeader.Font = Enum.Font.GothamBlack
-heroHeader.Text = "CHOOSE YOUR ANIME HERO"
+heroHeader.Text = "CHOOSE YOUR ANIME HERO  (16 HEROES)"
 heroHeader.TextColor3 = COLORS.Emerald
-heroHeader.TextSize = 20
+heroHeader.TextSize = 19
 heroHeader.TextXAlignment = Enum.TextXAlignment.Left
 heroHeader.Parent = heroModal
 
 local heroCloseBtn = makeButton({
 	Name = "CloseBtn",
 	Text = "X",
-	Size = UDim2.fromOffset(36, 36),
-	Position = UDim2.new(1, -14, 0, 12),
+	Size = UDim2.fromOffset(34, 34),
+	Position = UDim2.new(1, -14, 0, 10),
 	AnchorPoint = Vector2.new(1, 0),
 	BgColor = Color3.fromRGB(120, 30, 45),
 	StrokeColor = COLORS.Crimson,
-	TextSize = 16,
+	TextSize = 15,
 	Parent = heroModal,
 })
+
+-- 4 Franchise Tabs Bar
+local franchiseTabsBar = Instance.new("Frame")
+franchiseTabsBar.Name = "FranchiseTabsBar"
+franchiseTabsBar.BackgroundTransparency = 1
+franchiseTabsBar.Position = UDim2.new(0, 18, 0, 48)
+franchiseTabsBar.Size = UDim2.new(1, -36, 0, 38)
+franchiseTabsBar.Parent = heroModal
+
+local tabsLayout = Instance.new("UIListLayout")
+tabsLayout.FillDirection = Enum.FillDirection.Horizontal
+tabsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+tabsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+tabsLayout.Padding = UDim.new(0, 8)
+tabsLayout.Parent = franchiseTabsBar
 
 local heroCardsRow = Instance.new("Frame")
 heroCardsRow.Name = "HeroCardsRow"
 heroCardsRow.BackgroundTransparency = 1
-heroCardsRow.Position = UDim2.new(0, 18, 0, 58)
-heroCardsRow.Size = UDim2.new(1, -36, 1, -76)
+heroCardsRow.Position = UDim2.new(0, 18, 0, 96)
+heroCardsRow.Size = UDim2.new(1, -36, 1, -112)
 heroCardsRow.Parent = heroModal
 
 local heroCardsLayout = Instance.new("UIListLayout")
 heroCardsLayout.FillDirection = Enum.FillDirection.Horizontal
 heroCardsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-heroCardsLayout.Padding = UDim.new(0, 12)
+heroCardsLayout.Padding = UDim.new(0, 10)
 heroCardsLayout.Parent = heroCardsRow
 
+local franchiseTabButtons: { [string]: { Btn: TextButton, Stroke: UIStroke, Color: Color3 } } = {}
 local heroSelectButtons: { [string]: TextButton } = {}
 local heroCardStrokes: { [string]: UIStroke } = {}
+local heroCardsById: { [string]: { Frame: Frame, Franchise: string } } = {}
+
+local function selectFranchiseTab(franchiseId: string)
+	selectedFranchiseId = franchiseId
+	for fId, tabRef in pairs(franchiseTabButtons) do
+		local active = fId == franchiseId
+		if active then
+			tabRef.Btn.BackgroundColor3 = Color3.fromRGB(32, 42, 68)
+			tabRef.Btn.TextColor3 = tabRef.Color
+			tabRef.Stroke.Color = tabRef.Color
+			tabRef.Stroke.Thickness = 2.2
+			tabRef.Stroke.Transparency = 0
+			heroModalStroke.Color = tabRef.Color
+			heroHeader.TextColor3 = tabRef.Color
+		else
+			tabRef.Btn.BackgroundColor3 = COLORS.BgCard
+			tabRef.Btn.TextColor3 = COLORS.TextMuted
+			tabRef.Stroke.Color = COLORS.StrokeSubtle
+			tabRef.Stroke.Thickness = 1.2
+			tabRef.Stroke.Transparency = 0.4
+		end
+	end
+
+	for _, entry in pairs(heroCardsById) do
+		entry.Frame.Visible = (entry.Franchise == franchiseId)
+	end
+end
+
+for _, fr in ipairs(franchises) do
+	local tabBtn = Instance.new("TextButton")
+	tabBtn.Name = "Tab_" .. fr.Id
+	tabBtn.Size = UDim2.new(0, 174, 0, 34)
+	tabBtn.BackgroundColor3 = COLORS.BgCard
+	tabBtn.AutoButtonColor = true
+	tabBtn.Font = Enum.Font.GothamBlack
+	tabBtn.Text = fr.Name
+	tabBtn.TextColor3 = COLORS.TextMuted
+	tabBtn.TextSize = 13
+	tabBtn.Parent = franchiseTabsBar
+	addCorner(tabBtn, 8)
+	local tabStroke = addStroke(tabBtn, COLORS.StrokeSubtle, 1.5, 0.35)
+
+	franchiseTabButtons[fr.Id] = {
+		Btn = tabBtn,
+		Stroke = tabStroke,
+		Color = fr.Color or COLORS.Cyan,
+	}
+
+	tabBtn.MouseButton1Click:Connect(function()
+		selectFranchiseTab(fr.Id)
+	end)
+end
 
 --------------------------------------------------------------------------------
 -- 3. GACHA & LOADOUT MODALS
@@ -571,7 +650,7 @@ loadoutLayout.Parent = loadoutList
 local loadoutRowButtons: { [string]: TextButton } = {}
 
 --------------------------------------------------------------------------------
--- 4. IN-MATCH HUD
+-- 4. IN-MATCH HUD (Narrow-viewport safe BossPanel 390x58 & HeartsPanel 152x38)
 --------------------------------------------------------------------------------
 local matchContainer = Instance.new("Frame")
 matchContainer.Name = "MatchHUD"
@@ -584,7 +663,7 @@ local bossPanel = Instance.new("Frame")
 bossPanel.Name = "BossPanel"
 bossPanel.AnchorPoint = Vector2.new(0.5, 0)
 bossPanel.Position = UDim2.new(0.5, 0, 0, 52)
-bossPanel.Size = UDim2.new(0, 460, 0, 62)
+bossPanel.Size = UDim2.new(0, 390, 0, 58)
 bossPanel.BackgroundColor3 = COLORS.BgDark
 bossPanel.BackgroundTransparency = 0.12
 bossPanel.Parent = matchContainer
@@ -593,31 +672,31 @@ addStroke(bossPanel, COLORS.Crimson, 2, 0.2)
 
 local bossNameLbl = Instance.new("TextLabel")
 bossNameLbl.BackgroundTransparency = 1
-bossNameLbl.Position = UDim2.new(0, 14, 0, 6)
-bossNameLbl.Size = UDim2.new(0, 260, 0, 22)
+bossNameLbl.Position = UDim2.new(0, 12, 0, 5)
+bossNameLbl.Size = UDim2.new(0, 220, 0, 20)
 bossNameLbl.Font = Enum.Font.GothamBlack
 bossNameLbl.Text = "SHADOW SHOGUN"
 bossNameLbl.TextColor3 = COLORS.TextMain
-bossNameLbl.TextSize = 17
+bossNameLbl.TextSize = 16
 bossNameLbl.TextXAlignment = Enum.TextXAlignment.Left
 bossNameLbl.Parent = bossPanel
 
 local phaseBadge = Instance.new("TextLabel")
 phaseBadge.Name = "PhaseBadge"
 phaseBadge.AnchorPoint = Vector2.new(1, 0)
-phaseBadge.Position = UDim2.new(1, -14, 0, 6)
-phaseBadge.Size = UDim2.new(0, 118, 0, 22)
+phaseBadge.Position = UDim2.new(1, -12, 0, 5)
+phaseBadge.Size = UDim2.new(0, 112, 0, 20)
 phaseBadge.BackgroundColor3 = Color3.fromRGB(45, 65, 110)
 phaseBadge.Font = Enum.Font.GothamBlack
 phaseBadge.Text = "PHASE 1"
 phaseBadge.TextColor3 = COLORS.TextMain
-phaseBadge.TextSize = 12
+phaseBadge.TextSize = 11
 phaseBadge.Parent = bossPanel
 addCorner(phaseBadge, 6)
 
 local bossBarBg = Instance.new("Frame")
-bossBarBg.Position = UDim2.new(0, 14, 0, 34)
-bossBarBg.Size = UDim2.new(1, -28, 0, 18)
+bossBarBg.Position = UDim2.new(0, 12, 0, 31)
+bossBarBg.Size = UDim2.new(1, -24, 0, 18)
 bossBarBg.BackgroundColor3 = Color3.fromRGB(32, 18, 26)
 bossBarBg.Parent = bossPanel
 addCorner(bossBarBg, 6)
@@ -635,26 +714,26 @@ bossHpText.Size = UDim2.fromScale(1, 1)
 bossHpText.Font = Enum.Font.GothamBlack
 bossHpText.Text = "2500 / 2500 HP"
 bossHpText.TextColor3 = COLORS.TextMain
-bossHpText.TextSize = 12
+bossHpText.TextSize = 11
 bossHpText.TextStrokeTransparency = 0.4
 bossHpText.ZIndex = 3
 bossHpText.Parent = bossBarBg
 
 local heartsPanel = Instance.new("Frame")
 heartsPanel.Name = "HeartsPanel"
-heartsPanel.Position = UDim2.new(0, 18, 0, 56)
-heartsPanel.Size = UDim2.new(0, 190, 0, 44)
+heartsPanel.Position = UDim2.new(0, 14, 0, 56)
+heartsPanel.Size = UDim2.new(0, 152, 0, 38)
 heartsPanel.BackgroundColor3 = COLORS.BgDark
 heartsPanel.BackgroundTransparency = 0.14
 heartsPanel.Parent = matchContainer
-addCorner(heartsPanel, 12)
+addCorner(heartsPanel, 10)
 addStroke(heartsPanel, COLORS.Crimson, 1.5, 0.35)
 
 local heartsLayout = Instance.new("UIListLayout")
 heartsLayout.FillDirection = Enum.FillDirection.Horizontal
 heartsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 heartsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-heartsLayout.Padding = UDim.new(0, 6)
+heartsLayout.Padding = UDim.new(0, 4)
 heartsLayout.Parent = heartsPanel
 
 local heartLabels: { TextLabel } = {}
@@ -662,31 +741,30 @@ for i = 1, GameConfig.TEAM_MAX_HEARTS do
 	local h = Instance.new("TextLabel")
 	h.Name = "Heart" .. tostring(i)
 	h.BackgroundTransparency = 1
-	h.Size = UDim2.fromOffset(28, 28)
+	h.Size = UDim2.fromOffset(22, 22)
 	h.Font = Enum.Font.GothamBlack
 	h.Text = "♥"
 	h.TextColor3 = COLORS.Crimson
-	h.TextSize = 24
+	h.TextSize = 20
 	h.Parent = heartsPanel
 	table.insert(heartLabels, h)
 end
 
 local comboBadge = Instance.new("TextLabel")
 comboBadge.Name = "ComboBadge"
-comboBadge.Position = UDim2.new(0, 18, 0, 108)
-comboBadge.Size = UDim2.new(0, 150, 0, 32)
+comboBadge.Position = UDim2.new(0, 14, 0, 100)
+comboBadge.Size = UDim2.new(0, 138, 0, 30)
 comboBadge.BackgroundColor3 = COLORS.BgDark
 comboBadge.BackgroundTransparency = 0.15
 comboBadge.Font = Enum.Font.GothamBlack
 comboBadge.Text = "0x COMBO"
 comboBadge.TextColor3 = COLORS.Gold
-comboBadge.TextSize = 16
+comboBadge.TextSize = 15
 comboBadge.Visible = false
 comboBadge.Parent = matchContainer
 addCorner(comboBadge, 8)
 addStroke(comboBadge, COLORS.Gold, 1.5, 0.2)
 
--- Stunned Warning Badge
 local stunnedBadge = Instance.new("TextLabel")
 stunnedBadge.Name = "StunnedBadge"
 stunnedBadge.AnchorPoint = Vector2.new(0.5, 1)
@@ -967,6 +1045,8 @@ cutInName.ZIndex = 50
 cutInName.Parent = cutInBanner
 
 local cutInToken = 0
+local isLetterboxActive = false
+
 local function playAnimeCutIn(kanjiText: string, skillName: string, heroName: string, accentColor: Color3, holdDuration: number?, showLetterbox: boolean?)
 	cutInToken += 1
 	local myToken = cutInToken
@@ -978,14 +1058,16 @@ local function playAnimeCutIn(kanjiText: string, skillName: string, heroName: st
 	cutInKanji.TextColor3 = accentColor
 	cutInName.Text = string.upper(skillName) .. "  //  " .. string.upper(heroName)
 
-	cutInBanner.Position = UDim2.new(-0.6, 0, if showLetterbox then 0.24 else 0.34, 0)
+	local yScale = if showLetterbox then 0.24 else 0.34
+	cutInBanner.Position = UDim2.new(-0.6, 0, yScale, 0)
 	cutInBanner.Visible = true
 
 	TweenService:Create(cutInBanner, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0.5, 0, if showLetterbox then 0.24 else 0.34, 0),
+		Position = UDim2.new(0.5, 0, yScale, 0),
 	}):Play()
 
 	if showLetterbox then
+		isLetterboxActive = true
 		matchContainer.Visible = false
 		TweenService:Create(letterboxTop, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Position = UDim2.new(0, 0, 0, 0),
@@ -1010,6 +1092,7 @@ local function playAnimeCutIn(kanjiText: string, skillName: string, heroName: st
 		end)
 
 		if showLetterbox then
+			isLetterboxActive = false
 			if lastState == "Playing" then
 				matchContainer.Visible = true
 			end
@@ -1023,7 +1106,6 @@ local function playAnimeCutIn(kanjiText: string, skillName: string, heroName: st
 	end)
 end
 
--- Q/E/R HeroUltimate Cut-In Banner
 VFXEvent.OnClientEvent:Connect(function(effectType: any, data: any)
 	if effectType ~= "HeroUltimate" or type(data) ~= "table" then
 		return
@@ -1041,7 +1123,6 @@ VFXEvent.OnClientEvent:Connect(function(effectType: any, data: any)
 	playAnimeCutIn(kanji, sName, hName, accent, 1.15, false)
 end)
 
--- 2.5s R-Ultimate Cutscene -> Movie Letterbox Black Bars + Huge Kanji Title!
 CutsceneEvent.OnClientEvent:Connect(function(data: any)
 	if type(data) ~= "table" then
 		return
@@ -1212,19 +1293,23 @@ local function fetchProfileAsync()
 	end)
 end
 
--- Populate Hero Select Cards (Santoryu / Infinity / Gear 5 Sun God)
+-- Populate all 16 Hero Cards (filtered by Franchise tab — 4 side-by-side per tab)
 for _, hero in ipairs(GameConfig.Heroes) do
 	local card = Instance.new("Frame")
 	card.Name = hero.Id .. "Card"
-	card.Size = UDim2.new(0, 206, 1, 0)
+	card.Size = UDim2.new(0, 172, 1, 0)
 	card.BackgroundColor3 = COLORS.BgCard
 	card.Parent = heroCardsRow
 	addCorner(card, 12)
-	local cStroke = addStroke(card, hero.Color, 2, 0.3)
+	local cStroke = addStroke(card, hero.Color, 1.5, 0.35)
 	heroCardStrokes[hero.Id] = cStroke
+	heroCardsById[hero.Id] = {
+		Frame = card,
+		Franchise = hero.Franchise or franchises[1].Id,
+	}
 
 	local accentBar = Instance.new("Frame")
-	accentBar.Size = UDim2.new(1, 0, 0, 6)
+	accentBar.Size = UDim2.new(1, 0, 0, 5)
 	accentBar.BackgroundColor3 = hero.Color
 	accentBar.BorderSizePixel = 0
 	accentBar.Parent = card
@@ -1232,40 +1317,41 @@ for _, hero in ipairs(GameConfig.Heroes) do
 
 	local hName = Instance.new("TextLabel")
 	hName.BackgroundTransparency = 1
-	hName.Position = UDim2.new(0, 10, 0, 14)
-	hName.Size = UDim2.new(1, -20, 0, 24)
+	hName.Position = UDim2.new(0, 8, 0, 11)
+	hName.Size = UDim2.new(1, -16, 0, 22)
 	hName.Font = Enum.Font.GothamBlack
 	hName.Text = hero.Name
 	hName.TextColor3 = hero.Color
-	hName.TextSize = 15
+	hName.TextSize = 13
 	hName.TextTruncate = Enum.TextTruncate.AtEnd
 	hName.Parent = card
 
 	local hRef = Instance.new("TextLabel")
 	hRef.BackgroundTransparency = 1
-	hRef.Position = UDim2.new(0, 10, 0, 36)
-	hRef.Size = UDim2.new(1, -20, 0, 18)
+	hRef.Position = UDim2.new(0, 8, 0, 32)
+	hRef.Size = UDim2.new(1, -16, 0, 16)
 	hRef.Font = Enum.Font.GothamBold
-	hRef.Text = hero.AnimeRef
+	hRef.Text = hero.AnimeRef or ""
 	hRef.TextColor3 = COLORS.TextMuted
-	hRef.TextSize = 12
+	hRef.TextSize = 11
+	hRef.TextTruncate = Enum.TextTruncate.AtEnd
 	hRef.Parent = card
 
 	local skillList = Instance.new("Frame")
 	skillList.BackgroundTransparency = 1
-	skillList.Position = UDim2.new(0, 10, 0, 64)
-	skillList.Size = UDim2.new(1, -20, 0, 210)
+	skillList.Position = UDim2.new(0, 8, 0, 54)
+	skillList.Size = UDim2.new(1, -16, 0, 240)
 	skillList.Parent = card
 
 	local sLayout = Instance.new("UIListLayout")
-	sLayout.Padding = UDim.new(0, 8)
+	sLayout.Padding = UDim.new(0, 7)
 	sLayout.Parent = skillList
 
 	for _, key in ipairs({ "Q", "E", "R" }) do
 		local sk = hero.Skills[key]
 		if sk then
 			local skBox = Instance.new("Frame")
-			skBox.Size = UDim2.new(1, 0, 0, 62)
+			skBox.Size = UDim2.new(1, 0, 0, 72)
 			skBox.BackgroundColor3 = COLORS.BgDark
 			skBox.Parent = skillList
 			addCorner(skBox, 8)
@@ -1273,49 +1359,50 @@ for _, hero in ipairs(GameConfig.Heroes) do
 
 			local skHead = Instance.new("TextLabel")
 			skHead.BackgroundTransparency = 1
-			skHead.Position = UDim2.new(0, 8, 0, 4)
-			skHead.Size = UDim2.new(1, -16, 0, 18)
+			skHead.Position = UDim2.new(0, 6, 0, 4)
+			skHead.Size = UDim2.new(1, -12, 0, 16)
 			skHead.Font = Enum.Font.GothamBlack
-			skHead.Text = string.format("[%s] %s (%d EN)", key, sk.Name, sk.Cost)
+			skHead.Text = string.format("[%s] %d EN", key, sk.Cost)
 			skHead.TextColor3 = sk.Color
-			skHead.TextSize = 11
+			skHead.TextSize = 10
 			skHead.TextXAlignment = Enum.TextXAlignment.Left
-			skHead.TextTruncate = Enum.TextTruncate.AtEnd
 			skHead.Parent = skBox
+
+			local skName = Instance.new("TextLabel")
+			skName.BackgroundTransparency = 1
+			skName.Position = UDim2.new(0, 6, 0, 20)
+			skName.Size = UDim2.new(1, -12, 0, 26)
+			skName.Font = Enum.Font.GothamBlack
+			skName.Text = sk.Name
+			skName.TextColor3 = COLORS.TextMain
+			skName.TextSize = 11
+			skName.TextWrapped = true
+			skName.TextXAlignment = Enum.TextXAlignment.Left
+			skName.Parent = skBox
 
 			local skKanji = Instance.new("TextLabel")
 			skKanji.BackgroundTransparency = 1
-			skKanji.Position = UDim2.new(0, 8, 0, 24)
-			skKanji.Size = UDim2.new(1, -16, 0, 18)
+			skKanji.Position = UDim2.new(0, 6, 0, 49)
+			skKanji.Size = UDim2.new(1, -12, 0, 18)
 			skKanji.Font = Enum.Font.GothamBold
-			skKanji.Text = sk.Kanji
-			skKanji.TextColor3 = COLORS.TextMain
-			skKanji.TextSize = 12
+			skKanji.Text = sk.Kanji or ""
+			skKanji.TextColor3 = COLORS.TextMuted
+			skKanji.TextSize = 10
+			skKanji.TextTruncate = Enum.TextTruncate.AtEnd
 			skKanji.TextXAlignment = Enum.TextXAlignment.Left
 			skKanji.Parent = skBox
-
-			local skBehavior = Instance.new("TextLabel")
-			skBehavior.BackgroundTransparency = 1
-			skBehavior.Position = UDim2.new(0, 8, 0, 42)
-			skBehavior.Size = UDim2.new(1, -16, 0, 16)
-			skBehavior.Font = Enum.Font.GothamMedium
-			skBehavior.Text = tostring(sk.Behavior or "")
-			skBehavior.TextColor3 = COLORS.TextMuted
-			skBehavior.TextSize = 10
-			skBehavior.TextXAlignment = Enum.TextXAlignment.Left
-			skBehavior.Parent = skBox
 		end
 	end
 
 	local selectBtn = makeButton({
 		Name = "SelectHeroBtn",
 		Text = "SELECT HERO",
-		Size = UDim2.new(1, -20, 0, 38),
-		Position = UDim2.new(0.5, 0, 1, -12),
+		Size = UDim2.new(1, -16, 0, 36),
+		Position = UDim2.new(0.5, 0, 1, -10),
 		AnchorPoint = Vector2.new(0.5, 1),
 		BgColor = Color3.fromRGB(35, 55, 90),
 		StrokeColor = hero.Color,
-		TextSize = 14,
+		TextSize = 13,
 		Parent = card,
 	})
 	heroSelectButtons[hero.Id] = selectBtn
@@ -1431,6 +1518,12 @@ end
 
 local function openHeroModal()
 	closeAllModals()
+	local currentHero = GameConfig.HeroById[equippedHeroId]
+	if currentHero and currentHero.Franchise and franchiseTabButtons[currentHero.Franchise] then
+		selectFranchiseTab(currentHero.Franchise)
+	else
+		selectFranchiseTab(selectedFranchiseId)
+	end
 	heroModal.Visible = true
 	fetchProfileAsync()
 end
@@ -1579,8 +1672,6 @@ local function updateSkillCardGlow(energy: number, teamGauge: number, dashCooldo
 	end
 end
 
-local lastState: string? = nil
-
 GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	if type(payload) ~= "table" then
 		return
@@ -1602,7 +1693,7 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 		lobbyContainer.Visible = false
 		closeAllModals()
 		resultOverlay.Visible = false
-		matchContainer.Visible = true
+		matchContainer.Visible = not isLetterboxActive
 	elseif state == "Victory" or state == "Defeat" then
 		matchContainer.Visible = false
 		lobbyContainer.Visible = false
@@ -1741,5 +1832,6 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	updateSkillCardGlow(personalEnergy, teamGauge, dashCD)
 end)
 
+selectFranchiseTab(selectedFranchiseId)
 updateProfileUI()
 fetchProfileAsync()

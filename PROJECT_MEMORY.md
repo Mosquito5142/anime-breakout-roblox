@@ -3,6 +3,7 @@
 > Persistent memory file maintained automatically so no key decisions, IDs, or progress are lost after `/compact`.
 
 ## 1. Environment & Connected Roblox Studio
+
 - **Workspace Path:** `c:\Users\PC\Desktop\CODE\MCPROBLOX`
 - **Connected Roblox Place:** `ทดสอบ`
   - `placeId`: `135855008121793`
@@ -13,6 +14,7 @@
   - `workspace.SanctumSanctorum` (532 parts, Classic Stud style)
 
 ## 2. Game Concept (Initial Pitch)
+
 - **Genre:** Anime Breakout / Arkanoid on Roblox
 - **Core Loop:** Paddle at the bottom bounces an "Energy Orb" (ลูกพลัง เช่น กระสุนวงจักร, บอลเก็งกิ) inside a rectangular arena to smash "Bosses" or "Enemy Armies" at the top.
 - **Anime Ultimate Skills (Examples):**
@@ -22,13 +24,16 @@
 - **Key Goal:** Design compelling **Multiplayer / Co-op / PvP** modes so players can play with friends and other players!
 
 ## 3. Design Decisions (Grill-Me Tree)
+
 ### Round 1 (Settled)
+
 - **Multiplayer Mode:** Hybrid — **Co-op Boss Raid (2–4 players)** + **PvP 1v1/2v2** (breaking blocks sends hazard/obstacle waves to the opponent's board)
 - **Perspective & Art Style:** **3D Angled Top-Down** in **Classic Stud Style** (`stud-model-craft`) + glowing **Neon Anime VFX**
 - **Paddle Control:** **Avatar-as-Paddle** — Roblox character runs/dashes left-right holding an Energy Shield/Paddle (supports A/D, Arrow keys, Mouse follow, and Touch drag)
 - **Progression Loop:** **Anime Ability Gacha / Loadout + Multi-World Boss Stages** (unlock & equip Ball Styles + Active Ultimates using earned Coins/Gems)
 
 ### Round 2 (Settled)
+
 - **Co-op Coordination:** Shared wide arena (all 2–4 players run freely across the bottom rail) + **Alley-Oop Pass** (bouncing a teammate's orb buffs its speed & damage) + **Shared Team Sync Gauge**
 - **Boss Mechanics:** Interactive Boss attacks with **red floor telegraph warnings** (meteors / laser beams to dash-dodge) + Boss spawns armored shield blocks
 - **Ultimate System:** **Energy Gauge** fills on block hits & combos → triggers 3 Starter Ultimates (`Shadow Clone 50-Ball`, `Kamehameha Laser`, `Giant Spirit Bomb Piercing`) + `Dash` button to save balls / dodge attacks
@@ -38,14 +43,15 @@
   - Full Breakout Physics + Destructible Enemy Blocks + Boss AI with telegraphed attacks
   - 3 Starter Anime Ultimates + Dash + Alley-Oop Pass + Team Sync
   - Coin rewards + Free In-Game Coin Ability Roll (Gacha) & Loadout equip
-  - *Phase 2 (later):* PvP 1v1/2v2 mode & additional Worlds
+  - _Phase 2 (later):_ PvP 1v1/2v2 mode & additional Worlds
 
 ### Round 3 (Settled)
-- **World 1 & Boss 1 Theme:** **World 1: Ninja Valley (หุบเขานินจา)** — Boss: **Shadow Shogun (จักรพรรดิเงาอสูร)** (original anime-inspired naming, Roblox copyright-safe)
-- **Ball Loss & Lives:** **Shared Team Hearts (5 Hearts)** — clone balls from Multi-Ball Barrage do NOT cost hearts when dropped; only dropping the last primary ball costs 1 heart and respawns a fresh ball
+
+- **World 1 & Boss 1 Theme:** **World 1: Ninja Valley (หุบเขานินจา)** — Boss: **Shadow Shogun (จักรพรรดิเงาอสูร)** - **Ball Loss & Lives:** **Shared Team Hearts (5 Hearts)** — clone balls from Multi-Ball Barrage do NOT cost hearts when dropped; only dropping the last primary ball costs 1 heart and respawns a fresh ball
 - **Existing Place Cleanup:** Delete `workspace.SanctumSanctorum` to start with a clean map for the new Lobby + Ninja Valley Boss Raid Arena
 
 ## 4. Implementation Status
+
 - **Phase:** Phase 1 MVP **COMPLETE & VERIFIED** in Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`)!
 - **Deployed Studio Hierarchy:**
   - `Workspace.World.Lobby` (Ninja Dojo Plaza, Torii Gate, 4 Sakura Trees, Stone Lanterns, `QueuePad`, `GachaShrine` [`OpenGacha`], `LoadoutStand` [`OpenLoadout`])
@@ -68,13 +74,15 @@
 - **Next Planned Phase (Phase 2):**
   - PvP 1v1 / 2v2 Split-Board Mode (breaking blocks sends obstacle/curse waves to opponent's side)
   - Additional Worlds & Bosses + more Anime Ultimates
+
 ## 5. Major Visual & Gameplay Pivot (COMPLETED & VERIFIED — 2026-12-23)
+
 - **Blender 5.3.1 Installed & 4 Stylized Anime `.glb` Models Exported** (`src/Blender/build_anime_assets.py` → `c:\Users\PC\Desktop\CODE\MCPROBLOX\assets\blender\`):
   - `SantoryuKatana.glb` (4,312 tris) — curved blade + gold tsuba + wrapped tsuka
   - `NichirinBlade.glb` (3,696 tris) — flame tsuba + crimson-black blade
   - `AnimeToriiGate.glb` (2,972 tris) — curved Japanese Torii gate
   - `ShadowShogunBoss.glb` (6,936 tris) — horned kabuto + armored samurai boss
-  - *Note on Studio Open Cloud import:* `asset:read`/`asset:write` scopes are allowed, `upload_directories` is currently empty — user can either approve `c:\Users\PC\Desktop\CODE\MCPROBLOX\assets\blender` in Studio MCP Permissions or drag-drop the 4 `.glb` files straight into Studio's Asset Manager (`Import 3D`).
+  - _Note on Studio Open Cloud import:_ `asset:read`/`asset:write` scopes are allowed, `upload_directories` is currently empty — user can either approve `c:\Users\PC\Desktop\CODE\MCPROBLOX\assets\blender` in Studio MCP Permissions or drag-drop the 4 `.glb` files straight into Studio's Asset Manager (`Import 3D`).
 - **Anime Hero Kit System (DEPLOYED & VERIFIED IN PLAYTEST):**
   1. **Santoryu Swordsman (Zoro — 3 Katanas welded incl. Mouth Katana!):** `Q` Oni Giri / `E` 1080 Pound Phoenix / `R` Asura: 9-Sword Awakening
   2. **Hinokami Slayer (Tanjiro — Nichirin Blade!):** `Q` Water Surface Slash / `E` Hinokami Kagura / `R` Sun Halo Dragon Dance
@@ -84,6 +92,7 @@
   - **Pure `A / D` (and Arrow keys) ONLY** — MouseMovement hijacking completely removed! `PADDLE_MOVE_SPEED = 24` with strafe lean, procedural anime skill poses, camera zoom-in, and full-screen Kanji Cut-In Banner!
 
 ## 6. Update v2 Design (Locked via `/grill-me` — 2026-12-23)
+
 - **3 Truly Unique Ball-Transform Anime Heroes (Zero Copy-Paste Mechanics!):**
   1. **Gojo (`Infinity` — Limitless Sorcerer):**
      - `Q` **Lapse: Blue (อาโอะ)** — Ball transforms into a **Gravity Vortex** for 4.5s that physically **PULLS nearby blocks inward** and crushes them!
@@ -107,10 +116,10 @@
 
 - **Last Updated:** 2026-12-23
 
-
 ---
 
 ## Plan v2 Deployment & Verification (Completed)
+
 - **Status:** ALL Plan v2 scripts (`GameConfig`, `Remotes`, `BossAI`, `MatchManager`, `BreakoutEngine`, `ArenaController`, `VFXController`, `HUDController`) are deployed to Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`, `CreatorId: 4168570635`).
 - **Live Playtest Verification:** Passed with **0 script errors**!
   - Verified giant `5.2x5.2x5.2` Energy Orb, `A/D` + Arrow-only slow-paced movement (`PADDLE_MOVE_SPEED = 24`, `BALL_BASE_SPEED = 24`), and dynamic Q/E/R Hero Skill Dock (`Santoryu`, `Infinity`, `SunGod`).
@@ -121,12 +130,37 @@
   - **Open Cloud Upload Note:** `asset:read` and `asset:write` are allowed, but `c:\Users\PC\Desktop\CODE\MCPROBLOX\assets\blender` is not yet added under Studio **Assistant Settings → MCP Permissions → Local file access**. User can either add that folder and ask us to upload automatically, or use Studio's **Import 3D** button directly.
 
 ### Blender 5.3.1 Open Cloud Imported Asset IDs (Active & Placed in Studio)
+
 - `ShadowShogunBoss_Blender` (`95267760104016`) → `Workspace.World.Arena.ShadowShogun` (16.5 studs tall, obsidian metal + gold kabuto horns + glowing crimson neon visor, facing `+Z`).
 - `AnimeToriiGate_Blender` (`139141633681750`) → `Workspace.World.Lobby.ToriiGate` (18 studs tall, vermilion shrine red + basalt pillar bases + charcoal lacquer cap).
 - `SantoryuKatana_Blender` (`90586558455579`) → Lobby showcase + `ReplicatedStorage.BlenderWeapons.SantoryuKatana` (chrome/emerald neon edge + gold tsuba).
 - `NichirinBlade_Blender` (`91603359975485`) → Lobby showcase + `ReplicatedStorage.BlenderWeapons.NichirinBlade` (fiery orange-crimson edge + gold flame tsuba).
 
 ### Zero-Neon Anime Cel-Shaded Visual Overhaul (Completed)
+
 - **Blender 5.3.1 `BajrangFist.glb` (`107405741358362`)**: Sculpted 7,996-tri clenched Haki fist (curled fingers, knuckles, forearm, Gear 5 white cloud wrap) imported to `ReplicatedStorage.BlenderWeapons.BajrangFist` with SmoothPlastic Cel-Shaded colors + dark ink `Highlight` outline.
 - **Zero-Neon World & Lighting**: Converted 29 harsh Neon parts in `World.Arena` & `World.Lobby` to Japanese shrine wood (`WoodPlanks`) / `SmoothPlastic`; set Wano Golden-Hour Lighting (`ClockTime = 16.6`, low Bloom `0.14`, warm `ColorCorrection` & `Atmosphere`); added crisp anime ink `Highlight` outlines; removed all `PackageLink` instances.
 - **Zero-Neon Anime VFX & Cutscenes**: Rewrote `VFXController.client.luau` + stripped `Enum.Material.Neon` from `BreakoutEngine`, `BossAI`, `MatchManager`, and `ArenaController`. Cutscenes now use real Blender meshes (`BajrangFist` & 9x `SantoryuKatana`) + `ParticleEmitter` smoke/sparks + jagged comic lightning + auto-hiding `MatchHUD` during 2.5s Letterbox Cutscenes.
+
+## 0. Creative Direction (Owner Decision — 2026-12-24)
+
+- Full-fidelity anime homage is APPROVED by the project owner: heroes may use the original character names, likeness (hair, outfit, colors, weapons, accessories), signature move names, poses, and catchphrases from their source anime (One Piece, Jujutsu Kaisen, Demon Slayer, Dragon Ball, etc.).
+- Do NOT rename, genericize, or "make copyright-safe" any character, skill, VFX, or model unless the owner asks. Aim for maximum recognizability and faithfulness.
+- The owner has acknowledged the IP/DMCA risk and accepts it (current target: private/test place).
+
+
+---
+
+## Plan v3 — 16 Anime Heroes Across 4 Franchises (Completed & Verified)
+- **Status:** Deployed to Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`) and verified in Live Playtest (`TotalHeroes=16`, `OnePiece=4`, `Naruto=4`, `JujutsuKaisen=4`, `MyHeroAcademia=4`, `Tabs=4`, `HeroCards=16`, `EquipSukuna=true`, **0 Plan v3 script errors**).
+- **16 Heroes (all `UnlockedByDefault = true`, 48 unique Q/E/R behaviors, 16 Zero-Neon 3D character props, 16 full 2.5s 3D Cutscenes):**
+  1. **One Piece (`OnePiece`)**: `SunGod` (Luffy Gear 5), `Santoryu` (Zoro), `BlackLeg` (Sanji), `FlameFist` (Ace)
+  2. **Naruto (`Naruto`)**: `NineTails` (Naruto), `Sharingan` (Sasuke), `CopyNinja` (Kakashi), `UchihaLegend` (Madara)
+  3. **Jujutsu Kaisen (`JujutsuKaisen`)**: `Infinity` (Gojo), `KingOfCurses` (Sukuna), `BlackFlash` (Yuji), `TenShadows` (Megumi)
+  4. **My Hero Academia (`MyHeroAcademia`)**: `OneForAll` (Deku), `SymbolOfPeace` (All Might), `ExplosionKing` (Bakugo), `HalfColdHalfHot` (Todoroki)
+- **New Blender 5.3.1 Cutscene Models Imported to `ReplicatedStorage.BlenderWeapons` (Zero-Neon Cel-Shaded + Ink Outline):**
+  - `MalevolentShrine` (`78171051111133`) — Sukuna `R` Domain Expansion Cutscene
+  - `TengaiMeteor` (`131782825899365`) — Madara `R` Double Meteor Cutscene
+  - `MahoragaWheel` (`76439243830597`) — Megumi `R` Dharma Wheel Cutscene
+  - *(Plus existing `BajrangFist` `107405741358362`, `SantoryuKatana` `90586558455579`, `ShadowShogunBoss` `95267760104016`, `AnimeToriiGate` `139141633681750`)*
+- **GitHub:** https://github.com/Mosquito5142/anime-breakout-roblox

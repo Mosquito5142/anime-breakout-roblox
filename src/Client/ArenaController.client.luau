@@ -1,9 +1,9 @@
 --!strict
--- ArenaController.client.luau
--- Manages angled top-down Arena camera (with 2.5s 3D Cutscene swoops, Ultimate zoom-in,
--- and camera shake), pure A/D + Arrow keys + Touch drag bottom-rail movement,
--- character strafe lean, Stunned state lock, procedural Anime Hero skill poses
--- (Santoryu / Infinity / SunGod Gear 5), Dash, Ultimate hotkeys (Q/E/R/F), and 30Hz PaddleInput.
+-- ArenaController.client.luau (Plan v3 — 16 Anime Heroes, Zero-Neon)
+-- Manages angled top-down Arena camera (with 2.5s 3D Cutscene swoops for all 16 R ultimates,
+-- Sky-Tilt + Hero-Orbit angles, Ultimate zoom-in, and camera shake), pure A/D + Arrow keys +
+-- Touch drag bottom-rail movement, character strafe lean, Stunned state lock, procedural
+-- Anime Hero skill poses for all 16 heroes, Dash, Ultimate hotkeys (Q/E/R/F), and 30Hz PaddleInput.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -41,6 +41,15 @@ local CAMERA_LOOK: Vector3 = ARENA_ORIGIN + Vector3.new(0, 0, -2)
 local TARGET_CAMERA_CFRAME: CFrame = CFrame.lookAt(CAMERA_POS, CAMERA_LOOK)
 
 local SEND_INTERVAL = 1 / 30
+
+-- Sky-Tilt Cutscene Behaviors (dramatic low-to-sky camera sweep + impact snap)
+local SKY_TILT_BEHAVIORS: { [string]: boolean } = {
+	BajrangGun = true,
+	TengaiShinsei = true,
+	EnteiSun = true,
+	HowitzerImpact = true,
+	UnitedStatesSmash = true,
+}
 
 -- State
 local isInArena: boolean = false
@@ -114,68 +123,48 @@ local function screenPointToArenaX(screenX: number, screenY: number): number?
 	return clampPaddleX(hitPoint.X)
 end
 
--- Spawn brief spectral aura props on local character for signature R ultimates
+-- Zero-Neon Cel-Shaded Pose Props (SmoothPlastic + Highlight ink outline)
 local function spawnLocalPoseProps(heroId: string, skillKey: string)
+	if skillKey ~= "R" then
+		return
+	end
 	local char, hrp = getCharacterParts()
 	if not char or not hrp then
 		return
 	end
 
 	local vfxParent = Workspace:FindFirstChild("ClientVFX") or Workspace
+	local heroCfg = GameConfig.HeroById[heroId]
+	local accentColor = if heroCfg then heroCfg.Color else Color3.fromRGB(240, 240, 250)
 
-	if heroId == "Santoryu" and skillKey == "R" then
-		local fanFolder = Instance.new("Folder")
-		fanFolder.Name = "AsuraSpectralBlades"
-		fanFolder.Parent = vfxParent
+	local ring = Instance.new("Part")
+	ring.Name = "HeroAwakeningHalo"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = false
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Massless = true
+	ring.Material = Enum.Material.SmoothPlastic
+	ring.Color = accentColor
+	ring.Transparency = 0.25
+	ring.Size = Vector3.new(0.35, 6.2, 6.2)
+	ring.Parent = vfxParent
 
-		for i = 1, 6 do
-			local side = if i <= 3 then -1 else 1
-			local idx = if i <= 3 then i else (i - 3)
-			local blade = Instance.new("Part")
-			blade.Name = "SpectralBlade" .. tostring(i)
-			blade.Anchored = false
-			blade.CanCollide = false
-			blade.CanQuery = false
-			blade.CanTouch = false
-			blade.Massless = true
-			blade.Material = Enum.Material.Neon
-			blade.Color = if i % 2 == 0 then Color3.fromRGB(60, 255, 165) else Color3.fromRGB(160, 80, 255)
-			blade.Transparency = 0.2
-			blade.Size = Vector3.new(0.28, 0.5, 5.8)
-			blade.Parent = fanFolder
+	local hl = Instance.new("Highlight")
+	hl.FillTransparency = 1
+	hl.OutlineColor = Color3.fromRGB(20, 16, 28)
+	hl.OutlineTransparency = 0
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = ring
 
-			local weld = Instance.new("Weld")
-			weld.Part0 = hrp
-			weld.Part1 = blade
-			local angleZ = math.rad(side * (20 + idx * 18))
-			local angleY = math.rad(side * (15 + idx * 10))
-			weld.C0 = CFrame.new(side * (1.2 + idx * 0.45), 0.5 + idx * 0.35, 0.8)
-				* CFrame.Angles(math.rad(-15), angleY, angleZ)
-			weld.Parent = blade
-		end
+	local weld = Instance.new("Weld")
+	weld.Part0 = hrp
+	weld.Part1 = ring
+	weld.C0 = CFrame.new(0, 1.4, 0.8) * CFrame.Angles(0, math.rad(90), 0)
+	weld.Parent = ring
 
-		Debris:AddItem(fanFolder, 2.8)
-	elseif heroId == "SunGod" and skillKey == "R" then
-		local halo = Instance.new("Part")
-		halo.Name = "Gear5PoseHalo"
-		halo.Shape = Enum.PartType.Cylinder
-		halo.Anchored = false
-		halo.CanCollide = false
-		halo.Massless = true
-		halo.Material = Enum.Material.Neon
-		halo.Color = Color3.fromRGB(250, 250, 255)
-		halo.Transparency = 0.2
-		halo.Size = Vector3.new(0.4, 6.5, 6.5)
-		halo.Parent = vfxParent
-
-		local weld = Instance.new("Weld")
-		weld.Part0 = hrp
-		weld.Part1 = halo
-		weld.C0 = CFrame.new(0, 1.5, 0.6) * CFrame.Angles(0, math.rad(90), 0)
-		weld.Parent = halo
-
-		Debris:AddItem(halo, 2.6)
-	end
+	Debris:AddItem(ring, 2.5)
 end
 
 local function triggerHeroPose(heroId: string, skillKey: string, overrideDuration: number?)
@@ -186,44 +175,154 @@ local function triggerHeroPose(heroId: string, skillKey: string, overrideDuratio
 	spawnLocalPoseProps(heroId, skillKey)
 end
 
--- Compute procedural pose CFrame offset (position + rotation) for the local avatar
+-- Distinct procedural anime skill poses for all 16 Heroes
 local function getActivePoseOffset(now: number): CFrame
 	if poseDuration <= 0 or (now - poseStartTime) >= poseDuration then
 		return CFrame.identity
 	end
 	local t = math.clamp((now - poseStartTime) / poseDuration, 0, 1)
 	local env = math.sin(t * math.pi)
+	local h = activePoseHero
+	local s = activePoseSkill
 
-	if activePoseHero == "Santoryu" then
-		if activePoseSkill == "Q" then
+	-- ONE PIECE
+	if h == "Santoryu" then
+		if s == "Q" then
 			return CFrame.new(0, -0.85 * env, -2.4 * env) * CFrame.Angles(math.rad(-22 * env), math.rad(28 * env), 0)
-		elseif activePoseSkill == "E" then
+		elseif s == "E" then
 			return CFrame.new(0, 0.5 * env, 0) * CFrame.Angles(0, t * math.pi * 4, 0)
 		else
 			return CFrame.new(0, 1.8 * env, -0.6 * env) * CFrame.Angles(math.rad(12 * env), 0, 0)
 		end
-	elseif activePoseHero == "Infinity" then
-		if activePoseSkill == "Q" then
+	elseif h == "SunGod" then
+		if s == "Q" then
+			return CFrame.new(0, 1.4 * env, -1.6 * env) * CFrame.Angles(math.rad(-15 * env), math.rad(65 * env), math.rad(-15 * env))
+		elseif s == "E" then
+			return CFrame.new(0, 2.0 * env, 0) * CFrame.Angles(0, t * math.pi * 2, math.sin(t * math.pi * 4) * 0.2)
+		else
+			return CFrame.new(0, 3.2 * env, -0.8 * env) * CFrame.Angles(math.rad(18 * env), 0, 0)
+		end
+	elseif h == "BlackLeg" then
+		if s == "Q" then
+			return CFrame.new(0, 1.2 * env, -2.2 * env) * CFrame.Angles(math.rad(-30 * env), t * math.pi * 2, 0)
+		elseif s == "E" then
+			return CFrame.new(0, 1.6 * env, 0) * CFrame.Angles(math.rad(15 * env), t * math.pi * 6, math.rad(16 * env))
+		else
+			return CFrame.new(0, 2.5 * env, -1.0 * env) * CFrame.Angles(math.rad(-18 * env), t * math.pi * 4, 0)
+		end
+	elseif h == "FlameFist" then
+		if s == "Q" then
+			return CFrame.new(0, 0.4 * env, -2.6 * env) * CFrame.Angles(math.rad(-18 * env), math.rad(-25 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 0.8 * env, -1.0 * env) * CFrame.Angles(0, math.sin(t * math.pi * 6) * 0.3, 0)
+		else
+			return CFrame.new(0, 2.8 * env, 0) * CFrame.Angles(math.rad(14 * env), 0, 0)
+		end
+
+	-- NARUTO
+	elseif h == "NineTails" then
+		if s == "Q" then
+			return CFrame.new(0, 1.0 * env, -1.2 * env) * CFrame.Angles(math.rad(-10 * env), math.rad(20 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 1.5 * env, -1.8 * env) * CFrame.Angles(math.rad(-16 * env), t * math.pi * 2, 0)
+		else
+			return CFrame.new(0, 2.6 * env, -0.5 * env) * CFrame.Angles(math.rad(10 * env), 0, 0)
+		end
+	elseif h == "Sharingan" then
+		if s == "Q" then
+			return CFrame.new(0, -0.6 * env, -2.5 * env) * CFrame.Angles(math.rad(-20 * env), math.rad(-22 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 0.9 * env, 0) * CFrame.Angles(math.rad(10 * env), math.rad(12 * env), 0)
+		else
+			return CFrame.new(0, 2.9 * env, 0) * CFrame.Angles(math.rad(12 * env), math.rad(-25 * env), 0)
+		end
+	elseif h == "CopyNinja" then
+		if s == "Q" then
+			return CFrame.new(0, -0.75 * env, -2.8 * env) * CFrame.Angles(math.rad(-24 * env), math.rad(18 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 0.7 * env, -0.5 * env) * CFrame.Angles(math.rad(8 * env), math.rad(-15 * env), 0)
+		else
+			return CFrame.new(0, 2.4 * env, 0) * CFrame.Angles(0, t * math.pi * 2, 0)
+		end
+	elseif h == "UchihaLegend" then
+		if s == "Q" then
+			return CFrame.new(0, 0.5 * env, -1.4 * env) * CFrame.Angles(math.rad(-14 * env), 0, 0)
+		elseif s == "E" then
+			return CFrame.new(0, 1.1 * env, -0.8 * env) * CFrame.Angles(math.rad(8 * env), math.rad(30 * env), 0)
+		else
+			return CFrame.new(0, 3.0 * env, 0) * CFrame.Angles(math.rad(16 * env), 0, 0)
+		end
+
+	-- JUJUTSU KAISEN
+	elseif h == "Infinity" then
+		if s == "Q" then
 			return CFrame.new(0, 1.1 * env, 0) * CFrame.Angles(math.rad(8 * env), math.rad(-18 * env), 0)
-		elseif activePoseSkill == "E" then
+		elseif s == "E" then
 			return CFrame.new(0, 1.2 * env, -1.6 * env) * CFrame.Angles(math.rad(-12 * env), 0, 0)
 		else
 			return CFrame.new(0, 2.8 * env, 0) * CFrame.Angles(math.rad(14 * env), 0, 0)
 		end
-	elseif activePoseHero == "SunGod" then
-		if activePoseSkill == "Q" then
-			-- Gomu Rubber Whip: bouncy cartoon hop + whip twist
-			return CFrame.new(0, 1.4 * env, -1.6 * env) * CFrame.Angles(math.rad(-15 * env), math.rad(65 * env), math.rad(-15 * env))
-		elseif activePoseSkill == "E" then
-			-- Gum-Gum Giant: buoyant puffy float + cheerful spin
-			return CFrame.new(0, 2.0 * env, 0) * CFrame.Angles(0, t * math.pi * 2, math.sin(t * math.pi * 4) * 0.2)
+	elseif h == "KingOfCurses" then
+		if s == "Q" then
+			return CFrame.new(0, 0.4 * env, -1.6 * env) * CFrame.Angles(math.rad(-10 * env), math.rad(40 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 1.2 * env, -1.2 * env) * CFrame.Angles(math.rad(6 * env), math.rad(-35 * env), 0)
 		else
-			-- Bajrang Gun: soaring Gear 5 sky-leap
-			return CFrame.new(0, 3.2 * env, -0.8 * env) * CFrame.Angles(math.rad(18 * env), 0, 0)
+			return CFrame.new(0, 2.7 * env, 0) * CFrame.Angles(math.rad(10 * env), 0, 0)
+		end
+	elseif h == "BlackFlash" then
+		if s == "Q" then
+			return CFrame.new(0, 0.2 * env, -2.4 * env) * CFrame.Angles(math.rad(-18 * env), math.rad(-32 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 1.0 * env, -1.8 * env) * CFrame.Angles(math.rad(-15 * env), t * math.pi * 4, 0)
+		else
+			return CFrame.new(0, 1.6 * env, -3.0 * env) * CFrame.Angles(math.rad(-25 * env), math.rad(-20 * env), 0)
+		end
+	elseif h == "TenShadows" then
+		if s == "Q" then
+			return CFrame.new(0, -0.5 * env, -1.0 * env) * CFrame.Angles(math.rad(-12 * env), 0, 0)
+		elseif s == "E" then
+			return CFrame.new(0, 1.3 * env, 0) * CFrame.Angles(math.rad(14 * env), 0, 0)
+		else
+			return CFrame.new(0, 2.2 * env, 0) * CFrame.Angles(math.rad(12 * env), 0, 0)
+		end
+
+	-- MY HERO ACADEMIA
+	elseif h == "OneForAll" then
+		if s == "Q" then
+			return CFrame.new(0, -0.6 * env, -1.5 * env) * CFrame.Angles(math.rad(-16 * env), math.rad(20 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 1.4 * env, -2.2 * env) * CFrame.Angles(math.rad(-22 * env), math.rad(-24 * env), 0)
+		else
+			return CFrame.new(0, 2.8 * env, -2.4 * env) * CFrame.Angles(math.rad(-20 * env), 0, 0)
+		end
+	elseif h == "SymbolOfPeace" then
+		if s == "Q" then
+			return CFrame.new(0, 0.3 * env, -2.6 * env) * CFrame.Angles(math.rad(-18 * env), math.rad(-35 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 0.8 * env, -2.0 * env) * CFrame.Angles(math.rad(-20 * env), math.rad(35 * env), 0)
+		else
+			return CFrame.new(0, 3.2 * env, -1.6 * env) * CFrame.Angles(math.rad(-18 * env), t * math.pi * 2, 0)
+		end
+	elseif h == "ExplosionKing" then
+		if s == "Q" then
+			return CFrame.new(0, 0.5 * env, -1.8 * env) * CFrame.Angles(math.rad(-12 * env), math.rad(25 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 1.4 * env, 0) * CFrame.Angles(0, t * math.pi * 4, 0)
+		else
+			return CFrame.new(0, 3.0 * env, -1.2 * env) * CFrame.Angles(math.rad(-15 * env), t * math.pi * 6, 0)
+		end
+	elseif h == "HalfColdHalfHot" then
+		if s == "Q" then
+			return CFrame.new(0, -0.5 * env, -1.4 * env) * CFrame.Angles(math.rad(-14 * env), math.rad(-24 * env), 0)
+		elseif s == "E" then
+			return CFrame.new(0, 0.8 * env, -1.6 * env) * CFrame.Angles(math.rad(-10 * env), math.rad(24 * env), 0)
+		else
+			return CFrame.new(0, 2.4 * env, 0) * CFrame.Angles(math.rad(10 * env), t * math.pi * 2, 0)
 		end
 	end
 
-	return CFrame.identity
+	return CFrame.new(0, 1.2 * env, -1.0 * env)
 end
 
 local function applyArenaCharacterLock()
@@ -341,7 +440,6 @@ local function performDash()
 	TriggerDash:FireServer(moveDir)
 end
 
--- Listen to GameStateUpdate from server
 GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	if type(payload) ~= "table" then
 		return
@@ -370,7 +468,6 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 		playerData = payload.players[uid] or payload.players[uidStr]
 	end
 
-	-- Slow sync
 	local slowed: any = payload.IsSlowed
 	if slowed == nil then
 		slowed = payload.isSlowed
@@ -384,7 +481,6 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 		slowMultiplier = 1.0
 	end
 
-	-- Stun sync (locks paddle movement while stunned)
 	local stunned: any = payload.IsStunned
 	if stunned == nil then
 		stunned = payload.isStunned
@@ -397,7 +493,6 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	end
 end)
 
--- Listen to 2.5s 3D CutsceneEvent for dramatic camera swoops
 CutsceneEvent.OnClientEvent:Connect(function(data: any)
 	if type(data) ~= "table" then
 		return
@@ -419,7 +514,6 @@ CutsceneEvent.OnClientEvent:Connect(function(data: any)
 	end
 end)
 
--- Trigger procedural Hero Pose when server confirms Q/E/R HeroUltimate VFX
 VFXEvent.OnClientEvent:Connect(function(effectType: any, data: any)
 	if effectType ~= "HeroUltimate" or type(data) ~= "table" then
 		return
@@ -442,7 +536,6 @@ localPlayer.CharacterAdded:Connect(function()
 	end)
 end)
 
--- Keyboard & Touch inputs (NO MouseMovement hijacking!)
 UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 	if gameProcessed or not isInArena then
 		return
@@ -484,13 +577,13 @@ UserInputService.InputChanged:Connect(function(input: InputObject, gameProcessed
 	end
 end)
 
--- Compute dramatic 3D camera CFrame during 2.5s R-Ultimate cutscenes
+-- Compute dramatic 3D camera CFrame during all 16 R-Ultimate cutscenes
 local function getCutsceneCameraCFrame(now: number): CFrame
 	local t = math.clamp((now - cutsceneStart) / math.max(0.1, cutsceneDuration), 0, 1)
 	local origin = cutsceneOrigin
 
-	if cutsceneBehavior == "BajrangGun" then
-		-- Tilt dramatically up toward Gear 5 storm clouds & descending giant fist, then snap to impact
+	if SKY_TILT_BEHAVIORS[cutsceneBehavior] then
+		-- Sky-Tilt: low dramatic tilt up toward clouds/meteor/sun/tornado, then snap to arena impact
 		if t < 0.7 then
 			local p = t / 0.7
 			local camPos = Vector3.new(origin.X * 0.4 + math.sin(p * 1.4) * 14, ARENA_ORIGIN.Y + 12 + p * 6, PADDLE_Z + 12)
@@ -501,8 +594,14 @@ local function getCutsceneCameraCFrame(now: number): CFrame
 			local lookTarget = Vector3.new(0, ARENA_ORIGIN.Y + 4, -14)
 			return CFrame.lookAt(camPos, lookTarget)
 		end
+	elseif cutsceneBehavior == "MalevolentShrine" then
+		-- Dramatic Domain Expansion sweep looking toward the rising Shrine in arena center
+		local angle = math.rad(-40 + t * 80)
+		local camPos = Vector3.new(math.sin(angle) * 24, ARENA_ORIGIN.Y + 11 + t * 6, 18 + math.cos(angle) * 10)
+		local lookTarget = Vector3.new(0, ARENA_ORIGIN.Y + 9, -8)
+		return CFrame.lookAt(camPos, lookTarget)
 	else
-		-- Dramatic close-up 3D orbit around the casting Hero (HollowPurple / AsuraBlades)
+		-- Dramatic close-up 3D Hero-Orbit around the casting Hero
 		local angle = math.rad(-55 + t * 110)
 		local radius = 16 - math.sin(t * math.pi) * 3.5
 		local height = 6.5 + math.sin(t * math.pi) * 3.0
@@ -512,7 +611,6 @@ local function getCutsceneCameraCFrame(now: number): CFrame
 	end
 end
 
--- Main render loop
 RunService.RenderStepped:Connect(function(dt: number)
 	if not isInArena then
 		return
@@ -526,7 +624,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 		cutsceneActive = false
 	end
 
-	-- 1. Camera update (Cutscene 3D swoop OR angled Top-Down + zoom + shake)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		if camera.CameraType ~= Enum.CameraType.Scriptable then
@@ -568,7 +665,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 		camera.CFrame = camera.CFrame:Lerp(desiredCF, math.clamp(dt * lerpSpeed, 0, 1))
 	end
 
-	-- 2. Horizontal movement (locked during Stun or Cutscene; pure A/D + Arrows + Touch drag)
 	local moveVelocityDir = 0
 	if not isStunned and not cutsceneActive then
 		local keyDir = 0
@@ -611,7 +707,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local targetLean = moveVelocityDir * math.rad(if isDashing then 22 else 13)
 	smoothedLean += (targetLean - smoothedLean) * math.clamp(dt * 12, 0, 1)
 
-	-- 3. Lock local avatar along bottom rail with strafe lean, dizzy stun wobble, & Hero Skill Pose
 	local _, hrp, hum = getCharacterParts()
 	if hrp then
 		local railY = ARENA_ORIGIN.Y + 3.2
@@ -630,7 +725,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 		hrp.AssemblyAngularVelocity = Vector3.zero
 	end
 
-	-- 4. Stream PaddleInput to server at ~30Hz
 	sendAccumulator += dt
 	if sendAccumulator >= SEND_INTERVAL then
 		sendAccumulator = 0
