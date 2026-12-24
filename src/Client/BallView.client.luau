@@ -359,7 +359,7 @@ local function playCutscene(data: any)
 end
 (FX :: any).PlayCutscene = playCutscene; -- used by SkillPreview
 (Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(data: any)
-	if not CameraRig.Preview then
+	if not CameraRig.Preview and type(data) == "table" and data.HeroId then -- a scene of the boss's side is not ours
 		playCutscene(data)
 	end
 end)

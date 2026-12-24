@@ -658,15 +658,15 @@ local function resultCard(s: Session, style: any, res: any, opts: any)
 	LobbyShow.Rarity(text(card, string.upper(style.Rarity), 24, tier.color, UDim2.fromOffset(146, 14), UDim2.fromOffset(120, 28), { FontFace = COMIC }), tier.id, "TextColor3")
 	text(card, style.Name, 30, WHITE, UDim2.fromOffset(146, 42), UDim2.fromOffset(450, 40), { TextTruncate = Enum.TextTruncate.AtEnd })
 	text(card, style.BonusText or style.Tagline or "", 17, hex("C9C2DC"), UDim2.fromOffset(146, 82), UDim2.fromOffset(450, 24), { FontFace = BOLD })
-	text(card, res.IsDuplicate and string.format("Already yours: +%d coins back", res.Refund or 50) or style.Crew and "Joined your crew" or "Added to your loadout", 16, res.IsDuplicate and GOLD or hex("6BF0A8"), UDim2.fromOffset(146, 107), UDim2.fromOffset(450, 24), { FontFace = BOLD })
+	text(card, res.IsDuplicate and string.format("มีแล้ว คืนให้ %d เหรียญ", res.Refund or 50) or style.Crew and "เข้าทีมคุณแล้ว" or "เพิ่มเข้าคลังแล้ว", 16, res.IsDuplicate and GOLD or hex("6BF0A8"), UDim2.fromOffset(146, 107), UDim2.fromOffset(450, 24), { FontFace = BOLD })
 	local cost = opts.cost or GameConfig.GachaPool.ROLL_COST
 	local rich = (res.Coins or 0) >= cost
-	local again = button(card, rich and string.format("ROLL AGAIN (%d)", cost) or string.format("NEED %d COINS", cost), rich and GOLD or hex("5A5668"), UDim2.fromOffset(18, 152), UDim2.fromOffset(220, 48))
+	local again = button(card, rich and string.format("สุ่มอีกครั้ง (%d)", cost) or string.format("ต้องมี %d เหรียญ", cost), rich and GOLD or hex("5A5668"), UDim2.fromOffset(18, 152), UDim2.fromOffset(220, 48))
 	again.Active = rich
-	local equip = button(card, "EQUIP", hex("2FB8FF"), UDim2.fromOffset(250, 152), UDim2.fromOffset(170, 48))
-	local close = button(card, "DONE", hex("8A84A0"), UDim2.fromOffset(432, 152), UDim2.fromOffset(170, 48))
+	local equip = button(card, "ใช้เลย", hex("2FB8FF"), UDim2.fromOffset(250, 152), UDim2.fromOffset(170, 48))
+	local close = button(card, "เสร็จ", hex("8A84A0"), UDim2.fromOffset(432, 152), UDim2.fromOffset(170, 48))
 	if opts.equipped() == style.Id then
-		equip.Text, equip.Active = "EQUIPPED", false
+		equip.Text, equip.Active = "ใช้อยู่", false
 	end
 	again.MouseButton1Click:Connect(function()
 		if rich then
@@ -679,7 +679,7 @@ local function resultCard(s: Session, style: any, res: any, opts: any)
 			equip.Active, equip.Text = false, "..."
 			local ok = opts.equip(style.Id)
 			if equip.Parent then
-				equip.Text = ok and "EQUIPPED" or "TRY AGAIN"
+				equip.Text = ok and "ใช้อยู่" or "ลองใหม่"
 				equip.Active = not ok
 				if ok and s.data.orb then
 					FX.Burst(s.data.orbPos, "spark", 40, WHITE, style.Color, 26, 1.2, 0.6)
@@ -694,7 +694,7 @@ local function resultCard(s: Session, style: any, res: any, opts: any)
 	FX.Tween(card, 0.45, { Position = UDim2.new(0.5, 0, 1, -28) }, "Back")
 	LobbyShow.Select(close)
 	if not res.IsDuplicate then
-		local new = text(card, "NEW!", 44, GOLD, UDim2.new(1, -120, 0, -26), UDim2.fromOffset(130, 52), { FontFace = COMIC, Rotation = 9, TextXAlignment = Enum.TextXAlignment.Center })
+		local new = text(card, "ใหม่!", 44, GOLD, UDim2.new(1, -120, 0, -26), UDim2.fromOffset(130, 52), { FontFace = COMIC, Rotation = 9, TextXAlignment = Enum.TextXAlignment.Center })
 		make("UIStroke", { Color = INK, Thickness = 4 }, new)
 		local sc = make("UIScale", { Scale = 3 }, new)
 		new.Visible = false
@@ -741,14 +741,14 @@ local function manyCard(s: Session, res: any, opts: any)
 		LobbyShow.Rarity(text(cell, r.Rarity, 12, tier.color, UDim2.fromOffset(4, 97), UDim2.new(1, -8, 0, 15), { TextXAlignment = Enum.TextXAlignment.Center }), tier.id, "TextColor3")
 		if not r.IsDuplicate then
 			fresh += 1
-			local new = text(cell, "NEW!", 22, GOLD, UDim2.new(1, -46, 0, -8), UDim2.fromOffset(52, 24), { FontFace = COMIC, Rotation = 9, TextXAlignment = Enum.TextXAlignment.Center })
+			local new = text(cell, "ใหม่!", 22, GOLD, UDim2.new(1, -46, 0, -8), UDim2.fromOffset(52, 24), { FontFace = COMIC, Rotation = 9, TextXAlignment = Enum.TextXAlignment.Center })
 			make("UIStroke", { Color = INK, Thickness = 3 }, new)
 		end
 	end
 	text(card, `ได้ของใหม่ {fresh} ชิ้น`, 20, WHITE, UDim2.fromOffset(20, 12), UDim2.fromOffset(300, 28), { FontFace = BOLD })
 	text(card, `ของซ้ำคืน {res.Refund} เหรียญ`, 18, GOLD, UDim2.new(1, -320, 0, 12), UDim2.fromOffset(300, 28), { FontFace = BOLD, TextXAlignment = Enum.TextXAlignment.Right })
 	local rich = (res.Coins or 0) >= opts.cost
-	local again = button(card, rich and `SUMMON x{#rolls} ({opts.cost})` or `NEED {opts.cost} COINS`, rich and GOLD or hex("5A5668"), UDim2.fromOffset(18, 308), UDim2.fromOffset(296, 48))
+	local again = button(card, rich and `สุ่ม x{#rolls} ({opts.cost})` or `ต้องมี {opts.cost} เหรียญ`, rich and GOLD or hex("5A5668"), UDim2.fromOffset(18, 308), UDim2.fromOffset(296, 48))
 	again.Name, again.Active = "Again", rich
 	again.MouseButton1Click:Connect(function()
 		if rich then
@@ -756,7 +756,7 @@ local function manyCard(s: Session, res: any, opts: any)
 			opts.again()
 		end
 	end)
-	local close = button(card, "DONE", hex("8A84A0"), UDim2.fromOffset(326, 308), UDim2.fromOffset(296, 48))
+	local close = button(card, "เสร็จ", hex("8A84A0"), UDim2.fromOffset(326, 308), UDim2.fromOffset(296, 48))
 	close.Name = "Done"
 	close.MouseButton1Click:Connect(function()
 		opts.close()
@@ -989,7 +989,7 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 	table.insert(s.threads, intro)
 
 	-- tap / click / Space skips to the reveal
-	local hint = keep(s, text(gui, "TAP TO SKIP", 14, WHITE, UDim2.new(1, -24, 1, -20), UDim2.fromOffset(160, 24), { AnchorPoint = Vector2.new(1, 1), TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.35 }))
+	local hint = keep(s, text(gui, "แตะเพื่อข้าม", 14, WHITE, UDim2.new(1, -24, 1, -20), UDim2.fromOffset(160, 24), { AnchorPoint = Vector2.new(1, 1), TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.35 }))
 	local conn: RBXScriptConnection
 	local armed = os.clock() + 0.35 -- not the click that started the roll
 	conn = UserInputService.InputBegan:Connect(function(input)
@@ -1084,7 +1084,7 @@ function LobbyShow.PreviewSkill(heroId: string, key: string, back: () -> ())
 			end)
 			buttons[k] = b
 		end
-		local exit = button(bar, "BACK", hex("8A84A0"), UDim2.fromOffset(660, 64), UDim2.fromOffset(142, 48))
+		local exit = button(bar, "กลับ", hex("8A84A0"), UDim2.fromOffset(660, 64), UDim2.fromOffset(142, 48))
 		exit.Name = "PreviewBack"
 		LobbyShow.Select(exit)
 		local leaving = false
@@ -1105,7 +1105,7 @@ function LobbyShow.PreviewSkill(heroId: string, key: string, back: () -> ())
 			while true do
 				local busy = stage.InCutscene()
 				local e = stage.Engine
-				score.Text = string.format("BLOCKS BROKEN %d\nBOSS DAMAGE %d", e.broken, e.bossDamage)
+				score.Text = string.format("ทำลายบล็อก %d\nดาเมจใส่บอส %d", e.broken, e.bossDamage)
 				for k, b in buttons do
 					b.Active = not busy
 					b.BackgroundTransparency = busy and 0.6 or k == now and 0 or 0.3
@@ -1269,18 +1269,18 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 			badge = badge,
 			name = text(r, "", 16, WHITE, UDim2.fromOffset(76, 9), UDim2.fromOffset(220, 20), { TextTruncate = Enum.TextTruncate.AtEnd }),
 			jp = text(r, "", 13, WHITE, UDim2.fromOffset(76, 29), UDim2.fromOffset(280, 18), { FontFace = BOLD }),
-			info = text(r, "", 13, hex("B9B2CC"), UDim2.fromOffset(76, 49), UDim2.fromOffset(284, 18), { FontFace = BOLD, TextScaled = true }),
+			info = text(r, "", 16, hex("B9B2CC"), UDim2.fromOffset(76, 48), UDim2.fromOffset(284, 22), { FontFace = BOLD, TextScaled = true }),
 			cost = text(r, "", 14, GOLD, UDim2.new(1, -120, 0, 9), UDim2.fromOffset(64, 20), { TextXAlignment = Enum.TextXAlignment.Right }),
 			watch = button(r, "\u{25B6}", hex("8A84A0"), UDim2.new(1, -48, 0, 8), UDim2.fromOffset(40, 34)),
 		}
 		rows[k].watch.TextSize, rows[k].watch.Name = 13, "Watch" .. k
 	end
-	local pick = button(panel, "SELECT", WHITE, UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(364, 54), Vector2.new(0.5, 1))
+	local pick = button(panel, "เลือก", WHITE, UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(364, 54), Vector2.new(0.5, 1))
 	pick.TextSize = 20
 	pick.Name, panel.Name, root.Name = "PickBtn", "HeroPanel", "HeroSelect"
 	LobbyShow.Select(pick)
 	-- below the 58 px strip that holds the Roblox menu and chat icons
-	local back = button(root, "BACK", hex("8A84A0"), UDim2.fromOffset(28, 72), UDim2.fromOffset(120, 44))
+	local back = button(root, "กลับ", hex("8A84A0"), UDim2.fromOffset(28, 72), UDim2.fromOffset(120, 44))
 	back.Name = "BackBtn"
 	local all: { any } = {}
 	for i, pg in pages do
@@ -1323,9 +1323,9 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 			local sk = h.Skills[k]
 			r.badge.BackgroundColor3 = sk.Color
 			r.name.Text, r.jp.Text, r.jp.TextColor3 = sk.Name, sk.Kanji, sk.Color
-			r.info.Text, r.cost.Text = blurbs[sk.Behavior] or "", sk.Cost .. " EN"
+			r.info.Text, r.cost.Text = blurbs[sk.Behavior] or "", sk.Cost .. " พลัง"
 		end
-		pick.Text = not owned and "SUMMON TO UNLOCK" or h.Id == equipped and "IN USE" or "PLAY AS THIS BALL"
+		pick.Text = not owned and "ต้องสุ่มก่อน" or h.Id == equipped and "ใช้อยู่" or "เล่นตัวนี้"
 		pick.Active = owned
 		pick.BackgroundColor3 = h.Color:Lerp(INK, (h.Id == equipped or not owned) and 0.75 or 0.4)
 		for id, tile in tiles do
@@ -1390,7 +1390,7 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 			local ok = choose(h.Id)
 			if not ok then
 				acting = nil
-				pick.Text = "TRY AGAIN"
+				pick.Text = "ลองใหม่"
 				return
 			end
 			equipped = h.Id

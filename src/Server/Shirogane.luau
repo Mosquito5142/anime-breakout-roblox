@@ -1,9 +1,10 @@
 --!strict
--- LV2: Shirogane, the demon king in white. He fights with arms he grows at will (a fist from above, a sweep over one
--- side, a lance down a lane that takes a heart) and snaps his fingers for helpers: Utsuro cuts shields short,
--- Yukihana lays ice, Dondoro drums and strikes balls back.
--- Helpers are blocks (GameConfig.BlockTypes, Actor), so balls and skills hit them like anything else in the street.
--- Fairness: whatever lands on the players comes at least GAP apart, and only one shield curse runs at a time.
+-- LV2: Shirogane, the demon king in white. He fights with arms he grows at will: a fist from above, fists marching
+-- over the whole street, a sweep over one side, both arms closing in, a lance down a lane that takes a heart.
+-- Now and then a helper bursts in with a scene, does one heavy technique and leaps away again (Visit): Utsuro cuts
+-- shields short, Yukihana freezes the street, Dondoro drums three volleys.
+-- Fairness: whatever lands on the players comes at least GAP apart and can be walked out of; he waits while a helper
+-- is there, and only one curse runs at a time.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Kit = ReplicatedStorage:WaitForChild("Kit")
@@ -18,10 +19,12 @@ Shirogane.__index = Shirogane
 local GAP = 0.9 -- seconds between two things landing on the players' line
 local WALL = GameConfig.ARENA_WIDTH / 2
 local PADDLE_Z = GameConfig.PADDLE_Z
-local SPOTS = { { -15, 9 }, { 15, 9 }, { 0, 10 }, { -8, 14 }, { 8, 14 } }
-local PLAN = { { "Slam", "Sweep" }, { "Slam", "Lance", "Sweep" } } -- by phase
+local PLAN = { { "Slam", "Sweep", "March" }, { "Slam", "Lance", "March", "Close", "Sweep" } } -- by phase
+local SCENE, RAGE_SCENE = 2.7, 3 -- seconds of cutscene: a helper coming in, the boss letting go
+local STRIPS = 6 -- a march covers the whole line in this many steps
 
-type Helper = { kind: string, block: any, nextAt: number, turn: number }
+-- somebody passing through; x and z are where they stand while they do it
+type Helper = { kind: string, x: number, z: number }
 type Zone = {
 	left: number,
 	right: number,
@@ -29,17 +32,18 @@ type Zone = {
 	time: number, -- 0: all of it at once; otherwise the arm crosses it in this time
 	from: number, -- the side it comes from, -1 or 1
 	met: { [Player]: boolean },
+	cause: string, -- what the player is told it was
 }
 
 Shirogane.Cast = { "Utsuro", "Yukihana", "Dondoro" } -- the helpers he can call; another boss brings his own
+Shirogane.Plan = PLAN
 
 function Shirogane.new(engine: any, playerStates: { [Player]: any }, callbacks: BossAI.BossCallbacks, class: any?): any
 	local self = BossAI.new(engine, playerStates, callbacks, class or Shirogane)
 	self.zones = {} :: { Zone }
-	self.helpers = {} :: { Helper }
-	self.arriving = 0
-	self.nextHelperAt = 5
 	self.nextKind = math.random(1, #self.Cast)
+	self.nextVisitAt = self.config.FirstVisit
+	self.rageDue = false
 	self.landings = {} :: { number }
 	self.curseUntil = 0 -- a shortened shield or ice on the floor, never both
 	self.ice = nil :: { X: number, Width: number, Until: number }?
@@ -87,12 +91,33 @@ function Shirogane:ClearProjectiles()
 	self.ice = nil
 end
 
-function Shirogane:TakeDamage(amount: number, attacker: Player?, hitPos: Vector3?)
-	local before = self.phase
-	BossAI.TakeDamage(self, amount, attacker, hitPos)
-	if self.phase ~= before then -- the hat is off: he calls for company at once
-		self.nextHelperAt = 0
-		self.nextAttackTimer = 2
+function Shirogane:OnPhase2()
+	self.rageDue = true -- its scene waits until nothing else is going on
+end
+
+-- Holds the match for a scene of the boss's side.
+function Shirogane:Scene(seconds: number, d: any)
+	self.engine:FreezeForCutscene(seconds)
+	self.engine.queue.endedAt = self:Now() -- the players' next technique keeps its distance to this too
+	d.Duration = seconds
+	;(Remotes.CutsceneEvent :: RemoteEvent):FireAllClients(d)
+end
+
+-- Nothing of his is in the air and no technique of the players is about to land or play.
+function Shirogane:Calm(): boolean
+	return #self.zones == 0 and #self.slashWaves == 0 and #self.pendingLasers == 0 and self.engine:IsCalm()
+end
+
+function Shirogane:StepScenes()
+	if self.rageDue and self:Calm() then
+		self.rageDue = false
+		self.nextAttackTimer = 1.2
+		self.nextVisitAt = math.max(self.nextVisitAt, self:Now() + 7)
+		local cfg = self.config
+		self:Scene(RAGE_SCENE, { Boss = cfg.Id, Kanji = cfg.RageKanji, Name = cfg.RageName, Color = cfg.RageColor })
+		show("BossPhase2", { Position = cfg.Position, BossName = cfg.Name })
+	elseif self:VisitDue() and self:Calm() then
+		self:Visit()
 	end
 end
 
@@ -103,7 +128,7 @@ function Shirogane:Step(dt: number)
 	end
 	if self.running then
 		self:StepCurses()
-		self:StepHelpers()
+		self:StepScenes()
 	end
 end
 
@@ -119,7 +144,7 @@ function Shirogane:StepZones()
 				local depth = z.from < 0 and pState.x - z.left or z.right - pState.x
 				if not z.met[player] and depth >= 0 and depth <= reached then
 					z.met[player] = true
-					self:ResolvePlayerHit(player, pState, false)
+					self:ResolvePlayerHit(player, pState, false, z.cause)
 				end
 			end
 			if k >= 1 then
@@ -129,23 +154,28 @@ function Shirogane:StepZones()
 	end
 end
 
+-- A move answers how long he has to leave the players alone after it (0: his usual pace), or nil when it cannot come now.
 function Shirogane:ExecuteNextAttack(): number?
-	if self:Snap() then
-		return nil
+	if self.rageDue or self:VisitDue() then
+		return 0.25 -- the stage belongs to a scene
 	end
-	local plan = PLAN[self.phase]
-	local move = plan[self.attackIndex % #plan + 1]
-	if not self[move](self) then
+	local plan = self.Plan[self.phase]
+	local hold = self[plan[self.attackIndex % #plan + 1]](self)
+	if not hold then
 		return 0.25
 	end
 	self.attackIndex += 1
-	return nil
+	return math.max(hold, self:Cadence())
 end
 
-function Shirogane:Slam(): boolean
+function Shirogane:Cadence(): number
+	return self.phase == 2 and self.config.Phase2Cadence or self.config.Phase1Cadence
+end
+
+function Shirogane:Slam(): number?
 	local cfg = self.config
 	if not self:Book(cfg.SlamWarning) then
-		return false
+		return nil
 	end
 	local half = cfg.SlamWidth / 2
 	local fists = (self.phase == 2 or self.engine.rules.Players >= 3) and 2 or 1
@@ -153,17 +183,17 @@ function Shirogane:Slam(): boolean
 	local spots = BossAI.Volley(self:GetActivePlayerXs(), fists, half, self.engine.rules.ReachX)
 	table.sort(spots) -- the left arm takes the left one
 	for i, x in spots do
-		table.insert(self.zones, { left = x - half, right = x + half, landsAt = self:Now() + cfg.SlamWarning, time = 0, from = -1, met = met })
+		table.insert(self.zones, { left = x - half, right = x + half, landsAt = self:Now() + cfg.SlamWarning, time = 0, from = -1, met = met, cause = "ArmSlam" })
 		local arm = #spots == 2 and (i == 1 and -1 or 1) or (x < 0 and -1 or 1)
 		warn({ Type = "ArmSlam", Left = x - half, Right = x + half, Side = arm, Duration = cfg.SlamWarning })
 	end
-	return true
+	return 0
 end
 
-function Shirogane:Sweep(): boolean
+function Shirogane:Sweep(): number?
 	local cfg = self.config
 	if not self:Book(cfg.SweepWarning) then
-		return false
+		return nil
 	end
 	local xs = self:GetActivePlayerXs()
 	local aim = xs[math.random(1, #xs)]
@@ -174,129 +204,162 @@ function Shirogane:Sweep(): boolean
 	end
 	local edge = math.max(0, furthest - cfg.SweepWalk) -- everybody in it can walk out in time
 	local left, right = side < 0 and -WALL or edge, side < 0 and -edge or WALL
-	table.insert(self.zones, { left = left, right = right, landsAt = self:Now() + cfg.SweepWarning, time = cfg.SweepTime, from = side, met = {} })
+	table.insert(self.zones, { left = left, right = right, landsAt = self:Now() + cfg.SweepWarning, time = cfg.SweepTime, from = side, met = {}, cause = "ArmSweep" })
 	warn({ Type = "ArmSweep", Left = left, Right = right, Side = side, Duration = cfg.SweepWarning, Time = cfg.SweepTime })
-	return true
+	return 0
 end
 
-function Shirogane:Lance(): boolean
+function Shirogane:Lance(): number?
 	if not self:Book(self.config.LaserWarningTime) then
-		return false
+		return nil
 	end
 	self:TriggerHeavyShadowLaser()
-	return true
+	return 0
+end
+
+-- The whole line, strip after strip from one wall to the other. Every strip is shown at once and fills up until its
+-- blow: the way out is into a strip that has already been hit.
+function Shirogane:March(): number?
+	return self:Strips("FistMarch", self.config.MarchWarning, self.config.MarchStep)
+end
+
+function Shirogane:Strips(kind: string, warning: number, step: number): number?
+	if not self:Book(warning) then
+		return nil
+	end
+	local from = math.random() < 0.5 and -1 or 1
+	local width = 2 * WALL / STRIPS
+	local met = {} -- one march hits nobody twice
+	local spots = {}
+	for i = 1, STRIPS do
+		local x = from * (WALL - (i - 0.5) * width)
+		spots[i] = x
+		table.insert(self.zones, { left = x - width / 2, right = x + width / 2, landsAt = self:Now() + warning + (i - 1) * step, time = 0, from = -1, met = met, cause = kind })
+	end
+	warn({ Type = kind, Spots = spots, Width = width, Duration = warning, Step = step })
+	return warning + STRIPS * step
+end
+
+-- Both walls come in at once and leave one gap, close enough for everybody. A team too far apart gets something else.
+function Shirogane:Close(): number?
+	local cfg = self.config
+	return self:Gap("ArmClose", cfg.SweepWarning, cfg.SweepTime) or self:Sweep()
+end
+
+function Shirogane:Gap(kind: string, warning: number, time: number): number?
+	local cfg = self.config
+	local low, high = math.huge, -math.huge
+	for _, x in self:GetActivePlayerXs() do
+		low, high = math.min(low, x), math.max(high, x)
+	end
+	local half = cfg.GapWidth / 2
+	if (high - low) / 2 - half > cfg.SweepWalk - 3 or not self:Book(warning) then
+		return nil
+	end
+	local reach = self.engine.rules.ReachX - half + 2
+	local at = math.clamp((low + high) / 2 + math.random(-3, 3), -reach, reach)
+	local met = {}
+	table.insert(self.zones, { left = -WALL, right = at - half, landsAt = self:Now() + warning, time = time, from = -1, met = met, cause = kind })
+	table.insert(self.zones, { left = at + half, right = WALL, landsAt = self:Now() + warning, time = time, from = 1, met = met, cause = kind })
+	warn({ Type = kind, Left = at - half, Right = at + half, Duration = warning, Time = time })
+	return 0
 end
 
 ------------------------------------------------------------------ helpers
-function Shirogane:HelperCap(): number
-	return self.phase + (self.engine.rules.Players >= 3 and 1 or 0)
+function Shirogane:VisitDue(): boolean
+	local now = self:Now()
+	return now >= self.nextVisitAt and now >= self.curseUntil
 end
 
--- Calls as many helpers as are missing. False when he has no reason to.
-function Shirogane:Snap(): boolean
-	local missing = self:HelperCap() - #self.helpers - self.arriving
-	if missing <= 0 or self:Now() < self.nextHelperAt then
-		return false
-	end
-	local taken: { { number } } = {}
-	for _ = 1, missing do
-		local spot = self:HelperSpot(taken)
-		if not spot then
-			break
+function Shirogane:VisitGap(): number
+	return self.config.VisitGap * (self.phase == 2 and 0.75 or 1)
+end
+
+-- A helper crashes in with a scene of their own, does their technique (self[kind], which answers how long it takes)
+-- and is gone. Nobody can hit them and they block nothing.
+function Shirogane:Visit()
+	local kind = self.Cast[self.nextKind]
+	self.nextKind = self.nextKind % #self.Cast + 1
+	local h: Helper = { kind = kind, x = self:VisitSpot(), z = 13 }
+	local look = GameConfig.Helpers[kind]
+	self:Scene(SCENE, { Helper = kind, X = h.x, Z = h.z, Kanji = look.Kanji, Name = look.Name, Color = look.Color })
+	local stay = self[kind](self, h)
+	self:Later(stay, function()
+		show("HelperLeave", { Kind = kind })
+	end)
+	self.nextAttackTimer = stay + 0.8
+	self.nextVisitAt = self:Now() + stay + self:VisitGap()
+end
+
+function Shirogane:VisitSpot(): number
+	local free = {}
+	for _, x in { -11, 0, 11 } do
+		local ok = true
+		for _, b in self.engine.blocks do
+			ok = ok and (b.destroyed or math.abs(b.x - x) > b.halfW + 3.5 or math.abs(b.z - 13) > b.halfD + 3)
 		end
-		table.insert(taken, spot)
-		local kind = self.Cast[self.nextKind]
-		self.nextKind = self.nextKind % #self.Cast + 1
-		self.arriving += 1
-		self:Later(1.1, function()
-			self.arriving -= 1
-			local block = self.engine:Drop(kind, spot[1], spot[2])
-			if block then
-				table.insert(self.helpers, { kind = kind, block = block, nextAt = self:Now() + 2.5, turn = 0 })
+		if ok then
+			table.insert(free, x)
+		end
+	end
+	return #free > 0 and free[math.random(1, #free)] or 0
+end
+
+function Shirogane:Act(h: Helper, act: string, wait: number, flight: number, marks: { number }?, width: number?)
+	show("HelperAct", { Kind = h.kind, Act = act, Duration = wait, Flight = flight, Marks = marks, Width = width })
+end
+
+-- `count` waves side by side, `delay` seconds from now plus the wind-up. Returns when they arrive.
+function Shirogane:HelperVolley(h: Helper, act: string, delay: number, count: number, look: { Wind: number, Width: number, Speed: number }, cause: string, onHit: any?): number
+	local flight = (PADDLE_Z - 2.4 - h.z - 4) / look.Speed
+	local function cast()
+		local spots = BossAI.Volley(self:GetActivePlayerXs(), count, look.Width / 2, self.engine.rules.ReachX)
+		self:Act(h, act, look.Wind, flight, spots, look.Width)
+		self:Later(look.Wind, function()
+			local met = {}
+			for _, x in spots do
+				self:HelperWave(h, x, look.Width, look.Speed, cause, met, onHit)
 			end
 		end)
 	end
-	if #taken == 0 then
-		return false
+	if delay > 0 then
+		self:Later(delay, cast)
+	else
+		cast()
 	end
-	warn({ Type = "Snap", Spots = taken, Duration = 1.1 })
-	return true
-end
-
-function Shirogane:HelperSpot(taken: { { number } }): { number }?
-	local free = {}
-	for _, s in SPOTS do
-		local ok = true
-		for _, t in taken do
-			ok = ok and math.abs(t[1] - s[1]) > 12
-		end
-		for _, b in self.engine.blocks do
-			ok = ok and (b.destroyed or math.abs(b.x - s[1]) > b.halfW + 4 or math.abs(b.z - s[2]) > b.halfD + 3)
-		end
-		for _, p in self.engine.portals or {} do
-			ok = ok and (math.abs(p.x - s[1]) > 9 or math.abs(p.z - s[2]) > 7)
-		end
-		if ok then
-			table.insert(free, s)
-		end
-	end
-	return #free > 0 and free[math.random(1, #free)] or nil
-end
-
-function Shirogane:StepHelpers()
-	local now = self:Now()
-	for i = #self.helpers, 1, -1 do
-		local h: Helper = self.helpers[i]
-		if h.block.destroyed then
-			table.remove(self.helpers, i)
-			self.nextHelperAt = now + self.config.HelperGap
-		elseif now >= h.nextAt then
-			h.nextAt = now + (self[h.kind](self, h) or 0.3)
-		end
-	end
+	return delay + look.Wind + flight
 end
 
 -- A wave from a helper to one spot on the players' line.
-function Shirogane:HelperWave(h: Helper, targetX: number, width: number, speed: number, color: Color3, onHit: any?)
-	local fromZ = h.block.z + 4
+function Shirogane:HelperWave(h: Helper, targetX: number, width: number, speed: number, cause: string, met: { [Player]: boolean }, onHit: any?)
+	local fromZ = h.z + 4
 	local origin = GameConfig.ARENA_ORIGIN
 	local part = Kit.FX_Slash:Clone() :: BasePart
 	part.Name = "HelperWave"
-	part.Size = Vector3.new(width, 0.9, 4)
-	part.Material, part.Color = Enum.Material.Neon, color
-	part.CFrame = CFrame.new(origin.X + h.block.x, origin.Y + 2, origin.Z + fromZ)
+	part.Size = Vector3.new(width, 0.9, 5)
+	part.Material, part.Color = Enum.Material.Neon, GameConfig.Helpers[h.kind].Color
+	part.CFrame = CFrame.new(origin.X + h.x, origin.Y + 2, origin.Z + fromZ)
 	part.Parent = self.effectsFolder
 	table.insert(self.slashWaves, {
-		part = part, x = h.block.x, z = fromZ, width = width, speed = speed,
-		vx = (targetX - h.block.x) / ((PADDLE_Z - 2.4 - fromZ) / speed),
-		resolvedPlayers = {}, onHit = onHit,
+		part = part, x = h.x, z = fromZ, width = width, speed = speed,
+		vx = (targetX - h.x) / ((PADDLE_Z - 2.4 - fromZ) / speed),
+		resolvedPlayers = met, onHit = onHit, cause = cause,
 	})
 end
 
-function Shirogane:Act(h: Helper, act: string, wait: number, marks: { number }?, width: number?)
-	show("HelperAct", { Part = h.block.part, Act = act, Duration = wait, Marks = marks, Width = width })
+-- How many more waves a volley gets.
+function Shirogane:Crowd(): number
+	return (self.phase == 2 and 1 or 0) + (self.engine.rules.Players >= 3 and 1 or 0)
 end
 
-local UTSURO = { Draw = 1.1, Width = 10, Speed = 38 }
-function Shirogane:Utsuro(h: Helper): number?
-	local now = self:Now()
-	local flight = (PADDLE_Z - h.block.z - 4) / UTSURO.Speed
-	if now < self.curseUntil or not self:Book(UTSURO.Draw + flight) then
-		return nil
+-- Two cuts, one after the other. Whoever is caught keeps a short shield for a while.
+local UTSURO = { Wind = 1.1, Width = 11, Speed = 40 }
+function Shirogane:Utsuro(h: Helper): number
+	local function cut(player, pState)
+		self:Shorten(player, pState)
 	end
-	self.curseUntil = now + UTSURO.Draw + flight + 0.3 -- no ice while the cut is on its way
-	local xs = self:GetActivePlayerXs()
-	local x = xs[math.random(1, #xs)]
-	self:Act(h, "draw", UTSURO.Draw, { x }, UTSURO.Width)
-	self:Later(UTSURO.Draw, function()
-		if h.block.destroyed then
-			return -- brought down with the sword half drawn
-		end
-		self:HelperWave(h, x, UTSURO.Width, UTSURO.Speed, Color3.fromHex("B57BFF"), function(player, pState)
-			self:Shorten(player, pState)
-		end)
-	end)
-	return 7
+	self:HelperVolley(h, "draw", 0, 1 + self:Crowd(), UTSURO, "Utsuro", cut)
+	return self:HelperVolley(h, "draw", UTSURO.Wind + 0.2, 1 + self:Crowd(), UTSURO, "Utsuro", cut)
 end
 
 function Shirogane:Shorten(player: Player, pState: any)
@@ -323,62 +386,45 @@ function Shirogane:StepCurses()
 	end
 end
 
-function Shirogane:Yukihana(h: Helper): number?
-	local now = self:Now()
+-- Half the line turns to ice, and pillars shoot up in the middle of the street.
+local YUKIHANA = 1.3
+function Shirogane:Yukihana(h: Helper): number
 	local cfg = self.config
-	h.turn += 1
-	if h.turn % 2 == 1 and now >= self.curseUntil then
-		local xs = self:GetActivePlayerXs()
-		local half = cfg.IceWidth / 2
-		local x = math.clamp(xs[math.random(1, #xs)] + math.random(-5, 5), half - WALL, WALL - half)
-		self.curseUntil = now + 1.2 + cfg.IceTime
-		self:Act(h, "ice", 1.2, { x }, cfg.IceWidth)
-		self:Later(1.2, function()
-			if not h.block.destroyed then
-				self.ice = { X = x, Width = cfg.IceWidth, Until = self:Now() + cfg.IceTime }
-			end
-		end)
-		return 8
-	end
+	local xs = self:GetActivePlayerXs()
+	local half = cfg.IceWidth / 2
+	local x = math.clamp(xs[math.random(1, #xs)] + math.random(-5, 5), half - WALL, WALL - half)
 	local size = GameConfig.BlockTypes.IcePillar.Size
 	local spots: { { number } } = {}
-	for _ = 1, 2 do
-		local x, z = self.engine:FindObstacleSpot(size.X / 2, size.Z / 2)
-		if x and (#spots == 0 or math.abs(spots[1][1] - x) > size.X + 3) then
-			table.insert(spots, { x, z :: number })
+	for _ = 1, 12 do
+		local px, pz = self.engine:FindObstacleSpot(size.X / 2, size.Z / 2)
+		local ok = px ~= nil and #spots < cfg.IcePillars
+		for _, s in spots do
+			ok = ok and math.abs(s[1] - px) > size.X + 3
+		end
+		if ok then
+			table.insert(spots, { px, pz :: number })
 		end
 	end
-	if #spots == 0 then
-		return 2 -- the street is full
-	end
-	self:Act(h, "pillars", 1)
-	warn({ Type = "Pillars", Spots = spots, Duration = 1 })
-	self:Later(1, function()
+	self.curseUntil = self:Now() + YUKIHANA + cfg.IceTime
+	self:Act(h, "ice", YUKIHANA, 0, { x }, cfg.IceWidth)
+	warn({ Type = "Pillars", Spots = spots, Duration = YUKIHANA })
+	self:Later(YUKIHANA, function()
+		self.ice = { X = x, Width = cfg.IceWidth, Until = self:Now() + cfg.IceTime }
 		for _, s in spots do
 			self.engine:Drop("IcePillar", s[1], s[2])
 		end
 	end)
-	return 7
+	return YUKIHANA + 0.6
 end
 
-local DONDORO = { Beat = 1, Width = 8.5, Speed = 42 }
-function Shirogane:Dondoro(h: Helper): number?
-	local flight = (PADDLE_Z - h.block.z - 4) / DONDORO.Speed
-	if not self:Book(DONDORO.Beat + flight) then
-		return nil
+-- Three beats, each one a volley that stuns.
+local DONDORO = { Wind = 0.95, Width = 9, Speed = 42 }
+function Shirogane:Dondoro(h: Helper): number
+	local stay = 0
+	for beat = 0, 2 do
+		stay = self:HelperVolley(h, "drum", beat * DONDORO.Wind, 1 + math.min(beat, 1) + self:Crowd(), DONDORO, "Dondoro")
 	end
-	local waves = (self.phase == 2 or self.engine.rules.Players >= 3) and 2 or 1
-	local spots = BossAI.Volley(self:GetActivePlayerXs(), waves, DONDORO.Width / 2, self.engine.rules.ReachX)
-	self:Act(h, "drum", DONDORO.Beat, spots, DONDORO.Width)
-	self:Later(DONDORO.Beat, function()
-		if h.block.destroyed then
-			return
-		end
-		for _, x in spots do
-			self:HelperWave(h, x, DONDORO.Width, DONDORO.Speed, Color3.fromHex("5FC8FF"))
-		end
-	end)
-	return 6.5
+	return stay
 end
 
 return Shirogane

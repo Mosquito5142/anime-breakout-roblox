@@ -31,8 +31,9 @@ type SlashWaveObj = {
 	width: number,
 	speed: number,
 	resolvedPlayers: { [Player]: boolean },
-	vx: number?, -- waves of helpers drift sideways to where they were aimed
+	vx: number?, -- some drift sideways to where they were aimed
 	onHit: ((player: Player, pState: any) -> ())?, -- instead of the usual stun
+	cause: string?,
 }
 
 type MeteorObj = {
@@ -176,10 +177,7 @@ function BossAI:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 
 	if self.phase == 1 and self.hp > 0 and (self.hp / self.maxHP) <= self.config.Phase2Threshold then
 		self.phase = 2
-		vfxEvent:FireAllClients("BossPhase2", {
-			Position = self.config.Position,
-			BossName = self.config.Name,
-		})
+		self:OnPhase2()
 	end
 
 	if self.hp <= 0 then
@@ -191,6 +189,10 @@ function BossAI:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 		})
 		self.callbacks.onBossDefeated()
 	end
+end
+
+function BossAI:OnPhase2()
+	(Remotes.VFXEvent :: RemoteEvent):FireAllClients("BossPhase2", { Position = self.config.Position, BossName = self.config.Name })
 end
 
 function BossAI:GetActivePlayerXs(): { number }
@@ -230,7 +232,8 @@ function BossAI:Spared(player: Player, pState: any): boolean
 	return now < (pState.stunUntil or 0) + self.config.StunGrace
 end
 
-function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: boolean)
+-- `cause`: which attack it was, for the note on the player's screen (Client/HitNote)
+function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: boolean, cause: string?)
 	if self:Spared(player, pState) then
 		return
 	end
@@ -251,6 +254,8 @@ function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: bool
 		EnergyDrain = drain,
 		PlayerName = player.Name,
 		UserId = player.UserId,
+		Cause = cause,
+		Heart = isHeavyLaser,
 	})
 
 	if isHeavyLaser and self.engine then
@@ -286,7 +291,7 @@ function BossAI:Step(dt: number)
 						if wave.onHit then
 							wave.onHit(player, pState)
 						else
-							self:ResolvePlayerHit(player, pState, false)
+							self:ResolvePlayerHit(player, pState, false, wave.cause or "ClawWave")
 						end
 					end
 				end
@@ -328,7 +333,7 @@ function BossAI:Step(dt: number)
 				for player, pState in pairs(self.playerStates) do
 					if math.abs(pState.x - m.x) <= m.radius and not m.met[player] then
 						m.met[player] = true
-						self:ResolvePlayerHit(player, pState, false)
+						self:ResolvePlayerHit(player, pState, false, "Debris")
 					end
 				end
 			end
@@ -357,7 +362,7 @@ function BossAI:Step(dt: number)
 			for player, pState in pairs(self.playerStates) do
 				if math.abs(pState.x - laser.centerX) <= halfW then
 					-- one shot costs the team one heart at most, however many it catches
-					self:ResolvePlayerHit(player, pState, self.engine.hearts == heartsBefore)
+					self:ResolvePlayerHit(player, pState, self.engine.hearts == heartsBefore, self.config.LaserLook or "ShadowSlashLaser")
 					if not self.running then
 						return
 					end

@@ -55,7 +55,7 @@ function Fusion.Pick(heroes: { string }): Move
 	local n = #heroes
 	if n <= 1 then
 		return {
-			Tier = 1, Id = "Solo", Name = "Skill Fusion", Kanji = "奥義連撃", Color = GOLD, Duration = 3,
+			Tier = 1, Id = "Solo", Name = "ท่ารวมพลัง", Kanji = "奥義連撃", Color = GOLD, Duration = 3,
 			Hits = { { At = 0.8, Boss = 90 }, { At = 1.6, Boss = 90 }, { At = 2.45, Boss = 170 } },
 			Blocks = 2, Elements = {},
 		}
@@ -68,7 +68,7 @@ function Fusion.Pick(heroes: { string }): Move
 		end
 		local s = specialOf(a, b)
 		return {
-			Tier = 2, Id = s and s.Id or "Duo", Name = s and s.Name or "Duo Fusion",
+			Tier = 2, Id = s and s.Id or "Duo", Name = s and s.Name or "ท่ารวมคู่",
 			Kanji = s and s.Kanji or `{ea == eb and "双" or KANJI[ea]}{KANJI[eb]}合体`, Color = s and s.Color or GOLD, Duration = 5,
 			Hits = { { At = 4.1, Boss = s and 700 or 600 } },
 			Blocks = 0, Elements = elements,
@@ -80,7 +80,7 @@ function Fusion.Pick(heroes: { string }): Move
 	end
 	table.insert(hits, { At = n == 3 and 5.1 or 6.1, Boss = n == 3 and 500 or 600 })
 	return {
-		Tier = n, Id = "Team", Name = "Team Finisher", Kanji = "全員合体", Color = GOLD, Duration = n == 3 and 6 or 7,
+		Tier = n, Id = "Team", Name = "ท่าปิดฉากทั้งทีม", Kanji = "全員合体", Color = GOLD, Duration = n == 3 and 6 or 7,
 		Hits = hits, Blocks = 3, Elements = {},
 	}
 end

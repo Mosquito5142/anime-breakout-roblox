@@ -2,7 +2,11 @@
 
 A stylized anime-themed Breakout / Arkanoid Boss Raid game built for **Roblox Studio** using **Luau**, **Roblox Studio MCP**, and **Blender 5.3.1** 3D assets.
 
+> Current state and how to continue on another computer: see the top of `PROJECT_MEMORY.md` (Thai).
+
 ## Features
+- **Three stages**: LV1 Yomigura, LV2 Shirogane, LV3 Verdan (endless health, score = damage), solo or teams of 1-4
+- **Helpers** drop in with a short scene, use one heavy technique and leap out again; every hit is explained on screen in Thai
 - **3 Unique Anime Heroes (Ball-Transform Skills `Q / E / R`)**
   - **Zoro (`Santoryu`)**: Bandana Oni Giri (`Q`), Dragon Twister (`E`), Asura 9-Sword 2.5s 3D Cutscene (`R`)
   - **Gojo (`Infinity`)**: Lapse Blue Gravity Pull (`Q`), Reversal Red Repulsion Blast (`E`), Hollow Purple 2.5s 3D Cutscene (`R`)

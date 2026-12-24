@@ -107,7 +107,6 @@ type BallObj = {
 	transformTickAt: number,
 	transformVfxAt: number,
 	steerAt: number,
-	punchedUntil: number, -- a helper of the boss has struck it back
 	heldUntil: number?, -- waiting inside a gate (LV3)
 	gateAt: number?, -- when it last went through one
 }
@@ -227,6 +226,19 @@ end
 
 function BreakoutEngine:IsFrozen(): boolean
 	return self.clock:IsFrozen()
+end
+
+-- No technique of the players is on its way, waiting for its turn, or only just over.
+function BreakoutEngine:IsCalm(): boolean
+	if self.landing > 0 or #self.queue.list > 0 or self.clock:Now() - self.queue.endedAt < 1.2 then
+		return false
+	end
+	for _, ball in self.balls do
+		if ball.strike ~= nil then
+			return false
+		end
+	end
+	return true
 end
 
 function BreakoutEngine:ApplyHitstop(duration: number)
@@ -599,7 +611,6 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 		transformTickAt = 0,
 		transformVfxAt = 0,
 		steerAt = 0,
-		punchedUntil = 0,
 	}
 	self.nextBallId += 1
 	table.insert(self.balls, ball)
@@ -1225,9 +1236,6 @@ function BreakoutEngine:Step(dt: number)
 		local isSupercharged = now < ball.superchargedUntil
 		local targetSpeed = math.min(ball.speed + self.pace, self.rules.BallMax) * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult
 		targetSpeed = math.min(targetSpeed, self.rules.BallMax * 1.25)
-		if now < ball.punchedUntil then -- never past the stage's own limit
-			targetSpeed = math.max(targetSpeed, math.min(targetSpeed * 1.35, self.rules.BallMax))
-		end
 
 		local curMag = math.sqrt(ball.vx * ball.vx + ball.vz * ball.vz)
 		if curMag > 0.001 then
@@ -1350,7 +1358,6 @@ function BreakoutEngine:Step(dt: number)
 						local bounceAngle = relX * math.rad(58)
 						local nextSpeed = math.min(ball.speed + 0.5, self.rules.BallMax)
 						ball.speed = nextSpeed
-						ball.punchedUntil = 0
 						ball.vx = math.sin(bounceAngle) * nextSpeed
 						ball.vz = -math.cos(bounceAngle) * nextSpeed
 						ball.z = pState.z - pState.depth * 0.5 - ball.radius - 0.05
@@ -1471,10 +1478,6 @@ function BreakoutEngine:Step(dt: number)
 
 							local styleMult = (ball.style and ball.style.BlockDmgMult) or 1.0
 							local dmg = (isSupercharged or styleMult >= 1.2 or ball.transformDamageMult >= 1.5) and 2 or 1
-							if GameConfig.BlockTypes[block.typeId].Punch and ball.vz > 0 then
-								ball.punchedUntil = now + 1.5
-								;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("BallPunched", { Position = ball.part.Position, BlockPart = block.part })
-							end
 							self:DamageBlock(block, dmg, ball.lastHitBy, false)
 							HeroPowers.BlockHit(self, ball, block)
 							if not self.running then

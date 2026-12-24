@@ -23,7 +23,7 @@ local TURNS: { { Quest } } = {
 		{ Id = "Casts", Text = "ใช้ท่า R 8 ครั้ง", Goal = 8, Coins = 350 },
 	},
 	{
-		{ Id = "Dodges", Text = "Dash หลบท่าบอส 5 ครั้ง", Goal = 5, Coins = 350 },
+		{ Id = "Dodges", Text = "กดพุ่งหลบท่าบอส 5 ครั้ง", Goal = 5, Coins = 350 },
 		{ Id = "Blocks", Text = "ทำลายสิ่งกีดขวาง 80 ชิ้น", Goal = 80, Coins = 350 },
 	},
 }

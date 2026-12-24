@@ -224,7 +224,7 @@ queueText.Parent = queueBanner
 
 local leaveQueueBtn = makeButton({
 	Name = "LeaveQueueBtn",
-	Text = "LEAVE",
+	Text = "ออกจากวง",
 	Size = UDim2.new(0, 84, 0, 28),
 	Position = UDim2.new(1, -10, 0.5, 0),
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -307,8 +307,8 @@ local function dockCard(name: string, label: string, x: number): DockCard
 	bar.Parent = btn
 	addCorner(bar, 2)
 	local cap = Instance.new("TextLabel")
-	cap.BackgroundTransparency, cap.Position, cap.Size = 1, UDim2.new(0, 25, 1, -42), UDim2.new(1, -32, 0, 14)
-	cap.Font, cap.Text, cap.TextSize, cap.TextColor3 = Enum.Font.GothamBold, label, 11, COLORS.TextMuted
+	cap.BackgroundTransparency, cap.Position, cap.Size = 1, UDim2.new(0, 25, 1, -44), UDim2.new(1, -32, 0, 16)
+	cap.Font, cap.Text, cap.TextSize, cap.TextColor3 = Enum.Font.GothamBold, label, 14, COLORS.TextMuted
 	cap.TextXAlignment = Enum.TextXAlignment.Left
 	cap.Parent = btn
 	local nameLbl = Instance.new("TextLabel")
@@ -329,10 +329,10 @@ local function dockShow(card: DockCard, key: string, name: string, color: Color3
 	card.art:ClearAllChildren()
 	draw(card.art, key)
 end
-local ballCard = dockCard("OpenHeroesBtn", "BALL", 0)
-local powerCard = dockCard("OpenLoadoutBtn", "POWER", 164)
-local summonCard = dockCard("OpenGachaBtn", "NEW BALLS", 328)
-dockShow(summonCard, GameConfig.Banners[1].Featured or GameConfig.STARTER_HERO, "SUMMON", COLORS.Purple, Thumb.Hero)
+local ballCard = dockCard("OpenHeroesBtn", "ตัวละคร", 0)
+local powerCard = dockCard("OpenLoadoutBtn", "พลังบอล", 164)
+local summonCard = dockCard("OpenGachaBtn", "สุ่มตัวใหม่", 328)
+dockShow(summonCard, GameConfig.Banners[1].Featured or GameConfig.STARTER_HERO, "สุ่ม", COLORS.Purple, Thumb.Hero)
 
 local startSoloBtn = Instance.new("TextButton")
 startSoloBtn.Name, startSoloBtn.Text, startSoloBtn.AutoButtonColor = "StartSoloBtn", "", false
@@ -344,13 +344,15 @@ local fightBig, fightSub = Instance.new("TextLabel"), Instance.new("TextLabel")
 do
 	local big = fightBig
 	big.BackgroundTransparency, big.Position, big.Size = 1, UDim2.fromOffset(0, 16), UDim2.new(1, 0, 0, 70)
-	big.FontFace, big.Text, big.TextSize, big.TextColor3 = COMIC, "FIGHT!", 72, COLORS.Ink
+	big.FontFace, big.Text, big.TextSize, big.TextColor3 = Font.fromEnum(Enum.Font.GothamBlack), "สู้เลย!", 50, COLORS.Ink
 	big.Rotation = -3
+	local bold = Instance.new("UIStroke") -- Thai letters come out thin
+	bold.Color, bold.Thickness, bold.Parent = COLORS.Ink, 1.6, big
 	big.Parent = startSoloBtn
 	local sub = fightSub
 	sub.BackgroundTransparency, sub.Position, sub.Size = 1, UDim2.new(0, 0, 1, -34), UDim2.new(1, 0, 0, 18)
 	sub.Name = "Sub"
-	sub.Font, sub.Text, sub.TextSize, sub.TextColor3 = Enum.Font.GothamBlack, "BOSS: YOMIGURA", 13, COLORS.Ink
+	sub.Font, sub.Text, sub.TextSize, sub.TextColor3 = Enum.Font.GothamBlack, "บอส: YOMIGURA", 13, COLORS.Ink
 	sub.Parent = startSoloBtn
 end
 LobbyShow.Juice(startSoloBtn)
@@ -455,7 +457,7 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 
 	local oddsText = if style.DropRate and style.DropRate > 0
 		then string.format("%d%%", math.floor(style.DropRate * 100 + 0.5))
-		else "FREE"
+		else "ฟรี"
 	local oddsLbl = Instance.new("TextLabel")
 	oddsLbl.AnchorPoint = Vector2.new(1, 0.5)
 	oddsLbl.Position = UDim2.new(1, -12, 0.5, 0)
@@ -534,10 +536,10 @@ local function drawHero(banner: any, heroId: string)
 	bannerLabel(bannerView, h.Name, 126, 1, 262, 24, 19, COLORS.TextMain)
 	LobbyShow.Rarity(bannerLabel(bannerView, string.upper(h.Rarity), 126, 24, 100, 18, 14, COLORS.TextMain), h.Rarity, "TextColor3")
 	if unlockedHeroes[h.Id] then
-		bannerLabel(bannerView, "OWNED", 230, 24, 80, 18, 12, COLORS.Emerald)
+		bannerLabel(bannerView, "มีแล้ว", 230, 24, 80, 18, 14, COLORS.Emerald)
 	end
 	bannerLabel(bannerView, chanceText(chance), 384, 0, 120, 28, 24, COLORS.Gold, true)
-	bannerLabel(bannerView, h.Id == banner.Featured and "FEATURED RATE" or "RATE PER SUMMON", 354, 27, 150, 14, 10, COLORS.TextMuted, true)
+	bannerLabel(bannerView, h.Id == banner.Featured and "โอกาสได้ตัวเด่น" or "โอกาสต่อครั้ง", 354, 27, 150, 16, 13, COLORS.TextMuted, true)
 	for i, k in ipairs({ "Q", "E", "R" }) do
 		local sk = h.Skills[k]
 		local row = Instance.new("TextButton") -- press a technique to watch it
@@ -550,8 +552,8 @@ local function drawHero(banner: any, heroId: string)
 		badge.BackgroundTransparency, badge.BackgroundColor3, badge.TextXAlignment = 0, sk.Color, Enum.TextXAlignment.Center
 		addCorner(badge, 8)
 		bannerLabel(row, sk.Name, 52, 6, 330, 20, 15, COLORS.TextMain)
-		local info = bannerLabel(row, sk.Blurb or "", 52, 26, 336, 18, 12, COLORS.TextMuted)
-		info.Font = Enum.Font.GothamMedium
+		local info = bannerLabel(row, sk.Blurb or "", 52, 26, 336, 20, 15, COLORS.TextMuted)
+		info.Font = Enum.Font.GothamBold
 		local tri = bannerLabel(row, "\u{25B6}", 0, 0, 40, 50, 30, sk.Color, true)
 		tri.AnchorPoint, tri.Position = Vector2.new(1, 0), UDim2.new(1, -14, 0, 0)
 		LobbyShow.Juice(row)
@@ -560,7 +562,7 @@ local function drawHero(banner: any, heroId: string)
 		end)
 	end
 	local rates = makeButton({
-		Name = "RatesBtn", Text = "SEE ALL BALLS AND CHANCES", Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 221),
+		Name = "RatesBtn", Text = "ดูตัวละครและโอกาสทั้งหมด", Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 221),
 		BgColor = COLORS.BgCard, StrokeColor = COLORS.StrokeSubtle, TextSize = 13, Parent = bannerView,
 	})
 	rates.MouseButton1Click:Connect(function()
@@ -581,8 +583,8 @@ end
 -- what the banner promises, in plain words
 local function pityText(banner: any): string
 	local left = banner.Pity - (pity[banner.Id] or 0)
-	local who = banner.Featured and GameConfig.HeroById[banner.Featured].Id or banner.PityText and "Legendary or better" or ""
-	return left <= 1 and who .. " guaranteed on the next summon" or string.format("%s guaranteed within %d summons", who, left)
+	local who = banner.Featured and GameConfig.HeroById[banner.Featured].Id or banner.PityText and "Legendary ขึ้นไป" or ""
+	return left <= 1 and "สุ่มครั้งหน้าได้ " .. who .. " แน่นอน" or string.format("ได้ %s แน่นอนภายใน %d ครั้ง", who, left)
 end
 
 local gachaResultBanner = Instance.new("TextLabel")
@@ -592,7 +594,7 @@ gachaResultBanner.Position = UDim2.new(0.5, 0, 0, 322)
 gachaResultBanner.Size = UDim2.new(1, -36, 0, 36)
 gachaResultBanner.BackgroundTransparency = 1
 gachaResultBanner.Font = Enum.Font.GothamBold
-gachaResultBanner.Text = "Roll with Coins to unlock powerful Anime Orbs!"
+gachaResultBanner.Text = "ใช้เหรียญสุ่มพลังบอลใหม่"
 gachaResultBanner.TextColor3 = COLORS.TextMuted
 gachaResultBanner.TextSize = 14
 gachaResultBanner.Parent = gachaModal
@@ -600,7 +602,7 @@ addCorner(gachaResultBanner, 8)
 
 local rollGachaBtn = makeButton({
 	Name = "RollBtn",
-	Text = string.format("SUMMON   %d", GameConfig.GachaPool.ROLL_COST),
+	Text = string.format("สุ่ม   %d", GameConfig.GachaPool.ROLL_COST),
 	Size = UDim2.new(0, 246, 0, 48),
 	Position = UDim2.new(0, 18, 1, -18),
 	AnchorPoint = Vector2.new(0, 1),
@@ -613,7 +615,7 @@ local rollGachaBtn = makeButton({
 rollGachaBtn.TextColor3 = COLORS.Ink
 local rollTenBtn = makeButton({
 	Name = "RollTenBtn",
-	Text = "SUMMON x10",
+	Text = "สุ่ม x10",
 	Size = UDim2.new(0, 246, 0, 48),
 	Position = UDim2.new(1, -18, 1, -18),
 	AnchorPoint = Vector2.new(1, 1),
@@ -623,7 +625,7 @@ local rollTenBtn = makeButton({
 	Parent = gachaModal,
 })
 local gachaTabs: { [string]: TextButton } = {}
-for i, tab in ipairs({ { "Event", "FEATURED" }, { "Standard", "BALLS" }, { "Orb", "POWERS" } }) do
+for i, tab in ipairs({ { "Event", "ตัวเด่น" }, { "Standard", "ตัวละคร" }, { "Orb", "พลังบอล" } }) do
 	gachaTabs[tab[1]] = makeButton({
 		Name = tab[1] .. "Tab",
 		Text = tab[2],
@@ -654,7 +656,7 @@ loadoutHeader.BackgroundTransparency = 1
 loadoutHeader.Position = UDim2.new(0, 20, 0, 12)
 loadoutHeader.Size = UDim2.new(1, -80, 0, 36)
 loadoutHeader.Font = Enum.Font.GothamBlack
-loadoutHeader.Text = "CHOOSE YOUR POWER"
+loadoutHeader.Text = "เลือกพลังบอล"
 loadoutHeader.TextColor3 = COLORS.TextMain
 loadoutHeader.TextSize = 20
 loadoutHeader.TextXAlignment = Enum.TextXAlignment.Left
@@ -724,7 +726,7 @@ phaseBadge.Position = UDim2.new(1, -14, 0, 6)
 phaseBadge.Size = UDim2.new(0, 118, 0, 22)
 phaseBadge.BackgroundColor3 = Color3.fromRGB(45, 65, 110)
 phaseBadge.Font = Enum.Font.GothamBlack
-phaseBadge.Text = "PHASE 1"
+phaseBadge.Text = "ช่วงที่ 1"
 phaseBadge.TextColor3 = COLORS.TextMain
 phaseBadge.TextSize = 12
 phaseBadge.Parent = bossPanel
@@ -748,7 +750,7 @@ local bossHpText = Instance.new("TextLabel")
 bossHpText.BackgroundTransparency = 1
 bossHpText.Size = UDim2.fromScale(1, 1)
 bossHpText.Font = Enum.Font.GothamBlack
-bossHpText.Text = "2500 / 2500 HP"
+bossHpText.Text = "เลือด 2500 / 2500"
 bossHpText.TextColor3 = COLORS.TextMain
 bossHpText.TextSize = 12
 bossHpText.TextStrokeTransparency = 0.4
@@ -796,7 +798,7 @@ comboBadge.Size = UDim2.new(0, 150, 0, 32)
 comboBadge.BackgroundColor3 = COLORS.BgDark
 comboBadge.BackgroundTransparency = 0.15
 comboBadge.Font = Enum.Font.GothamBlack
-comboBadge.Text = "0x COMBO"
+comboBadge.Text = "คอมโบ x0"
 comboBadge.TextColor3 = COLORS.Gold
 comboBadge.TextSize = 16
 comboBadge.Visible = false
@@ -813,7 +815,7 @@ stunnedBadge.Size = UDim2.new(0, 220, 0, 36)
 stunnedBadge.BackgroundColor3 = Color3.fromRGB(130, 18, 36)
 stunnedBadge.BackgroundTransparency = 0.08
 stunnedBadge.Font = Enum.Font.GothamBlack
-stunnedBadge.Text = "STUNNED! (LOCKED)"
+stunnedBadge.Text = "ติดสตั้น! ขยับไม่ได้"
 stunnedBadge.TextColor3 = COLORS.TextMain
 stunnedBadge.TextSize = 16
 stunnedBadge.Visible = false
@@ -861,7 +863,7 @@ local energyText = Instance.new("TextLabel")
 energyText.BackgroundTransparency = 1
 energyText.Size = UDim2.fromScale(1, 1)
 energyText.Font = Enum.Font.GothamBlack
-energyText.Text = "ENERGY 0"
+energyText.Text = "พลังงาน 0"
 energyText.TextColor3 = COLORS.TextMain
 energyText.TextSize = 16
 energyText.TextStrokeTransparency = 0.4
@@ -886,7 +888,7 @@ local syncText = Instance.new("TextLabel")
 syncText.BackgroundTransparency = 1
 syncText.Size = UDim2.fromScale(1, 1)
 syncText.Font = Enum.Font.GothamBlack
-syncText.Text = "FUSION 0%"
+syncText.Text = "ท่ารวม 0%"
 syncText.TextColor3 = COLORS.TextMain
 syncText.TextSize = 15
 syncText.TextStrokeTransparency = 0.4
@@ -956,7 +958,7 @@ local function createSkillCard(id: string, keyText: string, title: string, cost:
 	costLbl.Size = UDim2.new(0, 66, 0, 18)
 	costLbl.BackgroundTransparency = 1
 	costLbl.Font = Enum.Font.GothamBold
-	costLbl.Text = if cost > 0 then (if usesTeam then "FILL BAR" else tostring(cost) .. " EN") else "READY"
+	costLbl.Text = if cost > 0 then (if usesTeam then "รอเกจเต็ม" else tostring(cost) .. " พลัง") else "พร้อม"
 	costLbl.TextColor3 = COLORS.TextMuted
 	costLbl.TextSize = 14
 	costLbl.TextXAlignment = Enum.TextXAlignment.Right
@@ -996,10 +998,10 @@ end)
 createSkillCard("R", "R", "Asura: 9-Sword", 75, COLORS.Purple, false, function()
 	TriggerUltimate:FireServer("R")
 end)
-createSkillCard("TeamSync", "F", "FUSION", GameConfig.Ultimates.TeamSync.Cost, COLORS.Gold, true, function()
+createSkillCard("TeamSync", "F", "ท่ารวม", GameConfig.Ultimates.TeamSync.Cost, COLORS.Gold, true, function()
 	TriggerTeamSync:FireServer()
 end)
-createSkillCard("Dash", "SPC", "DASH", 0, COLORS.Emerald, false, function()
+createSkillCard("Dash", "SPC", "พุ่งหลบ", 0, COLORS.Emerald, false, function()
 	TriggerDash:FireServer(0)
 end)
 
@@ -1016,7 +1018,7 @@ local function refreshHeroSkillDock()
 			card.Cost = skill.Cost
 			card.Accent = skill.Color
 			card.KeyBadge.BackgroundColor3 = skill.Color
-			card.CostLabel.Text = tostring(skill.Cost) .. " EN"
+			card.CostLabel.Text = tostring(skill.Cost) .. " พลัง"
 		end
 	end
 end
@@ -1174,7 +1176,7 @@ resultTitle.BackgroundTransparency = 1
 resultTitle.Position = UDim2.new(0, 0, 0, 16)
 resultTitle.Size = UDim2.new(1, 0, 0, 54)
 resultTitle.Font = Enum.Font.GothamBlack
-resultTitle.Text = "VICTORY!"
+resultTitle.Text = "ชนะแล้ว!"
 resultTitle.TextColor3 = COLORS.Gold
 resultTitle.TextSize = 44
 resultTitle.Parent = resultOverlay
@@ -1184,7 +1186,7 @@ resultCoinsLbl.BackgroundTransparency = 1
 resultCoinsLbl.Position = UDim2.new(0, 0, 0, 112)
 resultCoinsLbl.Size = UDim2.new(1, 0, 0, 28)
 resultCoinsLbl.Font = Enum.Font.GothamBlack
-resultCoinsLbl.Text = "+250 COINS EARNED"
+resultCoinsLbl.Text = "+250 เหรียญ"
 resultCoinsLbl.TextColor3 = COLORS.TextMain
 resultCoinsLbl.TextSize = 18
 resultCoinsLbl.Parent = resultOverlay
@@ -1200,7 +1202,7 @@ resultSubLbl.BackgroundTransparency = 1
 resultSubLbl.Position = UDim2.new(0, 0, 0, 158)
 resultSubLbl.Size = UDim2.new(1, 0, 0, 26)
 resultSubLbl.Font = Enum.Font.GothamMedium
-resultSubLbl.Text = "Heading back to the station..."
+resultSubLbl.Text = "กำลังกลับสถานี..."
 resultSubLbl.TextColor3 = COLORS.TextMuted
 resultSubLbl.TextSize = 14
 resultSubLbl.Parent = resultOverlay
@@ -1231,14 +1233,14 @@ local function updateProfileUI()
 	if not isRollingGacha then
 		local free = heroTab and firstFree
 		local cost = free and 0 or heroTab and GameConfig.HeroBanner.ROLL_COST or GameConfig.GachaPool.ROLL_COST
-		rollGachaBtn.Text = free and "SUMMON   FREE" or string.format("SUMMON   %d", cost)
+		rollGachaBtn.Text = free and "สุ่มฟรี" or string.format("สุ่ม   %d", cost)
 		rollGachaBtn.Size = UDim2.new(0, free and 504 or 246, 0, 48) -- the free one comes alone
 		rollTenBtn.Visible = not free
-		rollTenBtn.Text = string.format("SUMMON x10   %d", cost * 10)
+		rollTenBtn.Text = string.format("สุ่ม x10   %d", cost * 10)
 		rollTenBtn.BackgroundColor3 = profileCoins >= cost * 10 and COLORS.Purple or COLORS.BgCard
-		gachaResultBanner.Text = heroTab and string.format("%d coins   |   %s", profileCoins, pityText(GameConfig.BannerById[gachaTab])) or string.format("You have %d coins", profileCoins)
+		gachaResultBanner.Text = heroTab and string.format("%d เหรียญ   |   %s", profileCoins, pityText(GameConfig.BannerById[gachaTab])) or string.format("มี %d เหรียญ", profileCoins)
 		if free then
-			gachaResultBanner.Text = "Your first ball is free!   |   " .. pityText(GameConfig.BannerById[gachaTab])
+			gachaResultBanner.Text = "สุ่มตัวแรกฟรี!   |   " .. pityText(GameConfig.BannerById[gachaTab])
 		end
 		gachaResultBanner.TextColor3 = if profileCoins >= cost then COLORS.Gold else COLORS.TextMuted
 	end
@@ -1249,7 +1251,7 @@ local function updateProfileUI()
 	if heroCfg then
 		dockShow(ballCard, heroCfg.Id, heroCfg.Id, heroCfg.Color, Thumb.Hero)
 	else
-		dockShow(ballCard, profileKnown and "None" or "Loading", profileKnown and "NO BALL YET" or "...", COLORS.TextMuted, function(art)
+		dockShow(ballCard, profileKnown and "None" or "Loading", profileKnown and "ยังไม่มีตัวละคร" or "...", COLORS.TextMuted, function(art)
 			local q = Instance.new("TextLabel")
 			q.BackgroundTransparency, q.Size, q.FontFace, q.Text = 1, UDim2.fromScale(1, 1), COMIC, "?"
 			q.TextSize, q.TextColor3 = 64, COLORS.TextMuted
@@ -1258,26 +1260,26 @@ local function updateProfileUI()
 		end)
 	end
 	local noHero = profileKnown and heroCfg == nil
-	fightBig.Text, fightBig.TextSize = noHero and "SUMMON" or "FIGHT!", noHero and 58 or 72
+	fightBig.Text, fightBig.TextSize = noHero and "สุ่มฟรี" or "สู้เลย!", noHero and 44 or 50
 	showStage()
 	soloPicker.frame.Visible = not noHero
 	if noHero then
-		fightSub.Text = "YOUR FIRST BALL IS FREE"
+		fightSub.Text = "ตัวละครตัวแรกฟรี"
 	end
 
 	for styleId, btn in pairs(loadoutRowButtons) do
 		local isUnlocked = unlockedSet[styleId] == true
 		local isEquipped = styleId == equippedStyleId
 		if isEquipped then
-			btn.Text = "IN USE"
+			btn.Text = "ใช้อยู่"
 			btn.BackgroundColor3 = Color3.fromRGB(25, 115, 75)
 			btn.Active = false
 		elseif isUnlocked then
-			btn.Text = "USE"
+			btn.Text = "ใช้"
 			btn.BackgroundColor3 = Color3.fromRGB(150, 98, 14)
 			btn.Active = true
 		else
-			btn.Text = "LOCKED"
+			btn.Text = "ยังไม่มี"
 			btn.BackgroundColor3 = Color3.fromRGB(40, 44, 58)
 			btn.Active = false
 		end
@@ -1387,7 +1389,7 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 
 	local equipBtn = makeButton({
 		Name = "EquipBtn",
-		Text = "LOCKED",
+		Text = "ยังไม่มี",
 		Size = UDim2.new(0, 104, 0, 32),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -1513,7 +1515,7 @@ startSoloBtn.MouseButton1Click:Connect(function()
 		return
 	end
 	closeAllModals()
-	LobbyShow.Cover("RAID START", 0.3)
+	LobbyShow.Cover("เริ่มสู้!", 0.3)
 	QuickStartSolo:FireServer(play.stage)
 	task.delay(1.6, function()
 		if not LobbyShow.InMatch then
@@ -1547,7 +1549,7 @@ local function rollGacha(count: number)
 	local heroRoll = bannerId ~= "Orb"
 	local roller = performer() -- a first ball is put on at once: it must not give the prize away
 	local pressed = count > 1 and rollTenBtn or rollGachaBtn
-	pressed.Text = "ROLLING..."
+	pressed.Text = "กำลังสุ่ม..."
 	local ok, res = pcall(function()
 		if heroRoll then
 			return RollHero:InvokeServer(bannerId, count)
@@ -1574,7 +1576,7 @@ local function rollGacha(count: number)
 			close = leaveScene,
 		})
 	else
-		gachaResultBanner.Text = ok and type(res) == "table" and tostring(res.Message or "Not enough coins!") or "Roll failed, please try again."
+		gachaResultBanner.Text = ok and type(res) == "table" and tostring(res.Message or "เหรียญไม่พอ") or "สุ่มไม่สำเร็จ ลองใหม่อีกครั้ง"
 		gachaResultBanner.TextColor3 = COLORS.Crimson
 		LobbyShow.Pop(gachaModal)
 	end
@@ -1615,10 +1617,10 @@ local function updateSkillCardGlow(energy: number, teamGauge: number, dashCooldo
 		local ready = false
 		if id == "Dash" then
 			ready = dashCooldown <= 0.05
-			card.CostLabel.Text = if ready then "READY" else string.format("%.1fs", dashCooldown)
+			card.CostLabel.Text = if ready then "พร้อม" else string.format("%.1fs", dashCooldown)
 		elseif card.UsesTeamGauge then
 			ready = teamGauge >= card.Cost
-			card.CostLabel.Text = if ready then "READY" else "FILL BAR"
+			card.CostLabel.Text = if ready then "พร้อม" else "รอเกจเต็ม"
 		else
 			ready = energy >= card.Cost
 		end
@@ -1668,18 +1670,18 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 		resultOverlay.Visible = true
 
 		local isWin = state == "Victory"
-		resultTitle.Text = if isWin then "VICTORY!" else "DEFEAT"
+		resultTitle.Text = if isWin then "ชนะแล้ว!" else "แพ้แล้ว"
 		resultTitle.TextColor3 = if isWin then COLORS.Gold else COLORS.Crimson
 		resultStroke.Color = if isWin then COLORS.Gold else COLORS.Crimson
 		if payload.Endless then -- nobody wins this one: it is about how far they got
-			resultTitle.Text = `LEVEL {payload.Endless.Level}`
+			resultTitle.Text = `เลเวล {payload.Endless.Level}`
 			resultTitle.TextColor3, resultStroke.Color = COLORS.Gold, COLORS.Gold
 		end
 
 		local earned = payload.Earned or { Coins = 0, Quests = 0, QuestCoins = 0 }
-		resultCoinsLbl.Text = `+{earned.Coins} COINS`
+		resultCoinsLbl.Text = `+{earned.Coins} เหรียญ`
 			.. (earned.Capped and "  วันนี้เก็บเงินจากด่านครบแล้ว" or "")
-		resultSubLbl.Text = earned.Quests > 0 and `เควสสำเร็จ {earned.Quests} อย่าง  +{earned.QuestCoins} COINS` or "Heading back to the station..."
+		resultSubLbl.Text = earned.Quests > 0 and `เควสสำเร็จ {earned.Quests} อย่าง  +{earned.QuestCoins} เหรียญ` or "กำลังกลับสถานี..."
 		resultSubLbl.TextColor3 = earned.Quests > 0 and COLORS.Emerald or COLORS.TextMuted
 		resultSubLbl.TextSize = earned.Quests > 0 and 18 or 14
 		local score = payload.Score or 0
@@ -1733,19 +1735,19 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 		TweenService:Create(bossBarFill, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Size = UDim2.fromScale(ratio, 1),
 		}):Play()
-		bossHpText.Text = string.format("%d / %d HP", math.max(0, math.floor(bossHP + 0.5)), math.floor(bossMaxHP))
+		bossHpText.Text = string.format("เลือด %d / %d", math.max(0, math.floor(bossHP + 0.5)), math.floor(bossMaxHP))
 	end
 
 	local phase = payload.phase or payload.Phase
 	if endless then
-		phaseBadge.Text = `LEVEL {endless.Level}`
+		phaseBadge.Text = `เลเวล {endless.Level}`
 		phaseBadge.BackgroundColor3 = if endless.Level >= 2 then COLORS.Crimson else Color3.fromRGB(45, 65, 110)
 	elseif type(phase) == "number" then
 		if phase >= 2 then
-			phaseBadge.Text = "PHASE 2 ENRAGE"
+			phaseBadge.Text = "ช่วงที่ 2 คลั่ง"
 			phaseBadge.BackgroundColor3 = COLORS.Crimson
 		else
-			phaseBadge.Text = "PHASE 1"
+			phaseBadge.Text = "ช่วงที่ 1"
 			phaseBadge.BackgroundColor3 = Color3.fromRGB(45, 65, 110)
 		end
 	end
@@ -1767,7 +1769,7 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	if type(combo) == "number" then
 		if combo > 1 then
 			comboBadge.Visible = true
-			comboBadge.Text = string.format("%dx COMBO", combo)
+			comboBadge.Text = string.format("คอมโบ x%d", combo)
 		else
 			comboBadge.Visible = false
 		end
@@ -1824,10 +1826,10 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	local syncRatio = math.clamp(teamGauge / GameConfig.TEAM_SYNC_MAX, 0, 1)
 
 	energyBarFill.Size = UDim2.fromScale(energyRatio, 1)
-	energyText.Text = string.format("ENERGY %d", math.floor(personalEnergy))
+	energyText.Text = string.format("พลังงาน %d", math.floor(personalEnergy))
 
 	syncBarFill.Size = UDim2.fromScale(syncRatio, 1)
-	syncText.Text = string.format("FUSION %d%%", math.floor(syncRatio * 100))
+	syncText.Text = string.format("ท่ารวม %d%%", math.floor(syncRatio * 100))
 
 	updateSkillCardGlow(personalEnergy, teamGauge, dashCD)
 end)

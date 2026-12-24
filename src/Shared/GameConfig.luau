@@ -107,7 +107,7 @@ GameConfig.Boss = {
 	ShadowShogun = {
 		Id = "ShadowShogun",
 		Name = "Yomigura",
-		Title = "Special-Grade Street Curse",
+		Title = "คำสาปแห่งสี่แยก",
 		MaxHP = 2500,
 		Phase2Threshold = 0.5,
 		Position = Vector3.new(0, 2, -34),
@@ -133,7 +133,7 @@ GameConfig.Boss = {
 	Shirogane = {
 		Id = "Shirogane",
 		Name = "Shirogane",
-		Title = "The Demon King in White",
+		Title = "ราชาอสูรชุดขาว",
 		Phase2Threshold = 0.5,
 		Position = Vector3.new(0, 2, -34),
 		HitboxSize = Vector3.new(16, 18, 10),
@@ -152,16 +152,24 @@ GameConfig.Boss = {
 		LaserLook = "ArmLance", -- the arm shot straight ahead; this one takes a heart
 		LaserWarningTime = 1.5,
 		LaserWidth = 9,
-		HelperGap = 7, -- seconds of peace after a helper has fallen
-		ShortShield = 0.65, -- what Utsuro's cut leaves of a shield
-		ShortTime = 8,
-		IceWidth = 22,
-		IceTime = 6,
+		MarchWarning = 1.3, -- fists over the whole line, one strip after another
+		MarchStep = 0.45,
+		GapWidth = 17, -- what both arms leave open when they close in
+		FirstVisit = 15, -- seconds until the first helper bursts in, and between two of them
+		VisitGap = 26,
+		ShortShield = 0.6, -- what Utsuro's cut leaves of a shield
+		ShortTime = 9,
+		IceWidth = 28,
+		IceTime = 7,
+		IcePillars = 3,
+		RageKanji = "鬼王解放", -- the title card when he lets go at half health
+		RageName = "ราชาอสูรปลดปล่อยพลัง",
+		RageColor = Color3.fromRGB(255, 60, 90),
 	},
 	Verdan = {
 		Id = "Verdan",
 		Name = "Verdan",
-		Title = "The Sorcerer Beneath the Leaves",
+		Title = "จอมเวทใต้เงาไม้",
 		Position = Vector3.new(0, 2, -34),
 		HitboxSize = Vector3.new(16, 18, 10),
 		Cadence = 4.6, -- seconds between attacks at the start
@@ -183,16 +191,37 @@ GameConfig.Boss = {
 		GateRadius = 4,
 		GateWarning = 1.2,
 		GateTime = 10,
-		HelperGap = 7,
-		SpellWarning = 1.1,
-		SpellSpeed = 38,
-		MirrorTime = 4, -- left is right
-		VineTime = 4, -- or until a dash
-		Drain = 25,
-		Ghosts = 2,
+		MarchWarning = 1.3, -- a fan of bolts over the whole line
+		MarchStep = 0.36,
+		CageWarning = 1.5, -- roots everywhere but in one gap
+		GapWidth = 17,
+		SweepWalk = 12,
+		FirstVisit = 15, -- seconds until the first witch bursts in, and between two of them
+		VisitGap = 26,
+		VisitGapMin = 17,
+		SpellWarning = 1.15,
+		SpellSpeed = 40,
+		SpellWidth = 11,
+		MirrorTime = 5, -- left is right
+		VineTime = 5, -- or until a dash
+		Drain = 35,
+		Ghosts = 3,
+		RageKanji = "森羅覚醒",
+		RageName = "ผืนป่าตื่นจากหลับใหล",
+		RageColor = Color3.fromRGB(92, 255, 158),
 		GhostSpeed = 26,
 		GhostDrain = 12,
 	},
+}
+
+-- Who bursts in for a boss: the title card of the scene and the colour of what they do
+GameConfig.Helpers = {
+	Utsuro = { Kanji = "月影・抜刀", Name = "อุตสึโระ : ดาบจันทร์เสี้ยว", Color = Color3.fromHex("B57BFF") },
+	Yukihana = { Kanji = "氷華・舞扇", Name = "ยูกิฮานะ : สวนน้ำแข็ง", Color = Color3.fromHex("9FE6FF") },
+	Dondoro = { Kanji = "轟雷・三連鼓", Name = "ดนโดโระ : กลองสะท้านฟ้า", Color = Color3.fromHex("5FC8FF") },
+	Carmine = { Kanji = "紅鏡・反転", Name = "คาร์ไมน์ : กระจกสลับด้าน", Color = Color3.fromHex("FF6A5E") },
+	Mauve = { Kanji = "紫蝶・吸宴", Name = "โมฟ : ฝูงผีเสื้อดูดพลัง", Color = Color3.fromHex("D07BFF") },
+	Fern = { Kanji = "翠蔓・縛鎖", Name = "เฟิร์น : เถาวัลย์พันธนาการ", Color = Color3.fromHex("8BE04A") },
 }
 
 -- Destructible Block Types
@@ -254,73 +283,6 @@ GameConfig.BlockTypes = {
 		Obstacle = true,
 		Size = Vector3.new(5, 9, 3.6),
 	},
-	Utsuro = {
-		Id = "Utsuro",
-		MaxHP = 6,
-		Color = Color3.fromRGB(120, 70, 170),
-		AccentColor = Color3.fromRGB(255, 212, 90),
-		Score = 0,
-		EnergyGain = 22,
-		TeamSyncGain = 12,
-		Actor = true,
-		Size = Vector3.new(5.5, 11, 4.4),
-	},
-	Yukihana = {
-		Id = "Yukihana",
-		MaxHP = 6,
-		Color = Color3.fromRGB(170, 230, 255),
-		AccentColor = Color3.fromRGB(255, 225, 130),
-		Score = 0,
-		EnergyGain = 22,
-		TeamSyncGain = 12,
-		Actor = true,
-		Size = Vector3.new(5.5, 14, 4.4),
-	},
-	Dondoro = {
-		Id = "Dondoro",
-		MaxHP = 7,
-		Color = Color3.fromRGB(70, 150, 230),
-		AccentColor = Color3.fromRGB(255, 120, 160),
-		Score = 0,
-		EnergyGain = 22,
-		TeamSyncGain = 12,
-		Actor = true,
-		Punch = true, -- sends the ball back faster
-		Size = Vector3.new(6, 12, 4.4),
-	},
-	Carmine = {
-		Id = "Carmine",
-		MaxHP = 6,
-		Color = Color3.fromRGB(190, 40, 50),
-		AccentColor = Color3.fromRGB(255, 140, 110),
-		Score = 0,
-		EnergyGain = 22,
-		TeamSyncGain = 12,
-		Actor = true,
-		Size = Vector3.new(5.5, 12, 4.4),
-	},
-	Mauve = {
-		Id = "Mauve",
-		MaxHP = 6,
-		Color = Color3.fromRGB(110, 60, 170),
-		AccentColor = Color3.fromRGB(230, 170, 255),
-		Score = 0,
-		EnergyGain = 22,
-		TeamSyncGain = 12,
-		Actor = true,
-		Size = Vector3.new(5.5, 12, 4.4),
-	},
-	Fern = {
-		Id = "Fern",
-		MaxHP = 7,
-		Color = Color3.fromRGB(50, 110, 60),
-		AccentColor = Color3.fromRGB(215, 255, 125),
-		Score = 0,
-		EnergyGain = 22,
-		TeamSyncGain = 12,
-		Actor = true,
-		Size = Vector3.new(5.5, 12, 4.4),
-	},
 	Energy = {
 		Id = "Energy",
 		MaxHP = 1,
@@ -347,7 +309,7 @@ local ballStyles = {
 		BossDmgMult = 1.0,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.0,
-		BonusText = "Balanced Starter Orb",
+		BonusText = "ลูกเริ่มต้น สมดุลทุกด้าน",
 	},
 	{
 		Id = "CrimsonFireball",
@@ -361,7 +323,7 @@ local ballStyles = {
 		BossDmgMult = 1.0,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.0,
-		BonusText = "+10% Block Damage",
+		BonusText = "แรงใส่บล็อก +10%",
 	},
 	{
 		Id = "ThunderChidori",
@@ -375,7 +337,7 @@ local ballStyles = {
 		BossDmgMult = 1.0,
 		SpeedMult = 1.15,
 		EnergyGainMult = 1.0,
-		BonusText = "+15% Ball Speed",
+		BonusText = "บอลเร็วขึ้น 15%",
 	},
 	{
 		Id = "VoidRasenshuriken",
@@ -389,7 +351,7 @@ local ballStyles = {
 		BossDmgMult = 1.25,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.0,
-		BonusText = "+25% Boss Damage",
+		BonusText = "แรงใส่บอส +25%",
 	},
 	{
 		Id = "GoldenSpiritOrb",
@@ -403,7 +365,7 @@ local ballStyles = {
 		BossDmgMult = 1.25,
 		SpeedMult = 1.05,
 		EnergyGainMult = 1.20,
-		BonusText = "+20% Energy Gain & +25% Damage",
+		BonusText = "ได้พลังงาน +20% และแรงขึ้น 25%",
 	},
 }
 
@@ -480,11 +442,11 @@ local function odds(tiers: { [string]: number }, featured: string?, featuredChan
 end
 GameConfig.Banners = {
 	{
-		Id = "Event", Name = "NEW HERO", Featured = EVENT_HERO, Pity = 80, PityText = "guaranteed",
+		Id = "Event", Name = "ตัวใหม่", Featured = EVENT_HERO, Pity = 80, PityText = "ได้แน่นอน",
 		Odds = odds({ Common = 47.6, Rare = 32, Epic = 14, Legendary = 3.4, Mythic = 1.7, Prism = 0.3 }, EVENT_HERO, 1),
 	},
 	{
-		Id = "Standard", Name = "ALL HEROES", Pity = 40, PityRank = 4, PityText = "Legendary or better guaranteed",
+		Id = "Standard", Name = "ทุกตัว", Pity = 40, PityRank = 4, PityText = "ได้ Legendary ขึ้นไปแน่นอน",
 		Odds = odds({ Common = 47.6, Rare = 32, Epic = 14, Legendary = 4, Mythic = 2, Prism = 0.4 }),
 	},
 }

@@ -476,7 +476,7 @@ function PlayerDataManager.RollGacha(player: Player, count: any): { [string]: an
 	if profile.Coins < cost then
 		return {
 			Success = false,
-			Message = string.format("Need %d Coins to roll!", cost),
+			Message = string.format("ต้องมี %d เหรียญ", cost),
 			Coins = profile.Coins,
 			Profile = playerView(profile),
 		}
@@ -538,7 +538,7 @@ function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any): 
 	if profile.Coins < cost then
 		return {
 			Success = false,
-			Message = string.format("Need %d Coins to summon!", cost),
+			Message = string.format("ต้องมี %d เหรียญ", cost),
 			Coins = profile.Coins,
 			Profile = playerView(profile),
 		}
@@ -573,7 +573,7 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 	if type(styleId) ~= "string" then
 		return {
 			Success = false,
-			Message = "Invalid Ball Style ID.",
+			Message = "ไม่พบพลังบอลนี้",
 			Profile = playerView(profile),
 		}
 	end
@@ -582,7 +582,7 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 	if not styleCfg then
 		return {
 			Success = false,
-			Message = "Unknown Ball Style.",
+			Message = "ไม่พบพลังบอลนี้",
 			Profile = playerView(profile),
 		}
 	end
@@ -590,7 +590,7 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 	if not mayUse(profile.UnlockedStyles, styleId, GameConfig.GachaPool.ById) then
 		return {
 			Success = false,
-			Message = "Ball Style is locked.",
+			Message = "ยังไม่มีพลังบอลนี้",
 			Profile = playerView(profile),
 		}
 	end
@@ -613,7 +613,7 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 	if type(heroId) ~= "string" then
 		return {
 			Success = false,
-			Message = "Invalid Hero ID.",
+			Message = "ไม่พบตัวละครนี้",
 			Profile = playerView(profile),
 		}
 	end
@@ -622,7 +622,7 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 	if not heroCfg then
 		return {
 			Success = false,
-			Message = "Unknown Hero.",
+			Message = "ไม่พบตัวละครนี้",
 			Profile = playerView(profile),
 		}
 	end
@@ -630,7 +630,7 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 	if not mayUse(profile.UnlockedHeroes, heroId, GameConfig.HeroById) then
 		return {
 			Success = false,
-			Message = "Hero is locked.",
+			Message = "ยังไม่มีตัวละครนี้",
 			Profile = playerView(profile),
 		}
 	end

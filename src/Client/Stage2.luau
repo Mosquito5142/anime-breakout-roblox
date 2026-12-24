@@ -1,5 +1,5 @@
 --!strict
--- LV2 on screen: Shirogane and his growing arms, Utsuro, Yukihana, Dondoro, the ice, and every warning.
+-- LV2 on screen: Shirogane and his growing arms, the ice, and every warning. Who bursts in for him is in Helpers.
 -- The server (Server/Shirogane) decides who is hit; this only shows it, on a clock that waits through cutscenes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,7 +8,9 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local Helpers = require(script.Parent:WaitForChild("Helpers"))
 local Rig = require(script.Parent:WaitForChild("Rig"))
 local StageKit = require(script.Parent:WaitForChild("StageKit"))
 
@@ -36,9 +38,12 @@ local BOSS_JOINTS = { "Legs", "Torso", "Tails", "Head", "Eyes", "Braid", "Hat", 
 local boss: any = nil
 local enraged, hurt, sink, roar = false, 0, 0, 0
 local snapAt = -9
+local rage = 0 -- seconds into the scene in which he lets go, 0 outside it
+local idleAt, idle = 0, 0 -- a gesture now and then while nothing is going on
 -- by the side of the street it is on; his right hand is on the players' left
 type Arm = { mesh: string, act: string, t: number, len: number, x: number, x2: number, time: number, hit: boolean }
 local arms: { [number]: Arm } = {}
+local trails: { [number]: { part: Part, trail: Trail } } = {} -- the streak behind a striking fist
 local function shoulder(side: number, torso: CFrame): Vector3
 	return torso * V(-side * 3.3, 11.4, 0)
 end
@@ -100,26 +105,43 @@ local function poseBoss(dt: number)
 	hurt = math.max(0, hurt - dt * 5)
 	roar = math.max(0, roar - dt)
 	local b = sin(t * 1.6)
-	local r = clamp01(roar) * (roar > 0 and 1 or 0)
-	local lean = 0
+	local r = clamp01(roar)
+	-- the whole body works: it winds up away from the blow, then goes with it
+	local wind, follow, both, busy = 0, 0, 0, false
 	for side, arm in arms do
 		if arm.act ~= "" then
-			lean += side * math.min(1, arm.t / arm.len)
+			busy = true
+			local pre = smooth(arm.t / (arm.len * 0.7)) * (1 - clamp01((arm.t - arm.len + 0.1) / 0.1))
+			local post = arm.t > arm.len - 0.1 and 1 - smooth((arm.t - arm.len) / (arm.time + 0.5)) or 0
+			wind += side * pre
+			follow += side * post
+			both += pre * -10 + post * 24
 		end
 	end
-	local torso = A(rad(b * 0.8 + hurt * 5 - r * 8), rad(sin(t * 0.7) * 2.5 - lean * 7), rad(lean * -4))
+	idleAt = busy and 0 or idleAt + dt
+	if idleAt > 5 then
+		idleAt, idle = 0, 1
+	end
+	idle = busy and 0 or math.max(0, idle - dt / 1.6)
+	local tip = sin(clamp01(idle) * math.pi) -- touches his hat; later he flexes
+	local low = rage > 0 and rage < 1 and smooth(rage / 0.6) or 0 -- head down, before it breaks out
+	local lean = both + r * 10 + low * 16
+	local step = sin(t * 0.55) * 1.3 + wind * 1.6 - follow * 2.2
+	local yaw = sin(t * 0.7) * 3 + wind * 20 - follow * 26
+	local torso = A(rad(b * 0.8 + hurt * 5 - lean), rad(yaw), rad(wind * -7 + follow * 6))
 	local snap = t - snapAt < 0.9 and sin(math.min(1, (t - snapAt) / 0.9) * math.pi) or 0
+	local head = A(rad(-b * 1.6 + r * 26 + lean * 0.7 - low * 34 - tip * 8), rad(sin(t * 0.6) * 8 - yaw * 0.6), rad(sin(t * 0.9) * 2 + wind * 5))
+	local flex = enraged and tip or 0
+	local reachHat = enraged and 0 or tip
 	local turns = {
-		Torso = torso,
-		Head = A(rad(-b * 1.6 + r * 24), rad(sin(t * 0.6) * 8 + lean * 10), rad(sin(t * 0.9) * 2)),
-		Eyes = A(rad(-b * 1.6 + r * 24), rad(sin(t * 0.6) * 8 + lean * 10), rad(sin(t * 0.9) * 2)),
-		Braid = A(rad(sin(t * 1.3) * 4 - 3), 0, rad(sin(t * 0.9) * 6)),
-		Tails = A(rad(sin(t * 1.5) * 3 - 3), 0, rad(sin(t * 1.1) * 2)),
-		UpperR = A(rad(b * 2 + snap * 95), 0, rad(b * 1.5 + snap * 14)), UpperL = A(rad(-b * 2), 0, rad(-b * 1.5)),
-		ForeR = A(rad(snap * 35), 0, 0), ForeL = A(rad(b * 2), 0, 0),
-		BeastR = A(rad(b * 3 + r * 40 + snap * 60), 0, rad(b * 2 + r * 18)), BeastL = A(rad(-b * 3 + r * 40), 0, rad(-b * 2 - r * 18)),
+		Torso = torso, Head = head, -- the eyes hang on the head
+		Braid = A(rad(sin(t * 1.3) * 4 - 3 + lean * 0.8), 0, rad(sin(t * 0.9) * 6 - follow * 30 + wind * 14)),
+		Tails = A(rad(sin(t * 1.5) * 3 - 3 - math.abs(follow) * 22 - r * 12), 0, rad(sin(t * 1.1) * 2 + follow * 14)),
+		UpperR = A(rad(b * 2 + snap * 95), 0, rad(b * 1.5 + snap * 14)), UpperL = A(rad(-b * 2 + reachHat * 132), 0, rad(-b * 1.5 + reachHat * 16)),
+		ForeR = A(rad(snap * 35), 0, 0), ForeL = A(rad(b * 2 + reachHat * 74), 0, 0),
+		BeastR = A(rad(b * 3 + r * 12 + snap * 60 + flex * 40), rad(r * -35), rad(b * 2 + r * 34 + flex * 24)), BeastL = A(rad(-b * 3 + r * 12 + flex * 40), rad(r * 35), rad(-b * 2 - r * 34 - flex * 24)),
 	}
-	local frames = boss:Pose(HOME * CFrame.new(sin(t * 47) * 0.12 * r, b * 0.12 - sink, hurt * 0.8), turns)
+	local frames = boss:Pose(HOME * CFrame.new(sin(t * 47) * 0.12 * r - step, b * 0.12 - sink - math.abs(follow) * 0.7, hurt * 0.8 - math.abs(follow) * 1.4), turns)
 	for side, arm in arms do
 		local striking = arm.act ~= ""
 		local grown = striking or enraged
@@ -131,6 +153,8 @@ local function poseBoss(dt: number)
 			local to, thick, see = hand(side, arm, from)
 			clear = see
 			boss:Reach(beast, from, to, TIP * V(arm.mesh == "R" and 1 or -1, 1, 1), thick)
+			trails[side].part.CFrame = CFrame.new(to)
+			trails[side].trail.Enabled = arm.t > arm.len - 0.2 and arm.t < arm.len + arm.time
 			if not arm.hit and arm.t >= arm.len then
 				arm.hit = true
 				if arm.act == "slam" then
@@ -148,6 +172,7 @@ local function poseBoss(dt: number)
 			end
 			if arm.t > arm.len + arm.time + 0.62 then
 				arm.act = ""
+				trails[side].trail.Enabled = false
 				boss:Rest(beast)
 			end
 		end
@@ -163,135 +188,120 @@ local function throwHat()
 	local fly = hat:Clone()
 	fly.Parent = folder
 	boss:Show("Hat", false)
-	local at = hat.CFrame
-	StageKit.Run(1.4, function(k)
-		fly.CFrame = CFrame.new(at.Position + V(26 * k, 26 * k - 34 * k * k, 14 * k)) * at.Rotation * A(k * 9, k * 5, k * 7)
-		if k >= 1 then
-			fly:Destroy()
+	local at, t0 = hat.CFrame, os.clock()
+	task.spawn(function() -- real time: the match stands still
+		while fly.Parent and os.clock() - t0 < 1.4 do
+			local k = (os.clock() - t0) / 1.4
+			fly.CFrame = CFrame.new(at.Position + V(26 * k, 26 * k - 34 * k * k, 14 * k)) * at.Rotation * A(k * 9, k * 5, k * 7)
+			RunService.RenderStepped:Wait()
 		end
+		fly:Destroy()
 	end)
 end
 
------------------------------------------------------------------- helpers
-type Actor = { kind: string, block: BasePart, rig: any, born: number, act: string, actAt: number, actLen: number, at: Vector3, hitAt: number, spikes: { any }? }
-local actors: { [BasePart]: Actor } = {}
-local CAST: { [string]: { joints: { string }, glow: { [string]: Color3 }?, color: Color3, bar: number } } = {
-	Utsuro = { joints = { "Body", "Head", "Eyes", "Saya", "Hilt", "ArmR", "Drawn", "ArmL" }, glow = { Eyes = WHITE }, color = hex("B57BFF"), bar = 8.6 },
-	Yukihana = { joints = { "Body", "Head", "Eyes", "ArmR", "ArmL" }, color = ICE, bar = 11.2 },
-	Dondoro = { joints = { "Body", "Head", "Eyes", "ArmR", "ArmL" }, glow = { Eyes = WHITE }, color = hex("5FC8FF"), bar = 8.8 },
-}
+-- Half his health is gone: head down, the hat flies, and both arms break out for good.
+local function letGo(seconds: number)
+	local stage, pulse = 0, 0
+	hurt = 0 -- the match stands still, the flash of the last hit would stay on him
+	for side, arm in arms do -- an arm on its way home would hang in the picture
+		if arm.act ~= "" then
+			arm.act = ""
+			trails[side].trail.Enabled = false
+			boss:Rest("Beast" .. arm.mesh)
+		end
+	end
+	FX.Mood(hex("8C3040"), -0.18, 0.4, -0.5)
+	FX.Sound("charge", 0.5, 1.2, 1)
+	StageKit.Scene(seconds, function(t, dt)
+		rage = t < seconds and t or 0
+		local eyes: Vector3 = boss.joints.Eyes.part.Position
+		if t < 1 then
+			local k = smooth(t)
+			CameraRig.Look(eyes + V(4 - k * 2.5, -1.5, 11 - k * 4), eyes + V(0, -0.3, 0), 46 - k * 6, -5 + k * 5)
+			return
+		end
+		if stage == 0 then
+			stage, enraged = 1, true
+			throwHat()
+			local burning = boss.joints.Eyes.part :: any -- they burn from here on
+			burning.TextureID, burning.Color, burning.Material = "", hex("FF4A3E"), Enum.Material.Neon
+			FX.ImpactFrame(RED)
+			FX.Mood(hex("FF5A6E"), -0.05, 0.1, 0.1)
+			FX.Sound("blastBig", 0.6, 1.6)
+			FX.Shake(3)
+		end
+		if t < 2.35 then
+			roar = 1
+			pulse -= dt
+			if pulse <= 0 then
+				pulse = 0.24
+				FX.Ring(V(0, FLOOR + 0.5, -33), 3, 34, stage % 2 == 0 and WHITE or RED, 0.6)
+				FX.Puffs(V(stage % 2 == 0 and 15 or -15, FLOOR + 1, -34), 4, 6, 2.2, hex("8C8494"), 0.6, 7) -- beside him, clear of the lens
+				FX.Bolt(eyes + V(FX.Rng:NextNumber(-12, 12), 10, 2), V(FX.Rng:NextNumber(-12, 12), FLOOR, -28), RED, 0.25, 2.4, 0.4)
+				FX.Shake(1.6)
+				stage += 1
+			end
+			local k = smooth((t - 1) / 1.35)
+			CameraRig.Look(V(-4 + k * 4, FLOOR + 4.2, -17 + k * 5), V(0, FLOOR + 10, -35), 66 + k * 6, 8 - k * 6)
+			return
+		end
+		if stage < 100 then
+			stage, roar = 100, 0.35
+			for _, s in { -1, 1 } do
+				impact(V(s * 8, FLOOR, -27), 20)
+			end
+			FX.ImpactFrame(WHITE)
+			FX.Ring(V(0, FLOOR + 0.5, -28), 4, 46, RED, 0.8)
+			FX.Text(V(0, FLOOR + 21, -32), "ราชาอสูรคลั่งแล้ว!", RED, 54, 1.6)
+			FX.Shake(3)
+		end
+		local k = smooth((t - 2.35) / (seconds - 2.35))
+		CameraRig.Look(V(-4 + k * 4, FLOOR + 2.2 + k * 22, -13 + k * 24), V(0, FLOOR + 10.5 - k * 5, -35 + k * 14), 68, 2 - 2 * k)
+	end)
+end
+
+------------------------------------------------------------------ ice pillars
+type Pillar = { block: BasePart, born: number, hitAt: number, spikes: { any }, at: Vector3 }
+local pillars: { [BasePart]: Pillar } = {}
 local SPIKES = { { 0, 0, 3.4, 11, 0, 0 }, { -1.6, 0.4, 2.4, 7, 0.1, 0.3 }, { 1.6, -0.2, 2.6, 8, -0.1, -0.26 }, { 0.5, 1.2, 2, 5, 0.36, -0.1 } }
 
 local function watch(child: Instance)
-	local kind = child:GetAttribute("Actor")
-	if type(kind) ~= "string" or not child:IsA("BasePart") or not folder then
+	if child:GetAttribute("Actor") ~= "IcePillar" or not child:IsA("BasePart") or not folder then
 		return
 	end
-	local actor: Actor = { kind = kind, block = child, rig = nil, born = StageKit.Now, act = "", actAt = -9, actLen = 1, at = child.Position, hitAt = -9 }
 	local at = V(child.Position.X, FLOOR, child.Position.Z)
-	if kind == "IcePillar" then
-		actor.spikes = {}
-		for _, s in SPIKES do
-			local p = FX.Mesh("IceSpike", CFrame.new(at), 1, ICE, 0.12)
-			p.CastShadow, p.Parent = true, folder
-			table.insert(actor.spikes :: any, { part = p, s = s })
-		end
-		FX.Sound("ice", 1, 0.9)
-		FX.Puffs(at, 5, 4, 1.4, WHITE, 0.5, 2)
-	elseif CAST[kind] then
-		local c = CAST[kind]
-		actor.rig = Rig.new(kind, c.joints, folder :: Folder, 1, c.glow)
-		if kind == "Utsuro" then
-			actor.rig:Show("Drawn", false)
-		end
-		StageKit.Bar(child, kind, c.bar, c.color)
-		FX.Ring(at + V(0, 0.4, 0), 1, 8, c.color, 0.5)
-		FX.Puffs(at + V(0, 1, 0), 7, 7, 2, hex("4A3A5E"), 0.7, 5)
-		FX.Text(at + V(0, 16, 0), string.upper(kind) .. "!", c.color, 34, 1.1)
-		FX.Sound("void", 1.2, 0.7)
-	else
-		return
+	local pillar: Pillar = { block = child, born = StageKit.Now, hitAt = -9, spikes = {}, at = at }
+	for _, s in SPIKES do
+		local p = FX.Mesh("IceSpike", CFrame.new(at), 1, ICE, 0.12)
+		p.CastShadow, p.Parent = true, folder
+		table.insert(pillar.spikes, { part = p, s = s })
 	end
+	FX.Sound("ice", 1, 0.9)
+	FX.Puffs(at, 5, 4, 1.4, WHITE, 0.5, 2)
 	child:GetAttributeChangedSignal("HP"):Connect(function()
-		actor.hitAt = StageKit.Now
+		pillar.hitAt = StageKit.Now
 	end)
-	actors[child] = actor
+	pillars[child] = pillar
 end
 
-local function drop(actor: Actor)
-	actors[actor.block] = nil
-	if actor.rig then
-		actor.rig:Destroy()
-		FX.Puffs(actor.at, 9, 8, 2.4, CAST[actor.kind].color:Lerp(hex("4A3A5E"), 0.6), 0.8, 6)
-		FX.Burst(actor.at + V(0, 4, 0), "spark", 24, WHITE, CAST[actor.kind].color, 32, 1.6, 0.7)
-		FX.Sound("void", 0.8, 0.9)
-	else
-		for _, s in actor.spikes :: { any } do
-			s.part:Destroy()
-		end
-		FX.Burst(actor.at, "spark", 16, WHITE, ICE, 26, 1.4, 0.5)
-		FX.Sound("iceCrack", 1.1, 0.9)
+local function drop(a: Pillar)
+	pillars[a.block] = nil
+	for _, s in a.spikes do
+		s.part:Destroy()
 	end
+	FX.Burst(a.at, "spark", 16, WHITE, ICE, 26, 1.4, 0.5)
+	FX.Sound("iceCrack", 1.1, 0.9)
 end
 
-local function poseActor(a: Actor)
+local function posePillar(a: Pillar)
 	local now = StageKit.Now
-	local age = now - a.born
-	local rise = smooth(age / 0.35)
-	a.at = a.block.Position
-	local x, z = a.at.X, a.at.Z
+	local rise = smooth((now - a.born) / 0.35)
 	local shake = clamp01(1 - (now - a.hitAt) / 0.25)
-	if a.spikes then
-		for _, e in a.spikes do
-			local s = e.s
-			e.part.Size = V(s[3], s[4] * math.max(0.05, rise), s[3] * 0.85)
-			e.part.CFrame = CFrame.new(x + s[1] + sin(now * 60) * 0.25 * shake, FLOOR, z + s[2]) * A(s[5], 0, s[6]) * CFrame.new(0, s[4] * rise * 0.46, 0)
-		end
-		return
+	for _, e in a.spikes do
+		local s = e.s
+		e.part.Size = V(s[3], s[4] * math.max(0.05, rise), s[3] * 0.85)
+		e.part.CFrame = CFrame.new(a.at.X + s[1] + sin(now * 60) * 0.25 * shake, FLOOR, a.at.Z + s[2]) * A(s[5], 0, s[6]) * CFrame.new(0, s[4] * rise * 0.46, 0)
 	end
-	local t = os.clock() + x -- not in step with each other
-	local b = sin(t * 2)
-	local k = clamp01((now - a.actAt) / a.actLen) -- up to the blow
-	local after = now - a.actAt - a.actLen -- and from there on
-	local busy = a.act ~= "" and after < 0.7
-	local ease = after > 0 and 1 - smooth((after - 0.25) / 0.45) or 1
-	local turns: { [string]: CFrame } = {}
-	local root = CFrame.new(x, FLOOR - 13 * (1 - rise), z) * TURN * CFrame.new(0, 0, shake * 0.8) * A(rad(shake * 8), 0, 0)
-	if a.kind == "Utsuro" then
-		local out = busy and k > 0.35
-		a.rig:Show("Drawn", out)
-		a.rig:Show("Hilt", not out)
-		local lift, twist = 0, 0
-		if busy then
-			if after < 0 then
-				lift, twist = k < 0.35 and 12 * k / 0.35 or 12 + 85 * smooth((k - 0.35) / 0.4), k < 0.35 and 25 * k / 0.35 or 25 - 45 * smooth((k - 0.35) / 0.4)
-			else
-				local cut = clamp01(after / 0.09)
-				lift, twist = (97 - 125 * cut) * ease, (-20 + 60 * cut) * ease
-			end
-		end
-		turns.ArmR = A(rad(lift + b * 1.5), rad(twist), 0)
-		turns.ArmL = A(rad(-b * 1.5), 0, 0)
-		turns.Body = A(rad(busy and after > 0 and 12 * ease or b * 0.6), rad(-twist * 0.35), 0)
-		turns.Head = A(rad(-b), rad(sin(t * 0.7) * 5), 0)
-	elseif a.kind == "Yukihana" then
-		local up = busy and smooth(k / 0.5) * ease or 0
-		local spin = busy and sin(k * math.pi * 3) * 16 * ease or 0
-		turns.Body = A(rad(b * 0.5), rad(spin + sin(t * 0.9) * 5), 0)
-		turns.ArmR = A(rad(8 * b + 55 * up), rad(sin(t * 1.3) * 8), rad(6 * b + 22 * up))
-		turns.ArmL = A(rad(-8 * b + 55 * up), rad(-sin(t * 1.3) * 8), rad(-6 * b - 22 * up))
-		turns.Head = A(rad(-b * 1.5 - 8 * up), rad(sin(t * 0.8) * 7), rad(sin(t * 0.6) * 4))
-	else
-		local up = busy and (after < 0 and smooth(k / 0.6) or 1 - clamp01(after / 0.08) * 1.15) * ease or 0
-		local punch = clamp01(1 - (now - a.hitAt) / 0.3)
-		root *= CFrame.new(0, math.max(0, up) * 1.4 + math.abs(b) * 0.25, 0)
-		turns.Body = A(rad(-10 * up + b), rad(punch * 22), 0)
-		turns.ArmR = A(rad(130 * up + 20 + b * 5 + punch * 75), 0, rad(10 * up))
-		turns.ArmL = A(rad(130 * up + 20 - b * 5), 0, rad(-10 * up))
-		turns.Head = A(rad(12 * up - b * 2), rad(sin(t) * 4), 0)
-	end
-	turns.Eyes = turns.Head
-	a.rig:Pose(root, turns)
 end
 
 ------------------------------------------------------------------ ice
@@ -301,7 +311,7 @@ local function showIce(d: any)
 		local p = FX.Box(CFrame.new(d.X, FLOOR + 0.2, (LINE0 + LINE1) / 2), V(d.Width, 0.16, LINE1 - LINE0), ICE, 1)
 		p.Material, p.Reflectance, p.Parent = Enum.Material.Ice, 0.25, folder
 		FX.Tween(p, 0.3, { Transparency = 0.25 })
-		FX.Text(V(d.X, FLOOR + 6, PADDLE_Z), "SLIPPERY!", ICE, 34, 1)
+		FX.Text(V(d.X, FLOOR + 6, PADDLE_Z), "พื้นลื่น!", ICE, 34, 1)
 		FX.Burst(V(d.X, FLOOR + 1, PADDLE_Z), "spark", 20, WHITE, ICE, 26, 1.3, 0.6)
 		FX.Sound("iceCrack", 1, 1)
 		ice = p
@@ -330,33 +340,42 @@ local WARN: { [string]: (any) -> () } = {
 		FX.Text(V(d.CenterX, FLOOR + 6, PADDLE_Z - 8), "!", hex("FF2A3C"), 60, 0.8)
 		FX.Sound("charge", 1.1, 0.9, d.Duration)
 	end,
-	Snap = function(d)
-		snapAt = os.clock()
-		StageKit.Run(0.4, nil, function()
-			if boss then
-				FX.Star(CFrame.new(boss.joints[enraged and "BeastR" or "ForeR"].part.Position + V(0, 1, 3)), 4, WHITE, 0.3)
-			end
-			FX.Sound("tick", 0.6, 2)
-		end)
-		for _, s in d.Spots do
-			StageKit.Spot(s[1], s[2], 5, d.Duration, hex("8E4BD6"))
+	FistMarch = function(d)
+		for i, x in d.Spots do
+			local lands = d.Duration + (i - 1) * d.Step
+			StageKit.Zone(x - d.Width / 2, x + d.Width / 2, LINE0, LINE1, lands, RED)
+			StageKit.Run(lands - 0.62, nil, function()
+				if folder then
+					strike(i % 2 == 1 and -1 or 1, "slam", 0.62, x)
+				end
+			end)
 		end
+		FX.Text(V(d.Spots[1], FLOOR + 6, PADDLE_Z - 8), "!", RED, 60, 0.8)
+		FX.Sound("charge", 0.6, 0.9, d.Duration)
+	end,
+	ArmClose = function(d)
+		local wall = GameConfig.ARENA_WIDTH / 2
+		strike(-1, "sweep", d.Duration, -wall, d.Left, d.Time)
+		strike(1, "sweep", d.Duration, wall, d.Right, d.Time)
+		StageKit.Zone(-wall, d.Left, LINE0, LINE1, d.Duration, RED)
+		StageKit.Zone(d.Right, wall, LINE0, LINE1, d.Duration, RED)
+		FX.Sound("charge", 0.6, 0.9, d.Duration)
+		StageKit.Run(d.Duration, nil, function()
+			roar = 0.6
+		end)
 	end,
 	Pillars = function(d)
-		for _, s in d.Spots do
-			StageKit.Spot(s[1], s[2], 3.6, d.Duration, ICE)
-		end
+		StageKit.Run(0.01, nil, function() -- comes with a scene, waits for its end
+			for _, s in d.Spots do
+				StageKit.Spot(s[1], s[2], 3.6, d.Duration, ICE)
+			end
+		end)
 	end,
 }
 
 local ON: { [string]: (any) -> () } = {
 	BossHit = function()
 		hurt = 1
-	end,
-	BossPhase2 = function()
-		enraged, roar = true, 1.8
-		throwHat()
-		boss.joints.Eyes.part.Color = hex("FF6A5E")
 	end,
 	BossDefeated = function()
 		roar = 2
@@ -368,52 +387,16 @@ local ON: { [string]: (any) -> () } = {
 			end
 		end)
 	end,
-	HelperAct = function(d)
-		local a = typeof(d.Part) == "Instance" and actors[d.Part]
-		if not a then
-			return
-		end
-		a.act, a.actAt, a.actLen = d.Act, StageKit.Now, d.Duration
-		for _, x in d.Marks or {} do
-			local flight = d.Act == "ice" and 0 or 0.55 -- the wave still has to get there
-			StageKit.Zone(x - d.Width / 2, x + d.Width / 2, LINE0, LINE1, d.Duration + flight, CAST[a.kind].color)
-		end
-		if d.Act == "draw" then
-			FX.Sound("steel", 0.9, 1.2)
-			StageKit.Run(d.Duration, nil, function()
-				if actors[d.Part] then
-					FX.Slash(CFrame.new(a.at.X, FLOOR + 5, a.at.Z + 4) * TURN, 6, CAST.Utsuro.color, 0.3)
-					FX.Sound("slash", 0.9, 1.3)
-				end
-			end)
-		elseif d.Act == "drum" then
-			StageKit.Run(d.Duration, nil, function()
-				if actors[d.Part] then
-					FX.Ring(V(a.at.X, FLOOR + 0.4, a.at.Z), 1, 10, CAST.Dondoro.color, 0.45)
-					FX.Ring(V(a.at.X, FLOOR + 1.4, a.at.Z), 1, 7, hex("FF7FA6"), 0.4)
-					FX.Sound("thump", 0.8, 1.5)
-					FX.Shake(0.8)
-				end
-			end)
-		else
-			FX.Sound("ice", 0.9, 0.9)
-		end
-	end,
 	ShieldCut = function(d)
 		if typeof(d.Position) == "Vector3" then
-			FX.Slash(CFrame.new(d.Position + V(0, 1, 0)) * TURN, 6, CAST.Utsuro.color, 0.3)
-			FX.Text(d.Position + V(0, 5, 0), "SHIELD CUT!", CAST.Utsuro.color, 38, 1.1)
+			FX.Slash(CFrame.new(d.Position + V(0, 1, 0)) * TURN, 6, hex("B57BFF"), 0.3)
+			FX.Text(d.Position + V(0, 5, 0), "ไม้สั้นลง!", hex("B57BFF"), 38, 1.1)
 		end
 		FX.Sound("slash", 0.8, 1.2)
 		if d.UserId == Players.LocalPlayer.UserId then
 			FX.Flash(hex("5A2E8C"), 0.25, 0.3)
 			FX.Shake(1)
 		end
-	end,
-	BallPunched = function(d)
-		FX.Star(CFrame.new(d.Position + V(0, 2, 0)), 3.4, hex("FF7FA6"), 0.3)
-		FX.Ring(d.Position, 1, 6, CAST.Dondoro.color, 0.3)
-		FX.Sound("punch", 1, 1.1)
 	end,
 }
 
@@ -426,12 +409,28 @@ function Stage2.Enter(arena: Instance)
 	f.Name = "Stage2Cast"
 	f.Parent = arena
 	folder = f
-	enraged, hurt, sink, roar = false, 0, 0, 0
+	enraged, hurt, sink, roar, rage, idle, idleAt = false, 0, 0, 0, 0, 0, 0
 	arms = {
 		[-1] = { mesh = "R", act = "", t = 0, len = 1, x = 0, x2 = 0, time = 0, hit = true },
 		[1] = { mesh = "L", act = "", t = 0, len = 1, x = 0, x2 = 0, time = 0, hit = true },
 	}
 	boss = Rig.new("Shirogane", BOSS_JOINTS, f, 1, { Eyes = WHITE })
+	for side in arms do
+		local fist = FX.Box(CFrame.new(0, -90, 0), Vector3.one, RED, 1)
+		fist.Parent = f
+		local ends = {}
+		for i, y in { -3, 3 } do
+			ends[i] = Instance.new("Attachment")
+			ends[i].Position, ends[i].Parent = V(0, y, 0), fist
+		end
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = ends[1], ends[2]
+		trail.Color, trail.Transparency = ColorSequence.new(WHITE, RED), NumberSequence.new(0.25, 1)
+		trail.Lifetime, trail.LightEmission, trail.FaceCamera, trail.Enabled = 0.22, 1, true, false
+		trail.Parent = fist
+		trails[side] = { part = fist, trail = trail }
+	end
+	Helpers.Enter(f)
 	local line = Instance.new("Highlight")
 	line.FillTransparency, line.FillColor, line.OutlineColor = 1, WHITE, hex("0C0712")
 	line.DepthMode = Enum.HighlightDepthMode.Occluded
@@ -447,9 +446,10 @@ function Stage2.Enter(arena: Instance)
 			local play = StageKit.Advance(dt)
 			poseBoss(play)
 			line.FillTransparency = 1 - math.min(0.5, hurt * 0.5)
-			for block, a in actors do
+			Helpers.Step(play)
+			for block, a in pillars do
 				if block.Parent then
-					poseActor(a)
+					posePillar(a)
 				else
 					drop(a)
 				end
@@ -462,9 +462,17 @@ function Stage2.Enter(arena: Instance)
 			end
 		end),
 		(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
-			local fn = ON[kind]
+			local fn = ON[kind] or Helpers.On[kind]
 			if fn then
 				fn(type(d) == "table" and d or {})
+			end
+		end),
+		(Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(d: any)
+			if type(d) == "table" and d.Boss == "Shirogane" then
+				letGo(d.Duration)
+			elseif type(d) == "table" and d.Helper then
+				snapAt, hurt = os.clock(), 0
+				Helpers.Scene(d)
 			end
 		end),
 		(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
@@ -479,7 +487,8 @@ function Stage2.Leave()
 	end
 	table.clear(conns)
 	StageKit.Clear()
-	table.clear(actors)
+	Helpers.Leave()
+	table.clear(pillars)
 	ice, boss = nil, nil
 	if folder then
 		folder:Destroy()

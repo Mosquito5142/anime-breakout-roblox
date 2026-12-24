@@ -88,7 +88,7 @@ local function showNext(queue: { any })
 	local names = {}
 	for i, e in queue do
 		if e.Fusion then
-			names[i] = `<font color="#FFD75A">FUSION</font>`
+			names[i] = `<font color="#FFD75A">ท่ารวม</font>`
 			continue
 		end
 		local hero = GameConfig.HeroById[e.HeroId]
@@ -115,7 +115,7 @@ local chainShown = 0
 	local n = d.Chain or 1
 	chainText.Visible = n > 1
 	if n > 1 then
-		chainText.Text = `CHAIN x{n}   +{15 * (math.min(n, 4) - 1)}%`
+		chainText.Text = `ต่อเนื่อง x{n}   +{15 * (math.min(n, 4) - 1)}%`
 		task.delay(d.Duration or 2, function()
 			if mine == chainShown then
 				chainText.Visible = false

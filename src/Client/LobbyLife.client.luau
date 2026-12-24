@@ -280,7 +280,7 @@ end)
 		LobbyShow.Abort()
 		task.spawn(function()
 			if not LobbyShow.IsCovered() then
-				LobbyShow.Cover("RAID START", 0)
+				LobbyShow.Cover("เริ่มสู้!", 0)
 			end
 			-- the server holds the match for RAID_INTRO; the engine needs that long to relight the street
 			task.wait(0.9)
@@ -292,7 +292,7 @@ end)
 	elseif (state == "Lobby" or state == "Queue") and before ~= "Lobby" and before ~= "Queue" then
 		LobbyShow.InMatch = false
 		task.spawn(function()
-			LobbyShow.Cover("SHIBUYA STATION", 0)
+			LobbyShow.Cover("สถานีชิบุยะ", 0)
 			task.wait(1.7)
 			LobbyShow.Reveal(0.55)
 		end)

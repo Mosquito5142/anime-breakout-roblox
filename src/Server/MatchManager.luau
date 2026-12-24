@@ -468,7 +468,7 @@ local function hasHero(player: Player): boolean
 	end
 	if os.clock() - (toldAt[player] or -99) > 6 then
 		toldAt[player] = os.clock()
-		notice(player, "สุ่มตัวละครตัวแรกก่อนนะ ฟรี! กดปุ่ม SUMMON ด้านล่าง")
+		notice(player, "สุ่มตัวละครตัวแรกก่อนนะ ฟรี! กดปุ่มสุ่มฟรีด้านล่าง")
 	end
 	return false
 end

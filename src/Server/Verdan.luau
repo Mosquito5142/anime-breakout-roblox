@@ -2,9 +2,10 @@
 -- LV3: Verdan, the sorcerer of the ruined castle. He cannot be brought down: the match lasts until the hearts are
 -- gone and the score is the damage dealt. Every step of it (TeamRules.Step) he attacks more often and hides behind
 -- a rune shield that has to be broken first.
--- He throws bolts, lets thorns burst out of a lane (that one takes a heart) and opens two gates that swap balls.
+-- He throws bolts, fans them over the whole line, closes a cage of roots with one way out, lets thorns burst out of
+-- a lane (that one takes a heart) and opens two gates that swap balls.
 -- His witches: Carmine mirrors left and right, Mauve drains energy and sends false balls, Fern ties shields down.
--- Helpers, landing times and curses work as in Shirogane, which this builds on.
+-- Their visits, landing times and curses work as in Shirogane, which this builds on.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Kit = ReplicatedStorage:WaitForChild("Kit")
@@ -21,7 +22,10 @@ Verdan.Cast = { "Carmine", "Mauve", "Fern" }
 local ORIGIN = GameConfig.ARENA_ORIGIN
 local WALL = GameConfig.ARENA_WIDTH / 2
 local PADDLE_Z = GameConfig.PADDLE_Z
-local PLAN = { { "Bolts", "Gates", "Bolts", "Thorns" }, { "Bolts", "Thorns", "Gates", "Bolts", "Bolts", "Thorns" } }
+Verdan.Plan = {
+	{ "Bolts", "Gates", "Fan", "Thorns" },
+	{ "Bolts", "Thorns", "Fan", "Gates", "Cage", "Bolts", "Thorns" },
+}
 local GHOST_R = 2.2
 
 type Ghost = { part: BasePart, x: number, z: number, vx: number, vz: number }
@@ -85,8 +89,7 @@ function Verdan:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 		show("RuneShield", { Level = level })
 		if level >= 2 and self.phase == 1 then
 			self.phase = 2
-			self.nextHelperAt = 0
-			show("BossPhase2", { Position = self.config.Position, BossName = self.config.Name })
+			self:OnPhase2()
 		end
 	end
 end
@@ -97,26 +100,18 @@ function Verdan:Cadence(): number
 	return math.max(cfg.CadenceMin, cfg.Cadence * cfg.CadenceStep ^ self.level)
 end
 
-function Verdan:ExecuteNextAttack(): number?
-	if self:Snap() then
-		return self:Cadence()
-	end
-	local plan = PLAN[self.phase]
-	local move = plan[self.attackIndex % #plan + 1]
-	if not self[move](self) then
-		return 0.25
-	end
-	self.attackIndex += 1
-	return self:Cadence()
+function Verdan:VisitGap(): number
+	local cfg = self.config
+	return math.max(cfg.VisitGapMin, cfg.VisitGap * cfg.CadenceStep ^ self.level)
 end
 
 -- Bolts out of his book, one to each spot. They leave together and land together.
-function Verdan:Bolts(): boolean
+function Verdan:Bolts(): number?
 	local cfg = self.config
 	local fromZ = GameConfig.BOSS_Z + 9
 	local flight = (PADDLE_Z - 2.4 - fromZ) / cfg.BoltSpeed
 	if not self:Book(cfg.BoltWarning + flight) then
-		return false
+		return nil
 	end
 	local n = cfg.Bolts + self.phase - 1 + self.engine.rules.ExtraMeteors
 	local spots = BossAI.Volley(self:GetActivePlayerXs(), n, cfg.BoltWidth / 2, self.engine.rules.ReachX)
@@ -130,22 +125,22 @@ function Verdan:Bolts(): boolean
 			part.Material, part.Color = Enum.Material.Neon, Color3.fromHex("5CFF9E")
 			part.CFrame = CFrame.new(ORIGIN.X, ORIGIN.Y + 2, ORIGIN.Z + fromZ)
 			part.Parent = self.effectsFolder
-			table.insert(self.slashWaves, { part = part, x = 0, z = fromZ, width = cfg.BoltWidth, speed = cfg.BoltSpeed, vx = x / flight, resolvedPlayers = met })
+			table.insert(self.slashWaves, { part = part, x = 0, z = fromZ, width = cfg.BoltWidth, speed = cfg.BoltSpeed, vx = x / flight, resolvedPlayers = met, cause = "Bolts" })
 		end
 	end)
-	return true
+	return 0
 end
 
-function Verdan:Thorns(): boolean
+function Verdan:Thorns(): number?
 	if not self:Book(self.config.LaserWarningTime) then
-		return false
+		return nil
 	end
 	self:TriggerHeavyShadowLaser()
-	return true
+	return 0
 end
 
 -- Two gates in the open middle. A ball that goes into one is held for a moment in the other, then flies on.
-function Verdan:Gates(): boolean
+function Verdan:Gates(): number?
 	local cfg = self.config
 	local r = cfg.GateRadius
 	if self.engine.portals or self.gatesComing then
@@ -171,58 +166,50 @@ function Verdan:Gates(): boolean
 		self.engine.portals = spots
 		self.gatesUntil = self:Now() + cfg.GateTime
 	end)
-	return true
+	return 0
+end
+
+-- A fan of bolts from one wall to the other.
+function Verdan:Fan(): number?
+	return self:Strips("BoltFan", self.config.MarchWarning, self.config.MarchStep)
+end
+
+-- Roots shoot up everywhere but in one gap.
+function Verdan:Cage(): number?
+	return self:Gap("Cage", self.config.CageWarning, 0) or self:Bolts()
 end
 
 ------------------------------------------------------------------ witches
-local function spell(self: any, h: any, act: string, color: string, width: number, curse: number, onHit: (Player, any) -> ()): boolean
+-- One volley of a witch: whoever it catches carries her curse for `curse` seconds.
+function Verdan:Spell(h: any, act: string, delay: number, more: number, curse: number, onHit: (Player, any) -> ()): number
 	local cfg = self.config
-	local now = self:Now()
-	local land = cfg.SpellWarning + (PADDLE_Z - h.block.z - 4) / cfg.SpellSpeed
-	if (curse > 0 and now < self.curseUntil) or not self:Book(land) then
-		return false
-	end
-	if curse > 0 then
-		self.curseUntil = now + land + 0.3
-	end
-	local xs = self:GetActivePlayerXs()
-	local x = xs[math.random(1, #xs)]
-	self:Act(h, act, cfg.SpellWarning, { x }, width)
-	self:Later(cfg.SpellWarning, function()
-		if h.block.destroyed then
-			return
+	return self:HelperVolley(h, act, delay, more + self:Crowd(), { Wind = cfg.SpellWarning, Width = cfg.SpellWidth, Speed = cfg.SpellSpeed }, h.kind, function(player, pState)
+		if not self:Spared(player, pState) then
+			self.curseUntil = math.max(self.curseUntil, self:Now() + curse)
+			onHit(player, pState)
 		end
-		self:HelperWave(h, x, width, cfg.SpellSpeed, Color3.fromHex(color), function(player, pState)
-			if not self:Spared(player, pState) then
-				if curse > 0 then
-					self.curseUntil = math.max(self.curseUntil, self:Now() + curse)
-				end
-				onHit(player, pState)
-			end
-		end)
 	end)
-	return true
 end
 
 local function tell(kind: string, player: Player, pState: any, duration: number)
 	show(kind, { UserId = player.UserId, Position = Vector3.new(ORIGIN.X + pState.x, ORIGIN.Y + 2.5, ORIGIN.Z + PADDLE_Z), Duration = duration })
 end
 
-function Verdan:Carmine(h: any): number?
+function Verdan:Carmine(h: any): number
 	local cfg = self.config
-	return spell(self, h, "mirror", "FF6A5E", 10, cfg.MirrorTime, function(player, pState)
+	return self:Spell(h, "mirror", 0, 2, cfg.MirrorTime, function(player, pState)
 		pState.mirrorUntil = self:Now() + cfg.MirrorTime
 		tell("Mirrored", player, pState, cfg.MirrorTime)
-	end) and 8 or nil
+	end)
 end
 
-function Verdan:Fern(h: any): number?
+function Verdan:Fern(h: any): number
 	local cfg = self.config
-	return spell(self, h, "vines", "8BE04A", 10, cfg.VineTime, function(player, pState)
+	return self:Spell(h, "vines", 0, 2, cfg.VineTime, function(player, pState)
 		pState.vineUntil = self:Now() + cfg.VineTime
 		pState.slowUntil = pState.vineUntil
 		tell("Tied", player, pState, cfg.VineTime)
-	end) and 8 or nil
+	end)
 end
 
 -- A dash tears the vines, whatever its cooldown says. True when there were any.
@@ -235,33 +222,23 @@ function Verdan:TearVines(player: Player, pState: any): boolean
 	return true
 end
 
-function Verdan:Mauve(h: any): number?
+-- False balls first, then the moths that drink energy.
+function Verdan:Mauve(h: any): number
 	local cfg = self.config
-	if h.turn % 2 == 0 then
-		h.turn += 1
-		self:Act(h, "ghosts", 1)
-		self:Later(1, function()
-			if not h.block.destroyed then
-				for k = 1, cfg.Ghosts do
-					self:SendGhost(h.block.x, h.block.z + 4, k * 2 - 1 - cfg.Ghosts)
-				end
-			end
-		end)
-		return 7
-	end
-	local cast = spell(self, h, "drain", "D07BFF", 10, 0, function(player, pState)
+	self:Act(h, "ghosts", 0.8, 0)
+	self:Later(0.8, function()
+		for k = 1, cfg.Ghosts do
+			self:SendGhost(h.x, h.z + 4, k * 2 - 1 - cfg.Ghosts)
+		end
+	end)
+	return self:Spell(h, "drain", 1.1, 1, 0, function(player, pState)
 		self:Drain(player, pState, cfg.Drain)
 	end)
-	if not cast then
-		return nil
-	end
-	h.turn += 1
-	return 7
 end
 
-function Verdan:Drain(player: Player, pState: any, amount: number)
+function Verdan:Drain(player: Player, pState: any, amount: number, ghost: boolean?)
 	pState.energy = math.max(0, pState.energy - amount)
-	show("Drained", { UserId = player.UserId, Amount = amount, Position = Vector3.new(ORIGIN.X + pState.x, ORIGIN.Y + 2.5, ORIGIN.Z + PADDLE_Z) })
+	show("Drained", { UserId = player.UserId, Amount = amount, Ghost = ghost, Position = Vector3.new(ORIGIN.X + pState.x, ORIGIN.Y + 2.5, ORIGIN.Z + PADDLE_Z) })
 end
 
 -- A false ball: see-through and violet. Letting it pass is right and costs nothing; catching it costs energy.
@@ -294,7 +271,7 @@ function Verdan:StepGhosts(dt: number)
 				if not gone and math.abs(pState.x - g.x) <= pState.width / 2 then
 					gone = true
 					if self:Now() >= pState.dashIFramesUntil then
-						self:Drain(player, pState, self.config.GhostDrain)
+						self:Drain(player, pState, self.config.GhostDrain, true)
 					end
 				end
 			end
