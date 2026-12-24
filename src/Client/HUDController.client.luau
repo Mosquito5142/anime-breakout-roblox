@@ -1,10 +1,10 @@
 --!strict
--- HUDController.client.luau (Plan v3 — 16 Anime Heroes across 4 Franchises)
+-- HUDController.client.luau
 -- Procedurally builds the stylized Anime ScreenGui ("AnimeBreakoutHUD"):
--- Lobby bar + 4-Tab HERO SELECT modal (ONE PIECE / NARUTO / JUJUTSU KAISEN / MY HERO),
--- Gacha & Loadout modals, narrow-viewport safe In-Match HUD (Boss HP / Hearts / Combo /
--- Energy / Team Sync / Dynamic Hero Q/E/R skill cards / Stunned badge),
--- Movie Letterbox Black Bars + Anime Cut-In Banner (hiding MatchHUD during 2.5s cutscenes),
+-- Lobby bar + HERO SELECT modal (Santoryu / Infinity / Gear 5 Sun God),
+-- Gacha & Loadout modals, In-Match Boss HP / Hearts / Combo / Energy / Team Sync /
+-- Dynamic Hero Ultimate skill cards (Q/E/R/F/Space), Stunned badge,
+-- Dramatic Anime Cut-In Banner + Movie Letterbox Black Bars on 2.5s R Cutscenes,
 -- and Victory / Defeat reward overlay.
 
 local Players = game:GetService("Players")
@@ -20,7 +20,6 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local GameStateUpdate: RemoteEvent = Remotes.GameStateUpdate
-local VFXEvent: RemoteEvent = Remotes.VFXEvent
 local CutsceneEvent: RemoteEvent = Remotes.CutsceneEvent
 local QuickStartSolo: RemoteEvent = Remotes.QuickStartSolo
 local LeaveQueue: RemoteEvent = Remotes.LeaveQueue
@@ -30,13 +29,16 @@ local TriggerDash: RemoteEvent = Remotes.TriggerDash
 
 local GetProfile: RemoteFunction = Remotes.GetProfile
 local RollGacha: RemoteFunction = Remotes.RollGacha
+local RollHero: RemoteFunction = Remotes.RollHero
 local EquipBallStyle: RemoteFunction = Remotes.EquipBallStyle
 local EquipHero: RemoteFunction = Remotes.EquipHero
 
 local COLORS = {
-	BgDark = Color3.fromRGB(13, 17, 28),
-	BgCard = Color3.fromRGB(22, 28, 44),
-	StrokeSubtle = Color3.fromRGB(65, 80, 115),
+	BgDark = Color3.fromRGB(18, 13, 28), -- the ink every page is printed on
+	BgCard = Color3.fromRGB(34, 27, 50),
+	StrokeSubtle = Color3.fromRGB(94, 82, 124),
+	Sign = Color3.fromRGB(255, 205, 66), -- street-sign yellow: the one thing to press next
+	Ink = Color3.fromRGB(24, 14, 22),
 	Cyan = Color3.fromRGB(50, 215, 255),
 	Gold = Color3.fromRGB(255, 210, 65),
 	Crimson = Color3.fromRGB(235, 55, 75),
@@ -48,30 +50,29 @@ local COLORS = {
 
 local RARITY_COLORS: { [string]: Color3 } = {
 	Starter = Color3.fromRGB(80, 205, 245),
-	Common = Color3.fromRGB(240, 120, 75),
-	Rare = Color3.fromRGB(75, 150, 255),
-	Epic = Color3.fromRGB(185, 85, 255),
-	Mythic = Color3.fromRGB(255, 215, 65),
 }
-
-local DEFAULT_FRANCHISES = {
-	{ Id = "OnePiece", Name = "ONE PIECE", Color = Color3.fromRGB(255, 195, 55) },
-	{ Id = "Naruto", Name = "NARUTO", Color = Color3.fromRGB(255, 125, 45) },
-	{ Id = "JujutsuKaisen", Name = "JUJUTSU KAISEN", Color = Color3.fromRGB(175, 75, 255) },
-	{ Id = "MyHeroAcademia", Name = "MY HERO", Color = Color3.fromRGB(45, 220, 130) },
-}
-
-local franchises = GameConfig.Franchises or DEFAULT_FRANCHISES
+for _, r in GameConfig.Rarities do
+	RARITY_COLORS[r.Id] = r.Color
+end
 
 local profileCoins: number = GameConfig.STARTING_COINS or 150
 local unlockedSet: { [string]: boolean } = {
 	[GameConfig.GachaPool.StarterId] = true,
 }
+local unlockedHeroes: { [string]: boolean } = {}
+for _, h in GameConfig.Heroes do
+	unlockedHeroes[h.Id] = h.UnlockedByDefault == true
+end
+local gachaTab = "Event" -- which banner the shrine shows: a GameConfig.Banners id, or "Orb"
+local gachaHero: string? = GameConfig.Banners[1].Featured -- the hero page open on that banner; nil = the list with every chance
+local pity: { [string]: number } = {}
 local equippedStyleId: string = GameConfig.GachaPool.StarterId
 local equippedHeroId: string = GameConfig.STARTER_HERO or "Santoryu"
-local selectedFranchiseId: string = franchises[1].Id
 local isRollingGacha: boolean = false
-local lastState: string? = nil
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
+local shownCoins: number? = nil
+local Thumb = require(script.Parent:WaitForChild("Thumb"))
+local COMIC = Font.new("rbxasset://fonts/families/Bangers.json")
 
 local function addCorner(parent: Instance, radius: number)
 	local corner = Instance.new("UICorner")
@@ -117,7 +118,9 @@ local function makeButton(props: {
 	btn.TextSize = props.TextSize or 16
 	btn.Parent = props.Parent
 	addCorner(btn, 10)
-	addStroke(btn, props.StrokeColor, 2, 0.1)
+	addStroke(btn, props.StrokeColor, 1.5, 0.45)
+	btn.AutoButtonColor = false
+	LobbyShow.Juice(btn)
 	return btn
 end
 
@@ -143,107 +146,55 @@ lobbyContainer.Size = UDim2.fromScale(1, 1)
 lobbyContainer.Visible = true
 lobbyContainer.Parent = screenGui
 
-local lobbyTopBar = Instance.new("Frame")
-lobbyTopBar.Name = "TopBar"
-lobbyTopBar.AnchorPoint = Vector2.new(0.5, 0)
-lobbyTopBar.Position = UDim2.new(0.5, 0, 0, 52)
-lobbyTopBar.Size = UDim2.new(0, 680, 0, 52)
-lobbyTopBar.BackgroundColor3 = COLORS.BgDark
-lobbyTopBar.BackgroundTransparency = 0.12
-lobbyTopBar.Parent = lobbyContainer
-addCorner(lobbyTopBar, 14)
-addStroke(lobbyTopBar, COLORS.Cyan, 2, 0.25)
+-- Everything in the lobby scales together, so it reads the same on a phone and on a monitor.
+local function lobbyScale(target: GuiObject, w: number, share: number)
+	local sc = Instance.new("UIScale")
+	sc.Name = "FitScale"
+	sc.Parent = target
+	local cam = Workspace.CurrentCamera
+	local function fit()
+		local vp = cam.ViewportSize
+		sc.Scale = math.clamp(math.min(vp.X * share / w, vp.Y / 620), 0.5, 1.25)
+	end
+	cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	fit()
+end
 
-local titleLabel = Instance.new("TextLabel")
-titleLabel.Name = "Title"
-titleLabel.BackgroundTransparency = 1
-titleLabel.Position = UDim2.new(0, 16, 0, 0)
-titleLabel.Size = UDim2.new(0, 210, 1, 0)
-titleLabel.Font = Enum.Font.GothamBlack
-titleLabel.Text = "ANIME BREAKOUT"
-titleLabel.TextColor3 = COLORS.TextMain
-titleLabel.TextSize = 18
-titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.Parent = lobbyTopBar
-
+local coinHolder = Instance.new("Frame") -- keeps its fit scale apart from the pop of the pill inside
+coinHolder.Name, coinHolder.BackgroundTransparency = "TopBar", 1
+coinHolder.AnchorPoint, coinHolder.Position, coinHolder.Size = Vector2.new(1, 0), UDim2.new(1, -20, 0, 16), UDim2.fromOffset(150, 44)
+coinHolder.Parent = lobbyContainer
+lobbyScale(coinHolder, 700, 0.9)
 local coinPill = Instance.new("Frame")
 coinPill.Name = "CoinPill"
-coinPill.AnchorPoint = Vector2.new(1, 0.5)
-coinPill.Position = UDim2.new(1, -12, 0.5, 0)
-coinPill.Size = UDim2.new(0, 134, 0, 34)
-coinPill.BackgroundColor3 = COLORS.BgCard
-coinPill.Parent = lobbyTopBar
-addCorner(coinPill, 10)
-addStroke(coinPill, COLORS.Gold, 1.5, 0.15)
+coinPill.AnchorPoint, coinPill.Position, coinPill.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
+coinPill.BackgroundColor3, coinPill.BackgroundTransparency = COLORS.BgDark, 0.1
+coinPill.Parent = coinHolder
+addCorner(coinPill, 22)
+do
+	local coin = Instance.new("TextLabel")
+	coin.AnchorPoint, coin.Position, coin.Size = Vector2.new(0, 0.5), UDim2.new(0, 6, 0.5, 0), UDim2.fromOffset(32, 32)
+	coin.BackgroundColor3, coin.FontFace, coin.Text, coin.TextSize, coin.TextColor3 = COLORS.Sign, COMIC, "C", 24, Color3.fromRGB(150, 92, 14)
+	coin.Parent = coinPill
+	addCorner(coin, 16)
+	addStroke(coin, Color3.fromRGB(196, 128, 22), 2.5, 0)
+end
 
 local coinLabel = Instance.new("TextLabel")
 coinLabel.Name = "CoinLabel"
 coinLabel.BackgroundTransparency = 1
-coinLabel.Size = UDim2.fromScale(1, 1)
+coinLabel.Position, coinLabel.Size = UDim2.fromOffset(46, 0), UDim2.new(1, -62, 1, 0)
 coinLabel.Font = Enum.Font.GothamBlack
-coinLabel.Text = "COINS: 150"
-coinLabel.TextColor3 = COLORS.Gold
-coinLabel.TextSize = 14
+coinLabel.Text = "150"
+coinLabel.TextColor3 = COLORS.TextMain
+coinLabel.TextSize = 20
+coinLabel.TextXAlignment = Enum.TextXAlignment.Right
 coinLabel.Parent = coinPill
-
-local heroPill = Instance.new("Frame")
-heroPill.Name = "HeroPill"
-heroPill.AnchorPoint = Vector2.new(1, 0.5)
-heroPill.Position = UDim2.new(1, -154, 0.5, 0)
-heroPill.Size = UDim2.new(0, 166, 0, 34)
-heroPill.BackgroundColor3 = COLORS.BgCard
-heroPill.Parent = lobbyTopBar
-addCorner(heroPill, 10)
-local heroPillStroke = addStroke(heroPill, COLORS.Emerald, 1.5, 0.15)
-
-local heroPillLabel = Instance.new("TextLabel")
-heroPillLabel.Name = "Label"
-heroPillLabel.BackgroundTransparency = 1
-heroPillLabel.Position = UDim2.new(0, 10, 0, 0)
-heroPillLabel.Size = UDim2.new(1, -20, 1, 0)
-heroPillLabel.Font = Enum.Font.GothamBlack
-heroPillLabel.Text = "Santoryu Swordsman"
-heroPillLabel.TextColor3 = COLORS.Emerald
-heroPillLabel.TextSize = 12
-heroPillLabel.TextTruncate = Enum.TextTruncate.AtEnd
-heroPillLabel.Parent = heroPill
-
-local equippedPill = Instance.new("Frame")
-equippedPill.Name = "EquippedPill"
-equippedPill.AnchorPoint = Vector2.new(1, 0.5)
-equippedPill.Position = UDim2.new(1, -328, 0.5, 0)
-equippedPill.Size = UDim2.new(0, 136, 0, 34)
-equippedPill.BackgroundColor3 = COLORS.BgCard
-equippedPill.Parent = lobbyTopBar
-addCorner(equippedPill, 10)
-addStroke(equippedPill, COLORS.StrokeSubtle, 1.5, 0.2)
-
-local equippedDot = Instance.new("Frame")
-equippedDot.Name = "Dot"
-equippedDot.AnchorPoint = Vector2.new(0, 0.5)
-equippedDot.Position = UDim2.new(0, 8, 0.5, 0)
-equippedDot.Size = UDim2.fromOffset(12, 12)
-equippedDot.BackgroundColor3 = COLORS.Cyan
-equippedDot.Parent = equippedPill
-addCorner(equippedDot, 6)
-
-local equippedLabel = Instance.new("TextLabel")
-equippedLabel.Name = "Label"
-equippedLabel.BackgroundTransparency = 1
-equippedLabel.Position = UDim2.new(0, 26, 0, 0)
-equippedLabel.Size = UDim2.new(1, -30, 1, 0)
-equippedLabel.Font = Enum.Font.GothamBold
-equippedLabel.Text = "Spiral Rasengan"
-equippedLabel.TextColor3 = COLORS.TextMain
-equippedLabel.TextSize = 11
-equippedLabel.TextXAlignment = Enum.TextXAlignment.Left
-equippedLabel.TextTruncate = Enum.TextTruncate.AtEnd
-equippedLabel.Parent = equippedPill
 
 local queueBanner = Instance.new("Frame")
 queueBanner.Name = "QueueBanner"
 queueBanner.AnchorPoint = Vector2.new(0.5, 0)
-queueBanner.Position = UDim2.new(0.5, 0, 0, 114)
+queueBanner.Position = UDim2.new(0.5, 0, 0, 20)
 queueBanner.Size = UDim2.new(0, 360, 0, 42)
 queueBanner.BackgroundColor3 = COLORS.BgDark
 queueBanner.BackgroundTransparency = 0.1
@@ -275,194 +226,90 @@ local leaveQueueBtn = makeButton({
 	Parent = queueBanner,
 })
 
-local lobbyBottomBar = Instance.new("Frame")
-lobbyBottomBar.Name = "BottomBar"
-lobbyBottomBar.AnchorPoint = Vector2.new(0.5, 1)
-lobbyBottomBar.Position = UDim2.new(0.5, 0, 1, -24)
-lobbyBottomBar.Size = UDim2.new(0, 680, 0, 66)
-lobbyBottomBar.BackgroundColor3 = COLORS.BgDark
-lobbyBottomBar.BackgroundTransparency = 0.12
-lobbyBottomBar.Parent = lobbyContainer
-addCorner(lobbyBottomBar, 16)
-addStroke(lobbyBottomBar, COLORS.StrokeSubtle, 2, 0.25)
+-- The dock: three pictures of what you have, and the one button that starts the fight.
+local lobbyDock = Instance.new("Frame")
+lobbyDock.Name = "BottomBar"
+lobbyDock.AnchorPoint = Vector2.new(0.5, 1)
+lobbyDock.Position = UDim2.new(0.5, 0, 1, -20)
+lobbyDock.Size = UDim2.fromOffset(748, 128)
+lobbyDock.BackgroundTransparency = 1
+lobbyDock.Parent = lobbyContainer
+lobbyScale(lobbyDock, 748, 0.94)
 
-local bottomLayout = Instance.new("UIListLayout")
-bottomLayout.FillDirection = Enum.FillDirection.Horizontal
-bottomLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-bottomLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-bottomLayout.Padding = UDim.new(0, 12)
-bottomLayout.Parent = lobbyBottomBar
-
-local startSoloBtn = makeButton({
-	Name = "StartSoloBtn",
-	Text = "START SOLO RAID",
-	Size = UDim2.new(0, 195, 0, 46),
-	BgColor = Color3.fromRGB(22, 130, 170),
-	StrokeColor = COLORS.Cyan,
-	TextSize = 15,
-	Parent = lobbyBottomBar,
-})
-
-local openHeroesBtn = makeButton({
-	Name = "OpenHeroesBtn",
-	Text = "HEROES (16)",
-	Size = UDim2.new(0, 155, 0, 46),
-	BgColor = Color3.fromRGB(24, 125, 78),
-	StrokeColor = COLORS.Emerald,
-	TextSize = 15,
-	Parent = lobbyBottomBar,
-})
-
-local openGachaBtn = makeButton({
-	Name = "OpenGachaBtn",
-	Text = "GACHA ROLL",
-	Size = UDim2.new(0, 145, 0, 46),
-	BgColor = Color3.fromRGB(125, 65, 185),
-	StrokeColor = COLORS.Gold,
-	TextSize = 15,
-	Parent = lobbyBottomBar,
-})
-
-local openLoadoutBtn = makeButton({
-	Name = "OpenLoadoutBtn",
-	Text = "LOADOUT",
-	Size = UDim2.new(0, 125, 0, 46),
-	BgColor = COLORS.BgCard,
-	StrokeColor = COLORS.Cyan,
-	TextSize = 15,
-	Parent = lobbyBottomBar,
-})
-
---------------------------------------------------------------------------------
--- 2. HERO SELECT MODAL (760x470 with 4 Franchise Tabs × 4 Hero Cards)
---------------------------------------------------------------------------------
-local heroModal = Instance.new("Frame")
-heroModal.Name = "HeroSelectModal"
-heroModal.AnchorPoint = Vector2.new(0.5, 0.5)
-heroModal.Position = UDim2.fromScale(0.5, 0.52)
-heroModal.Size = UDim2.new(0, 760, 0, 470)
-heroModal.BackgroundColor3 = COLORS.BgDark
-heroModal.BackgroundTransparency = 0.04
-heroModal.Visible = false
-heroModal.ZIndex = 22
-heroModal.Parent = screenGui
-addCorner(heroModal, 16)
-local heroModalStroke = addStroke(heroModal, COLORS.Emerald, 2.5, 0.1)
-
-local heroHeader = Instance.new("TextLabel")
-heroHeader.BackgroundTransparency = 1
-heroHeader.Position = UDim2.new(0, 20, 0, 10)
-heroHeader.Size = UDim2.new(1, -80, 0, 32)
-heroHeader.Font = Enum.Font.GothamBlack
-heroHeader.Text = "CHOOSE YOUR ANIME HERO  (16 HEROES)"
-heroHeader.TextColor3 = COLORS.Emerald
-heroHeader.TextSize = 19
-heroHeader.TextXAlignment = Enum.TextXAlignment.Left
-heroHeader.Parent = heroModal
-
-local heroCloseBtn = makeButton({
-	Name = "CloseBtn",
-	Text = "X",
-	Size = UDim2.fromOffset(34, 34),
-	Position = UDim2.new(1, -14, 0, 10),
-	AnchorPoint = Vector2.new(1, 0),
-	BgColor = Color3.fromRGB(120, 30, 45),
-	StrokeColor = COLORS.Crimson,
-	TextSize = 15,
-	Parent = heroModal,
-})
-
--- 4 Franchise Tabs Bar
-local franchiseTabsBar = Instance.new("Frame")
-franchiseTabsBar.Name = "FranchiseTabsBar"
-franchiseTabsBar.BackgroundTransparency = 1
-franchiseTabsBar.Position = UDim2.new(0, 18, 0, 48)
-franchiseTabsBar.Size = UDim2.new(1, -36, 0, 38)
-franchiseTabsBar.Parent = heroModal
-
-local tabsLayout = Instance.new("UIListLayout")
-tabsLayout.FillDirection = Enum.FillDirection.Horizontal
-tabsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-tabsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-tabsLayout.Padding = UDim.new(0, 8)
-tabsLayout.Parent = franchiseTabsBar
-
-local heroCardsRow = Instance.new("Frame")
-heroCardsRow.Name = "HeroCardsRow"
-heroCardsRow.BackgroundTransparency = 1
-heroCardsRow.Position = UDim2.new(0, 18, 0, 96)
-heroCardsRow.Size = UDim2.new(1, -36, 1, -112)
-heroCardsRow.Parent = heroModal
-
-local heroCardsLayout = Instance.new("UIListLayout")
-heroCardsLayout.FillDirection = Enum.FillDirection.Horizontal
-heroCardsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-heroCardsLayout.Padding = UDim.new(0, 10)
-heroCardsLayout.Parent = heroCardsRow
-
-local franchiseTabButtons: { [string]: { Btn: TextButton, Stroke: UIStroke, Color: Color3 } } = {}
-local heroSelectButtons: { [string]: TextButton } = {}
-local heroCardStrokes: { [string]: UIStroke } = {}
-local heroCardsById: { [string]: { Frame: Frame, Franchise: string } } = {}
-
-local function selectFranchiseTab(franchiseId: string)
-	selectedFranchiseId = franchiseId
-	for fId, tabRef in pairs(franchiseTabButtons) do
-		local active = fId == franchiseId
-		if active then
-			tabRef.Btn.BackgroundColor3 = Color3.fromRGB(32, 42, 68)
-			tabRef.Btn.TextColor3 = tabRef.Color
-			tabRef.Stroke.Color = tabRef.Color
-			tabRef.Stroke.Thickness = 2.2
-			tabRef.Stroke.Transparency = 0
-			heroModalStroke.Color = tabRef.Color
-			heroHeader.TextColor3 = tabRef.Color
-		else
-			tabRef.Btn.BackgroundColor3 = COLORS.BgCard
-			tabRef.Btn.TextColor3 = COLORS.TextMuted
-			tabRef.Stroke.Color = COLORS.StrokeSubtle
-			tabRef.Stroke.Thickness = 1.2
-			tabRef.Stroke.Transparency = 0.4
-		end
-	end
-
-	for _, entry in pairs(heroCardsById) do
-		entry.Frame.Visible = (entry.Franchise == franchiseId)
-	end
+type DockCard = { btn: TextButton, art: Frame, name: TextLabel, bar: Frame, wash: UIGradient, shows: string }
+local function dockCard(name: string, label: string, x: number): DockCard
+	local btn = Instance.new("TextButton")
+	btn.Name, btn.Text, btn.AutoButtonColor = name, "", false
+	btn.Position, btn.Size = UDim2.fromOffset(x, 0), UDim2.fromOffset(152, 128)
+	btn.BackgroundColor3 = Color3.new(1, 1, 1)
+	btn.Parent = lobbyDock
+	addCorner(btn, 14)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 90
+	wash.Parent = btn
+	local art = Instance.new("Frame")
+	art.Name, art.BackgroundTransparency = "Art", 1
+	art.AnchorPoint, art.Position, art.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, -30), UDim2.fromOffset(118, 118)
+	art.Parent = btn
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint, bar.Position, bar.Size = Vector2.new(0, 1), UDim2.new(0, 14, 1, -10), UDim2.fromOffset(4, 30)
+	bar.BorderSizePixel = 0
+	bar.Parent = btn
+	addCorner(bar, 2)
+	local cap = Instance.new("TextLabel")
+	cap.BackgroundTransparency, cap.Position, cap.Size = 1, UDim2.new(0, 25, 1, -42), UDim2.new(1, -32, 0, 14)
+	cap.Font, cap.Text, cap.TextSize, cap.TextColor3 = Enum.Font.GothamBold, label, 11, COLORS.TextMuted
+	cap.TextXAlignment = Enum.TextXAlignment.Left
+	cap.Parent = btn
+	local nameLbl = Instance.new("TextLabel")
+	nameLbl.BackgroundTransparency, nameLbl.Position, nameLbl.Size = 1, UDim2.new(0, 25, 1, -28), UDim2.new(1, -32, 0, 18)
+	nameLbl.Font, nameLbl.TextSize, nameLbl.TextColor3 = Enum.Font.GothamBlack, 15, COLORS.TextMain
+	nameLbl.TextXAlignment, nameLbl.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
+	nameLbl.Parent = btn
+	LobbyShow.Juice(btn)
+	return { btn = btn, art = art, name = nameLbl, bar = bar, wash = wash, shows = "" }
 end
-
-for _, fr in ipairs(franchises) do
-	local tabBtn = Instance.new("TextButton")
-	tabBtn.Name = "Tab_" .. fr.Id
-	tabBtn.Size = UDim2.new(0, 174, 0, 34)
-	tabBtn.BackgroundColor3 = COLORS.BgCard
-	tabBtn.AutoButtonColor = true
-	tabBtn.Font = Enum.Font.GothamBlack
-	tabBtn.Text = fr.Name
-	tabBtn.TextColor3 = COLORS.TextMuted
-	tabBtn.TextSize = 13
-	tabBtn.Parent = franchiseTabsBar
-	addCorner(tabBtn, 8)
-	local tabStroke = addStroke(tabBtn, COLORS.StrokeSubtle, 1.5, 0.35)
-
-	franchiseTabButtons[fr.Id] = {
-		Btn = tabBtn,
-		Stroke = tabStroke,
-		Color = fr.Color or COLORS.Cyan,
-	}
-
-	tabBtn.MouseButton1Click:Connect(function()
-		selectFranchiseTab(fr.Id)
-	end)
+local function dockShow(card: DockCard, key: string, name: string, color: Color3, draw: (Instance, string) -> any)
+	if card.shows == key then
+		return
+	end
+	card.shows = key
+	card.name.Text, card.bar.BackgroundColor3 = name, color
+	card.wash.Color = ColorSequence.new(COLORS.BgDark:Lerp(color, 0.42), COLORS.BgDark)
+	card.art:ClearAllChildren()
+	draw(card.art, key)
 end
+local ballCard = dockCard("OpenHeroesBtn", "BALL", 0)
+local powerCard = dockCard("OpenLoadoutBtn", "POWER", 164)
+local summonCard = dockCard("OpenGachaBtn", "NEW BALLS", 328)
+dockShow(summonCard, GameConfig.Banners[1].Featured or GameConfig.STARTER_HERO, "SUMMON", COLORS.Purple, Thumb.Hero)
+
+local startSoloBtn = Instance.new("TextButton")
+startSoloBtn.Name, startSoloBtn.Text, startSoloBtn.AutoButtonColor = "StartSoloBtn", "", false
+startSoloBtn.Position, startSoloBtn.Size = UDim2.fromOffset(500, 0), UDim2.fromOffset(248, 128)
+startSoloBtn.BackgroundColor3 = COLORS.Sign
+startSoloBtn.Parent = lobbyDock
+addCorner(startSoloBtn, 14)
+do
+	local big = Instance.new("TextLabel")
+	big.BackgroundTransparency, big.Position, big.Size = 1, UDim2.fromOffset(0, 16), UDim2.new(1, 0, 0, 70)
+	big.FontFace, big.Text, big.TextSize, big.TextColor3 = COMIC, "FIGHT!", 72, COLORS.Ink
+	big.Rotation = -3
+	big.Parent = startSoloBtn
+	local sub = Instance.new("TextLabel")
+	sub.BackgroundTransparency, sub.Position, sub.Size = 1, UDim2.new(0, 0, 1, -34), UDim2.new(1, 0, 0, 18)
+	sub.Font, sub.Text, sub.TextSize, sub.TextColor3 = Enum.Font.GothamBlack, "BOSS: YOMIGURA", 13, COLORS.Ink
+	sub.Parent = startSoloBtn
+end
+LobbyShow.Juice(startSoloBtn)
 
 --------------------------------------------------------------------------------
 -- 3. GACHA & LOADOUT MODALS
 --------------------------------------------------------------------------------
 local gachaModal = Instance.new("Frame")
 gachaModal.Name = "GachaModal"
-gachaModal.AnchorPoint = Vector2.new(0.5, 0.5)
-gachaModal.Position = UDim2.fromScale(0.5, 0.5)
+gachaModal.AnchorPoint = Vector2.new(1, 0.5)
+gachaModal.Position = UDim2.new(1, -28, 0.5, 0)
 gachaModal.Size = UDim2.new(0, 540, 0, 440)
 gachaModal.BackgroundColor3 = COLORS.BgDark
 gachaModal.BackgroundTransparency = 0.04
@@ -470,18 +317,7 @@ gachaModal.Visible = false
 gachaModal.ZIndex = 20
 gachaModal.Parent = screenGui
 addCorner(gachaModal, 16)
-addStroke(gachaModal, COLORS.Gold, 2.5, 0.1)
-
-local gachaHeader = Instance.new("TextLabel")
-gachaHeader.BackgroundTransparency = 1
-gachaHeader.Position = UDim2.new(0, 20, 0, 12)
-gachaHeader.Size = UDim2.new(1, -80, 0, 36)
-gachaHeader.Font = Enum.Font.GothamBlack
-gachaHeader.Text = "BALL STYLE GACHA SHRINE"
-gachaHeader.TextColor3 = COLORS.Gold
-gachaHeader.TextSize = 20
-gachaHeader.TextXAlignment = Enum.TextXAlignment.Left
-gachaHeader.Parent = gachaModal
+addStroke(gachaModal, COLORS.StrokeSubtle, 1.5, 0.4)
 
 local gachaCloseBtn = makeButton({
 	Name = "CloseBtn",
@@ -489,8 +325,8 @@ local gachaCloseBtn = makeButton({
 	Size = UDim2.fromOffset(36, 36),
 	Position = UDim2.new(1, -14, 0, 12),
 	AnchorPoint = Vector2.new(1, 0),
-	BgColor = Color3.fromRGB(120, 30, 45),
-	StrokeColor = COLORS.Crimson,
+	BgColor = COLORS.BgCard,
+	StrokeColor = COLORS.StrokeSubtle,
 	TextSize = 16,
 	Parent = gachaModal,
 })
@@ -513,16 +349,14 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 	row.BackgroundColor3 = COLORS.BgCard
 	row.Parent = gachaList
 	addCorner(row, 10)
-	addStroke(row, RARITY_COLORS[style.Rarity] or COLORS.StrokeSubtle, 1.5, 0.35)
 
 	local swatch = Instance.new("Frame")
 	swatch.AnchorPoint = Vector2.new(0, 0.5)
-	swatch.Position = UDim2.new(0, 12, 0.5, 0)
-	swatch.Size = UDim2.fromOffset(24, 24)
-	swatch.BackgroundColor3 = style.Color
+	swatch.Position = UDim2.new(0, 2, 0.5, 0)
+	swatch.Size = UDim2.fromOffset(42, 42)
+	swatch.BackgroundTransparency = 1
 	swatch.Parent = row
-	addCorner(swatch, 12)
-	addStroke(swatch, Color3.new(1, 1, 1), 1.5, 0.3)
+	Thumb.Orb(swatch, style.Id)
 
 	local nameLbl = Instance.new("TextLabel")
 	nameLbl.BackgroundTransparency = 1
@@ -574,36 +408,166 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 	oddsLbl.Parent = row
 end
 
+-- Hero banners. Every chance shown comes from GameConfig.Banners, the same list the server rolls on.
+local bannerView = Instance.new("Frame")
+bannerView.Name = "BannerView"
+bannerView.BackgroundTransparency = 1
+bannerView.Position, bannerView.Size = gachaList.Position, gachaList.Size
+bannerView.Parent = gachaModal
+local function chanceText(n: number): string
+	return string.format("%.4g%%", n)
+end
+local function bannerLabel(parent: Instance, str: string, x: number, y: number, w: number, h: number, size: number, color: Color3, right: boolean?): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Position, l.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+	l.Font, l.Text, l.TextSize, l.TextColor3 = Enum.Font.GothamBlack, str, size, color
+	l.TextXAlignment = right and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left
+	l.TextTruncate = Enum.TextTruncate.AtEnd
+	l.Parent = parent
+	return l
+end
+local openHeroPage: (string?) -> ()
+local previewSkill: (string, string) -> ()
+
+local function drawRates(banner: any)
+	local list = table.clone(banner.Odds)
+	table.sort(list, function(a, b)
+		local ra, rb = GameConfig.RarityRank[a.Hero.Rarity], GameConfig.RarityRank[b.Hero.Rarity]
+		if ra ~= rb then
+			return ra > rb
+		end
+		return a.Chance > b.Chance
+	end)
+	for i, o in ipairs(list) do
+		local h = o.Hero
+		local cell = Instance.new("TextButton")
+		cell.Name, cell.Text, cell.AutoButtonColor = h.Id, "", false
+		cell.Position = UDim2.new(((i - 1) % 4) / 4, 2, 0, math.floor((i - 1) / 4) * 64)
+		cell.Size = UDim2.new(1 / 4, -6, 0, 58)
+		cell.BackgroundColor3 = COLORS.BgCard:Lerp(RARITY_COLORS[h.Rarity], 0.12)
+		cell.Parent = bannerView
+		addCorner(cell, 9)
+		local art = Instance.new("Frame")
+		art.BackgroundTransparency, art.Position, art.Size = 1, UDim2.fromOffset(1, 4), UDim2.fromOffset(50, 50)
+		art.Parent = cell
+		Thumb.Face(art, h.Id)
+		bannerLabel(cell, h.Id, 52, 7, 66, 16, 13, unlockedHeroes[h.Id] and COLORS.Emerald or COLORS.TextMain)
+		LobbyShow.Rarity(bannerLabel(cell, h.Rarity, 52, 23, 66, 13, 10, COLORS.TextMain), h.Rarity, "TextColor3")
+		bannerLabel(cell, chanceText(o.Chance), 52, 37, 66, 15, 13, COLORS.Gold)
+		LobbyShow.Juice(cell)
+		cell.MouseButton1Click:Connect(function()
+			openHeroPage(h.Id)
+		end)
+	end
+end
+local function drawHero(banner: any, heroId: string)
+	local h = GameConfig.HeroById[heroId]
+	local chance = 0
+	for _, o in banner.Odds do
+		if o.Hero == h then
+			chance = o.Chance
+		end
+	end
+	bannerLabel(bannerView, h.Kanji, 2, 0, 120, 44, #h.Kanji > 6 and 34 or 38, h.Color)
+	bannerLabel(bannerView, h.Name, 126, 1, 262, 24, 19, COLORS.TextMain)
+	LobbyShow.Rarity(bannerLabel(bannerView, string.upper(h.Rarity), 126, 24, 100, 18, 14, COLORS.TextMain), h.Rarity, "TextColor3")
+	if unlockedHeroes[h.Id] then
+		bannerLabel(bannerView, "OWNED", 230, 24, 80, 18, 12, COLORS.Emerald)
+	end
+	bannerLabel(bannerView, chanceText(chance), 384, 0, 120, 28, 24, COLORS.Gold, true)
+	bannerLabel(bannerView, h.Id == banner.Featured and "FEATURED RATE" or "RATE PER SUMMON", 354, 27, 150, 14, 10, COLORS.TextMuted, true)
+	for i, k in ipairs({ "Q", "E", "R" }) do
+		local sk = h.Skills[k]
+		local row = Instance.new("TextButton") -- press a technique to watch it
+		row.Name, row.Text, row.AutoButtonColor = "Watch" .. k, "", false
+		row.Position, row.Size = UDim2.new(0, 0, 0, 52 + (i - 1) * 56), UDim2.new(1, 0, 0, 50)
+		row.BackgroundColor3 = COLORS.BgCard
+		row.Parent = bannerView
+		addCorner(row, 10)
+		local badge = bannerLabel(row, k, 8, 8, 34, 34, 18, COLORS.BgDark)
+		badge.BackgroundTransparency, badge.BackgroundColor3, badge.TextXAlignment = 0, sk.Color, Enum.TextXAlignment.Center
+		addCorner(badge, 8)
+		bannerLabel(row, sk.Name, 52, 6, 330, 20, 15, COLORS.TextMain)
+		local info = bannerLabel(row, sk.Blurb or "", 52, 26, 336, 18, 12, COLORS.TextMuted)
+		info.Font = Enum.Font.GothamMedium
+		local tri = bannerLabel(row, "\u{25B6}", 0, 0, 40, 50, 30, sk.Color, true)
+		tri.AnchorPoint, tri.Position = Vector2.new(1, 0), UDim2.new(1, -14, 0, 0)
+		LobbyShow.Juice(row)
+		row.MouseButton1Click:Connect(function()
+			previewSkill(h.Id, k)
+		end)
+	end
+	local rates = makeButton({
+		Name = "RatesBtn", Text = "SEE ALL BALLS AND CHANCES", Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 221),
+		BgColor = COLORS.BgCard, StrokeColor = COLORS.StrokeSubtle, TextSize = 13, Parent = bannerView,
+	})
+	rates.MouseButton1Click:Connect(function()
+		openHeroPage(nil)
+	end)
+end
+local function drawBanner()
+	bannerView:ClearAllChildren()
+	local banner = GameConfig.BannerById[gachaTab]
+	if banner then
+		if gachaHero then
+			drawHero(banner, gachaHero)
+		else
+			drawRates(banner)
+		end
+	end
+end
+-- what the banner promises, in plain words
+local function pityText(banner: any): string
+	local left = banner.Pity - (pity[banner.Id] or 0)
+	local who = banner.Featured and GameConfig.HeroById[banner.Featured].Id or banner.PityText and "Legendary or better" or ""
+	return left <= 1 and who .. " guaranteed on the next summon" or string.format("%s guaranteed within %d summons", who, left)
+end
+
 local gachaResultBanner = Instance.new("TextLabel")
 gachaResultBanner.Name = "ResultBanner"
 gachaResultBanner.AnchorPoint = Vector2.new(0.5, 0)
 gachaResultBanner.Position = UDim2.new(0.5, 0, 0, 322)
 gachaResultBanner.Size = UDim2.new(1, -36, 0, 36)
-gachaResultBanner.BackgroundColor3 = COLORS.BgCard
+gachaResultBanner.BackgroundTransparency = 1
 gachaResultBanner.Font = Enum.Font.GothamBold
 gachaResultBanner.Text = "Roll with Coins to unlock powerful Anime Orbs!"
 gachaResultBanner.TextColor3 = COLORS.TextMuted
 gachaResultBanner.TextSize = 14
 gachaResultBanner.Parent = gachaModal
 addCorner(gachaResultBanner, 8)
-addStroke(gachaResultBanner, COLORS.StrokeSubtle, 1, 0.3)
 
 local rollGachaBtn = makeButton({
 	Name = "RollBtn",
-	Text = string.format("ROLL (%d COINS)", GameConfig.GachaPool.ROLL_COST),
+	Text = string.format("SUMMON   %d", GameConfig.GachaPool.ROLL_COST),
 	Size = UDim2.new(0, 250, 0, 48),
 	Position = UDim2.new(0.5, 0, 1, -18),
 	AnchorPoint = Vector2.new(0.5, 1),
-	BgColor = Color3.fromRGB(165, 115, 20),
+	BgColor = COLORS.Sign,
 	StrokeColor = COLORS.Gold,
 	TextSize = 17,
 	Parent = gachaModal,
 })
 
+rollGachaBtn.TextColor3 = COLORS.Ink
+local gachaTabs: { [string]: TextButton } = {}
+for i, tab in ipairs({ { "Event", "FEATURED" }, { "Standard", "BALLS" }, { "Orb", "POWERS" } }) do
+	gachaTabs[tab[1]] = makeButton({
+		Name = tab[1] .. "Tab",
+		Text = tab[2],
+		Size = UDim2.fromOffset(142, 34),
+		Position = UDim2.fromOffset(18 + (i - 1) * 150, 12),
+		BgColor = COLORS.BgCard,
+		StrokeColor = COLORS.StrokeSubtle,
+		TextSize = 14,
+		Parent = gachaModal,
+	})
+end
+
 local loadoutModal = Instance.new("Frame")
 loadoutModal.Name = "LoadoutModal"
-loadoutModal.AnchorPoint = Vector2.new(0.5, 0.5)
-loadoutModal.Position = UDim2.fromScale(0.5, 0.5)
+loadoutModal.AnchorPoint = Vector2.new(1, 0.5)
+loadoutModal.Position = UDim2.new(1, -28, 0.5, 0)
 loadoutModal.Size = UDim2.new(0, 520, 0, 380)
 loadoutModal.BackgroundColor3 = COLORS.BgDark
 loadoutModal.BackgroundTransparency = 0.04
@@ -611,15 +575,15 @@ loadoutModal.Visible = false
 loadoutModal.ZIndex = 20
 loadoutModal.Parent = screenGui
 addCorner(loadoutModal, 16)
-addStroke(loadoutModal, COLORS.Cyan, 2.5, 0.1)
+addStroke(loadoutModal, COLORS.StrokeSubtle, 1.5, 0.4)
 
 local loadoutHeader = Instance.new("TextLabel")
 loadoutHeader.BackgroundTransparency = 1
 loadoutHeader.Position = UDim2.new(0, 20, 0, 12)
 loadoutHeader.Size = UDim2.new(1, -80, 0, 36)
 loadoutHeader.Font = Enum.Font.GothamBlack
-loadoutHeader.Text = "BALL STYLE LOADOUT"
-loadoutHeader.TextColor3 = COLORS.Cyan
+loadoutHeader.Text = "CHOOSE YOUR POWER"
+loadoutHeader.TextColor3 = COLORS.TextMain
 loadoutHeader.TextSize = 20
 loadoutHeader.TextXAlignment = Enum.TextXAlignment.Left
 loadoutHeader.Parent = loadoutModal
@@ -630,8 +594,8 @@ local loadoutCloseBtn = makeButton({
 	Size = UDim2.fromOffset(36, 36),
 	Position = UDim2.new(1, -14, 0, 12),
 	AnchorPoint = Vector2.new(1, 0),
-	BgColor = Color3.fromRGB(120, 30, 45),
-	StrokeColor = COLORS.Crimson,
+	BgColor = COLORS.BgCard,
+	StrokeColor = COLORS.StrokeSubtle,
 	TextSize = 16,
 	Parent = loadoutModal,
 })
@@ -650,7 +614,7 @@ loadoutLayout.Parent = loadoutList
 local loadoutRowButtons: { [string]: TextButton } = {}
 
 --------------------------------------------------------------------------------
--- 4. IN-MATCH HUD (Narrow-viewport safe BossPanel 390x58 & HeartsPanel 152x38)
+-- 4. IN-MATCH HUD
 --------------------------------------------------------------------------------
 local matchContainer = Instance.new("Frame")
 matchContainer.Name = "MatchHUD"
@@ -662,8 +626,8 @@ matchContainer.Parent = screenGui
 local bossPanel = Instance.new("Frame")
 bossPanel.Name = "BossPanel"
 bossPanel.AnchorPoint = Vector2.new(0.5, 0)
-bossPanel.Position = UDim2.new(0.5, 0, 0, 52)
-bossPanel.Size = UDim2.new(0, 390, 0, 58)
+bossPanel.Position = UDim2.new(0.5, 0, 0, 6)
+bossPanel.Size = UDim2.new(0, 460, 0, 62)
 bossPanel.BackgroundColor3 = COLORS.BgDark
 bossPanel.BackgroundTransparency = 0.12
 bossPanel.Parent = matchContainer
@@ -672,31 +636,31 @@ addStroke(bossPanel, COLORS.Crimson, 2, 0.2)
 
 local bossNameLbl = Instance.new("TextLabel")
 bossNameLbl.BackgroundTransparency = 1
-bossNameLbl.Position = UDim2.new(0, 12, 0, 5)
-bossNameLbl.Size = UDim2.new(0, 220, 0, 20)
+bossNameLbl.Position = UDim2.new(0, 14, 0, 6)
+bossNameLbl.Size = UDim2.new(0, 260, 0, 22)
 bossNameLbl.Font = Enum.Font.GothamBlack
-bossNameLbl.Text = "SHADOW SHOGUN"
+bossNameLbl.Text = "YOMIGURA"
 bossNameLbl.TextColor3 = COLORS.TextMain
-bossNameLbl.TextSize = 16
+bossNameLbl.TextSize = 17
 bossNameLbl.TextXAlignment = Enum.TextXAlignment.Left
 bossNameLbl.Parent = bossPanel
 
 local phaseBadge = Instance.new("TextLabel")
 phaseBadge.Name = "PhaseBadge"
 phaseBadge.AnchorPoint = Vector2.new(1, 0)
-phaseBadge.Position = UDim2.new(1, -12, 0, 5)
-phaseBadge.Size = UDim2.new(0, 112, 0, 20)
+phaseBadge.Position = UDim2.new(1, -14, 0, 6)
+phaseBadge.Size = UDim2.new(0, 118, 0, 22)
 phaseBadge.BackgroundColor3 = Color3.fromRGB(45, 65, 110)
 phaseBadge.Font = Enum.Font.GothamBlack
 phaseBadge.Text = "PHASE 1"
 phaseBadge.TextColor3 = COLORS.TextMain
-phaseBadge.TextSize = 11
+phaseBadge.TextSize = 12
 phaseBadge.Parent = bossPanel
 addCorner(phaseBadge, 6)
 
 local bossBarBg = Instance.new("Frame")
-bossBarBg.Position = UDim2.new(0, 12, 0, 31)
-bossBarBg.Size = UDim2.new(1, -24, 0, 18)
+bossBarBg.Position = UDim2.new(0, 14, 0, 34)
+bossBarBg.Size = UDim2.new(1, -28, 0, 18)
 bossBarBg.BackgroundColor3 = Color3.fromRGB(32, 18, 26)
 bossBarBg.Parent = bossPanel
 addCorner(bossBarBg, 6)
@@ -714,26 +678,26 @@ bossHpText.Size = UDim2.fromScale(1, 1)
 bossHpText.Font = Enum.Font.GothamBlack
 bossHpText.Text = "2500 / 2500 HP"
 bossHpText.TextColor3 = COLORS.TextMain
-bossHpText.TextSize = 11
+bossHpText.TextSize = 12
 bossHpText.TextStrokeTransparency = 0.4
 bossHpText.ZIndex = 3
 bossHpText.Parent = bossBarBg
 
 local heartsPanel = Instance.new("Frame")
 heartsPanel.Name = "HeartsPanel"
-heartsPanel.Position = UDim2.new(0, 14, 0, 56)
-heartsPanel.Size = UDim2.new(0, 152, 0, 38)
+heartsPanel.Position = UDim2.new(0, 18, 0, 56)
+heartsPanel.Size = UDim2.new(0, 190, 0, 44)
 heartsPanel.BackgroundColor3 = COLORS.BgDark
 heartsPanel.BackgroundTransparency = 0.14
 heartsPanel.Parent = matchContainer
-addCorner(heartsPanel, 10)
+addCorner(heartsPanel, 12)
 addStroke(heartsPanel, COLORS.Crimson, 1.5, 0.35)
 
 local heartsLayout = Instance.new("UIListLayout")
 heartsLayout.FillDirection = Enum.FillDirection.Horizontal
 heartsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 heartsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-heartsLayout.Padding = UDim.new(0, 4)
+heartsLayout.Padding = UDim.new(0, 6)
 heartsLayout.Parent = heartsPanel
 
 local heartLabels: { TextLabel } = {}
@@ -741,30 +705,31 @@ for i = 1, GameConfig.TEAM_MAX_HEARTS do
 	local h = Instance.new("TextLabel")
 	h.Name = "Heart" .. tostring(i)
 	h.BackgroundTransparency = 1
-	h.Size = UDim2.fromOffset(22, 22)
+	h.Size = UDim2.fromOffset(28, 28)
 	h.Font = Enum.Font.GothamBlack
 	h.Text = "♥"
 	h.TextColor3 = COLORS.Crimson
-	h.TextSize = 20
+	h.TextSize = 24
 	h.Parent = heartsPanel
 	table.insert(heartLabels, h)
 end
 
 local comboBadge = Instance.new("TextLabel")
 comboBadge.Name = "ComboBadge"
-comboBadge.Position = UDim2.new(0, 14, 0, 100)
-comboBadge.Size = UDim2.new(0, 138, 0, 30)
+comboBadge.Position = UDim2.new(0, 18, 0, 108)
+comboBadge.Size = UDim2.new(0, 150, 0, 32)
 comboBadge.BackgroundColor3 = COLORS.BgDark
 comboBadge.BackgroundTransparency = 0.15
 comboBadge.Font = Enum.Font.GothamBlack
 comboBadge.Text = "0x COMBO"
 comboBadge.TextColor3 = COLORS.Gold
-comboBadge.TextSize = 15
+comboBadge.TextSize = 16
 comboBadge.Visible = false
 comboBadge.Parent = matchContainer
 addCorner(comboBadge, 8)
 addStroke(comboBadge, COLORS.Gold, 1.5, 0.2)
 
+-- Stunned Warning Badge
 local stunnedBadge = Instance.new("TextLabel")
 stunnedBadge.Name = "StunnedBadge"
 stunnedBadge.AnchorPoint = Vector2.new(0.5, 1)
@@ -789,6 +754,11 @@ combatDock.Size = UDim2.new(0, 600, 0, 122)
 combatDock.BackgroundColor3 = COLORS.BgDark
 combatDock.BackgroundTransparency = 0.14
 combatDock.Parent = matchContainer
+if not game:GetService("UserInputService").TouchEnabled then
+	local dockScale = Instance.new("UIScale") -- full size only where cards are tapped
+	dockScale.Scale = 0.86
+	dockScale.Parent = combatDock
+end
 addCorner(combatDock, 16)
 addStroke(combatDock, COLORS.StrokeSubtle, 2, 0.25)
 
@@ -816,9 +786,9 @@ local energyText = Instance.new("TextLabel")
 energyText.BackgroundTransparency = 1
 energyText.Size = UDim2.fromScale(1, 1)
 energyText.Font = Enum.Font.GothamBlack
-energyText.Text = "ENERGY 0 / 100"
+energyText.Text = "ENERGY 0"
 energyText.TextColor3 = COLORS.TextMain
-energyText.TextSize = 11
+energyText.TextSize = 16
 energyText.TextStrokeTransparency = 0.4
 energyText.ZIndex = 3
 energyText.Parent = energyBarBg
@@ -843,7 +813,7 @@ syncText.Size = UDim2.fromScale(1, 1)
 syncText.Font = Enum.Font.GothamBlack
 syncText.Text = "TEAM SYNC 0%"
 syncText.TextColor3 = COLORS.TextMain
-syncText.TextSize = 11
+syncText.TextSize = 15
 syncText.TextStrokeTransparency = 0.4
 syncText.ZIndex = 3
 syncText.Parent = syncBarBg
@@ -859,6 +829,24 @@ skillsLayout.FillDirection = Enum.FillDirection.Horizontal
 skillsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 skillsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 skillsLayout.Padding = UDim.new(0, 8)
+skillsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+local SKILL_BLURB: { [string]: string } = {
+	BandanaDashSlash = "Draw three blades, chase and cut",
+	SwordTornado = "Spin into a shredding tornado",
+	AsuraBlades = "Nine swords cut the boss",
+	GravityPull = "A blue void crushes blocks",
+	RepulsionBlast = "Red burst throws all away",
+	HollowPurple = "Erases a whole lane + boss",
+	RubberRicochet = "Punch from block to block",
+	GiantBalloon = "Bite, blow, become huge",
+	BajrangGun = "Giant fist from the sky",
+}
+for _, h in GameConfig.Heroes do
+	for _, sk in h.Skills do
+		SKILL_BLURB[sk.Behavior] = SKILL_BLURB[sk.Behavior] or sk.Blurb
+	end
+end
+local SKILL_ORDER = { Dash = 1, Q = 2, E = 3, R = 4, TeamSync = 5 }
 skillsLayout.Parent = skillsRow
 
 type SkillCardRef = {
@@ -877,6 +865,7 @@ local skillCards: { [string]: SkillCardRef } = {}
 local function createSkillCard(id: string, keyText: string, title: string, cost: number, accent: Color3, usesTeam: boolean, onClick: () -> ())
 	local btn = Instance.new("TextButton")
 	btn.Name = id .. "Card"
+	btn.LayoutOrder = SKILL_ORDER[id] or 9
 	btn.Size = UDim2.new(0, 108, 0, 68)
 	btn.BackgroundColor3 = COLORS.BgCard
 	btn.AutoButtonColor = true
@@ -892,19 +881,19 @@ local function createSkillCard(id: string, keyText: string, title: string, cost:
 	keyBadge.Font = Enum.Font.GothamBlack
 	keyBadge.Text = keyText
 	keyBadge.TextColor3 = COLORS.BgDark
-	keyBadge.TextSize = 11
+	keyBadge.TextSize = 14
 	keyBadge.Parent = btn
 	addCorner(keyBadge, 5)
 
 	local costLbl = Instance.new("TextLabel")
 	costLbl.AnchorPoint = Vector2.new(1, 0)
 	costLbl.Position = UDim2.new(1, -6, 0, 5)
-	costLbl.Size = UDim2.new(0, 58, 0, 18)
+	costLbl.Size = UDim2.new(0, 66, 0, 18)
 	costLbl.BackgroundTransparency = 1
 	costLbl.Font = Enum.Font.GothamBold
-	costLbl.Text = if cost > 0 then (if usesTeam then "100%" else tostring(cost) .. " EN") else "READY"
+	costLbl.Text = if cost > 0 then (if usesTeam then "FILL BAR" else tostring(cost) .. " EN") else "READY"
 	costLbl.TextColor3 = COLORS.TextMuted
-	costLbl.TextSize = 10
+	costLbl.TextSize = 14
 	costLbl.TextXAlignment = Enum.TextXAlignment.Right
 	costLbl.Parent = btn
 
@@ -915,7 +904,7 @@ local function createSkillCard(id: string, keyText: string, title: string, cost:
 	nameLbl.Font = Enum.Font.GothamBlack
 	nameLbl.Text = title
 	nameLbl.TextColor3 = COLORS.TextMain
-	nameLbl.TextSize = 11
+	nameLbl.TextSize = 14
 	nameLbl.TextWrapped = true
 	nameLbl.Parent = btn
 
@@ -970,7 +959,9 @@ end
 --------------------------------------------------------------------------------
 -- 5. CINEMATIC MOVIE LETTERBOX BLACK BARS + DRAMATIC ANIME CUT-IN BANNER
 --------------------------------------------------------------------------------
-local LETTERBOX_HEIGHT = 86
+local LETTERBOX_HEIGHT = 64
+local inMatch = false
+local inCutscene = false
 
 local letterboxTop = Instance.new("Frame")
 letterboxTop.Name = "LetterboxTop"
@@ -991,153 +982,94 @@ letterboxBottom.BorderSizePixel = 0
 letterboxBottom.ZIndex = 45
 letterboxBottom.Parent = screenGui
 
-local cutInBanner = Instance.new("Frame")
-cutInBanner.Name = "AnimeCutInBanner"
-cutInBanner.AnchorPoint = Vector2.new(0.5, 0.5)
-cutInBanner.Position = UDim2.new(-0.5, 0, 0.34, 0)
-cutInBanner.Size = UDim2.new(1, 0, 0, 114)
-cutInBanner.BackgroundColor3 = Color3.fromRGB(10, 12, 22)
-cutInBanner.BackgroundTransparency = 0.08
-cutInBanner.Visible = false
-cutInBanner.ZIndex = 48
-cutInBanner.Parent = screenGui
+-- Technique title card: a slanted ink stroke low on the screen, clear of the character's face.
+local cutIn = Instance.new("CanvasGroup")
+cutIn.Name = "CutIn"
+cutIn.AnchorPoint = Vector2.new(0, 1)
+cutIn.Position = UDim2.new(-0.7, 0, 1, -14)
+cutIn.Size = UDim2.fromOffset(520, 96)
+cutIn.BackgroundTransparency = 1
+cutIn.Rotation = -3
+cutIn.Visible = false
+cutIn.ZIndex = 48
+cutIn.Parent = screenGui
 
-local cutInTopLine = Instance.new("Frame")
-cutInTopLine.Size = UDim2.new(1, 0, 0, 4)
-cutInTopLine.BackgroundColor3 = COLORS.Emerald
-cutInTopLine.BorderSizePixel = 0
-cutInTopLine.ZIndex = 49
-cutInTopLine.Parent = cutInBanner
-
-local cutInBottomLine = Instance.new("Frame")
-cutInBottomLine.AnchorPoint = Vector2.new(0, 1)
-cutInBottomLine.Position = UDim2.fromScale(0, 1)
-cutInBottomLine.Size = UDim2.new(1, 0, 0, 4)
-cutInBottomLine.BackgroundColor3 = COLORS.Emerald
-cutInBottomLine.BorderSizePixel = 0
-cutInBottomLine.ZIndex = 49
-cutInBottomLine.Parent = cutInBanner
+local cutInInk = Instance.new("Frame")
+cutInInk.Size = UDim2.fromScale(1, 1)
+cutInInk.BackgroundColor3 = Color3.fromRGB(10, 8, 16)
+cutInInk.BorderSizePixel = 0
+cutInInk.Parent = cutIn
+local inkFade = Instance.new("UIGradient")
+inkFade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.6, 0.25), NumberSequenceKeypoint.new(1, 1) })
+inkFade.Parent = cutInInk
+local cutInEdge = Instance.new("Frame")
+cutInEdge.Size = UDim2.new(0, 10, 1, 0)
+cutInEdge.BorderSizePixel = 0
+cutInEdge.Parent = cutIn
 
 local cutInKanji = Instance.new("TextLabel")
 cutInKanji.BackgroundTransparency = 1
-cutInKanji.Position = UDim2.new(0, 0, 0, 8)
-cutInKanji.Size = UDim2.new(1, 0, 0, 54)
+cutInKanji.Position = UDim2.new(0, 28, 0, 6)
+cutInKanji.Size = UDim2.new(1, -40, 0, 54)
 cutInKanji.Font = Enum.Font.GothamBlack
-cutInKanji.Text = "三刀流 • 鬼斬り"
-cutInKanji.TextColor3 = COLORS.Emerald
-cutInKanji.TextSize = 42
-cutInKanji.TextStrokeColor3 = Color3.new(0, 0, 0)
-cutInKanji.TextStrokeTransparency = 0.1
-cutInKanji.ZIndex = 50
-cutInKanji.Parent = cutInBanner
-
+cutInKanji.TextColor3 = Color3.new(1, 1, 1)
+cutInKanji.TextSize = 44
+cutInKanji.TextXAlignment = Enum.TextXAlignment.Left
+cutInKanji.Parent = cutIn
 local cutInName = Instance.new("TextLabel")
 cutInName.BackgroundTransparency = 1
-cutInName.Position = UDim2.new(0, 0, 0, 62)
-cutInName.Size = UDim2.new(1, 0, 0, 38)
-cutInName.Font = Enum.Font.GothamBlack
-cutInName.Text = "BANDANA ONI GIRI  //  SANTORYU SWORDSMAN"
-cutInName.TextColor3 = COLORS.TextMain
-cutInName.TextSize = 20
-cutInName.TextStrokeColor3 = Color3.new(0, 0, 0)
-cutInName.TextStrokeTransparency = 0.25
-cutInName.ZIndex = 50
-cutInName.Parent = cutInBanner
+cutInName.Position = UDim2.new(0, 30, 0, 60)
+cutInName.Size = UDim2.new(1, -40, 0, 30)
+cutInName.FontFace = Font.new("rbxasset://fonts/families/Bangers.json")
+cutInName.TextSize = 24
+cutInName.TextXAlignment = Enum.TextXAlignment.Left
+cutInName.Parent = cutIn
 
 local cutInToken = 0
-local isLetterboxActive = false
-
-local function playAnimeCutIn(kanjiText: string, skillName: string, heroName: string, accentColor: Color3, holdDuration: number?, showLetterbox: boolean?)
+local function playCutIn(kanji: string, skillName: string, accent: Color3, duration: number)
 	cutInToken += 1
-	local myToken = cutInToken
-	local hold = holdDuration or 1.2
-
-	cutInTopLine.BackgroundColor3 = accentColor
-	cutInBottomLine.BackgroundColor3 = accentColor
-	cutInKanji.Text = if kanjiText ~= "" then kanjiText else string.upper(skillName)
-	cutInKanji.TextColor3 = accentColor
-	cutInName.Text = string.upper(skillName) .. "  //  " .. string.upper(heroName)
-
-	local yScale = if showLetterbox then 0.24 else 0.34
-	cutInBanner.Position = UDim2.new(-0.6, 0, yScale, 0)
-	cutInBanner.Visible = true
-
-	TweenService:Create(cutInBanner, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0.5, 0, yScale, 0),
-	}):Play()
-
-	if showLetterbox then
-		isLetterboxActive = true
-		matchContainer.Visible = false
-		TweenService:Create(letterboxTop, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.new(0, 0, 0, 0),
-		}):Play()
-		TweenService:Create(letterboxBottom, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.new(0, 0, 1, 0),
-		}):Play()
-	end
-
-	task.delay(hold, function()
-		if myToken ~= cutInToken then
+	local mine = cutInToken
+	cutInKanji.Text = (string.gsub(kanji, "%s*•%s*", "・"))
+	cutInName.Text = string.upper(skillName)
+	cutInName.TextColor3 = accent
+	cutInEdge.BackgroundColor3 = accent
+	cutIn.GroupTransparency = 0
+	cutIn.Position = UDim2.new(-0.7, 0, 1, -14)
+	inCutscene = true
+	matchContainer.Visible = false
+	local slide = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	TweenService:Create(letterboxTop, slide, { Position = UDim2.new(0, 0, 0, 0) }):Play()
+	TweenService:Create(letterboxBottom, slide, { Position = UDim2.new(0, 0, 1, 0) }):Play()
+	task.delay(math.min(0.5, duration * 0.3), function()
+		if mine == cutInToken then
+			cutIn.Visible = true
+			TweenService:Create(cutIn, slide, { Position = UDim2.new(0, 48, 1, -14) }):Play()
+			TweenService:Create(cutIn, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Rotation = -4 }):Play()
+		end
+	end)
+	task.delay(math.min(duration - 0.25, 2.4), function()
+		if mine == cutInToken then
+			TweenService:Create(cutIn, TweenInfo.new(0.22), { GroupTransparency = 1, Position = UDim2.new(0, 120, 1, -14) }):Play()
+		end
+	end)
+	task.delay(duration, function()
+		if mine ~= cutInToken then
 			return
 		end
-		local outTween = TweenService:Create(cutInBanner, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Position = UDim2.new(1.6, 0, cutInBanner.Position.Y.Scale, 0),
-		})
-		outTween:Play()
-		outTween.Completed:Connect(function()
-			if myToken == cutInToken then
-				cutInBanner.Visible = false
-			end
-		end)
-
-		if showLetterbox then
-			isLetterboxActive = false
-			if lastState == "Playing" then
-				matchContainer.Visible = true
-			end
-			TweenService:Create(letterboxTop, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-				Position = UDim2.new(0, 0, 0, -LETTERBOX_HEIGHT),
-			}):Play()
-			TweenService:Create(letterboxBottom, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-				Position = UDim2.new(0, 0, 1, LETTERBOX_HEIGHT),
-			}):Play()
-		end
+		cutIn.Visible = false
+		cutIn.Rotation = -3
+		inCutscene = false
+		matchContainer.Visible = inMatch
+		local back = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(letterboxTop, back, { Position = UDim2.new(0, 0, 0, -LETTERBOX_HEIGHT) }):Play()
+		TweenService:Create(letterboxBottom, back, { Position = UDim2.new(0, 0, 1, LETTERBOX_HEIGHT) }):Play()
 	end)
 end
 
-VFXEvent.OnClientEvent:Connect(function(effectType: any, data: any)
-	if effectType ~= "HeroUltimate" or type(data) ~= "table" then
-		return
-	end
-	local heroId = data.HeroId or equippedHeroId
-	local heroCfg = GameConfig.HeroById[heroId]
-	local skillKey = data.SkillKey or "Q"
-	local skillCfg = if heroCfg then heroCfg.Skills[skillKey] else nil
-
-	local kanji = data.Kanji or (if skillCfg then skillCfg.Kanji else "")
-	local sName = data.Name or (if skillCfg then skillCfg.Name else "ANIME ULTIMATE")
-	local hName = if heroCfg then heroCfg.Name else tostring(heroId)
-	local accent = if typeof(data.Color) == "Color3" then data.Color elseif skillCfg then skillCfg.Color else COLORS.Gold
-
-	playAnimeCutIn(kanji, sName, hName, accent, 1.15, false)
-end)
-
 CutsceneEvent.OnClientEvent:Connect(function(data: any)
-	if type(data) ~= "table" then
-		return
+	if type(data) == "table" and inMatch then
+		playCutIn(data.Kanji or "", data.Name or "", typeof(data.Color) == "Color3" and data.Color or COLORS.Gold, tonumber(data.Duration) or 2)
 	end
-	local heroId = data.HeroId or equippedHeroId
-	local heroCfg = GameConfig.HeroById[heroId]
-	local skillCfg = if heroCfg then heroCfg.Skills.R else nil
-
-	local kanji = data.Kanji or (if skillCfg then skillCfg.Kanji else "")
-	local sName = data.Name or (if skillCfg then skillCfg.Name else "AWAKENED ULTIMATE")
-	local hName = if heroCfg then heroCfg.Name else tostring(heroId)
-	local accent = if typeof(data.Color) == "Color3" then data.Color elseif skillCfg then skillCfg.Color else COLORS.Gold
-	local dur = if type(data.Duration) == "number" then data.Duration else 2.5
-
-	playAnimeCutIn(kanji, sName, hName, accent, math.max(1.5, dur - 0.15), true)
 end)
 
 --------------------------------------------------------------------------------
@@ -1181,7 +1113,7 @@ resultSubLbl.BackgroundTransparency = 1
 resultSubLbl.Position = UDim2.new(0, 0, 0, 134)
 resultSubLbl.Size = UDim2.new(1, 0, 0, 26)
 resultSubLbl.Font = Enum.Font.GothamMedium
-resultSubLbl.Text = "Returning to Ninja Dojo..."
+resultSubLbl.Text = "Heading back to the station..."
 resultSubLbl.TextColor3 = COLORS.TextMuted
 resultSubLbl.TextSize = 14
 resultSubLbl.Parent = resultOverlay
@@ -1190,53 +1122,46 @@ resultSubLbl.Parent = resultOverlay
 -- PROFILE & MODAL SYNC LOGIC
 --------------------------------------------------------------------------------
 local function updateProfileUI()
-	coinLabel.Text = string.format("COINS: %d", profileCoins)
+	if shownCoins == nil or shownCoins == profileCoins or not lobbyContainer.Visible then
+		coinLabel.Text = tostring(shownCoins or profileCoins)
+		if lobbyContainer.Visible then
+			shownCoins = profileCoins
+		end
+	else
+		LobbyShow.CountCoins(coinLabel, shownCoins :: number, profileCoins)
+		shownCoins = profileCoins
+	end
+	local heroTab = gachaTab ~= "Orb"
+	bannerView.Visible, gachaList.Visible = heroTab, not heroTab
+	if gachaModal.Visible then
+		drawBanner()
+	end
+	for id, b in gachaTabs do
+		local on = id == gachaTab
+		b.BackgroundColor3 = on and COLORS.TextMain or COLORS.BgCard
+		b.TextColor3 = on and COLORS.BgDark or COLORS.TextMuted
+	end
+	if not isRollingGacha then
+		rollGachaBtn.Text = heroTab and string.format("SUMMON   %d", GameConfig.HeroBanner.ROLL_COST) or string.format("SUMMON   %d", GameConfig.GachaPool.ROLL_COST)
+		gachaResultBanner.Text = heroTab and string.format("%d coins   |   %s", profileCoins, pityText(GameConfig.BannerById[gachaTab])) or string.format("You have %d coins", profileCoins)
+		gachaResultBanner.TextColor3 = if profileCoins >= (heroTab and GameConfig.HeroBanner.ROLL_COST or GameConfig.GachaPool.ROLL_COST) then COLORS.Gold else COLORS.TextMuted
+	end
 
 	local equippedCfg = GameConfig.GachaPool.ById[equippedStyleId] or GameConfig.GachaPool.BallStyles[1]
-	if equippedCfg then
-		equippedDot.BackgroundColor3 = equippedCfg.Color
-		equippedLabel.Text = equippedCfg.Name
-	end
-
+	dockShow(powerCard, equippedCfg.Id, equippedCfg.Name, equippedCfg.Color, Thumb.Orb)
 	local heroCfg = GameConfig.HeroById[equippedHeroId] or GameConfig.Heroes[1]
-	if heroCfg then
-		heroPillLabel.Text = heroCfg.Name
-		heroPillLabel.TextColor3 = heroCfg.Color
-		heroPillStroke.Color = heroCfg.Color
-	end
-
-	for hId, btn in pairs(heroSelectButtons) do
-		local isSelected = hId == equippedHeroId
-		local hCfg = GameConfig.HeroById[hId]
-		if isSelected then
-			btn.Text = "SELECTED"
-			btn.BackgroundColor3 = Color3.fromRGB(25, 115, 75)
-			btn.Active = false
-			if heroCardStrokes[hId] and hCfg then
-				heroCardStrokes[hId].Thickness = 3
-				heroCardStrokes[hId].Transparency = 0
-			end
-		else
-			btn.Text = "SELECT HERO"
-			btn.BackgroundColor3 = Color3.fromRGB(35, 55, 90)
-			btn.Active = true
-			if heroCardStrokes[hId] then
-				heroCardStrokes[hId].Thickness = 1.5
-				heroCardStrokes[hId].Transparency = 0.4
-			end
-		end
-	end
+	dockShow(ballCard, heroCfg.Id, heroCfg.Id, heroCfg.Color, Thumb.Hero)
 
 	for styleId, btn in pairs(loadoutRowButtons) do
 		local isUnlocked = unlockedSet[styleId] == true
 		local isEquipped = styleId == equippedStyleId
 		if isEquipped then
-			btn.Text = "EQUIPPED"
+			btn.Text = "IN USE"
 			btn.BackgroundColor3 = Color3.fromRGB(25, 115, 75)
 			btn.Active = false
 		elseif isUnlocked then
-			btn.Text = "EQUIP"
-			btn.BackgroundColor3 = Color3.fromRGB(30, 115, 165)
+			btn.Text = "USE"
+			btn.BackgroundColor3 = Color3.fromRGB(150, 98, 14)
 			btn.Active = true
 		else
 			btn.Text = "LOCKED"
@@ -1267,6 +1192,17 @@ local function applyProfileData(data: any)
 		equippedHeroId = hero
 	end
 
+	if type(data.Pity) == "table" then
+		pity = data.Pity
+	end
+
+	if type(data.UnlockedHeroes) == "table" then
+		table.clear(unlockedHeroes)
+		for _, id in data.UnlockedHeroes do
+			unlockedHeroes[id] = true
+		end
+	end
+
 	local unlocked = data.UnlockedStyles or data.unlockedStyles
 	if type(unlocked) == "table" then
 		unlockedSet = { [GameConfig.GachaPool.StarterId] = true }
@@ -1293,144 +1229,6 @@ local function fetchProfileAsync()
 	end)
 end
 
--- Populate all 16 Hero Cards (filtered by Franchise tab — 4 side-by-side per tab)
-for _, hero in ipairs(GameConfig.Heroes) do
-	local card = Instance.new("Frame")
-	card.Name = hero.Id .. "Card"
-	card.Size = UDim2.new(0, 172, 1, 0)
-	card.BackgroundColor3 = COLORS.BgCard
-	card.Parent = heroCardsRow
-	addCorner(card, 12)
-	local cStroke = addStroke(card, hero.Color, 1.5, 0.35)
-	heroCardStrokes[hero.Id] = cStroke
-	heroCardsById[hero.Id] = {
-		Frame = card,
-		Franchise = hero.Franchise or franchises[1].Id,
-	}
-
-	local accentBar = Instance.new("Frame")
-	accentBar.Size = UDim2.new(1, 0, 0, 5)
-	accentBar.BackgroundColor3 = hero.Color
-	accentBar.BorderSizePixel = 0
-	accentBar.Parent = card
-	addCorner(accentBar, 4)
-
-	local hName = Instance.new("TextLabel")
-	hName.BackgroundTransparency = 1
-	hName.Position = UDim2.new(0, 8, 0, 11)
-	hName.Size = UDim2.new(1, -16, 0, 22)
-	hName.Font = Enum.Font.GothamBlack
-	hName.Text = hero.Name
-	hName.TextColor3 = hero.Color
-	hName.TextSize = 13
-	hName.TextTruncate = Enum.TextTruncate.AtEnd
-	hName.Parent = card
-
-	local hRef = Instance.new("TextLabel")
-	hRef.BackgroundTransparency = 1
-	hRef.Position = UDim2.new(0, 8, 0, 32)
-	hRef.Size = UDim2.new(1, -16, 0, 16)
-	hRef.Font = Enum.Font.GothamBold
-	hRef.Text = hero.AnimeRef or ""
-	hRef.TextColor3 = COLORS.TextMuted
-	hRef.TextSize = 11
-	hRef.TextTruncate = Enum.TextTruncate.AtEnd
-	hRef.Parent = card
-
-	local skillList = Instance.new("Frame")
-	skillList.BackgroundTransparency = 1
-	skillList.Position = UDim2.new(0, 8, 0, 54)
-	skillList.Size = UDim2.new(1, -16, 0, 240)
-	skillList.Parent = card
-
-	local sLayout = Instance.new("UIListLayout")
-	sLayout.Padding = UDim.new(0, 7)
-	sLayout.Parent = skillList
-
-	for _, key in ipairs({ "Q", "E", "R" }) do
-		local sk = hero.Skills[key]
-		if sk then
-			local skBox = Instance.new("Frame")
-			skBox.Size = UDim2.new(1, 0, 0, 72)
-			skBox.BackgroundColor3 = COLORS.BgDark
-			skBox.Parent = skillList
-			addCorner(skBox, 8)
-			addStroke(skBox, sk.Color, 1, 0.4)
-
-			local skHead = Instance.new("TextLabel")
-			skHead.BackgroundTransparency = 1
-			skHead.Position = UDim2.new(0, 6, 0, 4)
-			skHead.Size = UDim2.new(1, -12, 0, 16)
-			skHead.Font = Enum.Font.GothamBlack
-			skHead.Text = string.format("[%s] %d EN", key, sk.Cost)
-			skHead.TextColor3 = sk.Color
-			skHead.TextSize = 10
-			skHead.TextXAlignment = Enum.TextXAlignment.Left
-			skHead.Parent = skBox
-
-			local skName = Instance.new("TextLabel")
-			skName.BackgroundTransparency = 1
-			skName.Position = UDim2.new(0, 6, 0, 20)
-			skName.Size = UDim2.new(1, -12, 0, 26)
-			skName.Font = Enum.Font.GothamBlack
-			skName.Text = sk.Name
-			skName.TextColor3 = COLORS.TextMain
-			skName.TextSize = 11
-			skName.TextWrapped = true
-			skName.TextXAlignment = Enum.TextXAlignment.Left
-			skName.Parent = skBox
-
-			local skKanji = Instance.new("TextLabel")
-			skKanji.BackgroundTransparency = 1
-			skKanji.Position = UDim2.new(0, 6, 0, 49)
-			skKanji.Size = UDim2.new(1, -12, 0, 18)
-			skKanji.Font = Enum.Font.GothamBold
-			skKanji.Text = sk.Kanji or ""
-			skKanji.TextColor3 = COLORS.TextMuted
-			skKanji.TextSize = 10
-			skKanji.TextTruncate = Enum.TextTruncate.AtEnd
-			skKanji.TextXAlignment = Enum.TextXAlignment.Left
-			skKanji.Parent = skBox
-		end
-	end
-
-	local selectBtn = makeButton({
-		Name = "SelectHeroBtn",
-		Text = "SELECT HERO",
-		Size = UDim2.new(1, -16, 0, 36),
-		Position = UDim2.new(0.5, 0, 1, -10),
-		AnchorPoint = Vector2.new(0.5, 1),
-		BgColor = Color3.fromRGB(35, 55, 90),
-		StrokeColor = hero.Color,
-		TextSize = 13,
-		Parent = card,
-	})
-	heroSelectButtons[hero.Id] = selectBtn
-
-	selectBtn.MouseButton1Click:Connect(function()
-		if equippedHeroId == hero.Id then
-			return
-		end
-		selectBtn.Text = "..."
-		task.spawn(function()
-			local ok, res = pcall(function()
-				return EquipHero:InvokeServer(hero.Id)
-			end)
-			if ok then
-				if type(res) == "table" then
-					if res.success == true or res.Success == true then
-						equippedHeroId = hero.Id
-					end
-					applyProfileData(res.profile or res.Profile or res)
-				elseif res == true then
-					equippedHeroId = hero.Id
-				end
-			end
-			updateProfileUI()
-		end)
-	end)
-end
-
 -- Populate Loadout modal rows
 for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 	local row = Instance.new("Frame")
@@ -1439,20 +1237,18 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 	row.BackgroundColor3 = COLORS.BgCard
 	row.Parent = loadoutList
 	addCorner(row, 10)
-	addStroke(row, RARITY_COLORS[style.Rarity] or COLORS.StrokeSubtle, 1.5, 0.35)
 
 	local swatch = Instance.new("Frame")
 	swatch.AnchorPoint = Vector2.new(0, 0.5)
-	swatch.Position = UDim2.new(0, 12, 0.5, 0)
-	swatch.Size = UDim2.fromOffset(26, 26)
-	swatch.BackgroundColor3 = style.Color
+	swatch.Position = UDim2.new(0, 4, 0.5, 0)
+	swatch.Size = UDim2.fromOffset(52, 52)
+	swatch.BackgroundTransparency = 1
 	swatch.Parent = row
-	addCorner(swatch, 13)
-	addStroke(swatch, Color3.new(1, 1, 1), 1.5, 0.3)
+	Thumb.Orb(swatch, style.Id)
 
 	local nameLbl = Instance.new("TextLabel")
 	nameLbl.BackgroundTransparency = 1
-	nameLbl.Position = UDim2.new(0, 48, 0, 6)
+	nameLbl.Position = UDim2.new(0, 64, 0, 7)
 	nameLbl.Size = UDim2.new(0, 260, 0, 20)
 	nameLbl.Font = Enum.Font.GothamBlack
 	nameLbl.Text = style.Name
@@ -1463,7 +1259,7 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 
 	local bonusLbl = Instance.new("TextLabel")
 	bonusLbl.BackgroundTransparency = 1
-	bonusLbl.Position = UDim2.new(0, 48, 0, 26)
+	bonusLbl.Position = UDim2.new(0, 64, 0, 27)
 	bonusLbl.Size = UDim2.new(0, 270, 0, 16)
 	bonusLbl.Font = Enum.Font.GothamMedium
 	bonusLbl.Text = style.BonusText or ""
@@ -1485,6 +1281,15 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 	})
 
 	loadoutRowButtons[style.Id] = equipBtn
+	row.Active = true
+	row.MouseEnter:Connect(function()
+		LobbyShow.PreviewStyle(style.Id)
+	end)
+	row.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			LobbyShow.PreviewStyle(style.Id)
+		end
+	end)
 
 	equipBtn.MouseButton1Click:Connect(function()
 		if not unlockedSet[style.Id] or equippedStyleId == style.Id then
@@ -1506,141 +1311,169 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 				end
 			end
 			updateProfileUI()
+			if equippedStyleId == style.Id then
+				LobbyShow.EquipParty(style.Id)
+			end
 		end)
 	end)
 end
 
+local lastState: string? = nil
 local function closeAllModals()
-	heroModal.Visible = false
 	gachaModal.Visible = false
 	loadoutModal.Visible = false
 end
+local function leaveScene()
+	closeAllModals()
+	LobbyShow.Abort()
+end
+LobbyShow.Changed.Event:Connect(function()
+	if lastState == "Lobby" or lastState == "Queue" or lastState == nil then
+		lobbyContainer.Visible = not LobbyShow.Active
+		updateProfileUI()
+	end
+end)
 
+local function equipHero(heroId: string): boolean
+	local ok, res = pcall(function()
+		return EquipHero:InvokeServer(heroId)
+	end)
+	local good = ok and type(res) == "table" and (res.Success == true or res.success == true)
+	if good then
+		equippedHeroId = heroId
+		applyProfileData(res.Profile or res.profile or res)
+	end
+	return good
+end
 local function openHeroModal()
 	closeAllModals()
-	local currentHero = GameConfig.HeroById[equippedHeroId]
-	if currentHero and currentHero.Franchise and franchiseTabButtons[currentHero.Franchise] then
-		selectFranchiseTab(currentHero.Franchise)
-	else
-		selectFranchiseTab(selectedFranchiseId)
-	end
-	heroModal.Visible = true
-	fetchProfileAsync()
+	LobbyShow.HeroSelect(equippedHeroId, SKILL_BLURB, unlockedHeroes, equipHero, leaveScene)
 end
 
 local function openGachaModal()
 	closeAllModals()
+	local star = gachaTab ~= "Orb" and gachaHero or nil
+	LobbyShow.GachaIdle(star or equippedHeroId, star ~= nil)
 	gachaModal.Visible = true
+	updateProfileUI()
+	LobbyShow.Pop(gachaModal)
 	fetchProfileAsync()
+end
+-- the hero whose page is open waits next to the machine
+function openHeroPage(heroId: string?)
+	gachaHero = heroId
+	LobbyShow.GachaIdle(heroId or equippedHeroId, heroId ~= nil)
+	updateProfileUI()
+end
+function previewSkill(heroId: string, key: string)
+	if isRollingGacha then
+		return
+	end
+	LobbyShow.PreviewSkill(heroId, key, openGachaModal)
+	task.delay(0.3, function()
+		gachaModal.Visible = false -- the curtain is closed by now
+	end)
 end
 
 local function openLoadoutModal()
 	closeAllModals()
+	LobbyShow.LoadoutScene(equippedHeroId, equippedStyleId)
 	loadoutModal.Visible = true
+	LobbyShow.Pop(loadoutModal)
 	fetchProfileAsync()
 end
 
-openHeroesBtn.MouseButton1Click:Connect(openHeroModal)
-openGachaBtn.MouseButton1Click:Connect(openGachaModal)
-openLoadoutBtn.MouseButton1Click:Connect(openLoadoutModal)
-heroCloseBtn.MouseButton1Click:Connect(closeAllModals)
-gachaCloseBtn.MouseButton1Click:Connect(closeAllModals)
-loadoutCloseBtn.MouseButton1Click:Connect(closeAllModals)
+ballCard.btn.MouseButton1Click:Connect(openHeroModal)
+summonCard.btn.MouseButton1Click:Connect(openGachaModal)
+powerCard.btn.MouseButton1Click:Connect(openLoadoutModal)
+gachaCloseBtn.MouseButton1Click:Connect(leaveScene)
+loadoutCloseBtn.MouseButton1Click:Connect(leaveScene)
 
 startSoloBtn.MouseButton1Click:Connect(function()
 	closeAllModals()
+	LobbyShow.Cover("RAID START", 0.3)
 	QuickStartSolo:FireServer()
+	task.delay(1.6, function()
+		if not LobbyShow.InMatch then
+			LobbyShow.Reveal(0.4)
+		end
+	end)
 end)
 
 leaveQueueBtn.MouseButton1Click:Connect(function()
 	LeaveQueue:FireServer()
 end)
 
-rollGachaBtn.MouseButton1Click:Connect(function()
+local function equipStyle(styleId: string): boolean
+	local ok, res = pcall(function()
+		return EquipBallStyle:InvokeServer(styleId)
+	end)
+	local good = ok and type(res) == "table" and (res.Success == true or res.success == true)
+	if good then
+		equippedStyleId = styleId
+		applyProfileData(res.Profile or res.profile or res)
+	end
+	return good
+end
+
+local function rollGacha()
 	if isRollingGacha then
 		return
 	end
 	isRollingGacha = true
+	local bannerId = gachaTab
+	local heroRoll = bannerId ~= "Orb"
 	rollGachaBtn.Text = "ROLLING..."
-	gachaResultBanner.Text = "Summoning Ninja Spirit Orb..."
-	gachaResultBanner.TextColor3 = COLORS.Gold
-
-	task.spawn(function()
-		local ok, res = pcall(function()
-			return RollGacha:InvokeServer()
-		end)
-
-		if ok and type(res) == "table" then
-			local success = res.success == true or res.Success == true
-			if success then
-				local styleId = res.styleId or res.StyleId or (type(res.style) == "table" and res.style.Id) or (type(res.Style) == "table" and res.Style.Id)
-				local styleCfg = if type(styleId) == "string" then GameConfig.GachaPool.ById[styleId] else nil
-				local isDup = res.isDuplicate == true or res.IsDuplicate == true or res.duplicate == true
-				local refund = res.refund or res.Refund or 50
-
-				if type(styleId) == "string" then
-					unlockedSet[styleId] = true
-				end
-				applyProfileData(res.profile or res.Profile or res)
-
-				local displayName = if styleCfg then styleCfg.Name else tostring(styleId or "Orb")
-				local rarity = if styleCfg then string.upper(styleCfg.Rarity) else ""
-				if isDup then
-					gachaResultBanner.Text = string.format("[%s] %s (DUPLICATE! +%d Coins)", rarity, displayName, refund)
-					gachaResultBanner.TextColor3 = COLORS.Cyan
-				else
-					gachaResultBanner.Text = string.format("NEW! [%s] %s UNLOCKED!", rarity, displayName)
-					gachaResultBanner.TextColor3 = if styleCfg then (RARITY_COLORS[styleCfg.Rarity] or COLORS.Gold) else COLORS.Gold
-				end
-			else
-				local errMsg = res.message or res.Message or res.error or "Not enough Coins!"
-				gachaResultBanner.Text = tostring(errMsg)
-				gachaResultBanner.TextColor3 = COLORS.Crimson
-			end
-		else
-			gachaResultBanner.Text = "Gacha roll failed — please try again."
-			gachaResultBanner.TextColor3 = COLORS.Crimson
+	local ok, res = pcall(function()
+		if heroRoll then
+			return RollHero:InvokeServer(bannerId)
 		end
-
-		rollGachaBtn.Text = string.format("ROLL (%d COINS)", GameConfig.GachaPool.ROLL_COST)
-		isRollingGacha = false
-		updateProfileUI()
+		return RollGacha:InvokeServer()
 	end)
-end)
+	isRollingGacha = false
+	updateProfileUI()
+	if ok and type(res) == "table" and res.Success == true then
+		applyProfileData(res.Profile or res)
+		if LobbyShow.InMatch then
+			return
+		end
+		gachaModal.Visible = false
+		LobbyShow.PlayGacha(equippedHeroId, res, {
+			cost = heroRoll and GameConfig.HeroBanner.ROLL_COST or nil,
+			equipped = function(): string
+				return heroRoll and equippedHeroId or equippedStyleId
+			end,
+			equip = heroRoll and equipHero or equipStyle,
+			again = rollGacha,
+			close = leaveScene,
+		})
+	else
+		gachaResultBanner.Text = ok and type(res) == "table" and tostring(res.Message or "Not enough coins!") or "Roll failed, please try again."
+		gachaResultBanner.TextColor3 = COLORS.Crimson
+		LobbyShow.Pop(gachaModal)
+	end
+end
+rollGachaBtn.MouseButton1Click:Connect(rollGacha)
+for id, b in gachaTabs do
+	b.MouseButton1Click:Connect(function()
+		if gachaTab ~= id then
+			gachaTab = id
+			local banner = GameConfig.BannerById[id]
+			openHeroPage(banner and banner.Featured or nil)
+		end
+	end)
+end
 
 --------------------------------------------------------------------------------
 -- PROXIMITY PROMPT HOOKS
 --------------------------------------------------------------------------------
-task.spawn(function()
-	local world = Workspace:WaitForChild("World", 15)
-	if not world then
-		return
+-- Listened for by name so it works no matter when the machines stream in
+game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt: ProximityPrompt)
+	if prompt.Name == "OpenGacha" then
+		openGachaModal()
+	elseif prompt.Name == "OpenLoadout" then
+		openLoadoutModal()
 	end
-	local lobby = world:WaitForChild("Lobby", 15)
-	if not lobby then
-		return
-	end
-
-	local function bindPrompt(containerName: string, promptName: string, callback: () -> ())
-		local target = lobby:WaitForChild(containerName, 10)
-		if not target then
-			return
-		end
-		local prompt = target:FindFirstChild(promptName, true)
-		if not prompt then
-			prompt = target:FindFirstChildWhichIsA("ProximityPrompt", true)
-		end
-		if prompt and prompt:IsA("ProximityPrompt") then
-			prompt.Triggered:Connect(function(triggerPlayer: Player)
-				if triggerPlayer == localPlayer then
-					callback()
-				end
-			end)
-		end
-	end
-
-	bindPrompt("GachaShrine", "OpenGacha", openGachaModal)
-	bindPrompt("LoadoutStand", "OpenLoadout", openLoadoutModal)
 end)
 
 --------------------------------------------------------------------------------
@@ -1654,6 +1487,7 @@ local function updateSkillCardGlow(energy: number, teamGauge: number, dashCooldo
 			card.CostLabel.Text = if ready then "READY" else string.format("%.1fs", dashCooldown)
 		elseif card.UsesTeamGauge then
 			ready = teamGauge >= card.Cost
+			card.CostLabel.Text = if ready then "READY" else "FILL BAR"
 		else
 			ready = energy >= card.Cost
 		end
@@ -1672,6 +1506,7 @@ local function updateSkillCardGlow(energy: number, teamGauge: number, dashCooldo
 	end
 end
 
+
 GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	if type(payload) ~= "table" then
 		return
@@ -1687,13 +1522,14 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	local stateChanged = type(state) == "string" and state ~= lastState
 	if type(state) == "string" then
 		lastState = state
+		inMatch = state == "Playing"
 	end
 
 	if state == "Playing" then
 		lobbyContainer.Visible = false
 		closeAllModals()
 		resultOverlay.Visible = false
-		matchContainer.Visible = not isLetterboxActive
+		matchContainer.Visible = not inCutscene
 	elseif state == "Victory" or state == "Defeat" then
 		matchContainer.Visible = false
 		lobbyContainer.Visible = false
@@ -1714,7 +1550,7 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	elseif state == "Lobby" or state == "Queue" then
 		matchContainer.Visible = false
 		resultOverlay.Visible = false
-		lobbyContainer.Visible = true
+		lobbyContainer.Visible = not LobbyShow.Active
 		if stateChanged and state == "Lobby" then
 			fetchProfileAsync()
 		end
@@ -1824,7 +1660,7 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	local syncRatio = math.clamp(teamGauge / GameConfig.TEAM_SYNC_MAX, 0, 1)
 
 	energyBarFill.Size = UDim2.fromScale(energyRatio, 1)
-	energyText.Text = string.format("ENERGY %d / %d", math.floor(personalEnergy), GameConfig.ENERGY_MAX)
+	energyText.Text = string.format("ENERGY %d", math.floor(personalEnergy))
 
 	syncBarFill.Size = UDim2.fromScale(syncRatio, 1)
 	syncText.Text = string.format("TEAM SYNC %d%%", math.floor(syncRatio * 100))
@@ -1832,6 +1668,5 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	updateSkillCardGlow(personalEnergy, teamGauge, dashCD)
 end)
 
-selectFranchiseTab(selectedFranchiseId)
 updateProfileUI()
 fetchProfileAsync()

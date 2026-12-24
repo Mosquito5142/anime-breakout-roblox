@@ -1,12 +1,13 @@
 --!strict
--- Shadow Shogun 2-Phase Active 3D Boss AI (Plan v2).
--- Fires visible 3D Dark Katana Slash Waves, Falling Shadow Meteors, Phase 2 Heavy Shadow Lasers,
--- and Barrier Summons (< 12 blocks), with Stun / Energy Drain / Heart Loss and Perfect Dodge (+25 Energy)!
+-- Two-phase boss AI for Yomigura, the curse at the crossing.
+-- Claw waves, rubble dropped on the players, cars thrown into the middle of the street that stay there as
+-- obstacles, and a phase-2 mouth beam, with Stun / Energy Drain / Heart Loss and Perfect Dodge (+25 Energy)!
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Kit = ReplicatedStorage:WaitForChild("Kit")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -36,6 +37,11 @@ type MeteorObj = {
 	duration: number,
 	startY: number,
 	endY: number,
+	-- cars only: thrown in an arc from the boss, parked where they land
+	car: string?,
+	fromX: number?,
+	fromZ: number?,
+	yaw: number?,
 }
 
 type PendingLaserObj = {
@@ -108,7 +114,7 @@ function BossAI:Start()
 		if not self.running or self.hp <= 0 then
 			return
 		end
-		-- Pause all boss timers & 3D projectiles during 2.5s R Cutscenes
+		-- Hold every timer and projectile while a cutscene plays
 		if self.engine and self.engine:IsFrozen() then
 			return
 		end
@@ -140,6 +146,9 @@ function BossAI:ClearProjectiles()
 		end
 	end
 	table.clear(self.meteors)
+	if self.engine then
+		self.engine.carsInAir = 0
+	end
 	table.clear(self.pendingLasers)
 end
 
@@ -274,14 +283,27 @@ function BossAI:Step(dt: number)
 		local alpha = math.clamp(m.elapsed / m.duration, 0, 1)
 		local curY = m.startY + (m.endY - m.startY) * (alpha * alpha)
 		if m.part and m.part.Parent then
-			m.part.CFrame = CFrame.new(origin.X + m.x, curY, origin.Z + m.z) * CFrame.Angles(m.elapsed * 4, m.elapsed * 3, 0)
+			if m.car then
+				local x = (m.fromX :: number) + (m.x - (m.fromX :: number)) * alpha
+				local z = (m.fromZ :: number) + (m.z - (m.fromZ :: number)) * alpha
+				local y = m.startY + (m.endY - m.startY) * alpha + math.sin(alpha * math.pi) * 20
+				local spin = 1 - alpha -- tumbles, and comes down on its wheels
+				m.part.CFrame = CFrame.new(origin.X + x, y, origin.Z + z) * CFrame.Angles(spin * 11, (m.yaw :: number) + spin * 5, spin * 3)
+			else
+				m.part.CFrame = CFrame.new(origin.X + m.x, curY, origin.Z + m.z) * CFrame.Angles(m.elapsed * 4, m.elapsed * 3, 0)
+			end
 		end
 
 		if m.elapsed >= m.duration then
 			local impactPos = Vector3.new(origin.X + m.x, origin.Y + 1.0, origin.Z + m.z)
-			for player, pState in pairs(self.playerStates) do
-				if math.abs(pState.x - m.x) <= m.radius then
-					self:ResolvePlayerHit(player, pState, false)
+			if m.car then
+				self.engine.carsInAir -= 1
+				self.engine:LandCar(m.x, m.z, m.car, m.yaw :: number)
+			else
+				for player, pState in pairs(self.playerStates) do
+					if math.abs(pState.x - m.x) <= m.radius then
+						self:ResolvePlayerHit(player, pState, false)
+					end
 				end
 			end
 
@@ -334,12 +356,9 @@ function BossAI:ExecuteNextAttack()
 	end
 
 	self.attackIndex += 1
-	local blockCount = self.engine and self.engine:GetActiveBlockCount() or 20
-
-	-- Attack 4: Barrier Summon only if fewer than 12 blocks remain
-	if blockCount < 12 and self.attackIndex % 3 == 0 then
-		self:TriggerBarrierSummon()
-		return
+	-- The opening layout never grows back. Every second attack the boss also throws cars into the open middle.
+	if self.attackIndex % 2 == 0 then
+		self:ThrowCars((self.phase == 2 or self.engine:GetActiveBlockCount() < 14) and 2 or 1)
 	end
 
 	if self.phase == 1 then
@@ -369,13 +388,9 @@ function BossAI:TriggerDarkKatanaSlashWave()
 	local width = self.config.SlashWaveWidth or 10
 	local speed = self.config.SlashWaveSpeed or 38
 
-	local wavePart = Instance.new("Part")
-	wavePart.Name = "DarkKatanaSlashWave"
-	wavePart.Size = Vector3.new(width, 1.4, 2.2)
-	wavePart.Anchored = true
-	wavePart.CanCollide = false
-	wavePart.CanTouch = false
-	wavePart.CanQuery = false
+	local wavePart = Kit.FX_Slash:Clone() :: BasePart -- crescent claw wave, convex side toward the players
+	wavePart.Name = "ClawWave"
+	wavePart.Size = Vector3.new(width, 0.9, 5)
 	wavePart.Material = Enum.Material.Neon
 	wavePart.Color = Color3.fromRGB(255, 35, 60)
 	wavePart.CFrame = CFrame.new(origin.X + targetX, origin.Y + 2.0, origin.Z - 30)
@@ -421,16 +436,14 @@ function BossAI:TriggerFallingMeteors()
 
 		table.insert(positions, Vector3.new(origin.X + targetX, origin.Y + 0.4, origin.Z + targetZ))
 
-		local sphere = Instance.new("Part")
-		sphere.Name = "FallingShadowMeteor"
-		sphere.Shape = Enum.PartType.Ball
-		sphere.Size = Vector3.new(5.5, 5.5, 5.5)
-		sphere.Anchored = true
-		sphere.CanCollide = false
-		sphere.CanTouch = false
-		sphere.CanQuery = false
-		sphere.Material = Enum.Material.Neon
-		sphere.Color = Color3.fromRGB(220, 25, 45)
+		local prop = i % 2 == 1 and "RubbleB" or "RubbleA" -- cars are kept for the middle of the street
+		local sphere = Kit[prop]:Clone() :: BasePart
+		sphere.Name = "HurledDebris"
+		sphere.Size *= prop == "RubbleB" and 0.8 or 1.2
+		local fire = Instance.new("Fire")
+		fire.Size, fire.Heat = 11, 4
+		fire.Color, fire.SecondaryColor = Color3.fromRGB(255, 90, 50), Color3.fromRGB(120, 20, 60)
+		fire.Parent = sphere
 		sphere.CFrame = CFrame.new(origin.X + targetX, 38, origin.Z + targetZ)
 		sphere.Parent = self.effectsFolder
 
@@ -497,15 +510,58 @@ function BossAI:TriggerHeavyShadowLaser()
 	})
 end
 
-function BossAI:TriggerBarrierSummon()
-	if self.engine and self.engine.SpawnArmoredRow then
-		self.engine:SpawnArmoredRow(-23.5)
-	end
-
+function BossAI:ThrowCars(count: number)
+	local cfg = GameConfig.BlockTypes.Car
 	local origin = GameConfig.ARENA_ORIGIN
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients("BarrierSummon", {
-		Position = Vector3.new(origin.X, origin.Y + 2, origin.Z - 23.5),
+	local flight = 1.5
+	local positions: { Vector3 } = {}
+	for i = 1, count do
+		local x, z = self.engine:FindObstacleSpot(cfg.Size.X / 2, cfg.Size.Z / 2)
+		-- two cars of one throw must not pick the same spot
+		for _, m in ipairs(self.meteors) do
+			if x and m.car and math.abs(m.x - x) < cfg.Size.X + 1 and math.abs(m.z - z) < cfg.Size.Z + 1 then
+				x = nil
+				break
+			end
+		end
+		if not x then
+			break -- the street is full; what is there stays there
+		end
+		local mesh = (self.attackIndex // 2 + i) % 2 == 0 and "Taxi" or "Wreck"
+		local car = Kit[mesh]:Clone() :: BasePart
+		car.Name = "HurledCar"
+		car.Size *= GameConfig.CAR_SCALE
+		car.CFrame = CFrame.new(origin.X, origin.Y + 14, origin.Z + GameConfig.BOSS_Z + 6)
+		local fire = Instance.new("Fire")
+		fire.Size, fire.Heat = 7, 3
+		fire.Color, fire.SecondaryColor = Color3.fromRGB(255, 120, 60), Color3.fromRGB(120, 20, 60)
+		fire.Parent = car
+		car.Parent = self.effectsFolder
+		self.engine.carsInAir += 1
+		table.insert(self.meteors, {
+			part = car,
+			x = x,
+			z = z,
+			radius = 5,
+			elapsed = 0,
+			duration = flight,
+			startY = origin.Y + 14,
+			endY = origin.Y + car.Size.Y / 2,
+			car = mesh,
+			fromX = (i % 2 == 0) and -6 or 6,
+			fromZ = GameConfig.BOSS_Z + 6,
+			yaw = (math.random() < 0.5 and 1 or -1) * math.pi / 2 + (math.random() - 0.5) * 0.3,
+		})
+		table.insert(positions, Vector3.new(origin.X + x, origin.Y + 0.4, origin.Z + z))
+	end
+	if #positions == 0 then
+		return
+	end
+	(Remotes.BossAttackWarning :: RemoteEvent):FireAllClients({
+		Type = "DarkMeteor",
+		Positions = positions,
+		Radius = 5,
+		Duration = flight,
 	})
 end
 

@@ -1,5 +1,5 @@
 --!strict
--- Shared game configuration for Anime Breakout: Ninja Valley (Plan v3: 16 Heroes / 4 Franchises)
+-- Shared game configuration for Anime Breakout: Shibuya Incident
 
 local GameConfig = {}
 
@@ -10,7 +10,7 @@ GameConfig.ARENA_DEPTH = 84
 GameConfig.PADDLE_Z = 34
 GameConfig.LOSE_Z = 40
 GameConfig.BOSS_Z = -34
-GameConfig.LOBBY_ORIGIN = Vector3.new(-130, 0, 0)
+GameConfig.LOBBY_ORIGIN = Vector3.new(-900, 0, 20)
 
 -- Camera (Angled Top-Down)
 GameConfig.CAMERA_POSITION = Vector3.new(0, 68, 58)
@@ -19,7 +19,9 @@ GameConfig.CAMERA_LOOK_AT = Vector3.new(0, 2, -2)
 -- Core Gameplay & Co-op Tuning (Bigger, Slower, Cinematic Anime Pacing)
 GameConfig.TEAM_MAX_HEARTS = 5
 GameConfig.BALL_BASE_SPEED = 24
-GameConfig.BALL_MAX_SPEED = 40
+GameConfig.BALL_MAX_SPEED = 44
+GameConfig.BALL_PACE_PER_SEC = 0.2 -- every second of rally adds this much speed
+GameConfig.BALL_PACE_KEEP = 0.5 -- share of that pace kept after losing a heart
 GameConfig.BALL_RADIUS = 2.6
 GameConfig.BALL_BASE_DAMAGE = 25
 
@@ -46,9 +48,14 @@ GameConfig.ENERGY_MAX = 100
 GameConfig.TEAM_SYNC_MAX = 100
 GameConfig.QUEUE_MAX_PLAYERS = 4
 GameConfig.QUEUE_COUNTDOWN = 5
-GameConfig.STARTING_COINS = 250
+GameConfig.STARTING_COINS = 150
+-- Cars the boss hurls into the open middle of the street. They stay there as obstacles until broken.
+GameConfig.CAR_MAX = 5 -- on the street at once
+GameConfig.CAR_MIN_Z, GameConfig.CAR_MAX_Z = 5, 17 -- between the blocks and the paddles
+GameConfig.CAR_SCALE = 0.72
+GameConfig.RAID_INTRO = 3.2 -- seconds the match holds still behind the boss title card
 
--- Legacy / Team Sync Ultimates
+-- Anime Ultimates
 GameConfig.Ultimates = {
 	ShadowClone = {
 		Id = "ShadowClone",
@@ -57,7 +64,7 @@ GameConfig.Ultimates = {
 		Cost = 50,
 		MaxClones = 40,
 		Duration = 12,
-		Description = "Splits active orbs into rapid clone orbs",
+		Description = "Splits active orbs into up to 40 rapid clone orbs",
 	},
 	Kamehameha = {
 		Id = "Kamehameha",
@@ -68,7 +75,7 @@ GameConfig.Ultimates = {
 		Width = 6,
 		DamagePerTick = 35,
 		TickRate = 0.15,
-		Description = "Fires a piercing vertical laser beam",
+		Description = "Fires a piercing vertical Neon laser beam",
 	},
 	GiantSpiritBomb = {
 		Id = "GiantSpiritBomb",
@@ -79,7 +86,7 @@ GameConfig.Ultimates = {
 		RadiusMult = 4.0,
 		DamageMult = 2.5,
 		Piercing = true,
-		Description = "Enlarges primary orb with piercing power",
+		Description = "Enlarges primary orb 4x with piercing power for 5s",
 	},
 	TeamSync = {
 		Id = "TeamSync",
@@ -92,12 +99,12 @@ GameConfig.Ultimates = {
 	},
 }
 
--- Boss Configuration (World 1: Ninja Valley)
+-- Boss Configuration (World 1: Night Crossing). The key stays ShadowShogun for save/script compatibility.
 GameConfig.Boss = {
 	ShadowShogun = {
 		Id = "ShadowShogun",
-		Name = "Shadow Shogun",
-		Title = "Dark Samurai Overlord",
+		Name = "Yomigura",
+		Title = "Special-Grade Street Curse",
 		MaxHP = 2500,
 		Phase2Threshold = 0.5,
 		Position = Vector3.new(0, 2, -34),
@@ -155,6 +162,16 @@ GameConfig.BlockTypes = {
 		BlastRadius = 10,
 		BlastDamage = 2,
 		Size = Vector3.new(5.5, 2.4, 2.6),
+	},
+	Car = { -- thrown by the boss, never part of the opening layout
+		Id = "Car",
+		MaxHP = 3,
+		Color = Color3.fromRGB(240, 180, 60),
+		AccentColor = Color3.fromRGB(255, 225, 140),
+		Score = 40,
+		EnergyGain = 12,
+		TeamSyncGain = 6,
+		Size = Vector3.new(7.4, 3.3, 3.6), -- parked sideways
 	},
 	Energy = {
 		Id = "Energy",
@@ -254,84 +271,12 @@ GameConfig.GachaPool = {
 	ById = ballStylesById,
 }
 
--- 4 Anime Franchises (Ordered Tabs for Hero Select)
-GameConfig.Franchises = {
-	{
-		Id = "OnePiece",
-		Name = "ONE PIECE",
-		Color = Color3.fromRGB(255, 195, 55),
-	},
-	{
-		Id = "Naruto",
-		Name = "NARUTO",
-		Color = Color3.fromRGB(255, 135, 35),
-	},
-	{
-		Id = "JujutsuKaisen",
-		Name = "JUJUTSU KAISEN",
-		Color = Color3.fromRGB(165, 75, 255),
-	},
-	{
-		Id = "MyHeroAcademia",
-		Name = "MY HERO",
-		Color = Color3.fromRGB(50, 215, 135),
-	},
-}
-
--- 16 Anime Hero Kits (4 per Franchise, all UnlockedByDefault = true)
+-- Anime Hero Kits (1 Match = 1 Chosen Hero with 3 Signature Skills Q/E/R)
 GameConfig.STARTER_HERO = "Santoryu"
 
 local heroes = {
-	-- ==================== ONE PIECE ====================
-	{
-		Id = "SunGod",
-		Franchise = "OnePiece",
-		Name = "Gear 5 Sun God",
-		AnimeRef = "Rubber Awakening",
-		Color = Color3.fromRGB(245, 245, 255),
-		SecondaryColor = Color3.fromRGB(255, 215, 75),
-		WeaponType = "Gear5Clouds",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "RubberRicochet",
-				Name = "Gomu Rubber Whip",
-				Kanji = "ゴムゴムの鞭",
-				Cost = 35,
-				Behavior = "RubberRicochet",
-				ChainHits = 6,
-				Duration = 4.5,
-				Color = Color3.fromRGB(245, 245, 255),
-			},
-			E = {
-				Key = "E",
-				Id = "GiantBalloon",
-				Name = "Gum-Gum Giant",
-				Kanji = "ゴムゴムの巨人",
-				Cost = 55,
-				Behavior = "GiantBalloon",
-				RadiusMult = 2.4,
-				ShockRadius = 11,
-				Duration = 5.0,
-				Color = Color3.fromRGB(255, 230, 120),
-			},
-			R = {
-				Key = "R",
-				Id = "BajrangGun",
-				Name = "Bajrang Gun",
-				Kanji = "ゴムゴムの猿神銃",
-				Cost = 80,
-				Behavior = "BajrangGun",
-				CutsceneDuration = 2.5,
-				BossDamage = 480,
-				Color = Color3.fromRGB(255, 65, 55),
-			},
-		},
-	},
 	{
 		Id = "Santoryu",
-		Franchise = "OnePiece",
 		Name = "Santoryu Swordsman",
 		AnimeRef = "3-Sword Style",
 		Color = Color3.fromRGB(45, 225, 115),
@@ -346,8 +291,9 @@ local heroes = {
 				Kanji = "三刀流 • 鬼斬り",
 				Cost = 35,
 				Behavior = "BandanaDashSlash",
-				DashHits = 3,
-				Duration = 4.5,
+				CastTime = 1.7,
+				DashHits = 9,
+				Duration = 5.0,
 				Color = Color3.fromRGB(45, 225, 115),
 			},
 			E = {
@@ -357,6 +303,7 @@ local heroes = {
 				Kanji = "黒縄 • 大龍巻",
 				Cost = 55,
 				Behavior = "SwordTornado",
+				CastTime = 2.1,
 				Radius = 6.0,
 				Duration = 4.5,
 				Color = Color3.fromRGB(60, 255, 165),
@@ -368,8 +315,10 @@ local heroes = {
 				Kanji = "鬼気九刀流 • 阿修羅",
 				Cost = 75,
 				Behavior = "AsuraBlades",
-				CutsceneDuration = 2.5,
-				Duration = 6.5,
+				CastTime = 5.0,
+				HitAt = 4.25,
+				BossDamage = 300,
+				Duration = 4.5,
 				DamageMult = 3.2,
 				Piercing = true,
 				Color = Color3.fromRGB(155, 75, 255),
@@ -377,282 +326,7 @@ local heroes = {
 		},
 	},
 	{
-		Id = "BlackLeg",
-		Franchise = "OnePiece",
-		Name = "Black Leg Ifrit",
-		AnimeRef = "Ifrit Jambe",
-		Color = Color3.fromRGB(55, 175, 255),
-		SecondaryColor = Color3.fromRGB(255, 130, 40),
-		WeaponType = "IfritLegs",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "DiableConcasse",
-				Name = "Diable Concasse",
-				Kanji = "悪魔風脚 • 粗砕",
-				Cost = 35,
-				Behavior = "FlameKickDash",
-				DashHits = 3,
-				Duration = 4.5,
-				Color = Color3.fromRGB(255, 125, 35),
-			},
-			E = {
-				Key = "E",
-				Id = "IfritBoeufBurst",
-				Name = "Ifrit Boeuf Burst",
-				Kanji = "魔神風脚 • 牛肉バースト",
-				Cost = 55,
-				Behavior = "BlueFlameBurst",
-				Radius = 12,
-				Duration = 4.5,
-				Color = Color3.fromRGB(65, 195, 255),
-			},
-			R = {
-				Key = "R",
-				Id = "HellMemories",
-				Name = "Ifrit: Hell Memories",
-				Kanji = "地獄の思い出",
-				Cost = 75,
-				Behavior = "HellMemories",
-				CutsceneDuration = 2.5,
-				BossDamage = 450,
-				Color = Color3.fromRGB(45, 185, 255),
-			},
-		},
-	},
-	{
-		Id = "FlameFist",
-		Franchise = "OnePiece",
-		Name = "Flame Emperor",
-		AnimeRef = "Mera Mera Flame",
-		Color = Color3.fromRGB(255, 105, 35),
-		SecondaryColor = Color3.fromRGB(255, 200, 55),
-		WeaponType = "FlameFistHat",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "HikenFireFist",
-				Name = "Hiken: Fire Fist",
-				Kanji = "火拳",
-				Cost = 35,
-				Behavior = "FireFistPunch",
-				DashHits = 4,
-				Duration = 4.0,
-				Color = Color3.fromRGB(255, 110, 35),
-			},
-			E = {
-				Key = "E",
-				Id = "HiganFireGun",
-				Name = "Higan: Fire Gun",
-				Kanji = "火銃",
-				Cost = 55,
-				Behavior = "FlameBarrage",
-				CloneCount = 8,
-				Duration = 6.5,
-				Color = Color3.fromRGB(255, 165, 45),
-			},
-			R = {
-				Key = "R",
-				Id = "DaiEnkaiEntei",
-				Name = "Dai Enkai: Entei",
-				Kanji = "大炎戒 • 炎帝",
-				Cost = 80,
-				Behavior = "EnteiSun",
-				CutsceneDuration = 2.5,
-				BossDamage = 470,
-				Color = Color3.fromRGB(255, 85, 25),
-			},
-		},
-	},
-
-	-- ==================== NARUTO ====================
-	{
-		Id = "NineTails",
-		Franchise = "Naruto",
-		Name = "Nine-Tails Sage",
-		AnimeRef = "Kurama Chakra Mode",
-		Color = Color3.fromRGB(255, 185, 35),
-		SecondaryColor = Color3.fromRGB(255, 95, 25),
-		WeaponType = "KuramaAura",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "ShadowClone",
-				Name = "Shadow Clone",
-				Kanji = "多重影分身の術",
-				Cost = 35,
-				Behavior = "ShadowCloneSplit",
-				CloneCount = 8,
-				Duration = 7.0,
-				Color = Color3.fromRGB(255, 195, 50),
-			},
-			E = {
-				Key = "E",
-				Id = "Rasenshuriken",
-				Name = "Rasenshuriken",
-				Kanji = "風遁 • 螺旋手裏剣",
-				Cost = 55,
-				Behavior = "Rasenshuriken",
-				Radius = 10,
-				Duration = 4.5,
-				Color = Color3.fromRGB(115, 235, 255),
-			},
-			R = {
-				Key = "R",
-				Id = "TailedBeastBomb",
-				Name = "Kurama Beast Bomb",
-				Kanji = "尾獣玉",
-				Cost = 80,
-				Behavior = "TailedBeastBomb",
-				CutsceneDuration = 2.5,
-				BossDamage = 460,
-				Color = Color3.fromRGB(255, 120, 35),
-			},
-		},
-	},
-	{
-		Id = "Sharingan",
-		Franchise = "Naruto",
-		Name = "Eternal Sharingan",
-		AnimeRef = "Susanoo & Rinnegan",
-		Color = Color3.fromRGB(145, 70, 245),
-		SecondaryColor = Color3.fromRGB(70, 180, 255),
-		WeaponType = "SusanooBlade",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "ChidoriStream",
-				Name = "Chidori Stream",
-				Kanji = "千鳥流し",
-				Cost = 35,
-				Behavior = "ChidoriChain",
-				ChainHits = 5,
-				Duration = 4.5,
-				Color = Color3.fromRGB(80, 195, 255),
-			},
-			E = {
-				Key = "E",
-				Id = "Amaterasu",
-				Name = "Amaterasu",
-				Kanji = "天照",
-				Cost = 55,
-				Behavior = "BlackFlames",
-				Radius = 11,
-				Duration = 5.0,
-				Color = Color3.fromRGB(45, 25, 65),
-			},
-			R = {
-				Key = "R",
-				Id = "IndraArrow",
-				Name = "Indra's Arrow",
-				Kanji = "インドラの矢",
-				Cost = 80,
-				Behavior = "IndraArrow",
-				CutsceneDuration = 2.5,
-				BossDamage = 480,
-				Color = Color3.fromRGB(155, 95, 255),
-			},
-		},
-	},
-	{
-		Id = "CopyNinja",
-		Franchise = "Naruto",
-		Name = "Copy Ninja",
-		AnimeRef = "Lightning Blade & Kamui",
-		Color = Color3.fromRGB(75, 190, 255),
-		SecondaryColor = Color3.fromRGB(200, 225, 245),
-		WeaponType = "RaikiriHand",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "Raikiri",
-				Name = "Raikiri",
-				Kanji = "雷切",
-				Cost = 35,
-				Behavior = "LightningPierce",
-				DashHits = 4,
-				Duration = 4.0,
-				Color = Color3.fromRGB(90, 215, 255),
-			},
-			E = {
-				Key = "E",
-				Id = "KamuiVortex",
-				Name = "Kamui Vortex",
-				Kanji = "神威",
-				Cost = 55,
-				Behavior = "KamuiWarp",
-				PullRadius = 15,
-				Duration = 4.5,
-				Color = Color3.fromRGB(125, 85, 220),
-			},
-			R = {
-				Key = "R",
-				Id = "KamuiShuriken",
-				Name = "Kamui Shuriken",
-				Kanji = "神威手裏剣",
-				Cost = 75,
-				Behavior = "KamuiShuriken",
-				CutsceneDuration = 2.5,
-				BossDamage = 450,
-				Color = Color3.fromRGB(85, 190, 255),
-			},
-		},
-	},
-	{
-		Id = "UchihaLegend",
-		Franchise = "Naruto",
-		Name = "Uchiha Legend",
-		AnimeRef = "Ghost of the Uchiha",
-		Color = Color3.fromRGB(195, 45, 55),
-		SecondaryColor = Color3.fromRGB(120, 75, 220),
-		WeaponType = "GunbaiOrbs",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "MajesticFlame",
-				Name = "Majestic Flame",
-				Kanji = "火遁 • 豪火滅却",
-				Cost = 35,
-				Behavior = "FireWaveSweep",
-				Width = 26,
-				Duration = 3.5,
-				Color = Color3.fromRGB(255, 80, 30),
-			},
-			E = {
-				Key = "E",
-				Id = "WoodDragon",
-				Name = "Wood Dragon",
-				Kanji = "木遁 • 木龍の術",
-				Cost = 55,
-				Behavior = "WoodDragonCoil",
-				Radius = 12,
-				Duration = 4.5,
-				Color = Color3.fromRGB(145, 105, 55),
-			},
-			R = {
-				Key = "R",
-				Id = "TengaiShinsei",
-				Name = "Tengai Shinsei",
-				Kanji = "天碍震星",
-				Cost = 80,
-				Behavior = "TengaiShinsei",
-				CutsceneDuration = 2.5,
-				BossDamage = 500,
-				Color = Color3.fromRGB(220, 75, 45),
-			},
-		},
-	},
-
-	-- ==================== JUJUTSU KAISEN ====================
-	{
 		Id = "Infinity",
-		Franchise = "JujutsuKaisen",
 		Name = "Infinity Sorcerer",
 		AnimeRef = "Limitless Cursed Energy",
 		Color = Color3.fromRGB(165, 70, 255),
@@ -667,8 +341,9 @@ local heroes = {
 				Kanji = "術式順転「蒼」",
 				Cost = 35,
 				Behavior = "GravityPull",
+				CastTime = 1.75,
 				PullRadius = 16,
-				Duration = 4.5,
+				Duration = 3.4,
 				Color = Color3.fromRGB(55, 165, 255),
 			},
 			E = {
@@ -678,6 +353,8 @@ local heroes = {
 				Kanji = "術式反転「赫」",
 				Cost = 55,
 				Behavior = "RepulsionBlast",
+				CastTime = 2.0,
+				HitAt = 1.5,
 				BlastRadius = 18,
 				PushForce = 14,
 				Color = Color3.fromRGB(255, 55, 65),
@@ -689,332 +366,69 @@ local heroes = {
 				Kanji = "虚式「茈」",
 				Cost = 80,
 				Behavior = "HollowPurple",
-				CutsceneDuration = 2.5,
-				Duration = 7.0,
-				RadiusMult = 2.8,
-				DamageMult = 3.8,
-				Piercing = true,
+				CastTime = 5.2,
+				HitAt = 4.35,
+				BossDamage = 460,
+				LaneWidth = 17,
 				Color = Color3.fromRGB(175, 65, 255),
 			},
 		},
 	},
 	{
-		Id = "KingOfCurses",
-		Franchise = "JujutsuKaisen",
-		Name = "King of Curses",
-		AnimeRef = "Malevolent Shrine",
-		Color = Color3.fromRGB(225, 40, 55),
-		SecondaryColor = Color3.fromRGB(45, 20, 30),
-		WeaponType = "CursedBlades",
+		Id = "SunGod",
+		Name = "Gear 5 Sun God",
+		AnimeRef = "Rubber Awakening",
+		Color = Color3.fromRGB(245, 245, 255),
+		SecondaryColor = Color3.fromRGB(255, 215, 75),
+		WeaponType = "Gear5Clouds",
 		UnlockedByDefault = true,
 		Skills = {
 			Q = {
 				Key = "Q",
-				Id = "Dismantle",
-				Name = "Dismantle",
-				Kanji = "解",
+				Id = "RubberRicochet",
+				Name = "Gomu Rubber Whip",
+				Kanji = "ゴムゴムの鞭",
 				Cost = 35,
-				Behavior = "DismantleSlash",
-				Radius = 12,
-				Duration = 4.0,
-				Color = Color3.fromRGB(235, 45, 60),
+				Behavior = "RubberRicochet",
+				CastTime = 1.55,
+				ChainHits = 9,
+				Duration = 4.5,
+				Color = Color3.fromRGB(245, 245, 255),
 			},
 			E = {
 				Key = "E",
-				Id = "DivineFlame",
-				Name = "Fuga: Divine Flame",
-				Kanji = "竈「開」",
+				Id = "GiantBalloon",
+				Name = "Gum-Gum Giant",
+				Kanji = "ゴムゴムの巨人",
 				Cost = 55,
-				Behavior = "DivineFlameArrow",
-				BlastRadius = 16,
-				Duration = 3.5,
-				Color = Color3.fromRGB(255, 115, 35),
-			},
-			R = {
-				Key = "R",
-				Id = "MalevolentShrine",
-				Name = "Malevolent Shrine",
-				Kanji = "領域展開 • 伏魔御廚子",
-				Cost = 80,
-				Behavior = "MalevolentShrine",
-				CutsceneDuration = 2.5,
-				BossDamage = 490,
-				Color = Color3.fromRGB(215, 30, 45),
-			},
-		},
-	},
-	{
-		Id = "BlackFlash",
-		Franchise = "JujutsuKaisen",
-		Name = "Black Flash Brawler",
-		AnimeRef = "Cursed Impact",
-		Color = Color3.fromRGB(230, 45, 70),
-		SecondaryColor = Color3.fromRGB(30, 20, 35),
-		WeaponType = "CursedFists",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "DivergentFist",
-				Name = "Divergent Fist",
-				Kanji = "逕庭拳",
-				Cost = 35,
-				Behavior = "DoubleImpact",
+				Behavior = "GiantBalloon",
+				CastTime = 2.9,
+				RadiusMult = 2.4,
+				ShockRadius = 11,
 				Duration = 5.0,
-				Color = Color3.fromRGB(65, 165, 245),
-			},
-			E = {
-				Key = "E",
-				Id = "BlackFlashChain",
-				Name = "Black Flash Chain",
-				Kanji = "黒閃連撃",
-				Cost = 55,
-				Behavior = "BlackFlashChain",
-				ChainHits = 4,
-				Duration = 4.5,
-				Color = Color3.fromRGB(235, 35, 55),
+				Color = Color3.fromRGB(255, 230, 120),
 			},
 			R = {
 				Key = "R",
-				Id = "SoulBlackFlash",
-				Name = "Soul Black Flash",
-				Kanji = "黒閃 • 魂の一撃",
-				Cost = 75,
-				Behavior = "SoulBlackFlash",
-				CutsceneDuration = 2.5,
-				BossDamage = 470,
-				Color = Color3.fromRGB(220, 25, 45),
-			},
-		},
-	},
-	{
-		Id = "TenShadows",
-		Franchise = "JujutsuKaisen",
-		Name = "Ten Shadows",
-		AnimeRef = "Shadow Shikigami",
-		Color = Color3.fromRGB(70, 95, 155),
-		SecondaryColor = Color3.fromRGB(235, 195, 75),
-		WeaponType = "ShadowWolves",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "DivineDogs",
-				Name = "Divine Dogs",
-				Kanji = "玉犬「渾」",
-				Cost = 35,
-				Behavior = "ShadowHounds",
-				DashHits = 4,
-				Duration = 4.5,
-				Color = Color3.fromRGB(65, 85, 130),
-			},
-			E = {
-				Key = "E",
-				Id = "NueLightning",
-				Name = "Nue Lightning",
-				Kanji = "鵺 • 雷撃",
-				Cost = 55,
-				Behavior = "NueThunder",
-				StrikeCount = 6,
-				Duration = 3.5,
-				Color = Color3.fromRGB(255, 185, 55),
-			},
-			R = {
-				Key = "R",
-				Id = "Mahoraga",
-				Name = "Mahoraga",
-				Kanji = "八握剣異戒神将魔虚羅",
+				Id = "BajrangGun",
+				Name = "Bajrang Gun",
+				Kanji = "ゴムゴムの猿神銃",
 				Cost = 80,
-				Behavior = "MahoragaWheel",
-				CutsceneDuration = 2.5,
-				BossDamage = 460,
-				Color = Color3.fromRGB(240, 200, 75),
-			},
-		},
-	},
-
-	-- ==================== MY HERO ACADEMIA ====================
-	{
-		Id = "OneForAll",
-		Franchise = "MyHeroAcademia",
-		Name = "One For All",
-		AnimeRef = "Full Cowling & Blackwhip",
-		Color = Color3.fromRGB(45, 225, 145),
-		SecondaryColor = Color3.fromRGB(225, 55, 65),
-		WeaponType = "FullCowling",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "Blackwhip",
-				Name = "Blackwhip",
-				Kanji = "黒鞭",
-				Cost = 35,
-				Behavior = "BlackwhipPull",
-				PullRadius = 16,
-				Duration = 4.0,
-				Color = Color3.fromRGB(35, 195, 145),
-			},
-			E = {
-				Key = "E",
-				Id = "DelawareSmash",
-				Name = "Fa Jin: Delaware Smash",
-				Kanji = "発勁 • デラウェアスマッシュ",
-				Cost = 55,
-				Behavior = "AirForceBlast",
-				BlastRadius = 16,
-				PushForce = 12,
-				Color = Color3.fromRGB(85, 245, 175),
-			},
-			R = {
-				Key = "R",
-				Id = "DetroitSmash",
-				Name = "OFA 100%: Detroit Smash",
-				Kanji = "ワン・フォー・オール100%",
-				Cost = 80,
-				Behavior = "OfaFullSmash",
-				CutsceneDuration = 2.5,
+				Behavior = "BajrangGun",
+				CastTime = 5.2,
+				HitAt = 4.35,
 				BossDamage = 480,
-				Color = Color3.fromRGB(50, 235, 155),
-			},
-		},
-	},
-	{
-		Id = "SymbolOfPeace",
-		Franchise = "MyHeroAcademia",
-		Name = "Symbol of Peace",
-		AnimeRef = "Plus Ultra Power",
-		Color = Color3.fromRGB(255, 205, 55),
-		SecondaryColor = Color3.fromRGB(45, 125, 245),
-		WeaponType = "HeroAura",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "TexasSmash",
-				Name = "Texas Smash",
-				Kanji = "テキサススマッシュ",
-				Cost = 35,
-				Behavior = "WindWaveSweep",
-				Width = 28,
-				Duration = 3.5,
-				Color = Color3.fromRGB(255, 215, 70),
-			},
-			E = {
-				Key = "E",
-				Id = "CarolinaSmash",
-				Name = "Carolina Smash",
-				Kanji = "カロライナスマッシュ",
-				Cost = 55,
-				Behavior = "CrossWindBlast",
-				BlastRadius = 16,
-				Duration = 3.5,
-				Color = Color3.fromRGB(65, 155, 255),
-			},
-			R = {
-				Key = "R",
-				Id = "UnitedStatesSmash",
-				Name = "United States of Smash",
-				Kanji = "ユナイテッドステーツオブスマッシュ",
-				Cost = 80,
-				Behavior = "UnitedStatesSmash",
-				CutsceneDuration = 2.5,
-				BossDamage = 500,
-				Color = Color3.fromRGB(255, 200, 45),
-			},
-		},
-	},
-	{
-		Id = "ExplosionKing",
-		Franchise = "MyHeroAcademia",
-		Name = "Explosion King",
-		AnimeRef = "Nitroglycerin Blast",
-		Color = Color3.fromRGB(255, 120, 35),
-		SecondaryColor = Color3.fromRGB(255, 215, 65),
-		WeaponType = "GrenadierBracers",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "ApShot",
-				Name = "AP Shot",
-				Kanji = "徹甲弾",
-				Cost = 35,
-				Behavior = "ApShotPierce",
-				DashHits = 4,
-				Duration = 4.0,
-				Color = Color3.fromRGB(255, 165, 45),
-			},
-			E = {
-				Key = "E",
-				Id = "StunGrenade",
-				Name = "Stun Grenade",
-				Kanji = "閃光弾",
-				Cost = 55,
-				Behavior = "StunExplosion",
-				BlastRadius = 16,
-				Duration = 3.5,
-				Color = Color3.fromRGB(255, 225, 95),
-			},
-			R = {
-				Key = "R",
-				Id = "HowitzerImpact",
-				Name = "Howitzer Impact",
-				Kanji = "ハウザーインパクト",
-				Cost = 80,
-				Behavior = "HowitzerImpact",
-				CutsceneDuration = 2.5,
-				BossDamage = 475,
-				Color = Color3.fromRGB(255, 95, 25),
-			},
-		},
-	},
-	{
-		Id = "HalfColdHalfHot",
-		Franchise = "MyHeroAcademia",
-		Name = "Half-Cold Half-Hot",
-		AnimeRef = "Ice & Flame Quirk",
-		Color = Color3.fromRGB(90, 210, 255),
-		SecondaryColor = Color3.fromRGB(255, 95, 40),
-		WeaponType = "IceFireShoulders",
-		UnlockedByDefault = true,
-		Skills = {
-			Q = {
-				Key = "Q",
-				Id = "IceWall",
-				Name = "Heaven-Piercing Ice",
-				Kanji = "穿天氷壁",
-				Cost = 35,
-				Behavior = "IceSpikes",
-				StrikeCount = 6,
-				Duration = 4.0,
-				Color = Color3.fromRGB(115, 225, 255),
-			},
-			E = {
-				Key = "E",
-				Id = "FlashfreezeHeatwave",
-				Name = "Flashfreeze Heatwave",
-				Kanji = "膨冷熱波",
-				Cost = 55,
-				Behavior = "SteamExplosion",
-				BlastRadius = 17,
-				Duration = 3.5,
-				Color = Color3.fromRGB(255, 125, 65),
-			},
-			R = {
-				Key = "R",
-				Id = "PhosphorAegir",
-				Name = "Phosphor: Glacial Aegir",
-				Kanji = "赫灼熱拳 • 燐",
-				Cost = 80,
-				Behavior = "PhosphorNova",
-				CutsceneDuration = 2.5,
-				BossDamage = 475,
-				Color = Color3.fromRGB(85, 205, 255),
+				Color = Color3.fromRGB(255, 65, 55),
 			},
 		},
 	},
 }
+
+-- The gacha roster lives in its own module; it joins the starters here.
+local Roster = require(script.Parent:WaitForChild("Roster"))
+for _, hero in ipairs(Roster.Heroes) do
+	table.insert(heroes, hero)
+end
 
 local heroById = {}
 for _, hero in ipairs(heroes) do
@@ -1023,5 +437,65 @@ end
 
 GameConfig.Heroes = heroes
 GameConfig.HeroById = heroById
+-- Six rarities, weakest first. Colours are shared by the shop, the capsule and the hero pages.
+GameConfig.Rarities = {
+	{ Id = "Common", Color = Color3.fromHex("4AA8FF"), Kanji = "並" }, -- blue
+	{ Id = "Rare", Color = Color3.fromHex("46D67A"), Kanji = "稀" }, -- green
+	{ Id = "Epic", Color = Color3.fromHex("B04BFF"), Kanji = "極" }, -- purple
+	{ Id = "Legendary", Color = Color3.fromHex("FFC62E"), Kanji = "伝" }, -- gold
+	{ Id = "Mythic", Color = Color3.fromHex("FF3B4E"), Kanji = "神" }, -- red
+	{ Id = "Prism", Color = Color3.fromHex("FF8CF0"), Kanji = "虹", Rainbow = true },
+}
+GameConfig.RarityRank = {}
+for i, r in ipairs(GameConfig.Rarities) do
+	GameConfig.RarityRank[r.Id] = i
+end
+
+GameConfig.HeroBanner = {
+	ROLL_COST = 150,
+	DUPLICATE_REFUND = 75,
+	Pool = Roster.Heroes,
+	Crews = Roster.Crews,
+	CrewById = Roster.CrewById,
+}
+
+-- The newest hero gets the event banner. Naming the next one here is all it takes: the previous hero
+-- then drops from the standard banner like everybody else.
+local EVENT_HERO = "KingOfCurses"
+
+-- Turns tier chances (percent, adding up to 100) into the exact chance of every hero. The server rolls on
+-- this very list and the shop prints it, so the odds on screen are always the real ones.
+local function odds(tiers: { [string]: number }, featured: string?, featuredChance: number?)
+	local list = {}
+	for _, tier in ipairs(GameConfig.Rarities) do
+		local members = {}
+		for _, h in ipairs(Roster.Heroes) do
+			if h.Rarity == tier.Id and h.Id ~= EVENT_HERO then
+				table.insert(members, h)
+			end
+		end
+		for _, h in ipairs(members) do
+			table.insert(list, { Hero = h, Chance = (tiers[tier.Id] or 0) / #members })
+		end
+	end
+	if featured then
+		table.insert(list, { Hero = heroById[featured], Chance = featuredChance or 0 })
+	end
+	return list
+end
+GameConfig.Banners = {
+	{
+		Id = "Event", Name = "NEW HERO", Featured = EVENT_HERO, Pity = 60, PityText = "guaranteed",
+		Odds = odds({ Common = 44, Rare = 32, Epic = 12.5, Legendary = 6.5, Mythic = 2.5, Prism = 0.5 }, EVENT_HERO, 2),
+	},
+	{
+		Id = "Standard", Name = "ALL HEROES", Pity = 30, PityRank = 4, PityText = "Legendary or better guaranteed",
+		Odds = odds({ Common = 44, Rare = 32, Epic = 13, Legendary = 7, Mythic = 3, Prism = 1 }),
+	},
+}
+GameConfig.BannerById = {}
+for _, b in ipairs(GameConfig.Banners) do
+	GameConfig.BannerById[b.Id] = b
+end
 
 return GameConfig

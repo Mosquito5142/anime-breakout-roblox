@@ -1,5 +1,5 @@
 --!strict
--- Server entry point for Anime Breakout: Ninja Valley (Phase 1 MVP)
+-- Server entry point for Anime Breakout: Shibuya Night
 -- Assumes this Script lives under ServerScriptService.Server alongside the server modules,
 -- and Shared modules live under ReplicatedStorage.Shared.
 

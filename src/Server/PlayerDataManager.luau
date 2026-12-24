@@ -18,6 +18,7 @@ export type PlayerProfile = {
 	EquippedStyle: string,
 	UnlockedHeroes: { string },
 	EquippedHero: string,
+	Pity: { [string]: number }, -- per banner: summons since the last guaranteed-class hero
 }
 
 local DATASTORE_NAME = "AnimeBreakout_PlayerData_v1"
@@ -60,6 +61,7 @@ local function createDefaultProfile(): PlayerProfile
 		EquippedStyle = GameConfig.GachaPool.StarterId,
 		UnlockedHeroes = getDefaultUnlockedHeroes(),
 		EquippedHero = GameConfig.STARTER_HERO,
+		Pity = {},
 	}
 end
 
@@ -71,6 +73,14 @@ local function sanitizeProfile(raw: any): PlayerProfile
 
 	if type(raw.Coins) == "number" and raw.Coins >= 0 then
 		profile.Coins = math.floor(raw.Coins)
+	end
+	if type(raw.Pity) == "table" then
+		for _, b in ipairs(GameConfig.Banners) do
+			local n = raw.Pity[b.Id]
+			if type(n) == "number" and n == n then
+				profile.Pity[b.Id] = math.clamp(math.floor(n), 0, b.Pity - 1)
+			end
+		end
 	end
 
 	-- Ball Styles
@@ -134,6 +144,7 @@ local function cloneProfile(profile: PlayerProfile): PlayerProfile
 		EquippedStyle = profile.EquippedStyle,
 		UnlockedHeroes = table.clone(profile.UnlockedHeroes),
 		EquippedHero = profile.EquippedHero,
+		Pity = table.clone(profile.Pity),
 	}
 end
 
@@ -178,6 +189,12 @@ local function saveProfile(userId: number)
 	else
 		warn(string.format("[PlayerDataManager] SetAsync failed for %d: %s", userId, tostring(err)))
 	end
+end
+
+-- Everyone in the plaza sees each other's hero and orb style, so publish them on the Player.
+local function publish(player: Player, profile: PlayerProfile)
+	player:SetAttribute("Hero", profile.EquippedHero)
+	player:SetAttribute("Style", profile.EquippedStyle)
 end
 
 local function rollWeightedStyle(): any
@@ -289,6 +306,74 @@ function PlayerDataManager.RollGacha(player: Player): { [string]: any }
 	}
 end
 
+-- What the banner's guarantee promises: the featured hero, or anything of PityRank and up.
+local function meetsPity(banner: any, hero: any): boolean
+	if banner.Featured then
+		return hero.Id == banner.Featured
+	end
+	return GameConfig.RarityRank[hero.Rarity] >= banner.PityRank
+end
+local function rollWeightedHero(banner: any, forced: boolean): any
+	local total = 0
+	for _, o in ipairs(banner.Odds) do
+		if not forced or meetsPity(banner, o.Hero) then
+			total += o.Chance
+		end
+	end
+	local roll = math.random() * total
+	local last = banner.Odds[1].Hero
+	for _, o in ipairs(banner.Odds) do
+		if not forced or meetsPity(banner, o.Hero) then
+			last = o.Hero
+			roll -= o.Chance
+			if roll <= 0 then
+				break
+			end
+		end
+	end
+	return last
+end
+PlayerDataManager._Roll = rollWeightedHero -- odds test hook
+
+function PlayerDataManager.RollHero(player: Player, bannerId: any): { [string]: any }
+	local pool = type(bannerId) == "string" and GameConfig.BannerById[bannerId] or GameConfig.BannerById.Standard
+	local profile = profiles[player.UserId] or loadProfile(player)
+	local banner = GameConfig.HeroBanner
+	if profile.Coins < banner.ROLL_COST then
+		return {
+			Success = false,
+			Message = string.format("Need %d Coins to summon!", banner.ROLL_COST),
+			Coins = profile.Coins,
+			Profile = cloneProfile(profile),
+		}
+	end
+
+	profile.Coins -= banner.ROLL_COST
+	local count = (profile.Pity[pool.Id] or 0) + 1
+	local hero = rollWeightedHero(pool, count >= pool.Pity)
+	profile.Pity[pool.Id] = meetsPity(pool, hero) and 0 or math.min(count, pool.Pity - 1)
+	local isDuplicate = table.find(profile.UnlockedHeroes, hero.Id) ~= nil
+	local refund = 0
+	if isDuplicate then
+		refund = banner.DUPLICATE_REFUND
+		profile.Coins += refund
+	else
+		table.insert(profile.UnlockedHeroes, hero.Id)
+	end
+	dirtyFlags[player.UserId] = true
+	task.spawn(saveProfile, player.UserId)
+
+	return {
+		Success = true,
+		HeroId = hero.Id,
+		Rarity = hero.Rarity,
+		IsDuplicate = isDuplicate,
+		Refund = refund,
+		Coins = profile.Coins,
+		Profile = cloneProfile(profile),
+	}
+end
+
 function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [string]: any }
 	local profile = profiles[player.UserId] or loadProfile(player)
 
@@ -318,6 +403,7 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 	end
 
 	profile.EquippedStyle = styleId
+	publish(player, profile)
 	dirtyFlags[player.UserId] = true
 	task.spawn(saveProfile, player.UserId)
 
@@ -357,6 +443,7 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 	end
 
 	profile.EquippedHero = heroId
+	publish(player, profile)
 	dirtyFlags[player.UserId] = true
 	task.spawn(saveProfile, player.UserId)
 
@@ -375,7 +462,7 @@ function PlayerDataManager.Init()
 	initialized = true
 
 	Players.PlayerAdded:Connect(function(player: Player)
-		loadProfile(player)
+		publish(player, loadProfile(player))
 	end)
 
 	Players.PlayerRemoving:Connect(function(player: Player)
@@ -388,7 +475,7 @@ function PlayerDataManager.Init()
 	end)
 
 	for _, player in ipairs(Players:GetPlayers()) do
-		loadProfile(player)
+		publish(player, loadProfile(player))
 	end
 
 	game:BindToClose(function()
@@ -407,6 +494,11 @@ function PlayerDataManager.Init()
 	local rollGachaFn = Remotes.RollGacha :: RemoteFunction
 	rollGachaFn.OnServerInvoke = function(player: Player)
 		return PlayerDataManager.RollGacha(player)
+	end
+
+	local rollHeroFn = Remotes.RollHero :: RemoteFunction
+	rollHeroFn.OnServerInvoke = function(player: Player, bannerId: any)
+		return PlayerDataManager.RollHero(player, bannerId)
 	end
 
 	local equipFn = Remotes.EquipBallStyle :: RemoteFunction

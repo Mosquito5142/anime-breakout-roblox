@@ -1,16 +1,18 @@
 --!strict
--- Server-authoritative 60Hz analytical 2D-on-XZ Breakout physics engine (Plan v3: 16 Heroes / 48 Skills).
--- ZERO Enum.Material.Neon (uses SmoothPlastic + Highlight ink outlines).
--- Implements all 32 Q/E Ball-Transform & Strike behaviors + all 16 R 2.5s Cutscenes.
+-- Server-authoritative 60Hz analytical 2D-on-XZ Breakout physics engine (Plan v2).
+-- Balls are plain spheres here; clients draw them as hero characters from the Hero/Mode attributes.
+-- Every skill freezes the match for skill.CastTime while clients play its cutscene, then lands at HitAt.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Kit = ReplicatedStorage:WaitForChild("Kit")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local HeroPowers = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HeroPowers"))
 
 local BreakoutEngine = {}
 BreakoutEngine.__index = BreakoutEngine
@@ -21,6 +23,7 @@ local BALL_RESPAWN_DELAY = 1.5
 local BOSS_HIT_COOLDOWN = 0.16
 local PIERCE_BLOCK_COOLDOWN = 0.18
 local HITSTOP_TIMESCALE = 0.06
+local BLOCK_FLIP = CFrame.Angles(0, math.pi, 0)
 
 export type PlayerPaddleState = {
 	player: Player,
@@ -77,11 +80,12 @@ type BallObj = {
 	lastBossHitAt: number,
 	pierceCooldowns: { [number]: number },
 	part: BasePart,
-	highlight: Highlight?,
+	light: PointLight?,
 	style: any,
 	customColor: Color3?,
-	-- Ball-Transform state
+	-- Plan v2 Ball-Transform state
 	transformBehavior: string?,
+	transformVfx: string?,
 	transformUntil: number,
 	transformColor: Color3?,
 	transformDamageMult: number,
@@ -90,87 +94,13 @@ type BallObj = {
 	transformHitsLeft: number,
 	transformTickAt: number,
 	transformVfxAt: number,
-	transformSpin: number,
-	attachments: { BasePart },
+	steerAt: number,
 }
 
 local LEGACY_SKILL_KEY_MAP: { [string]: string } = {
 	ShadowClone = "Q",
 	Kamehameha = "E",
 	GiantSpiritBomb = "R",
-}
-
-local CUTSCENE_BEHAVIORS: { [string]: boolean } = {
-	BajrangGun = true,
-	AsuraBlades = true,
-	HellMemories = true,
-	EnteiSun = true,
-	TailedBeastBomb = true,
-	IndraArrow = true,
-	KamuiShuriken = true,
-	TengaiShinsei = true,
-	HollowPurple = true,
-	MalevolentShrine = true,
-	SoulBlackFlash = true,
-	MahoragaWheel = true,
-	OfaFullSmash = true,
-	UnitedStatesSmash = true,
-	HowitzerImpact = true,
-	PhosphorNova = true,
-}
-
-local DASH_PIERCE_BEHAVIORS: { [string]: boolean } = {
-	BandanaDashSlash = true,
-	FlameKickDash = true,
-	FireFistPunch = true,
-	LightningPierce = true,
-	ShadowHounds = true,
-	ApShotPierce = true,
-}
-
-local CHAIN_SNAP_BEHAVIORS: { [string]: boolean } = {
-	RubberRicochet = true,
-	ChidoriChain = true,
-	BlackFlashChain = true,
-}
-
-local PULL_VORTEX_BEHAVIORS: { [string]: boolean } = {
-	GravityPull = true,
-	KamuiWarp = true,
-	BlackwhipPull = true,
-}
-
-local AURA_SHRED_BEHAVIORS: { [string]: boolean } = {
-	SwordTornado = true,
-	Rasenshuriken = true,
-	BlackFlames = true,
-	WoodDragonCoil = true,
-	BlueFlameBurst = true,
-}
-
-local CLONE_SPLIT_BEHAVIORS: { [string]: boolean } = {
-	ShadowCloneSplit = true,
-	FlameBarrage = true,
-}
-
-local BLAST_PUSH_BEHAVIORS: { [string]: boolean } = {
-	RepulsionBlast = true,
-	AirForceBlast = true,
-	DivineFlameArrow = true,
-	CrossWindBlast = true,
-	StunExplosion = true,
-	SteamExplosion = true,
-	DismantleSlash = true,
-}
-
-local WAVE_SWEEP_BEHAVIORS: { [string]: boolean } = {
-	FireWaveSweep = true,
-	WindWaveSweep = true,
-}
-
-local MULTI_STRIKE_BEHAVIORS: { [string]: boolean } = {
-	NueThunder = true,
-	IceSpikes = true,
 }
 
 local function getOrCreateArenaFolder(name: string): Folder
@@ -197,18 +127,6 @@ local function getOrCreateArenaFolder(name: string): Folder
 	newFolder.Name = name
 	newFolder.Parent = arena
 	return newFolder
-end
-
-local function addInkHighlight(target: Instance, fillColor: Color3, fillTransparency: number?): Highlight
-	local hl = Instance.new("Highlight")
-	hl.Name = "CelOutline"
-	hl.FillColor = fillColor
-	hl.FillTransparency = fillTransparency or 0.78
-	hl.OutlineColor = Color3.fromRGB(16, 18, 28)
-	hl.OutlineTransparency = 0
-	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.Parent = target
-	return hl
 end
 
 local function circleIntersectsAABB(cx: number, cz: number, r: number, bx: number, bz: number, halfW: number, halfD: number): (boolean, number, number)
@@ -265,6 +183,7 @@ function BreakoutEngine.new(playerStates: { [Player]: PlayerPaddleState }, callb
 	self.blocks = {} :: { BlockObj }
 	self.balls = {} :: { BallObj }
 
+	self.carsInAir = 0
 	self.nextBlockId = 1
 	self.nextBallId = 1
 
@@ -274,7 +193,10 @@ function BreakoutEngine.new(playerStates: { [Player]: PlayerPaddleState }, callb
 	self.teamGauge = 0
 	self.pendingRespawnAt = nil :: number?
 	self.hitstopUntil = 0
+	self.pace = 0 -- extra ball speed earned by keeping the rally alive
 	self.cutsceneFrozenUntil = 0
+	self.singularities = {} :: { any }
+	self.powers = {} :: { [string]: any } -- lasting roster powers, see HeroPowers
 
 	return self
 end
@@ -328,6 +250,7 @@ function BreakoutEngine:Start()
 		return
 	end
 	self.running = true
+	self.pace = 0
 
 	self:ClearArenaObjects()
 	self:SpawnInitialLayout()
@@ -351,18 +274,9 @@ function BreakoutEngine:Stop()
 	self:ClearArenaObjects()
 end
 
-function BreakoutEngine:ClearBallAttachments(ball: BallObj)
-	for _, att in ipairs(ball.attachments) do
-		if att and att.Parent then
-			att:Destroy()
-		end
-	end
-	table.clear(ball.attachments)
-end
-
 function BreakoutEngine:ClearBallTransform(ball: BallObj)
-	self:ClearBallAttachments(ball)
 	ball.transformBehavior = nil
+	ball.transformVfx = nil
 	ball.transformUntil = 0
 	ball.transformColor = nil
 	ball.transformDamageMult = 1.0
@@ -371,13 +285,16 @@ function BreakoutEngine:ClearBallTransform(ball: BallObj)
 	ball.transformHitsLeft = 0
 	ball.piercing = false
 	ball.radius = ball.baseRadius
+	ball.part:SetAttribute("Mode", "")
 
 	if ball.part and ball.part.Parent then
 		ball.part.Size = Vector3.new(ball.radius * 2, ball.radius * 2, ball.radius * 2)
 		local restoreColor = ball.customColor or ball.style.Color
 		ball.part.Color = restoreColor
-		if ball.highlight then
-			ball.highlight.FillColor = restoreColor
+		if ball.light then
+			ball.light.Color = restoreColor
+			ball.light.Range = ball.isClone and 12 or 20
+			ball.light.Brightness = ball.isClone and 1.6 or 2.8
 		end
 	end
 end
@@ -391,12 +308,13 @@ function BreakoutEngine:ClearArenaObjects()
 	table.clear(self.blocks)
 
 	for _, ball in ipairs(self.balls) do
-		self:ClearBallAttachments(ball)
 		if ball.part then
 			ball.part:Destroy()
 		end
 	end
 	table.clear(self.balls)
+	table.clear(self.singularities)
+	table.clear(self.powers)
 
 	self.blocksFolder:ClearAllChildren()
 	self.ballsFolder:ClearAllChildren()
@@ -415,42 +333,37 @@ function BreakoutEngine:UpdateBlockCFrame(block: BlockObj)
 	if not block.part or not block.part.Parent then
 		return
 	end
-	local cf = CFrame.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z)
-	block.part.CFrame = cf
+	local extra = block :: any
+	local cf = CFrame.new(self.arenaOrigin.X + block.x, (extra.baseY or self.blockY) + (extra.lift or 0), self.arenaOrigin.Z + block.z)
+	if extra.turn then
+		cf *= extra.turn
+	end
+	local worn = 1 - block.hp / block.maxHP -- battered blocks sit crooked
+	block.part.CFrame = cf * CFrame.Angles(0, worn * 0.22, worn * 0.16)
 	if block.accentPart and block.accentPart.Parent then
-		block.accentPart.CFrame = cf * CFrame.new(0, block.part.Size.Y * 0.5 + 0.15, 0)
+		block.accentPart.CFrame = cf * BLOCK_FLIP * CFrame.new(block.accentPart:GetAttribute("C") :: Vector3) * BLOCK_FLIP
 	end
 end
 
-function BreakoutEngine:CreateBlock(typeId: string, x: number, z: number): BlockObj
+function BreakoutEngine:CreateBlock(typeId: string, x: number, z: number, mesh: string?, yaw: number?): BlockObj
 	local cfg = GameConfig.BlockTypes[typeId] or GameConfig.BlockTypes.Normal
 	local size: Vector3 = cfg.Size
 
-	local part = Instance.new("Part")
+	local src = (mesh and Kit:FindFirstChild(mesh) or Kit:FindFirstChild("Block_" .. typeId) or Kit.Block_Normal) :: BasePart
+	local part = src:Clone()
 	part.Name = string.format("Block_%s_%d", typeId, self.nextBlockId)
-	part.Size = size
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-	part.Material = Enum.Material.SmoothPlastic
-	part.TopSurface = Enum.SurfaceType.Studs
-	part.BottomSurface = Enum.SurfaceType.Inlet
-	part.Color = cfg.Color
+	part.CastShadow = true
 	part.CFrame = CFrame.new(self.arenaOrigin.X + x, self.blockY, self.arenaOrigin.Z + z)
+	local glowSrc = Kit:FindFirstChild("Block_" .. typeId .. "_Glow")
+	local accent: BasePart? = nil
+	if glowSrc then
+		local glow = glowSrc:Clone() :: BasePart
+		glow.Name = "Accent"
+		glow.CFrame = part.CFrame
+		glow.Parent = part
+		accent = glow
+	end
 	part.Parent = self.blocksFolder
-
-	local accent = Instance.new("Part")
-	accent.Name = "Accent"
-	accent.Size = Vector3.new(size.X - 0.6, 0.35, 0.55)
-	accent.Anchored = true
-	accent.CanCollide = false
-	accent.CanTouch = false
-	accent.CanQuery = false
-	accent.Material = Enum.Material.SmoothPlastic
-	accent.Color = cfg.AccentColor
-	accent.CFrame = part.CFrame * CFrame.new(0, size.Y * 0.5 + 0.15, 0)
-	accent.Parent = part
 
 	local block: BlockObj = {
 		id = self.nextBlockId,
@@ -465,8 +378,14 @@ function BreakoutEngine:CreateBlock(typeId: string, x: number, z: number): Block
 		accentPart = accent,
 		destroyed = false,
 	}
+	if mesh then -- a prop standing in for a block: modelled at its own scale, resting on the ground
+		part.Size = src.Size * GameConfig.CAR_SCALE
+		;(block :: any).turn = CFrame.Angles(0, yaw or 0, 0)
+		;(block :: any).baseY = self.arenaOrigin.Y + part.Size.Y / 2
+	end
 	self.nextBlockId += 1
 	table.insert(self.blocks, block)
+	self:UpdateBlockCFrame(block)
 	return block
 end
 
@@ -491,25 +410,49 @@ function BreakoutEngine:SpawnInitialLayout()
 	end
 end
 
-function BreakoutEngine:SpawnArmoredRow(zPos: number?)
-	local targetZ = zPos or -23.5
-	local cols = 7
-	local spacingX = 7.0
-	local startX = -((cols - 1) * spacingX) * 0.5
-
-	for c = 1, cols do
-		local x = startX + (c - 1) * spacingX
-		local occupied = false
+-- A free spot in the open middle of the street for something the boss throws, or nil.
+function BreakoutEngine:FindObstacleSpot(halfW: number, halfD: number): (number?, number?)
+	local cars = 0
+	for _, b in ipairs(self.blocks) do
+		if not b.destroyed and b.typeId == "Car" then
+			cars += 1
+		end
+	end
+	cars += self.carsInAir
+	if cars >= GameConfig.CAR_MAX then
+		return nil, nil
+	end
+	for _ = 1, 24 do
+		local x = math.random(-20, 20)
+		local z = math.random() * (GameConfig.CAR_MAX_Z - GameConfig.CAR_MIN_Z) + GameConfig.CAR_MIN_Z
+		local free = true
 		for _, b in ipairs(self.blocks) do
-			if not b.destroyed and math.abs(b.x - x) < 4.5 and math.abs(b.z - targetZ) < 2.5 then
-				occupied = true
+			if not b.destroyed and math.abs(b.x - x) < b.halfW + halfW + 0.8 and math.abs(b.z - z) < b.halfD + halfD + 0.8 then
+				free = false
 				break
 			end
 		end
-		if not occupied then
-			self:CreateBlock("Armored", x, targetZ)
+		if free then
+			return x, z
 		end
 	end
+	return nil, nil
+end
+
+-- A thrown car has landed: from now on it is an obstacle like any other block.
+function BreakoutEngine:LandCar(x: number, z: number, mesh: string, yaw: number)
+	if not self.running then
+		return
+	end
+	local cfg = GameConfig.BlockTypes.Car
+	-- whatever it lands on is moved out of the way first: balls are never caught inside it
+	for _, ball in ipairs(self.balls) do
+		if math.abs(ball.x - x) < cfg.Size.X / 2 + ball.radius and math.abs(ball.z - z) < cfg.Size.Z / 2 + ball.radius then
+			ball.z = z - cfg.Size.Z / 2 - ball.radius - 0.1
+			ball.vz = -math.abs(ball.vz)
+		end
+	end
+	self:CreateBlock("Car", x, z, mesh, yaw)
 end
 
 function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number, isClone: boolean, owner: Player?, expiresAt: number?, customColor: Color3?): BallObj?
@@ -545,11 +488,20 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 	part.CanQuery = false
 	part.Material = Enum.Material.SmoothPlastic
 	part.Color = ballColor
-	part.Transparency = isClone and 0.12 or 0
+	part.Transparency = isClone and 0.15 or 0
 	part.CFrame = CFrame.new(self.arenaOrigin.X + x, self.arenaOrigin.Y + baseRadius + 0.25, self.arenaOrigin.Z + z)
+	local ownerState = owner and self.playerStates[owner]
+	part:SetAttribute("BallId", self.nextBallId)
+	part:SetAttribute("Hero", ownerState and ownerState.heroId or GameConfig.STARTER_HERO)
+	part:SetAttribute("Mode", "")
+
 	part.Parent = self.ballsFolder
 
-	local hl = addInkHighlight(part, ballColor, 0.72)
+	local light = Instance.new("PointLight")
+	light.Color = ballColor
+	light.Range = isClone and 10 or 14
+	light.Brightness = isClone and 0.8 or 1.2
+	light.Parent = part
 
 	local ball: BallObj = {
 		id = self.nextBallId,
@@ -568,10 +520,11 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 		lastBossHitAt = 0,
 		pierceCooldowns = {},
 		part = part,
-		highlight = hl,
+		light = light,
 		style = style,
 		customColor = customColor,
 		transformBehavior = nil,
+		transformVfx = nil,
 		transformUntil = 0,
 		transformColor = nil,
 		transformDamageMult = 1.0,
@@ -580,8 +533,7 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 		transformHitsLeft = 0,
 		transformTickAt = 0,
 		transformVfxAt = 0,
-		transformSpin = 0,
-		attachments = {},
+		steerAt = 0,
 	}
 	self.nextBallId += 1
 	table.insert(self.balls, ball)
@@ -604,18 +556,18 @@ function BreakoutEngine:SpawnPrimaryBall(preferredOwner: Player?): BallObj?
 	return self:CreateBall(spawnX, GameConfig.PADDLE_Z - 4.5, vx, vz, false, owner, nil, nil)
 end
 
-function BreakoutEngine:GetOrSpawnPrimaryBall(player: Player): BallObj?
-	for _, b in ipairs(self.balls) do
-		if not b.isClone and b.lastHitBy == player then
-			return b
-		end
-	end
+-- The ball a cast belongs to: the player's own, else any real ball in play. nil while none is.
+function BreakoutEngine:GetPrimaryBall(player: Player): BallObj?
+	local any: BallObj? = nil
 	for _, b in ipairs(self.balls) do
 		if not b.isClone then
-			return b
+			if b.lastHitBy == player then
+				return b
+			end
+			any = any or b
 		end
 	end
-	return self:SpawnPrimaryBall(player)
+	return any
 end
 
 function BreakoutEngine:FindNearestBlock(x: number, z: number, excludeBlockId: number?): BlockObj?
@@ -635,112 +587,15 @@ function BreakoutEngine:FindNearestBlock(x: number, z: number, excludeBlockId: n
 	return best
 end
 
-function BreakoutEngine:SnapBallTowardNearestTarget(ball: BallObj, excludeBlockId: number?, speedScale: number)
-	local targetX: number
-	local targetZ: number
-	local nearest = self:FindNearestBlock(ball.x, ball.z, excludeBlockId)
-	if nearest then
-		targetX = nearest.x
-		targetZ = nearest.z
-	else
-		local bossPos = GameConfig.Boss.ShadowShogun.Position
-		targetX = bossPos.X - self.arenaOrigin.X
-		targetZ = bossPos.Z - self.arenaOrigin.Z
-	end
-
-	local dx = targetX - ball.x
-	local dz = targetZ - ball.z
+function BreakoutEngine:SnapBallTowardBoss(ball: BallObj, speedScale: number)
+	local bossPos = GameConfig.Boss.ShadowShogun.Position
+	local dx = bossPos.X - self.arenaOrigin.X - ball.x
+	local dz = bossPos.Z - self.arenaOrigin.Z - ball.z
 	local dist = math.sqrt(dx * dx + dz * dz)
 	if dist > 0.01 then
 		local spd = math.min(ball.speed * speedScale, GameConfig.BALL_MAX_SPEED * 1.25)
 		ball.vx = (dx / dist) * spd
 		ball.vz = (dz / dist) * spd
-	end
-end
-
-function BreakoutEngine:AttachBandanaAndKatanasToBall(ball: BallObj, bladeColor: Color3)
-	self:ClearBallAttachments(ball)
-
-	local bandana = Instance.new("Part")
-	bandana.Name = "BallBandana"
-	bandana.Shape = Enum.PartType.Cylinder
-	bandana.Size = Vector3.new(1.1, ball.radius * 2.15, ball.radius * 2.15)
-	bandana.Color = Color3.fromRGB(16, 85, 42)
-	bandana.Material = Enum.Material.SmoothPlastic
-	bandana.Anchored = true
-	bandana.CanCollide = false
-	bandana.CanTouch = false
-	bandana.CanQuery = false
-	bandana.Parent = self.ballsFolder
-	addInkHighlight(bandana, Color3.fromRGB(16, 85, 42), 0.85)
-	table.insert(ball.attachments, bandana)
-
-	for idx = 1, 3 do
-		local blade = Instance.new("Part")
-		blade.Name = "BallKatana_" .. tostring(idx)
-		blade.Size = Vector3.new(0.28, 0.45, 5.2)
-		blade.Color = bladeColor
-		blade.Material = Enum.Material.SmoothPlastic
-		blade.Anchored = true
-		blade.CanCollide = false
-		blade.CanTouch = false
-		blade.CanQuery = false
-		blade.Parent = self.ballsFolder
-		addInkHighlight(blade, bladeColor, 0.75)
-		table.insert(ball.attachments, blade)
-	end
-end
-
-function BreakoutEngine:AttachOrbitBladesToBall(ball: BallObj, bladeColor: Color3, count: number, length: number)
-	self:ClearBallAttachments(ball)
-	for idx = 1, count do
-		local blade = Instance.new("Part")
-		blade.Name = "OrbitBlade_" .. tostring(idx)
-		blade.Size = Vector3.new(0.35, 0.75, length)
-		blade.Color = bladeColor
-		blade.Material = Enum.Material.SmoothPlastic
-		blade.Transparency = 0.1
-		blade.Anchored = true
-		blade.CanCollide = false
-		blade.CanTouch = false
-		blade.CanQuery = false
-		blade.Parent = self.ballsFolder
-		addInkHighlight(blade, bladeColor, 0.75)
-		table.insert(ball.attachments, blade)
-	end
-end
-
-function BreakoutEngine:UpdateBallAttachments(ball: BallObj, dt: number)
-	if #ball.attachments == 0 then
-		return
-	end
-	ball.transformSpin += dt * 14
-	local center = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
-
-	if ball.transformBehavior == "BandanaDashSlash" then
-		local bandana = ball.attachments[1]
-		if bandana and bandana.Parent then
-			bandana.CFrame = CFrame.new(center + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, ball.transformSpin * 0.3, math.rad(90))
-		end
-		for idx = 2, #ball.attachments do
-			local blade = ball.attachments[idx]
-			if blade and blade.Parent then
-				local angle = ball.transformSpin + (idx - 2) * (math.pi * 2 / 3)
-				local ox = math.cos(angle) * (ball.radius + 1.8)
-				local oz = math.sin(angle) * (ball.radius + 1.8)
-				blade.CFrame = CFrame.new(center + Vector3.new(ox, 0, oz)) * CFrame.Angles(0, -angle, 0)
-			end
-		end
-	else
-		local r = math.max(ball.radius + 1.5, ball.transformRadius * 0.65)
-		for idx, blade in ipairs(ball.attachments) do
-			if blade and blade.Parent then
-				local angle = ball.transformSpin * 1.4 + (idx - 1) * (math.pi * 2 / #ball.attachments)
-				local ox = math.cos(angle) * r
-				local oz = math.sin(angle) * r
-				blade.CFrame = CFrame.new(center + Vector3.new(ox, 0.3, oz)) * CFrame.Angles(0, -angle, math.rad(15))
-			end
-		end
 	end
 end
 
@@ -779,6 +634,10 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 			block.part:Destroy()
 		end
 
+		HeroPowers.BlockBroken(self, block, attacker)
+		if not self.running then
+			return
+		end
 		self.combo += 1
 		local energyAward = (block.typeId == "Energy") and ENERGY_BLOCK_GAIN or (cfg.EnergyGain or 4)
 		self:AddEnergy(attacker, energyAward)
@@ -791,6 +650,7 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 			Damage = damage,
 			BlockType = block.typeId,
 			IsBomb = block.typeId == "Bomb",
+			Sliced = self.slicing == true,
 		})
 
 		if block.typeId == "Bomb" and not fromBomb then
@@ -819,10 +679,7 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 			end
 		end
 	else
-		local ratio = math.clamp(block.hp / block.maxHP, 0.25, 1)
-		if block.part then
-			block.part.Color = cfg.Color:Lerp(Color3.fromRGB(255, 255, 255), (1 - ratio) * 0.45)
-		end
+		self:UpdateBlockCFrame(block)
 		local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 		vfxEvent:FireAllClients("BlockHit", {
 			Position = worldPos,
@@ -865,75 +722,6 @@ function BreakoutEngine:TriggerBalloonShockwave(ball: BallObj)
 	end
 end
 
-function BreakoutEngine:ExecuteBlastBehavior(behavior: string, player: Player, ball: BallObj, skill: any, skillColor: Color3)
-	local blastRadius = skill.BlastRadius or skill.Radius or 16
-	local pushForce = skill.PushForce or 0
-	local blastSq = blastRadius * blastRadius
-	local ballWorldPos = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
-	local targetBossPos = GameConfig.Boss.ShadowShogun.Position
-
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients(behavior, {
-		Position = ballWorldPos,
-		Radius = blastRadius,
-		Color = skillColor,
-	})
-
-	local minBlockX = -self.halfWidth + 3
-	local maxBlockX = self.halfWidth - 3
-	local minBlockZ = -self.halfDepth + 12
-	local maxBlockZ = GameConfig.PADDLE_Z - 8
-
-	local hitBlocks: { BlockObj } = {}
-	for _, block in ipairs(self.blocks) do
-		if not block.destroyed then
-			local dx = block.x - ball.x
-			local dz = block.z - ball.z
-			local distSq = dx * dx + dz * dz
-			if distSq <= blastSq then
-				if pushForce > 0 then
-					local dist = math.max(0.5, math.sqrt(distSq))
-					local nx = dx / dist
-					local nz = (behavior == "AirForceBlast") and -1.0 or (dz / dist)
-					block.x = math.clamp(block.x + nx * pushForce, minBlockX, maxBlockX)
-					block.z = math.clamp(block.z + nz * pushForce, minBlockZ, maxBlockZ)
-					self:UpdateBlockCFrame(block)
-				end
-				table.insert(hitBlocks, block)
-			end
-		end
-	end
-
-	for _, block in ipairs(hitBlocks) do
-		if not block.destroyed then
-			self:DamageBlock(block, 2, player, true)
-			if not self.running then
-				return
-			end
-			if pushForce > 0 then
-				for _, neighbor in ipairs(self.blocks) do
-					if not neighbor.destroyed and neighbor.id ~= block.id then
-						if math.abs(neighbor.x - block.x) < 5.2 and math.abs(neighbor.z - block.z) < 3.2 then
-							self:DamageBlock(neighbor, 1, player, true)
-							if not self.running then
-								return
-							end
-						end
-					end
-				end
-			end
-		end
-	end
-
-	local bdx = (targetBossPos.X - self.arenaOrigin.X) - ball.x
-	local bdz = (targetBossPos.Z - self.arenaOrigin.Z) - ball.z
-	if (bdx * bdx + bdz * bdz) <= (blastRadius + 14) * (blastRadius + 14) then
-		self.callbacks.onBossDamaged(145, player, ballWorldPos)
-	else
-		self.callbacks.onBossDamaged(80, player, targetBossPos)
-	end
-end
-
 function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): boolean
 	if not self.running or self:IsFrozen() then
 		return false
@@ -957,325 +745,241 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 	if pState.energy < skill.Cost then
 		return false
 	end
+	local primaryBall = self:GetPrimaryBall(player)
+	if not primaryBall then
+		return false -- nothing in play to cast from; the energy is kept
+	end
 	pState.energy -= skill.Cost
 
 	local behavior: string = skill.Behavior or ""
 	local skillColor: Color3 = skill.Color or hero.Color
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 	local cutsceneEvent = Remotes.CutsceneEvent :: RemoteEvent
 
-	local heroWorldPos = Vector3.new(self.arenaOrigin.X + pState.x, self.arenaOrigin.Y + 3.2, self.arenaOrigin.Z + GameConfig.PADDLE_Z + 1.5)
 	local targetBossPos = GameConfig.Boss.ShadowShogun.Position
 
-	local primaryBall = self:GetOrSpawnPrimaryBall(player)
-	local ballWorldPos = primaryBall
-		and Vector3.new(self.arenaOrigin.X + primaryBall.x, self.arenaOrigin.Y + primaryBall.radius + 0.25, self.arenaOrigin.Z + primaryBall.z)
-		or heroWorldPos
+	self:ClearBallTransform(primaryBall) -- a new technique always starts from the normal form
+	HeroPowers.EndStrike(primaryBall)
+	-- the ball stays exactly where it is: the performer acts there and the technique leaves from there
+	local ballWorldPos = Vector3.new(self.arenaOrigin.X + primaryBall.x, self.arenaOrigin.Y + primaryBall.radius + 0.25, self.arenaOrigin.Z + primaryBall.z)
 
-	-- Fire HeroUltimate for HUD Kanji Cut-In Banner + Procedural Hero Pose
-	vfxEvent:FireAllClients("HeroUltimate", {
+	local castTime: number = skill.CastTime or 1.6
+	local hitAt: number = skill.HitAt or castTime
+	local aimX, aimZ = HeroPowers.Aim(self)
+	self:FreezeForCutscene(castTime)
+
+	cutsceneEvent:FireAllClients({
 		HeroId = hero.Id,
 		HeroName = hero.Name,
 		SkillKey = skill.Key,
 		SkillId = skill.Id,
 		Behavior = behavior,
-		Kanji = skill.Kanji,
 		Name = skill.Name,
-		Origin = ballWorldPos,
-		HeroOrigin = heroWorldPos,
-		Target = targetBossPos,
-		Radius = skill.Radius or skill.PullRadius or skill.BlastRadius or skill.ShockRadius or 8,
-		Duration = skill.Duration or 4.5,
+		Kanji = skill.Kanji,
+		Duration = castTime,
+		HitAt = hitAt,
+		RadiusMult = skill.RadiusMult,
+		BallId = primaryBall.id,
+		BallPosition = ballWorldPos,
+		AimPosition = Vector3.new(self.arenaOrigin.X + aimX, self.arenaOrigin.Y, self.arenaOrigin.Z + aimZ),
+		BossPosition = targetBossPos,
 		Color = skillColor,
 		SecondaryColor = hero.SecondaryColor,
 		PlayerName = player.Name,
 		UserId = player.UserId,
 	})
 
-	-- ===== ALL 16 R CUTSCENE ULTIMATES (2.5s Full World Freeze + CutsceneEvent) =====
-	if CUTSCENE_BEHAVIORS[behavior] then
-		local cutsceneDur = skill.CutsceneDuration or 2.5
-		self:FreezeForCutscene(cutsceneDur)
+	task.delay(hitAt, function()
+		if self.running then
+			self:LandSkill(player, skill, skillColor, aimX, aimZ, primaryBall)
+		end
+	end)
+	return true
+end
 
-		cutsceneEvent:FireAllClients({
-			HeroId = hero.Id,
-			HeroName = hero.Name,
-			Behavior = behavior,
-			SkillId = skill.Id,
-			Name = skill.Name,
-			Kanji = skill.Kanji,
-			Duration = cutsceneDur,
-			HeroPosition = heroWorldPos,
-			BallPosition = ballWorldPos,
-			BossPosition = targetBossPos,
-			Color = skillColor,
-			SecondaryColor = hero.SecondaryColor,
-			PlayerName = player.Name,
-			UserId = player.UserId,
-		})
+-- The one roster power that borrows the homing sprint physics.
+local BALL_KIND = { Raikiri = "BandanaDashSlash" }
 
-		task.delay(cutsceneDur, function()
+function BreakoutEngine:BeginTransform(ball: BallObj, player: Player, skill: any, color: Color3, speedMult: number, damageMult: number)
+	self:ClearBallTransform(ball)
+	local kind = BALL_KIND[skill.Behavior]
+	ball.transformBehavior = kind or skill.Behavior
+	ball.transformVfx = kind and "HeroRush" or nil
+	ball.transformUntil = os.clock() + (skill.Duration or 4.5) + math.max(0, self.cutsceneFrozenUntil - os.clock())
+	ball.transformColor = color
+	ball.transformSpeedMult = speedMult
+	ball.transformDamageMult = damageMult
+	ball.lastHitBy = player
+	ball.steerAt = 0
+	ball.part:SetAttribute("Mode", skill.Behavior)
+	if ball.light then
+		ball.light.Color = color
+		ball.light.Range = 26
+		ball.light.Brightness = 2.4
+	end
+	if ball.vz > 0 then
+		ball.vz = -ball.vz -- never hand the ball back already falling
+	end
+end
+
+-- Damages every block the test accepts. Returns false once the match has ended.
+function BreakoutEngine:DamageWhere(player: Player, damage: number, test: (BlockObj) -> boolean): boolean
+	for _, block in ipairs(self.blocks) do
+		if not block.destroyed and test(block) then
+			self:DamageBlock(block, damage, player, true)
 			if not self.running then
-				return
+				return false
 			end
-			local afterNow = os.clock()
-			local ball = self:GetOrSpawnPrimaryBall(player)
+		end
+	end
+	return true
+end
 
-			if behavior == "AsuraBlades" then
-				if ball then
-					self:ClearBallTransform(ball)
-					ball.transformBehavior = "AsuraBlades"
-					ball.transformUntil = afterNow + (skill.Duration or 6.5)
-					ball.transformColor = skillColor
-					ball.transformDamageMult = skill.DamageMult or 3.2
-					ball.transformSpeedMult = 1.15
-					ball.piercing = true
-					ball.radius = ball.baseRadius * 1.9
-					ball.lastHitBy = player
-					ball.part.Size = Vector3.new(ball.radius * 2, ball.radius * 2, ball.radius * 2)
-					ball.part.Color = skillColor
-					if ball.highlight then
-						ball.highlight.FillColor = skillColor
-					end
-					if ball.vz > 0 then
-						ball.vz = -math.abs(ball.vz)
-					end
-					self:AttachOrbitBladesToBall(ball, skillColor, 4, 6.8)
+-- Applies a skill's gameplay effect once its cutscene connects.
+function BreakoutEngine:LandSkill(player: Player, skill: any, color: Color3, aimX: number, aimZ: number, ball: BallObj)
+	local behavior: string = skill.Behavior
+	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+	local bossPos = GameConfig.Boss.ShadowShogun.Position
+	if not ball.part.Parent then
+		return
+	end
+	-- the flight at the boss starts when the cutscene lets go, whatever else the skill does
+	task.defer(function()
+		if self.running and ball.part.Parent then
+			HeroPowers.BeginStrike(self, ball, player, skill, color)
+		end
+	end)
 
-					for i = 1, 6 do
-						local spread = ((i - 1) / 5) * 2 - 1
-						local ang = spread * math.rad(48)
-						self:CreateBall(ball.x, ball.z, math.sin(ang), -math.cos(ang), true, player, afterNow + 5.5, skillColor)
+	if behavior == "BandanaDashSlash" then
+		self:BeginTransform(ball, player, skill, color, 1.75, 1.2)
+		ball.transformHitsLeft = skill.DashHits or 9
+		ball.piercing = true
+	elseif behavior == "SwordTornado" then
+		self:BeginTransform(ball, player, skill, color, 0.95, 1.6)
+		ball.transformRadius = skill.Radius or 6
+	elseif behavior == "RubberRicochet" then
+		self:BeginTransform(ball, player, skill, color, 1.4, 1.5)
+		ball.transformHitsLeft = skill.ChainHits or 9
+	elseif behavior == "GiantBalloon" then
+		self:BeginTransform(ball, player, skill, color, 0.9, 2.0)
+		ball.transformRadius = skill.ShockRadius or 11
+		ball.radius = ball.baseRadius * (skill.RadiusMult or 2.4)
+		ball.part.Size = Vector3.one * ball.radius * 2
+		-- grow away from the rails so the first frame is not already a bounce
+		ball.x = math.clamp(ball.x, -self.halfWidth + ball.radius + 0.1, self.halfWidth - ball.radius - 0.1)
+		ball.z = math.clamp(ball.z, -self.halfDepth + ball.radius + 0.1, GameConfig.PADDLE_Z - ball.radius - 2)
+		self:TriggerBalloonShockwave(ball)
+	elseif behavior == "GravityPull" then
+		local dur = skill.Duration or 3.4
+		table.insert(self.singularities, { x = aimX, z = aimZ, radius = skill.PullRadius or 16, untilT = os.clock() + dur, tickAt = 0, owner = player })
+		vfxEvent:FireAllClients("Singularity", {
+			Position = Vector3.new(self.arenaOrigin.X + aimX, self.arenaOrigin.Y + 3, self.arenaOrigin.Z + aimZ),
+			Radius = skill.PullRadius or 16,
+			Duration = dur,
+		})
+	elseif behavior == "RepulsionBlast" then
+		self:Repulse(player, skill, aimX, aimZ)
+	elseif behavior == "HollowPurple" then
+		local half = (skill.LaneWidth or 17) / 2
+		-- the sphere erases the lane it really flies through: ball to boss
+		local dx, dz = bossPos.X - self.arenaOrigin.X - ball.x, bossPos.Z - self.arenaOrigin.Z - ball.z
+		local len = math.max(0.01, dx * dx + dz * dz)
+		if not self:DamageWhere(player, 99, function(b)
+			local k = math.clamp(((b.x - ball.x) * dx + (b.z - ball.z) * dz) / len, 0, 1)
+			return (b.x - ball.x - dx * k) ^ 2 + (b.z - ball.z - dz * k) ^ 2 <= (half + 1.5) ^ 2
+		end) then
+			return
+		end
+		self.callbacks.onBossDamaged(skill.BossDamage or 460, player, bossPos + Vector3.new(0, 8, 0))
+	elseif behavior == "BajrangGun" then
+		-- the fist lands on the boss; only what stands under the shockwave goes with it
+		if not self:DamageWhere(player, 3, function(b)
+			return (b.x - aimX) ^ 2 + (b.z - aimZ) ^ 2 <= 20 * 20
+		end) then
+			return
+		end
+		self.callbacks.onBossDamaged(skill.BossDamage or 480, player, bossPos + Vector3.new(0, 8, 0))
+	elseif behavior == "AsuraBlades" then
+		self.callbacks.onBossDamaged(skill.BossDamage or 300, player, bossPos + Vector3.new(0, 8, 0))
+		if not self.running then
+			return
+		end
+		-- keeps cutting: piercing sprint plus six spectral blades
+		self:BeginTransform(ball, player, skill, color, 1.3, 1.6)
+		ball.piercing = true
+		local expires = ball.transformUntil
+		for i = 1, 6 do
+			local ang = (((i - 1) / 5) * 2 - 1) * math.rad(40)
+			local blade = self:CreateBall(ball.x, ball.z, math.sin(ang), -math.cos(ang), true, player, expires, color)
+			if blade then
+				(blade :: any).curl = true -- the six blades bend in on the boss as well
+			end
+		end
+	elseif HeroPowers.Cast[skill.Id] then
+		HeroPowers.Land(self, player, skill, color, aimX, aimZ, ball)
+	end
+end
+
+-- Reversal: everything around the point is thrown outward, then breaks.
+function BreakoutEngine:Repulse(player: Player, skill: any, cx: number, cz: number)
+	local blastRadius = skill.BlastRadius or 18
+	local pushForce = skill.PushForce or 14
+	local blasted: { BlockObj } = {}
+	for _, block in ipairs(self.blocks) do
+		if not block.destroyed then
+			local dx, dz = block.x - cx, block.z - cz
+			local dist = math.max(0.5, math.sqrt(dx * dx + dz * dz))
+			if dist <= blastRadius then
+				local push = pushForce * (1 - dist / blastRadius * 0.6)
+				HeroPowers.Shove(block)
+				block.x = math.clamp(block.x + dx / dist * push, -self.halfWidth + 3, self.halfWidth - 3)
+				block.z = math.clamp(block.z + dz / dist * push, -self.halfDepth + 12, GameConfig.PADDLE_Z - 12)
+				self:UpdateBlockCFrame(block)
+				table.insert(blasted, block)
+			end
+		end
+	end
+	for _, block in ipairs(blasted) do
+		self:DamageBlock(block, 2, player, true)
+	end
+	local bossPos = GameConfig.Boss.ShadowShogun.Position
+	local near = math.abs(bossPos.Z - self.arenaOrigin.Z - cz) <= blastRadius + 14
+	self.callbacks.onBossDamaged(math.floor((near and 140 or 80) * (skill.Power or 1)), player, bossPos + Vector3.new(0, 8, 0))
+end
+
+function BreakoutEngine:StepSingularities(now: number, dt: number)
+	for i = #self.singularities, 1, -1 do
+		local s = self.singularities[i]
+		if now >= s.untilT then
+			table.remove(self.singularities, i)
+			continue
+		end
+		local crush = now >= s.tickAt
+		if crush then
+			s.tickAt = now + 0.25
+		end
+		for _, block in ipairs(self.blocks) do
+			if not block.destroyed then
+				local dx, dz = s.x - block.x, s.z - block.z
+				local dist = math.sqrt(dx * dx + dz * dz)
+				if dist <= s.radius then
+					HeroPowers.Shove(block)
+					if dist > 0.4 then
+						-- accelerate inward with a little swirl
+						local pull = math.min(dist, (8 + 14 * (1 - dist / s.radius)) * dt)
+						block.x += dx / dist * pull - dz / dist * pull * 0.45
+						block.z += dz / dist * pull + dx / dist * pull * 0.45
+						self:UpdateBlockCFrame(block)
 					end
-				end
-			elseif behavior == "HollowPurple" then
-				if ball then
-					self:ClearBallTransform(ball)
-					local rMult = skill.RadiusMult or 2.8
-					ball.transformBehavior = "HollowPurple"
-					ball.transformUntil = afterNow + (skill.Duration or 7.0)
-					ball.transformColor = skillColor
-					ball.transformDamageMult = skill.DamageMult or 3.8
-					ball.transformSpeedMult = 0.65
-					ball.piercing = true
-					ball.radius = ball.baseRadius * rMult
-					ball.lastHitBy = player
-					local bossLocalX = targetBossPos.X - self.arenaOrigin.X
-					local bossLocalZ = targetBossPos.Z - self.arenaOrigin.Z
-					local dx = bossLocalX - ball.x
-					local dz = bossLocalZ - ball.z
-					local d = math.sqrt(dx * dx + dz * dz)
-					if d > 0.1 then
-						ball.vx = (dx / d) * ball.speed
-						ball.vz = (dz / d) * ball.speed
-					else
-						ball.vx = 0
-						ball.vz = -ball.speed
-					end
-					ball.part.Size = Vector3.new(ball.radius * 2, ball.radius * 2, ball.radius * 2)
-					ball.part.Color = skillColor
-					if ball.highlight then
-						ball.highlight.FillColor = skillColor
-					end
-				end
-			else
-				-- All 14 Cinematic Board-Wide Finisher Cutscenes (BajrangGun, TengaiShinsei, MalevolentShrine, MahoragaWheel, etc.)
-				local blockDmg = (behavior == "TengaiShinsei" or behavior == "MalevolentShrine" or behavior == "UnitedStatesSmash") and 4 or 3
-				for _, block in ipairs(self.blocks) do
-					if not block.destroyed then
-						self:DamageBlock(block, blockDmg, player, true)
+					if crush and dist <= 3.6 then
+						self:DamageBlock(block, 2, s.owner, true)
 						if not self.running then
 							return
 						end
 					end
 				end
-
-				local bossDmg = skill.BossDamage or 460
-				self.callbacks.onBossDamaged(bossDmg, player, targetBossPos)
-				if not self.running then
-					return
-				end
-
-				if behavior == "BajrangGun" then
-					vfxEvent:FireAllClients("BajrangImpact", {
-						Position = targetBossPos,
-						Damage = bossDmg,
-						Color = skillColor,
-					})
-				end
-				vfxEvent:FireAllClients("CutsceneImpact", {
-					Behavior = behavior,
-					HeroId = hero.Id,
-					Position = targetBossPos,
-					Damage = bossDmg,
-					Color = skillColor,
-				})
 			end
-		end)
-		return true
+		end
 	end
-
-	-- ===== ALL 32 Q & E BEHAVIORS =====
-	self:ApplyHitstop(GameConfig.HITSTOP_ULTIMATE or 0.45)
-
-	if not primaryBall then
-		return true
-	end
-
-	if DASH_PIERCE_BEHAVIORS[behavior] then
-		self:ClearBallTransform(primaryBall)
-		primaryBall.transformBehavior = behavior
-		primaryBall.transformUntil = now + (skill.Duration or 4.5)
-		primaryBall.transformColor = skillColor
-		primaryBall.transformDamageMult = 2.0
-		primaryBall.transformSpeedMult = 1.38
-		primaryBall.transformHitsLeft = skill.DashHits or 3
-		primaryBall.piercing = true
-		primaryBall.lastHitBy = player
-		primaryBall.part.Color = skillColor
-		if primaryBall.highlight then
-			primaryBall.highlight.FillColor = skillColor
-		end
-		if behavior == "BandanaDashSlash" then
-			self:AttachBandanaAndKatanasToBall(primaryBall, skillColor)
-		end
-		self:SnapBallTowardNearestTarget(primaryBall, nil, 1.38)
-		vfxEvent:FireAllClients(behavior, { Position = ballWorldPos, Color = skillColor })
-	elseif CHAIN_SNAP_BEHAVIORS[behavior] then
-		self:ClearBallTransform(primaryBall)
-		primaryBall.transformBehavior = behavior
-		primaryBall.transformUntil = now + (skill.Duration or 4.5)
-		primaryBall.transformColor = skillColor
-		primaryBall.transformDamageMult = (behavior == "BlackFlashChain") and 2.5 or 1.6
-		primaryBall.transformSpeedMult = 1.28
-		primaryBall.transformHitsLeft = skill.ChainHits or 5
-		primaryBall.lastHitBy = player
-		primaryBall.part.Color = skillColor
-		if primaryBall.highlight then
-			primaryBall.highlight.FillColor = skillColor
-		end
-		self:SnapBallTowardNearestTarget(primaryBall, nil, 1.28)
-		vfxEvent:FireAllClients(behavior, { Position = ballWorldPos, Color = skillColor })
-	elseif PULL_VORTEX_BEHAVIORS[behavior] then
-		self:ClearBallTransform(primaryBall)
-		primaryBall.transformBehavior = behavior
-		primaryBall.transformUntil = now + (skill.Duration or 4.5)
-		primaryBall.transformColor = skillColor
-		primaryBall.transformRadius = skill.PullRadius or 16
-		primaryBall.transformSpeedMult = 0.8
-		primaryBall.lastHitBy = player
-		primaryBall.part.Color = skillColor
-		if primaryBall.highlight then
-			primaryBall.highlight.FillColor = skillColor
-		end
-		vfxEvent:FireAllClients(behavior, { Position = ballWorldPos, Radius = primaryBall.transformRadius, Color = skillColor })
-	elseif AURA_SHRED_BEHAVIORS[behavior] then
-		self:ClearBallTransform(primaryBall)
-		primaryBall.transformBehavior = behavior
-		primaryBall.transformUntil = now + (skill.Duration or 4.5)
-		primaryBall.transformColor = skillColor
-		primaryBall.transformRadius = skill.Radius or 10
-		primaryBall.transformDamageMult = 1.6
-		primaryBall.transformSpeedMult = 0.95
-		primaryBall.lastHitBy = player
-		primaryBall.part.Color = skillColor
-		if primaryBall.highlight then
-			primaryBall.highlight.FillColor = skillColor
-		end
-		if behavior == "SwordTornado" or behavior == "Rasenshuriken" then
-			self:AttachOrbitBladesToBall(primaryBall, skillColor, 4, 6.8)
-		end
-		vfxEvent:FireAllClients(behavior, { Position = ballWorldPos, Radius = primaryBall.transformRadius, Color = skillColor })
-	elseif CLONE_SPLIT_BEHAVIORS[behavior] then
-		local count = math.min(skill.CloneCount or 8, math.max(0, MAX_TOTAL_BALLS - #self.balls))
-		local expiresAt = now + (skill.Duration or 7.0)
-		for i = 1, count do
-			local spread = ((i - 1) / math.max(1, count - 1)) * 2 - 1
-			local angle = spread * math.rad(58)
-			self:CreateBall(primaryBall.x, primaryBall.z, math.sin(angle), -math.cos(angle), true, player, expiresAt, skillColor)
-		end
-		vfxEvent:FireAllClients(behavior, { Position = ballWorldPos, Count = count, Color = skillColor })
-	elseif BLAST_PUSH_BEHAVIORS[behavior] then
-		self:ExecuteBlastBehavior(behavior, player, primaryBall, skill, skillColor)
-	elseif WAVE_SWEEP_BEHAVIORS[behavior] then
-		local waveHalfW = (skill.Width or 26) * 0.5
-		local centerX = pState.x
-		vfxEvent:FireAllClients(behavior, {
-			Position = heroWorldPos,
-			Target = targetBossPos,
-			Width = skill.Width or 26,
-			Color = skillColor,
-		})
-		for _, block in ipairs(self.blocks) do
-			if not block.destroyed and math.abs(block.x - centerX) <= waveHalfW and block.z >= -16 then
-				self:DamageBlock(block, 2, player, true)
-				if not self.running then
-					return true
-				end
-			end
-		end
-		self.callbacks.onBossDamaged(95, player, targetBossPos)
-	elseif MULTI_STRIKE_BEHAVIORS[behavior] then
-		local strikeCount = skill.StrikeCount or 6
-		local targets: { BlockObj } = {}
-		for _, block in ipairs(self.blocks) do
-			if not block.destroyed then
-				table.insert(targets, block)
-			end
-		end
-		local strikePositions: { Vector3 } = {}
-		for _ = 1, math.min(strikeCount, #targets) do
-			local pickIdx = math.random(1, #targets)
-			local chosen = table.remove(targets, pickIdx)
-			if chosen and not chosen.destroyed then
-				table.insert(strikePositions, Vector3.new(self.arenaOrigin.X + chosen.x, self.blockY, self.arenaOrigin.Z + chosen.z))
-				self:DamageBlock(chosen, 2, player, true)
-				if not self.running then
-					return true
-				end
-			end
-		end
-		table.insert(strikePositions, targetBossPos)
-		self.callbacks.onBossDamaged(110, player, targetBossPos)
-		vfxEvent:FireAllClients(behavior, {
-			Position = ballWorldPos,
-			Positions = strikePositions,
-			Color = skillColor,
-		})
-	elseif behavior == "GiantBalloon" then
-		self:ClearBallTransform(primaryBall)
-		local rMult = skill.RadiusMult or 2.4
-		primaryBall.transformBehavior = "GiantBalloon"
-		primaryBall.transformUntil = now + (skill.Duration or 5.0)
-		primaryBall.transformColor = skillColor
-		primaryBall.transformRadius = skill.ShockRadius or 11
-		primaryBall.transformDamageMult = 2.0
-		primaryBall.transformSpeedMult = 0.9
-		primaryBall.radius = primaryBall.baseRadius * rMult
-		primaryBall.lastHitBy = player
-		primaryBall.part.Size = Vector3.new(primaryBall.radius * 2, primaryBall.radius * 2, primaryBall.radius * 2)
-		primaryBall.part.Color = skillColor
-		if primaryBall.highlight then
-			primaryBall.highlight.FillColor = skillColor
-		end
-		self:TriggerBalloonShockwave(primaryBall)
-	elseif behavior == "DoubleImpact" then
-		-- Yuji Q: Divergent Fist (every bounce/hit triggers a delayed 2nd cursed strike!)
-		self:ClearBallTransform(primaryBall)
-		primaryBall.transformBehavior = "DoubleImpact"
-		primaryBall.transformUntil = now + (skill.Duration or 5.0)
-		primaryBall.transformColor = skillColor
-		primaryBall.transformDamageMult = 1.8
-		primaryBall.transformSpeedMult = 1.15
-		primaryBall.lastHitBy = player
-		primaryBall.part.Color = skillColor
-		if primaryBall.highlight then
-			primaryBall.highlight.FillColor = skillColor
-		end
-		vfxEvent:FireAllClients("DoubleImpact", { Position = ballWorldPos, Color = skillColor })
-	end
-
-	return true
 end
 
 function BreakoutEngine:TriggerTeamSync(player: Player): boolean
@@ -1331,61 +1035,19 @@ function BreakoutEngine:StepBallTransformAura(ball: BallObj, now: number, simDt:
 	local worldPos = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
 	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 
-	if PULL_VORTEX_BEHAVIORS[behavior] then
-		local pullR = ball.transformRadius > 0 and ball.transformRadius or 16
-		local pullRSq = pullR * pullR
-		local crushDist = ball.radius + 2.4
-		local canCrushTick = now >= ball.transformTickAt
-		if canCrushTick then
-			ball.transformTickAt = now + 0.28
-		end
-
-		for _, block in ipairs(self.blocks) do
-			if not block.destroyed then
-				local dx = ball.x - block.x
-				local dz = ball.z - block.z
-				local distSq = dx * dx + dz * dz
-				if distSq <= pullRSq and distSq > 0.04 then
-					local dist = math.sqrt(distSq)
-					local pullSpeed = 16.5 * simDt
-					block.x += (dx / dist) * math.min(pullSpeed, dist)
-					block.z += (dz / dist) * math.min(pullSpeed, dist)
-					self:UpdateBlockCFrame(block)
-
-					if canCrushTick and dist <= crushDist then
-						local dmg = (behavior == "KamuiWarp") and 3 or 2
-						self:DamageBlock(block, dmg, ball.lastHitBy, false)
-						if not self.running then
-							return
-						end
-					end
-				end
-			end
-		end
-
-		if now >= ball.transformVfxAt then
-			ball.transformVfxAt = now + 0.45
-			vfxEvent:FireAllClients(behavior, {
-				Position = worldPos,
-				Radius = pullR,
-				Color = ball.transformColor or Color3.fromRGB(55, 165, 255),
-			})
-		end
-	elseif AURA_SHRED_BEHAVIORS[behavior] then
-		local vortexR = ball.transformRadius > 0 and ball.transformRadius or 10.0
+	if behavior == "SwordTornado" then
+		-- Shred all blocks within tornado vortex radius every 0.16s
+		local vortexR = ball.transformRadius > 0 and ball.transformRadius or 6.0
 		local vortexSq = (vortexR + 2.2) * (vortexR + 2.2)
 
 		if now >= ball.transformTickAt then
-			ball.transformTickAt = now + 0.18
+			ball.transformTickAt = now + 0.16
 			for _, block in ipairs(self.blocks) do
 				if not block.destroyed then
 					local dx = block.x - ball.x
 					local dz = block.z - ball.z
 					if (dx * dx + dz * dz) <= vortexSq then
 						self:DamageBlock(block, 1, ball.lastHitBy, false)
-						if behavior == "WoodDragonCoil" then
-							self:AddEnergy(ball.lastHitBy, 3)
-						end
 						if not self.running then
 							return
 						end
@@ -1397,27 +1059,20 @@ function BreakoutEngine:StepBallTransformAura(ball: BallObj, now: number, simDt:
 			local bdx = (bossCfg.Position.X - self.arenaOrigin.X) - ball.x
 			local bdz = (bossCfg.Position.Z - self.arenaOrigin.Z) - ball.z
 			if (bdx * bdx + bdz * bdz) <= (vortexR + 8) * (vortexR + 8) then
-				self.callbacks.onBossDamaged(24, ball.lastHitBy, worldPos)
+				self.callbacks.onBossDamaged(22, ball.lastHitBy, worldPos)
 				if not self.running then
 					return
 				end
 			end
 		end
 
-		if now >= ball.transformVfxAt then
-			ball.transformVfxAt = now + 0.38
-			vfxEvent:FireAllClients(behavior, {
-				Position = worldPos,
-				Radius = vortexR,
-				Color = ball.transformColor or Color3.fromRGB(60, 255, 165),
-			})
-		end
 	end
 end
 
 function BreakoutEngine:Step(dt: number)
 	local now = os.clock()
 
+	-- The whole match holds its breath while a cutscene plays
 	if now < self.cutsceneFrozenUntil then
 		return
 	end
@@ -1434,6 +1089,12 @@ function BreakoutEngine:Step(dt: number)
 		end
 	end
 
+	self:StepSingularities(now, simDt)
+	HeroPowers.Step(self, now, simDt)
+	if not self.running then
+		return
+	end
+
 	local bossCfg = GameConfig.Boss.ShadowShogun
 	local bossLocalX = bossCfg.Position.X - self.arenaOrigin.X
 	local bossLocalZ = bossCfg.Position.Z - self.arenaOrigin.Z
@@ -1444,27 +1105,42 @@ function BreakoutEngine:Step(dt: number)
 	local maxX = self.halfWidth
 	local minZ = -self.halfDepth
 
+	-- The longer the rally, the faster every ball flies (capped at BALL_MAX_SPEED)
+	if self:HasPrimaryBall() then
+		self.pace = math.min(self.pace + GameConfig.BALL_PACE_PER_SEC * simDt, GameConfig.BALL_MAX_SPEED - GameConfig.BALL_BASE_SPEED)
+	end
+
 	for i = #self.balls, 1, -1 do
 		local ball = self.balls[i]
 
 		if ball.expiresAt and now >= ball.expiresAt then
-			self:ClearBallAttachments(ball)
 			ball.part:Destroy()
 			table.remove(self.balls, i)
 			continue
 		end
 
+		-- Expire active ball transformation
 		if ball.transformBehavior and ball.transformUntil > 0 and now >= ball.transformUntil then
 			self:ClearBallTransform(ball)
 		end
 
+		-- A cast sends the ball straight at the boss before normal play resumes
+		if HeroPowers.StepStrike(self, ball, now, simDt) then
+			if not self.running then
+				return
+			end
+			ball.part.CFrame = CFrame.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
+			continue
+		end
+
+		-- Step continuous aura behaviors (GravityPull, SwordTornado)
 		self:StepBallTransformAura(ball, now, simDt)
 		if not self.running then
 			return
 		end
 
 		local isSupercharged = now < ball.superchargedUntil
-		local targetSpeed = ball.speed * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult
+		local targetSpeed = math.min(ball.speed + self.pace, GameConfig.BALL_MAX_SPEED) * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult
 		targetSpeed = math.min(targetSpeed, GameConfig.BALL_MAX_SPEED * 1.25)
 
 		local curMag = math.sqrt(ball.vx * ball.vx + ball.vz * ball.vz)
@@ -1474,10 +1150,23 @@ function BreakoutEngine:Step(dt: number)
 		end
 
 		if not ball.transformBehavior then
-			local col = isSupercharged and Color3.fromRGB(255, 225, 70) or (ball.customColor or ball.style.Color)
-			ball.part.Color = col
-			if ball.highlight then
-				ball.highlight.FillColor = col
+			ball.part.Color = isSupercharged and Color3.fromRGB(255, 225, 70) or (ball.customColor or ball.style.Color)
+		end
+
+		-- Transformed balls keep coming back at the boss for as long as the form lasts
+		local homing = ball.transformBehavior == "BandanaDashSlash" and 11
+			or ball.transformBehavior == "RubberRicochet" and 6
+			or ball.transformBehavior == "SwordTornado" and 4
+			or ball.transformBehavior == "AsuraBlades" and 4
+			or ball.transformBehavior and 2.5
+		if homing and now >= ball.steerAt then
+			local tx, tz = bossLocalX, bossLocalZ
+			local dx, dz = tx - ball.x, tz - ball.z
+			local d = math.sqrt(dx * dx + dz * dz)
+			if d > 0.1 then
+				local k = math.min(1, homing * simDt)
+				ball.vx += (dx / d * targetSpeed - ball.vx) * k
+				ball.vz += (dz / d * targetSpeed - ball.vz) * k
 			end
 		end
 
@@ -1491,6 +1180,7 @@ function BreakoutEngine:Step(dt: number)
 			ball.x += ball.vx * subDt
 			ball.z += ball.vz * subDt
 
+			-- Left / Right Walls
 			local bouncedWall = false
 			if ball.x - ball.radius < minX then
 				ball.x = minX + ball.radius
@@ -1502,6 +1192,7 @@ function BreakoutEngine:Step(dt: number)
 				bouncedWall = true
 			end
 
+			-- Top Wall
 			if ball.z - ball.radius < minZ then
 				ball.z = minZ + ball.radius
 				ball.vz = math.abs(ball.vz)
@@ -1509,16 +1200,20 @@ function BreakoutEngine:Step(dt: number)
 			end
 
 			if bouncedWall then
+				if not self.running then
+					return
+				end
 				if ball.transformBehavior == "GiantBalloon" then
 					self:TriggerBalloonShockwave(ball)
 					if not self.running then
 						return
 					end
-				elseif ball.transformBehavior and CHAIN_SNAP_BEHAVIORS[ball.transformBehavior] and ball.transformHitsLeft > 0 then
+				elseif ball.transformBehavior == "RubberRicochet" and ball.transformHitsLeft > 0 then
 					ball.transformHitsLeft -= 1
-					self:SnapBallTowardNearestTarget(ball, nil, 1.28)
+					self:SnapBallTowardBoss(ball, 1.25)
 					local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-					vfxEvent:FireAllClients(ball.transformBehavior, {
+					vfxEvent:FireAllClients("RubberRicochet", {
+							BallId = ball.id,
 						Position = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z),
 						Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
 					})
@@ -1528,13 +1223,14 @@ function BreakoutEngine:Step(dt: number)
 				end
 			end
 
+			-- Bottom Lose Boundary
 			if ball.z > GameConfig.LOSE_Z then
-				self:ClearBallAttachments(ball)
-				ball.part:Destroy()
+					ball.part:Destroy()
 				table.remove(self.balls, i)
 				removed = true
 
 				if not ball.isClone and not self:HasPrimaryBall() then
+					self.pace *= GameConfig.BALL_PACE_KEEP
 					self:DeductHeart(1)
 					if not self.running then
 						return
@@ -1549,7 +1245,15 @@ function BreakoutEngine:Step(dt: number)
 			-- Player Paddles
 			if ball.vz > 0 then
 				for player, pState in pairs(self.playerStates) do
-					local hit, _, _ = circleIntersectsAABB(ball.x, ball.z, ball.radius, pState.x, pState.z, pState.width * 0.5, pState.depth * 0.5)
+					local hit, _, _ = circleIntersectsAABB(
+						ball.x,
+						ball.z,
+						ball.radius,
+						pState.x,
+						pState.z,
+						pState.width * 0.5,
+						pState.depth * 0.5
+					)
 					if hit then
 						local relX = math.clamp((ball.x - pState.x) / (pState.width * 0.5), -1, 1)
 						local bounceAngle = relX * math.rad(58)
@@ -1575,6 +1279,7 @@ function BreakoutEngine:Step(dt: number)
 							})
 						elseif not ball.isClone then
 							vfxEvent:FireAllClients("PaddleBounce", {
+								BallId = ball.id,
 								Position = hitWorldPos,
 								HeroId = pState.heroId,
 								Color = (pState.hero and pState.hero.Color) or ball.style.Color,
@@ -1587,16 +1292,18 @@ function BreakoutEngine:Step(dt: number)
 							if not self.running then
 								return
 							end
-						elseif ball.transformBehavior and CHAIN_SNAP_BEHAVIORS[ball.transformBehavior] and ball.transformHitsLeft > 0 then
+						elseif ball.transformBehavior == "RubberRicochet" and ball.transformHitsLeft > 0 then
 							ball.transformHitsLeft -= 1
-							self:SnapBallTowardNearestTarget(ball, nil, 1.28)
-							vfxEvent:FireAllClients(ball.transformBehavior, {
+							self:SnapBallTowardBoss(ball, 1.25)
+							vfxEvent:FireAllClients("RubberRicochet", {
+							BallId = ball.id,
 								Position = hitWorldPos,
 								Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
 							})
 						end
 
 						ball.lastHitBy = player
+						ball.part:SetAttribute("Hero", pState.heroId)
 						if pState.style then
 							ball.style = pState.style
 						end
@@ -1610,28 +1317,45 @@ function BreakoutEngine:Step(dt: number)
 			-- Destructible Blocks
 			for _, block in ipairs(self.blocks) do
 				if not block.destroyed then
-					local hit, dx, dz = circleIntersectsAABB(ball.x, ball.z, ball.radius, block.x, block.z, block.halfW, block.halfD)
+					local hit, dx, dz = circleIntersectsAABB(
+						ball.x,
+						ball.z,
+						ball.radius,
+						block.x,
+						block.z,
+						block.halfW,
+						block.halfD
+					)
 					if hit then
 						if ball.piercing then
 							local lastHit = ball.pierceCooldowns[block.id] or 0
 							if now - lastHit >= PIERCE_BLOCK_COOLDOWN then
 								ball.pierceCooldowns[block.id] = now
-								local isDash = ball.transformBehavior and DASH_PIERCE_BEHAVIORS[ball.transformBehavior]
-								local pierceDmg = isDash and 2 or 3
+								local pierceDmg = (ball.transformBehavior == "BandanaDashSlash") and 2 or 3
+								self.slicing = ball.transformBehavior ~= nil
 								self:DamageBlock(block, pierceDmg, ball.lastHitBy, false)
+								self.slicing = false
+								HeroPowers.BlockHit(self, ball, block)
 								if not self.running then
 									return
 								end
 
-								if isDash and ball.transformBehavior then
+								if ball.transformBehavior == "AsuraBlades" and not ball.isClone then
+									(Remotes.VFXEvent :: RemoteEvent):FireAllClients(ball.transformVfx or "BandanaDashSlash", {
+										BallId = ball.id,
+										Position = Vector3.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z),
+										Color = ball.transformColor,
+									})
+								elseif ball.transformBehavior == "BandanaDashSlash" then
 									ball.transformHitsLeft -= 1
 									local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-									vfxEvent:FireAllClients(ball.transformBehavior, {
+									vfxEvent:FireAllClients(ball.transformVfx or "BandanaDashSlash", {
+										BallId = ball.id,
 										Position = Vector3.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z),
 										Color = ball.transformColor or Color3.fromRGB(45, 225, 115),
 									})
 									if ball.transformHitsLeft > 0 then
-										self:SnapBallTowardNearestTarget(ball, block.id, 1.38)
+										self:SnapBallTowardBoss(ball, 1.75)
 									else
 										self:ClearBallTransform(ball)
 									end
@@ -1651,38 +1375,22 @@ function BreakoutEngine:Step(dt: number)
 							local styleMult = (ball.style and ball.style.BlockDmgMult) or 1.0
 							local dmg = (isSupercharged or styleMult >= 1.2 or ball.transformDamageMult >= 1.5) and 2 or 1
 							self:DamageBlock(block, dmg, ball.lastHitBy, false)
+							HeroPowers.BlockHit(self, ball, block)
 							if not self.running then
 								return
 							end
 
-							if ball.transformBehavior == "DoubleImpact" then
-								-- Divergent Fist delayed 2nd cursed impact!
-								local capturedBlock = block
-								local attacker = ball.lastHitBy
-								local cColor = ball.transformColor or Color3.fromRGB(65, 165, 245)
-								task.delay(0.18, function()
-									if not self.running then
-										return
-									end
-									if not capturedBlock.destroyed then
-										self:DamageBlock(capturedBlock, 2, attacker, true)
-									end
-									local vfx = Remotes.VFXEvent :: RemoteEvent
-									vfx:FireAllClients("DoubleImpact", {
-										Position = Vector3.new(self.arenaOrigin.X + capturedBlock.x, self.blockY, self.arenaOrigin.Z + capturedBlock.z),
-										Color = cColor,
-									})
-								end)
-							elseif ball.transformBehavior == "GiantBalloon" then
+							if ball.transformBehavior == "GiantBalloon" then
 								self:TriggerBalloonShockwave(ball)
 								if not self.running then
 									return
 								end
-							elseif ball.transformBehavior and CHAIN_SNAP_BEHAVIORS[ball.transformBehavior] and ball.transformHitsLeft > 0 then
+							elseif ball.transformBehavior == "RubberRicochet" and ball.transformHitsLeft > 0 then
 								ball.transformHitsLeft -= 1
-								self:SnapBallTowardNearestTarget(ball, block.id, 1.28)
+								self:SnapBallTowardBoss(ball, 1.25)
 								local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-								vfxEvent:FireAllClients(ball.transformBehavior, {
+								vfxEvent:FireAllClients("RubberRicochet", {
+							BallId = ball.id,
 									Position = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z),
 									Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
 								})
@@ -1697,9 +1405,18 @@ function BreakoutEngine:Step(dt: number)
 			end
 
 			-- Boss Hitbox Collision
-			local hitBoss, bdx, bdz = circleIntersectsAABB(ball.x, ball.z, ball.radius, bossLocalX, bossLocalZ, bossHalfW, bossHalfD)
+			local hitBoss, bdx, bdz = circleIntersectsAABB(
+				ball.x,
+				ball.z,
+				ball.radius,
+				bossLocalX,
+				bossLocalZ,
+				bossHalfW,
+				bossHalfD
+			)
 			if hitBoss then
-				if not ball.piercing then
+				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" then
+					ball.steerAt = now + 0.4 -- let the rebound breathe before homing again
 					local overlapX = (bossHalfW + ball.radius) - math.abs(ball.x - bossLocalX)
 					local overlapZ = (bossHalfD + ball.radius) - math.abs(ball.z - bossLocalZ)
 					if overlapX < overlapZ then
@@ -1733,18 +1450,16 @@ function BreakoutEngine:Step(dt: number)
 						return
 					end
 
-					if ball.transformBehavior == "DoubleImpact" then
-						local attacker = ball.lastHitBy
-						local delayedDmg = math.floor(dmg * 0.75)
-						task.delay(0.18, function()
-							if self.running then
-								self.callbacks.onBossDamaged(delayedDmg, attacker, hitPos)
-							end
-						end)
-					elseif ball.transformBehavior == "GiantBalloon" then
+					if ball.transformBehavior == "GiantBalloon" then
 						self:TriggerBalloonShockwave(ball)
 						if not self.running then
 							return
+						end
+					elseif ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "RubberRicochet" then
+						ball.transformHitsLeft -= 1
+						;(Remotes.VFXEvent :: RemoteEvent):FireAllClients(ball.transformVfx or ball.transformBehavior, { BallId = ball.id, Position = hitPos, Color = ball.transformColor })
+						if ball.transformHitsLeft <= 0 then
+							self:ClearBallTransform(ball)
 						end
 					end
 				end
@@ -1753,7 +1468,6 @@ function BreakoutEngine:Step(dt: number)
 
 		if not removed then
 			ball.part.CFrame = CFrame.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
-			self:UpdateBallAttachments(ball, simDt)
 		end
 	end
 

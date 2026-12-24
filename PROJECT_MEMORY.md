@@ -164,3 +164,17 @@
   - `MahoragaWheel` (`76439243830597`) — Megumi `R` Dharma Wheel Cutscene
   - *(Plus existing `BajrangFist` `107405741358362`, `SantoryuKatana` `90586558455579`, `ShadowShogunBoss` `95267760104016`, `AnimeToriiGate` `139141633681750`)*
 - **GitHub:** https://github.com/Mosquito5142/anime-breakout-roblox
+
+---
+
+## Plan v3 Continuation — 13 Custom Ball-Hero Models, 39 Skills & 39 Full Cutscenes (`AnimeScenes`) (Deployed & Verified — 2026-12-24)
+
+- **Status:** Deployed 100% into Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`) + synced to `c:\Users\PC\Desktop\CODE\MCPROBLOX\src\` + pushed to GitHub.
+- **What Was Deployed & Synced (9 updated modules + cleanup):**
+  - `Client/AnimeScenes.luau` (2,002 lines, 39 unique 3D anime cutscenes for the 13 roster heroes, using `ReplicatedStorage.Kit` + 3 Blender statues: `MalevolentShrine`, `TengaiMeteor`, `MahoragaWheel`)
+  - `Client/SkillShow.luau` (routed roster cutscenes to `AnimeScenes`; deleted obsolete `HeroScenes` & `MarlowScenes` from Studio)
+  - `Shared/Roster.luau`, `Shared/GameConfig.luau`, `Shared/HeroPowers.luau` (all 13 new anime heroes + 39 unique Q/E/R skill implementations across `OnePiece`, `Naruto`, `JujutsuKaisen`, `MyHeroAcademia`, with `KingOfCurses` featured on Event Banner)
+  - `Client/OrbHero.luau`, `Client/PowerFX.client.luau`, `Client/SkillPreview.luau`, `Server/BreakoutEngine.luau` (wired all 13 custom ball-hero hair/body/wear forms, in-play VFX kinds, practice-street preview, and server skill execution)
+- **Verification Results:**
+  - `Edit`-mode compile & asset audit: **0 compile errors**, **39/39 `AnimeScenes` matched**, **16/16 heroes present**, **0 missing `Kit` parts**, **0 missing `BlenderWeapons` statues**.
+  - Live Playtest (`start_stop_play`): Solo raid (`QuickStartSolo`) + live `KingOfCurses` `MalevolentShrine` cutscene fired cleanly with **0 runtime errors** in `get_console_output`.

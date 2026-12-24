@@ -1,5 +1,5 @@
 --!strict
--- Networking contract for Anime Breakout: Ninja Valley
+-- Networking contract for Anime Breakout
 -- Creates ReplicatedStorage.Remotes on Server; waits for them on Client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +21,7 @@ local REMOTE_EVENTS = {
 local REMOTE_FUNCTIONS = {
 	"GetProfile",
 	"RollGacha",
+	"RollHero",
 	"EquipBallStyle",
 	"EquipHero",
 }
