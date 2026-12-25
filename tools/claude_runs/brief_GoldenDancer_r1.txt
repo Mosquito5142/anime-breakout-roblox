@@ -1,0 +1,53 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **GoldenDancer** (Display Name: Golden Sword Dancer, Crew: Shadow Risers, Rarity: Rare).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesGoldenDancer` (mirrored to `src\Client\AnimeScenesGoldenDancer.luau`) following the exact same pattern as `AnimeScenesShadow`, `AnimeScenesHeir`, `AnimeScenesWallBreaker`, `AnimeScenesSpikyAngler`, and `AnimeScenesSilverAssassin`.
+- Move (or implement) `SwordDance`, `SwiftStep`, and `DanceOfLight` in `AnimeScenesGoldenDancer.luau`, remove any old versions of those three from `AnimeScenes.luau`, and require/merge `AnimeScenesGoldenDancer` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts. Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for golden light ribbons, wind streaks, and sword trails.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest GoldenDancer's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("GoldenDancer")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `GoldenDancer` (ShadowRisers, Rare)
+- Palette: Golden-blonde high ponytail `#E8C86A`, Fair skin `#F3DECF`, Amber-gold eyes `#D9A23A`, Crisp white hunter armor with gold trim `#ECEAE4` / `#D9A23A`, Black undersuit `#1F1F24`, White boots `#ECEAE4`, Silver straight longsword with white hilt `#DDE2EA`, Golden-white light slash ribbons `#FFE9A8` edged with `#D9A23A`.
+- Inspect `ReplicatedStorage.Kit` for all `GoldenDancer_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check sleeve/weapon placement, and check lighting so white armor and blonde hair don't blow out).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper effects/props in `AnimeScenesGoldenDancer.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Sculpted Straight Silver Longsword & Golden Light Blade Aura:** Crisp faceted blade with gold crossguard and layered cel-shaded golden-white slash ribbons (`#FFE9A8` core + `#D9A23A` edge + ink outline).
+- **Crisscrossing Light Slash Lattice & Wind-Speed Ribbons:** Sculpted angled flat/curved cel-shaded light-ribbon arcs suspended in the street that flash and snap-slice cleanly, plus swept cream-white wind ribbons (`#FFF4CC`) swirling around her boots during E.
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `SwordDance` (剣舞 · Cast 1.6s, Hit 1.2s, Color `#FFE9A8`)
+- **Motion:**
+  1. Anticipation (0.0–0.5s): Graceful poise; draws and raises her silver longsword high to her right side with a golden glint along the blade as her ponytail sweeps back.
+  2. Spinning Arc Slash (0.5–1.2s Hit): Pivots smoothly in a 200° spinning dance slash toward the arena; a wide golden-white cel-shaded crescent blade ribbon (`#FFE9A8` / `#D9A23A`) sweeps out with sparkle shards, crisp hit-stop, and camera shake at Hit!
+  3. Recovery (1.2–1.6s): Finishes in an elegant low-blade stance as the golden arc dissolves cleanly and camera returns to street view.
+
+### 2. E — `SwiftStep` (疾走 · Cast 1.6s, Hit 1.1s, Color `#FFF4CC`)
+- **Motion:**
+  1. Wind-Up Crouch (0.0–0.45s): Drops into a poised fencer's crouch, sword angled behind her, white-gold wind-speed streaks (`#FFF4CC`) coiling tightly around her boots and ankles.
+  2. Blinding Dash Step (0.45–1.1s Hit): Bursts forward in a crisp speed-line dash leaving stylized cel-shaded golden wind rings and brief translucent gold afterimage ribbons behind her, with hit-stop + camera shake at Hit as the team speed-aura pulse radiates out!
+  3. Recovery (1.1–1.6s): Lands lightly on her toes with swirling foot-wind ribbons fading cleanly as camera returns smoothly.
+
+### 3. R — `DanceOfLight` (光の舞 · Cast 4.7s, Hit 3.5s, Color `#D9A23A`)
+Rebuild the R cutscene shot by shot in `AnimeScenesGoldenDancer.luau`:
+- **Shot 1 (0.0–1.0s):** Heroic close-up; GoldenDancer stands tall holding her silver longsword at the ready, golden-blonde ponytail billowing in the breeze, amber eyes locked forward, soft golden light motes rising + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Launches forward into a graceful high-speed lunge across the street, carving a sweeping luminous golden-white ribbon trail (`#FFE9A8` / `#D9A23A`) behind her blade.
+- **Shot 3 (2.2–3.0s):** Rapid 4-beat alternating left-right dance slashes darting across the arena — each slash leaves a bold cel-shaded golden light ribbon hanging in mid-air until an intricate crisscrossing golden lattice spans the street!
+- **Shot 4 (3.0–3.5s Hit):** Leaps and delivers a decisive final downward slash right through the ball (crisp hit-stop + comic impact frame + heavy camera shake at Hit!), infusing the ball with golden light as all suspended light ribbons flash taut!
+- **Shot 5 (3.5–4.7s):** The suspended golden light ribbons snap-slice across the blocks in crisp bursts while the infused ball streaks away and the camera pulls smoothly back to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for GoldenDancer's Q/E/R VFX (golden arc slash, team speed-buff foot wind ribbons, ball light-ribbon trail) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesGoldenDancer.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest GoldenDancer's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

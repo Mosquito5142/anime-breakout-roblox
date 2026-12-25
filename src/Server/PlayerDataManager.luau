@@ -91,6 +91,80 @@ local function readCount(v: any): number
 	return type(v) == "number" and v == v and v > 0 and v < 1e12 and math.floor(v) or 0
 end
 
+-- Legacy save migration: maps retired save keys to current IDs via 32-bit FNV-1a hash
+local function legacyHash(s: string): number
+	local h = 2166136261
+	for i = 1, #s do
+		h = bit32.bxor(h, string.byte(s, i))
+		-- 32-bit multiply by 16777619 (0x01000193) without float53 overflow
+		local lo = bit32.band(h, 0xFFFF) * 16777619
+		local hi = bit32.band(bit32.rshift(h, 16) * 16777619, 0xFFFF)
+		h = bit32.band(lo + bit32.lshift(hi, 16), 0xFFFFFFFF)
+	end
+	return h
+end
+
+local LEGACY_HERO_HASH: { [number]: string } = {
+	[57017206] = "GoldenDancer",
+	[106473830] = "GoldenChampion",
+	[285191439] = "BlastHothead",
+	[296996291] = "SleepyThunder",
+	[899697985] = "ShadowSovereign",
+	[924132652] = "HauntedSwordsman",
+	[933364345] = "ShadowSummoner",
+	[970336940] = "TriplePirate",
+	[1028343960] = "WindProdigy",
+	[1227157472] = "FoxRascal",
+	[1282143259] = "PolearmFighter",
+	[1394187059] = "GoldenNightLord",
+	[1405375201] = "GreenHeir",
+	[1505569420] = "CurseTyrant",
+	[1529117830] = "CheckeredBlade",
+	[1782392950] = "PinkBrawler",
+	[2004620088] = "CrimsonMoon",
+	[2072216879] = "OrangeFighter",
+	[2074102800] = "MaskedNinja",
+	[2134079942] = "BlazingBrother",
+	[2405103033] = "RubberCaptain",
+	[2568141880] = "OrangeReaper",
+	[2641288197] = "WallBreaker",
+	[2695243487] = "SpikyAngler",
+	[2786096782] = "AntiMagicBoy",
+	[2905420307] = "RoyalPrince",
+	[2946397607] = "SpinningCaptain",
+	[2984971435] = "SpottedSurgeon",
+	[3069970728] = "CrimsonAvenger",
+	[3255856266] = "FrostfireProdigy",
+	[3319842144] = "FlameChef",
+	[3547235086] = "StarDelinquent",
+	[3562875467] = "SnowMaiden",
+	[3879786905] = "BlindfoldMage",
+	[3915989599] = "CrimsonCaptain",
+	[4241095583] = "SilverAssassin",
+}
+
+local LEGACY_STYLE_HASH: { [number]: string } = {
+	[1041696805] = "ThunderSparkOrb",
+	[3538923357] = "SpiralOrb",
+	[4263116831] = "VoidSpiralStar",
+}
+
+local function migrateHeroId(id: any): string?
+	if type(id) ~= "string" or id == "" then return nil end
+	if GameConfig.HeroById[id] then return id end
+	local mapped = LEGACY_HERO_HASH[legacyHash(id)]
+	if mapped and GameConfig.HeroById[mapped] then return mapped end
+	return nil
+end
+
+local function migrateStyleId(id: any): string?
+	if type(id) ~= "string" or id == "" then return nil end
+	if GameConfig.GachaPool.ById[id] then return id end
+	local mapped = LEGACY_STYLE_HASH[legacyHash(id)]
+	if mapped and GameConfig.GachaPool.ById[mapped] then return mapped end
+	return nil
+end
+
 local function sanitizeProfile(raw: any): PlayerProfile
 	local profile = createDefaultProfile()
 	if type(raw) ~= "table" then
@@ -131,8 +205,9 @@ local function sanitizeProfile(raw: any): PlayerProfile
 	table.insert(unlocked, starterId)
 
 	if type(raw.UnlockedStyles) == "table" then
-		for _, styleId in ipairs(raw.UnlockedStyles) do
-			if type(styleId) == "string" and GameConfig.GachaPool.ById[styleId] and not seen[styleId] then
+		for _, rawStyleId in ipairs(raw.UnlockedStyles) do
+			local styleId = migrateStyleId(rawStyleId)
+			if styleId and not seen[styleId] then
 				seen[styleId] = true
 				table.insert(unlocked, styleId)
 			end
@@ -140,8 +215,9 @@ local function sanitizeProfile(raw: any): PlayerProfile
 	end
 	profile.UnlockedStyles = unlocked
 
-	if type(raw.EquippedStyle) == "string" and (seen[raw.EquippedStyle] or GameConfig.TEST_MODE and GameConfig.GachaPool.ById[raw.EquippedStyle]) then
-		profile.EquippedStyle = raw.EquippedStyle
+	local eqStyle = migrateStyleId(raw.EquippedStyle)
+	if eqStyle and (seen[eqStyle] or GameConfig.TEST_MODE and GameConfig.GachaPool.ById[eqStyle]) then
+		profile.EquippedStyle = eqStyle
 	else
 		profile.EquippedStyle = starterId
 	end
@@ -151,8 +227,9 @@ local function sanitizeProfile(raw: any): PlayerProfile
 	local seenHero: { [string]: boolean } = {}
 
 	if type(raw.UnlockedHeroes) == "table" then
-		for _, heroId in ipairs(raw.UnlockedHeroes) do
-			if type(heroId) == "string" and GameConfig.HeroById[heroId] and not seenHero[heroId] then
+		for _, rawHeroId in ipairs(raw.UnlockedHeroes) do
+			local heroId = migrateHeroId(rawHeroId)
+			if heroId and not seenHero[heroId] then
 				seenHero[heroId] = true
 				table.insert(unlockedHeroes, heroId)
 			end
@@ -160,8 +237,9 @@ local function sanitizeProfile(raw: any): PlayerProfile
 	end
 	profile.UnlockedHeroes = unlockedHeroes
 
-	if type(raw.EquippedHero) == "string" and (seenHero[raw.EquippedHero] or GameConfig.TEST_MODE and GameConfig.HeroById[raw.EquippedHero]) then
-		profile.EquippedHero = raw.EquippedHero
+	local eqHero = migrateHeroId(raw.EquippedHero)
+	if eqHero and (seenHero[eqHero] or GameConfig.TEST_MODE and GameConfig.HeroById[eqHero]) then
+		profile.EquippedHero = eqHero
 	elseif unlockedHeroes[1] then
 		profile.EquippedHero = unlockedHeroes[1]
 	end
@@ -527,6 +605,7 @@ local function rollWeightedHero(banner: any, forced: boolean): any
 	return last
 end
 PlayerDataManager._Roll = rollWeightedHero -- odds test hook
+PlayerDataManager._SanitizeProfile = sanitizeProfile -- migration test hook
 
 function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any): { [string]: any }
 	local pool = type(bannerId) == "string" and GameConfig.BannerById[bannerId] or GameConfig.BannerById.Standard

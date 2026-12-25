@@ -100,10 +100,21 @@ end
 
 -- Crescent slash. `cf` looks along the slash travel; roll tilts the arc.
 function FX.Slash(cf: CFrame, radius: number, color: Color3, t: number, travel: number?)
-	local white = FX.Mesh("FX_Slash", cf * CFrame.new(0, 0, -0.57 * radius), Vector3.new(radius * 0.94, 5, radius * 0.7), Color3.new(1, 1, 1), 0)
-	local glow = FX.Mesh("FX_Slash", cf * CFrame.new(0, -0.05, -0.57 * radius), Vector3.new(radius, 4, radius), color, 0.15)
-	for _, p in { white, glow } do
-		FX.Fade(p, t, { CFrame = p.CFrame * CFrame.new(0, 0, travel or radius * 0.35), Size = p.Size * Vector3.new(1.25, 0.2, 0.35) }, "Quad")
+	local way = rng:NextNumber() < 0.5 and 1 or -1
+	local layers = {
+		{ 0.94, 0.7, Color3.new(1, 1, 1), 0, 0.75, 0.55 },
+		{ 1, 1, color, 0.15, 1, 0.8 },
+		{ 1.12, 1.1, color:Lerp(Color3.new(0, 0, 0), 0.25), 0.55, 1.35, 1.05 }, -- the slow outer edge that hangs in the air
+	}
+	for i, l in layers do
+		local function at(turn: number, push: number): CFrame
+			return cf * CFrame.Angles(0, turn * way, 0) * CFrame.new(0, -0.05 * (i - 1), -0.57 * radius - push)
+		end
+		local p = FX.Mesh("FX_Slash", at(-l[6], 0), Vector3.new(radius * l[1] * 0.8, 5 - i, radius * l[2]), l[3], l[4])
+		FX.Fade(p, t * l[5], { CFrame = at(l[6] * 0.35, travel or radius * 0.35) * FX.FLIP, Size = p.Size * Vector3.new(1.55, 0.2, 0.3) }, "Quart")
+	end
+	if radius > 3.5 then
+		FX.Burst((cf * CFrame.new(0, 0, -radius)).Position, "spark", 7, Color3.new(1, 1, 1), color, 26, 0.7, 0.35)
 	end
 end
 
@@ -169,7 +180,7 @@ function FX.Burst(pos: Vector3, kind: string, count: number, c1: Color3, c2: Col
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = (TEX :: any)[kind] or TEX.spark
 	e.Color = ColorSequence.new(c1, c2)
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.5), NumberSequenceKeypoint.new(0.12, size), NumberSequenceKeypoint.new(0.5, size * 0.55), NumberSequenceKeypoint.new(1, 0) })
 	e.Speed = NumberRange.new(speed * 0.35, speed)
 	e.Lifetime = NumberRange.new(life * 0.5, life)
 	e.SpreadAngle = Vector2.new(180, 180)
@@ -181,8 +192,80 @@ function FX.Burst(pos: Vector3, kind: string, count: number, c1: Color3, c2: Col
 	e.LightInfluence = 0
 	e.Rate = 0
 	e.Parent = a
-	e:Emit(count)
+	if kind ~= "spark" then
+		e:Emit(count)
+	else -- half of them are streaks flying off, half glitter that hangs around
+		local streaks = e:Clone()
+		streaks.Orientation = Enum.ParticleOrientation.VelocityParallel
+		streaks.Squash = NumberSequence.new(1.6, 0.6)
+		streaks.Rotation, streaks.RotSpeed = NumberRange.new(0), NumberRange.new(0)
+		streaks.Speed = NumberRange.new(speed * 0.7, speed * 1.5)
+		streaks.Lifetime = NumberRange.new(life * 0.35, life * 0.7)
+		streaks.Parent = a
+		streaks:Emit(math.ceil(count * 0.6))
+		e:Emit(math.ceil(count * 0.5))
+		if count >= 16 then
+			FX.Glow(pos, c2, 14 + size * 6, life * 0.8)
+		end
+	end
 	Debris:AddItem(a, life + 0.2)
+end
+
+-- Light a blast throws on the street and the houses around it.
+local glows = 0
+function FX.Glow(pos: Vector3, color: Color3, range: number, t: number)
+	if glows >= 5 then
+		return
+	end
+	glows += 1
+	local a = Instance.new("Attachment")
+	a.WorldPosition = pos + Vector3.new(0, 1.5, 0)
+	a.Parent = Workspace.Terrain
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = color, math.min(range, 60), 3.2, false
+	l.Parent = a
+	FX.Tween(l, t, { Brightness = 0, Range = range * 0.5 }, "Quad")
+	task.delay(t, function()
+		glows -= 1
+		a:Destroy()
+	end)
+end
+
+-- What a blow leaves behind: chunks of street that fly, bounce once and shrink, and a mark that cools down.
+function FX.Rubble(floorPos: Vector3, count: number, power: number, color: Color3)
+	for i = 1, count do
+		local a = i / count * math.pi * 2 + rng:NextNumber(-0.5, 0.5)
+		local out = Vector3.new(math.cos(a), 0, math.sin(a)) * power * rng:NextNumber(0.45, 1.1)
+		local s = rng:NextNumber(0.35, 1) * (0.7 + power * 0.04)
+		local p = FX.Box(CFrame.new(floorPos), Vector3.new(s, s * 0.7, s * 1.2), color, 0)
+		p.Material = Enum.Material.Slate
+		local high, spin = power * rng:NextNumber(0.35, 0.7), rng:NextNumber(5, 12)
+		local life, t0 = rng:NextNumber(0.65, 0.95), os.clock()
+		local conn: RBXScriptConnection
+		conn = RunService.RenderStepped:Connect(function()
+			local k = (os.clock() - t0) / life
+			if k >= 1 then
+				conn:Disconnect()
+				p:Destroy()
+				return
+			end
+			local y = k < 0.66 and high * 4 * (k / 0.66) * (1 - k / 0.66) or high * 0.6 * ((k - 0.66) / 0.34) * (1 - (k - 0.66) / 0.34)
+			local shrink = math.clamp((1 - k) / 0.25, 0.05, 1)
+			p.Size = Vector3.new(s, s * 0.7, s * 1.2) * shrink
+			p.CFrame = CFrame.new(floorPos + out * (1 - (1 - k) ^ 2) + Vector3.new(0, y + s * 0.3, 0)) * CFrame.Angles(k * spin, i, k * spin * 0.6)
+		end)
+	end
+end
+function FX.Scorch(floorPos: Vector3, radius: number, color: Color3, t: number?)
+	local life = t or 1.4
+	for i, l in { { 1, color, 0.35, 0.45 }, { 0.82, Color3.fromRGB(20, 14, 28), 0.25, 1 } } do
+		local p = FX.Box(CFrame.new(floorPos + Vector3.new(0, 0.04 * i, 0)) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(0.08, radius * 2 * (l[1] :: number), radius * 2 * (l[1] :: number)), l[2] :: Color3, l[3] :: number)
+		p.Shape = Enum.PartType.Cylinder
+		if i == 2 then
+			p.Material = Enum.Material.SmoothPlastic
+		end
+		FX.Fade(p, life * (l[4] :: number), nil, "Quad", "In")
+	end
 end
 
 function FX.Text(pos: Vector3, text: string, color: Color3, size: number?, t: number?)
@@ -299,6 +382,7 @@ function FX.ImpactFrame(tint: Color3?)
 		return
 	end
 	impactNext = now + 0.6
+	CameraRig.Hit()
 	impact.Enabled = true
 	impact.Saturation, impact.Contrast, impact.Brightness = -1, 1.6, 0.02
 	impact.TintColor = (tint or Color3.fromRGB(255, 90, 110)):Lerp(Color3.new(1, 1, 1), 0.45)

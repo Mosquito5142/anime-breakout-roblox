@@ -1,0 +1,54 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **WallBreaker** (Display Name: Roaring Wall Breaker, Crew: Wall Scouts, Rarity: Epic).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- `AnimeScenes.luau` is currently ~183,854 characters (Roblox Script.Source limit is ~200,000).
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesWallBreaker` (mirrored to `src\Client\AnimeScenesWallBreaker.luau`) following the exact same pattern as `AnimeScenesShadow` and `AnimeScenesHeir`.
+- Move `LightningGiantForm`, `Hardening`, and `ColossusMarch` out of `AnimeScenes.luau` into `AnimeScenesWallBreaker.luau`, and require/merge `AnimeScenesWallBreaker` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero (including SpinningCaptain, StarDelinquent, ShadowSovereign, and GreenHeir's recent polish) completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts. Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for lightning bolts, steam clouds, crystal shards, and dust.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest WallBreaker's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("WallBreaker")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `WallBreaker` (WallScouts, Epic)
+- Palette: Dark brown shoulder-length hair `#4A3326`, Fair skin `#E8BE98`, Blue-green eyes `#3E8C7A`, Scout jacket brown `#A68A5B`, Transform lightning gold `#F5D64A`, Hardening crystal pale tan `#C9A27E` / `#E8DFD0`, Assault Giant muscle crimson `#8E2B24`, Wall Colossus pale flesh/bone `#D8B39A`.
+- Existing parts in `ReplicatedStorage.Kit`: `WallBreaker_Body`, `WallBreaker_Hair`, `WallBreaker_EyesOpen` (inspect live in Studio to verify all parts and check if the model faces forward or backwards 180° — fix orientation in `OrbHero.luau` if backwards!).
+
+## Build Proper Cel-Shaded Giant Rigs (NO scaled-up hero!)
+Build dedicated helper rigs in `AnimeScenesWallBreaker.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+1. **Assault Giant Rig (~15 studs tall):** Sculpted muscular humanoid with crimson-red striated muscle torso/limbs (`#8E2B24`), paler tendon accents (`#C75B4E`), long dark spiky/swept hair (`#1E1816`), pointed ears, sharp bared-teeth jaw, and bright emerald-green cel eyes (`#3CE09B` SmoothPlastic — NOT Neon!), surrounded by rising white-gold steam plumes.
+2. **Wall Colossus Rig (~18 studs tall, 3 marching instances):** Towering gaunt colossi with stripped pale-flesh/bone torso (`#D8B39A`), visible dark-outlined ribcage bands, exposed crimson muscle sinew (`#9E3B33`), glowing-style pale eyes (`#FFF0C2` SmoothPlastic), and billowing white steam clouds at shoulders and feet, animated with heavy knee-high marching strides.
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `LightningGiantForm` (雷光巨化 · Cast 1.7s, Hit 1.3s, Color `#F5D64A`)
+- **Motion:**
+  1. Anticipation (0.0–0.45s): Dramatic close-up; WallBreaker raises his left hand toward his mouth with a fierce determined stare, gold static arcs crackling around his wrist.
+  2. Trigger Beat (0.45–0.85s): Bites down on his hand with a crisp crimson-gold impact flash; jagged cel-shaded gold lightning bolts (`#F5D64A`) gather overhead.
+  3. Lightning Strike & Surge (0.85–1.7s, Hit 1.3s): Towering jagged gold lightning pillar slams down onto him; he arches back with arms flung wide as dense white steam bursts outward, brief hit-stop + heavy camera shake at Hit, then resolves cleanly back to street view with the empowered ball.
+
+### 2. E — `Hardening` (硬質化 · Cast 1.8s, Hit 1.4s, Color `#C9A27E`)
+- **Motion:**
+  1. Wind-up (0.0–0.5s): Drops into a one-knee crouch, right fist raised high as pale angular crystal plates (`#C9A27E` / `#E8DFD0`) snap onto his forearm and knuckles.
+  2. Ground Slam & Chain Crack (0.5–1.4s Hit): Slams his hardened right fist into the street; a crisp cel-shaded crystal shockwave ring erupts and jagged dark-edged fracture lines + crystal spikes race horizontally left and right across the street row with hit-stop + camera shake at Hit.
+  3. Recovery (1.4–1.8s): Looks up fiercely as dust settles and camera returns smoothly to arena view.
+
+### 3. R — `ColossusMarch` (巨人群行進 · Cast 5.2s, Hit 3.9s, Color `#D8B39A`)
+Rebuild the R cutscene shot by shot in `AnimeScenesWallBreaker.luau`:
+- **Shot 1 (0.0–1.0s):** Tight moody close-up on WallBreaker; dark hair framing his intense blue-green eyes as he raises his hand and bites down — crisp red-gold flash + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Massive jagged gold lightning column (`#F5D64A`) strikes from the sky; camera tilts dramatically upward from low angle as the sculpted **Assault Giant** rises through billowing steam clouds, fists clenched, emerald eyes sharp.
+- **Shot 3 (2.2–3.2s):** The Assault Giant throws its head back and roars with arms spread wide — concentric cel-shaded soundwave rings blast outward as a massive stone wall behind it cracks and shatters into flying debris chunks!
+- **Shot 4 (3.2–3.9s Hit):** Wide dramatic shot — through the shattered wall and dense steam, **3 towering Wall Colossi** emerge side-by-side and take their first synchronized earth-shattering stomp forward (hit-stop + heavy camera shake + dust waves at Hit!).
+- **Shot 5 (3.9–5.2s):** The 3 Wall Colossi march across the street in heavy staggered strides kicking up steam and dust craters while keeping the arena readable, then the camera pulls smoothly back to top-down view with zero leftover parts.
+- Also check `PowerFX.client.luau` for WallBreaker's Q/E/R VFX (hardening cracks, giant lightning, colossus march footprints/steam) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesWallBreaker.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest WallBreaker's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

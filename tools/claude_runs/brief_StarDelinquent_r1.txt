@@ -1,0 +1,52 @@
+﻿You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **StarDelinquent** (Display Name: Star Cap Delinquent, Crew: Phantom Brawlers, Rarity: Legendary).
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (Studio is already open on place "ทดสอบ", placeId 135855008121793).
+- Mirror every script you change in Studio to the matching file under `src\` in this repo. Note: do NOT use `studio_sync.py pull` on large scripts (>100KB like `AnimeScenes.luau`), write directly to `src\` and update Studio cleanly.
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero (including SpinningCaptain's recent polish) completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts. Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for aura, punch afterimages, and shockwaves.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest StarDelinquent's Q, E, and R in Studio (use a temporary in-memory equip via `Remotes.EquipHero:InvokeServer("StarDelinquent")` in Play Solo, never saved to DataStore), verify `get_console_output` has 0 script errors, confirm `ColorCorrection` is cleanly restored after R, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `StarDelinquent` (PhantomBrawlers, Legendary)
+- Palette: Dark navy coat & cap `#232C4A` / `#1F2740`, dark green undershirt `#2E4A3C`, gold emblem/chain `#E5C158`, Phantom Fighter purple `#6A4BB5` / `#8E74D8`, lavender-white impact `#E8DEFF`.
+- Existing parts in `ReplicatedStorage.Kit`: `StarDelinquent_Body`, `StarDelinquent_Hair`, `StarDelinquent_EyesOpen`, `StarDelinquent_Sleeve`, `StarDelinquent_Foot`.
+- **Check model orientation first!** SpinningCaptain's batch-1 model was backwards 180° and fixed via the `straight` flag in `OrbHero.luau`. Inspect StarDelinquent's live parts in Studio and enable `straight = true` (or adjust) if his face/cap/sleeves/feet are facing the wrong way.
+
+## Build the Phantom Fighter Companion Properly (NO scaled-up hero!)
+- Build a dedicated cel-shaded **Phantom Fighter** helper rig in `AnimeScenes.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, cleaned up via `keep(c, ...)`):
+  - Muscular purple torso & broad chest (`#6A4BB5`), sculpted shoulder pauldrons, flowing black spiky hair (`#17171B`), gold headband (`#E5C158`), intense stylized eyes, and articulated left & right forearms with brown gauntlets & oversized impact fists (`#7B5233` / `#8E74D8`) that can animate independently for punching barrages and pointing poses!
+  - Make sure it has a strong, readable heroic silhouette behind StarDelinquent and during the barrage.
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `PhantomRushPunches` (幻影連打 · Cast 1.7s, Hit 1.3s, Color `#8E74D8`)
+- **Motion:**
+  1. Anticipation (0.0–0.3s): StarDelinquent shifts weight and snaps his right arm forward pointing decisively at the target; purple cel-aura ring bursts beneath him.
+  2. Rapid Barrage (0.3–1.3s Hit): Phantom Fighter materializes beside/behind him and unleashes a high-speed 8-punch alternating left-right flurry (elbows bent, torso twisting per punch), spawning cel-shaded lavender-white afterimage fists & expanding punch impact rings; escalating camera shake and brief hit-stop on the final punch at Hit.
+  3. Recovery (1.3–1.7s): Phantom Fighter dissipates into purple cel puffs as hero settles smoothly back to street view.
+- **PowerFX (`kinds.rushPunch`):** Upgrade to crisp Zero-Neon cel-shaded afterimage fists + shockwave rings with zero leftover parts.
+
+### 2. E — `PiercingFingerShot` (貫通指弾 · Cast 1.7s, Hit 1.3s, Color `#B7A6F0`)
+- **Motion:**
+  1. Wind-up (0.0–0.4s): StarDelinquent braces in a low stance, right arm cocked then snapped forward with two-finger focus; Phantom Fighter rises beside him charging a tight lavender-white cel focus ring at its fingertips.
+  2. Piercing Extension (0.4–1.3s Hit): Phantom Fighter's two-finger beam/spear rockets straight toward the boss (Zero-Neon layered bright lavender-white core + purple ink-outlined shell + concentric air-burst rings along the path); crisp hit-stop + camera shake at Hit.
+  3. Recoil & Recovery (1.3–1.7s): Clean snap-back and return to arena view.
+
+### 3. R — `FrozenMoment` (停止の刻 · Cast 5.0s, Hit 3.8s, Color `#6A4BB5`)
+Rebuild the R cutscene shot by shot in `AnimeScenes.luau`:
+- **Shot 1 (0.0–1.0s):** Tight dramatic close-up on Star Cap Delinquent — right hand grips his cap brim and pulls it down over his eyes, then he tilts his chin up with a fierce stare; slow dramatic camera push-in + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Camera pulls slightly wide as the full cel-shaded **Phantom Fighter** manifests towering behind him with surging purple aura shards; both point forward in unison.
+- **Shot 3 (2.2–3.0s):** Time-stop activation! An expanding concentric cel-shaded time-freeze dome/ripple sweeps across the arena; scene shifts into dramatic inverted/high-contrast time-stop palette via `ColorCorrectionEffect` (ensure it is ALWAYS restored cleanly when the scene finishes or aborts!), crisp tick/freeze beat.
+- **Shot 4 (3.0–3.8s Hit):** Inside frozen time, Phantom Fighter rockets up to the boss and unleashes a ferocious multi-punch barrage with 2–3 rapid dynamic camera cuts around the boss, cel-shaded afterimage fists, impact shockwaves, speed lines, and a crunchy hit-stop on the final punch.
+- **Shot 5 (3.8–5.0s):** Time snaps back (`ColorCorrectionEffect` restored to normal), delayed kinetic shockwave blasts out from the boss with heavy screen shake, and camera pulls smoothly back to top-down arena view.
+- Also check `PowerFX.client.luau` (`kinds.timestop`) to ensure it is Zero-Neon and cleanly restores any lighting/color effects.
+
+## Finish Checklist
+1. Verify NO `Enum.Material.Neon` was introduced in any modified script.
+2. Mirror all Studio script edits to `src\`.
+3. Playtest StarDelinquent's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and lighting/ColorCorrection is restored.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.
+

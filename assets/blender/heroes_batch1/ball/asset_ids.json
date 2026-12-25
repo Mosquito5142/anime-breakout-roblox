@@ -1,0 +1,684 @@
+{
+  "place": {
+    "name": "ทดสอบ",
+    "placeId": 135855008121793,
+    "universeId": 10793132297
+  },
+  "kitFolder": "ReplicatedStorage.Kit",
+  "assembledModels": "ServerStorage.BallHeroes_Batch1",
+  "note": "Kit parts are named <Hero>_<Part> with attribute C (Vector3) from ball/<Hero>.json, same as the existing ball heroes. Not registered in Roster.",
+  "heroes": {
+    "OrangeFighter": {
+      "modelAssetId": "98329451994583",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_OrangeFighter",
+      "parts": {
+        "OrangeFighter_Body": {
+          "meshId": "125888782917089",
+          "textureId": "79602501288371"
+        },
+        "OrangeFighter_EyesOpen": {
+          "meshId": "125167947577210",
+          "textureId": "79602501288371"
+        },
+        "OrangeFighter_Foot": {
+          "meshId": "105364482062048",
+          "textureId": "79602501288371"
+        },
+        "OrangeFighter_Hair": {
+          "meshId": "136526533532563",
+          "textureId": "79602501288371"
+        },
+        "OrangeFighter_Sleeve": {
+          "meshId": "103468074870637",
+          "textureId": "79602501288371"
+        }
+      }
+    },
+    "RoyalPrince": {
+      "modelAssetId": "94678168261423",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_RoyalPrince",
+      "parts": {
+        "RoyalPrince_Body": {
+          "meshId": "127682276672828",
+          "textureId": "111872835159100"
+        },
+        "RoyalPrince_EyesOpen": {
+          "meshId": "86162034408900",
+          "textureId": "111872835159100"
+        },
+        "RoyalPrince_Foot": {
+          "meshId": "137104028467532",
+          "textureId": "111872835159100"
+        },
+        "RoyalPrince_Hair": {
+          "meshId": "124159681592957",
+          "textureId": "111872835159100"
+        },
+        "RoyalPrince_Sleeve": {
+          "meshId": "98950643700798",
+          "textureId": "111872835159100"
+        }
+      }
+    },
+    "CheckeredBlade": {
+      "modelAssetId": "113569052509460",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_CheckeredBlade",
+      "parts": {
+        "CheckeredBlade_Blade": {
+          "meshId": "105714991575339",
+          "textureId": "112800605565645"
+        },
+        "CheckeredBlade_Body": {
+          "meshId": "126532556902097",
+          "textureId": "112800605565645"
+        },
+        "CheckeredBlade_EyesOpen": {
+          "meshId": "125208186727921",
+          "textureId": "112800605565645"
+        },
+        "CheckeredBlade_Foot": {
+          "meshId": "79353917368343",
+          "textureId": "112800605565645"
+        },
+        "CheckeredBlade_Gear": {
+          "meshId": "132583152393990",
+          "textureId": "112800605565645"
+        },
+        "CheckeredBlade_Hair": {
+          "meshId": "74609701184589",
+          "textureId": "112800605565645"
+        },
+        "CheckeredBlade_Sleeve": {
+          "meshId": "117583983457295",
+          "textureId": "112800605565645"
+        },
+        "CheckeredBlade_Stow": {
+          "meshId": "136113598229663",
+          "textureId": "112800605565645"
+        }
+      }
+    },
+    "SleepyThunder": {
+      "modelAssetId": "95694804570339",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_SleepyThunder",
+      "parts": {
+        "SleepyThunder_Blade": {
+          "meshId": "71999831354315",
+          "textureId": "74443582097869"
+        },
+        "SleepyThunder_Body": {
+          "meshId": "114526703248900",
+          "textureId": "74443582097869"
+        },
+        "SleepyThunder_EyesOpen": {
+          "meshId": "113843360933738",
+          "textureId": "74443582097869"
+        },
+        "SleepyThunder_Foot": {
+          "meshId": "83636140553341",
+          "textureId": "74443582097869"
+        },
+        "SleepyThunder_Gear": {
+          "meshId": "79860063519241",
+          "textureId": "74443582097869"
+        },
+        "SleepyThunder_Hair": {
+          "meshId": "110752501845825",
+          "textureId": "74443582097869"
+        },
+        "SleepyThunder_Sleeve": {
+          "meshId": "115536912389958",
+          "textureId": "74443582097869"
+        },
+        "SleepyThunder_Stow": {
+          "meshId": "78475193376576",
+          "textureId": "74443582097869"
+        }
+      }
+    },
+    "CrimsonCaptain": {
+      "modelAssetId": "105633147418429",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_CrimsonCaptain",
+      "parts": {
+        "CrimsonCaptain_Blade": {
+          "meshId": "73902259419996",
+          "textureId": "131558727598100"
+        },
+        "CrimsonCaptain_Body": {
+          "meshId": "80713368384657",
+          "textureId": "131558727598100"
+        },
+        "CrimsonCaptain_EyesOpen": {
+          "meshId": "120121667571259",
+          "textureId": "131558727598100"
+        },
+        "CrimsonCaptain_Foot": {
+          "meshId": "88743429836355",
+          "textureId": "131558727598100"
+        },
+        "CrimsonCaptain_Gear": {
+          "meshId": "118443823471887",
+          "textureId": "131558727598100"
+        },
+        "CrimsonCaptain_Hair": {
+          "meshId": "90143058825222",
+          "textureId": "131558727598100"
+        },
+        "CrimsonCaptain_Stow": {
+          "meshId": "77762280346042",
+          "textureId": "131558727598100"
+        }
+      }
+    },
+    "StarDelinquent": {
+      "modelAssetId": "108343118935984",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_StarDelinquent",
+      "parts": {
+        "StarDelinquent_Body": {
+          "meshId": "82492485633666",
+          "textureId": "93801165559516"
+        },
+        "StarDelinquent_EyesOpen": {
+          "meshId": "101489167295221",
+          "textureId": "93801165559516"
+        },
+        "StarDelinquent_Foot": {
+          "meshId": "83234959179399",
+          "textureId": "93801165559516"
+        },
+        "StarDelinquent_Hair": {
+          "meshId": "82831665758711",
+          "textureId": "93801165559516"
+        },
+        "StarDelinquent_Sleeve": {
+          "meshId": "134160862448485",
+          "textureId": "93801165559516"
+        }
+      }
+    },
+    "GoldenNightLord": {
+      "modelAssetId": "79840444307963",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_GoldenNightLord",
+      "parts": {
+        "GoldenNightLord_Blade": {
+          "meshId": "104450139132498",
+          "textureId": "110112043167457"
+        },
+        "GoldenNightLord_Body": {
+          "meshId": "117491715743640",
+          "textureId": "110112043167457"
+        },
+        "GoldenNightLord_EyesOpen": {
+          "meshId": "132756362472133",
+          "textureId": "110112043167457"
+        },
+        "GoldenNightLord_Foot": {
+          "meshId": "115342714944202",
+          "textureId": "110112043167457"
+        },
+        "GoldenNightLord_Hair": {
+          "meshId": "129400096087195",
+          "textureId": "110112043167457"
+        },
+        "GoldenNightLord_Sleeve": {
+          "meshId": "117232618653794",
+          "textureId": "110112043167457"
+        }
+      }
+    },
+    "SpottedSurgeon": {
+      "modelAssetId": "95189409636595",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_SpottedSurgeon",
+      "parts": {
+        "SpottedSurgeon_Blade": {
+          "meshId": "107390527087230",
+          "textureId": "112875905878361"
+        },
+        "SpottedSurgeon_Body": {
+          "meshId": "75351394170825",
+          "textureId": "112875905878361"
+        },
+        "SpottedSurgeon_EyesOpen": {
+          "meshId": "119622944130113",
+          "textureId": "112875905878361"
+        },
+        "SpottedSurgeon_Foot": {
+          "meshId": "136980530670529",
+          "textureId": "112875905878361"
+        },
+        "SpottedSurgeon_Gear": {
+          "meshId": "135173636114814",
+          "textureId": "112875905878361"
+        },
+        "SpottedSurgeon_Hair": {
+          "meshId": "87936801834309",
+          "textureId": "112875905878361"
+        },
+        "SpottedSurgeon_Sleeve": {
+          "meshId": "132243979027447",
+          "textureId": "112875905878361"
+        },
+        "SpottedSurgeon_Stow": {
+          "meshId": "88648742446137",
+          "textureId": "112875905878361"
+        }
+      }
+    },
+    "HauntedSwordsman": {
+      "modelAssetId": "123970400965254",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_HauntedSwordsman",
+      "parts": {
+        "HauntedSwordsman_Blade": {
+          "meshId": "87650445926244",
+          "textureId": "130267002491792"
+        },
+        "HauntedSwordsman_Body": {
+          "meshId": "79389418040132",
+          "textureId": "130267002491792"
+        },
+        "HauntedSwordsman_EyesOpen": {
+          "meshId": "105924975354120",
+          "textureId": "130267002491792"
+        },
+        "HauntedSwordsman_Foot": {
+          "meshId": "124807724275412",
+          "textureId": "130267002491792"
+        },
+        "HauntedSwordsman_Gear": {
+          "meshId": "111499028089415",
+          "textureId": "130267002491792"
+        },
+        "HauntedSwordsman_Hair": {
+          "meshId": "133914273461784",
+          "textureId": "130267002491792"
+        },
+        "HauntedSwordsman_Sleeve": {
+          "meshId": "86776794232662",
+          "textureId": "130267002491792"
+        },
+        "HauntedSwordsman_Stow": {
+          "meshId": "85768610557670",
+          "textureId": "130267002491792"
+        }
+      }
+    },
+    "PolearmFighter": {
+      "modelAssetId": "74344898331378",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_PolearmFighter",
+      "parts": {
+        "PolearmFighter_Blade": {
+          "meshId": "139566282577901",
+          "textureId": "98426453603295"
+        },
+        "PolearmFighter_Body": {
+          "meshId": "87687435760979",
+          "textureId": "98426453603295"
+        },
+        "PolearmFighter_EyesOpen": {
+          "meshId": "116017550283294",
+          "textureId": "98426453603295"
+        },
+        "PolearmFighter_Foot": {
+          "meshId": "89770575613807",
+          "textureId": "98426453603295"
+        },
+        "PolearmFighter_Hair": {
+          "meshId": "116317329496628",
+          "textureId": "98426453603295"
+        },
+        "PolearmFighter_Sleeve": {
+          "meshId": "81075636346106",
+          "textureId": "98426453603295"
+        },
+        "PolearmFighter_Stow": {
+          "meshId": "126892609627377",
+          "textureId": "98426453603295"
+        }
+      }
+    },
+    "OrangeReaper": {
+      "modelAssetId": "97788985839624",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_OrangeReaper",
+      "parts": {
+        "OrangeReaper_Blade": {
+          "meshId": "96791794905328",
+          "textureId": "106748483153933"
+        },
+        "OrangeReaper_Body": {
+          "meshId": "106445199614389",
+          "textureId": "106748483153933"
+        },
+        "OrangeReaper_EyesOpen": {
+          "meshId": "89681481448493",
+          "textureId": "106748483153933"
+        },
+        "OrangeReaper_Foot": {
+          "meshId": "75789807135989",
+          "textureId": "106748483153933"
+        },
+        "OrangeReaper_Hair": {
+          "meshId": "112147524327387",
+          "textureId": "106748483153933"
+        },
+        "OrangeReaper_Sleeve": {
+          "meshId": "115098297444102",
+          "textureId": "106748483153933"
+        },
+        "OrangeReaper_Stow": {
+          "meshId": "92669382782590",
+          "textureId": "106748483153933"
+        }
+      }
+    },
+    "SnowMaiden": {
+      "modelAssetId": "113860963386857",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_SnowMaiden",
+      "parts": {
+        "SnowMaiden_Blade": {
+          "meshId": "131211773663227",
+          "textureId": "119054344026497"
+        },
+        "SnowMaiden_Body": {
+          "meshId": "94942467214198",
+          "textureId": "119054344026497"
+        },
+        "SnowMaiden_EyesOpen": {
+          "meshId": "83755746805492",
+          "textureId": "119054344026497"
+        },
+        "SnowMaiden_Foot": {
+          "meshId": "96294871191117",
+          "textureId": "119054344026497"
+        },
+        "SnowMaiden_Gear": {
+          "meshId": "119027811907145",
+          "textureId": "119054344026497"
+        },
+        "SnowMaiden_Hair": {
+          "meshId": "97569902577582",
+          "textureId": "119054344026497"
+        },
+        "SnowMaiden_Sleeve": {
+          "meshId": "115098297444102",
+          "textureId": "119054344026497"
+        },
+        "SnowMaiden_Stow": {
+          "meshId": "128073078832603",
+          "textureId": "119054344026497"
+        }
+      }
+    },
+    "AntiMagicBoy": {
+      "modelAssetId": "70677574525132",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_AntiMagicBoy",
+      "parts": {
+        "AntiMagicBoy_Blade": {
+          "meshId": "82755143273877",
+          "textureId": "113185608168281"
+        },
+        "AntiMagicBoy_Body": {
+          "meshId": "99731551718045",
+          "textureId": "113185608168281"
+        },
+        "AntiMagicBoy_EyesOpen": {
+          "meshId": "126462844829890",
+          "textureId": "113185608168281"
+        },
+        "AntiMagicBoy_Foot": {
+          "meshId": "71585344400149",
+          "textureId": "113185608168281"
+        },
+        "AntiMagicBoy_Gear": {
+          "meshId": "86591773460349",
+          "textureId": "113185608168281"
+        },
+        "AntiMagicBoy_Hair": {
+          "meshId": "73154124893063",
+          "textureId": "113185608168281"
+        },
+        "AntiMagicBoy_Sleeve": {
+          "meshId": "120412638875841",
+          "textureId": "113185608168281"
+        },
+        "AntiMagicBoy_Stow": {
+          "meshId": "78449797786593",
+          "textureId": "113185608168281"
+        }
+      }
+    },
+    "WindProdigy": {
+      "modelAssetId": "78855543661860",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_WindProdigy",
+      "parts": {
+        "WindProdigy_Body": {
+          "meshId": "139097856601422",
+          "textureId": "84164512816046"
+        },
+        "WindProdigy_EyesOpen": {
+          "meshId": "134484043892895",
+          "textureId": "84164512816046"
+        },
+        "WindProdigy_Foot": {
+          "meshId": "140287894073113",
+          "textureId": "84164512816046"
+        },
+        "WindProdigy_Gear": {
+          "meshId": "80877778678756",
+          "textureId": "84164512816046"
+        },
+        "WindProdigy_Hair": {
+          "meshId": "129444136109038",
+          "textureId": "84164512816046"
+        },
+        "WindProdigy_Sleeve": {
+          "meshId": "131489950693889",
+          "textureId": "84164512816046"
+        }
+      }
+    },
+    "SpinningCaptain": {
+      "modelAssetId": "117998721942946",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_SpinningCaptain",
+      "parts": {
+        "SpinningCaptain_Blade": {
+          "meshId": "129218293773226",
+          "textureId": "80105115379909"
+        },
+        "SpinningCaptain_Body": {
+          "meshId": "120805419265383",
+          "textureId": "80105115379909"
+        },
+        "SpinningCaptain_EyesOpen": {
+          "meshId": "81546843835449",
+          "textureId": "80105115379909"
+        },
+        "SpinningCaptain_Foot": {
+          "meshId": "120548654473456",
+          "textureId": "80105115379909"
+        },
+        "SpinningCaptain_Gear": {
+          "meshId": "101822044805196",
+          "textureId": "80105115379909"
+        },
+        "SpinningCaptain_Hair": {
+          "meshId": "79712423186399",
+          "textureId": "80105115379909"
+        },
+        "SpinningCaptain_Sleeve": {
+          "meshId": "79816979918031",
+          "textureId": "80105115379909"
+        }
+      }
+    },
+    "WallBreaker": {
+      "modelAssetId": "93985883476311",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_WallBreaker",
+      "parts": {
+        "WallBreaker_Body": {
+          "meshId": "132452805689262",
+          "textureId": "113504354394496"
+        },
+        "WallBreaker_EyesOpen": {
+          "meshId": "119106532442207",
+          "textureId": "113504354394496"
+        },
+        "WallBreaker_Foot": {
+          "meshId": "120548654473456",
+          "textureId": "113504354394496"
+        },
+        "WallBreaker_Hair": {
+          "meshId": "79618704804365",
+          "textureId": "113504354394496"
+        },
+        "WallBreaker_Sleeve": {
+          "meshId": "79816979918031",
+          "textureId": "113504354394496"
+        }
+      }
+    },
+    "SpikyAngler": {
+      "modelAssetId": "83913088574692",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_SpikyAngler",
+      "parts": {
+        "SpikyAngler_Blade": {
+          "meshId": "127191830344641",
+          "textureId": "75423006132096"
+        },
+        "SpikyAngler_Body": {
+          "meshId": "111328405234725",
+          "textureId": "75423006132096"
+        },
+        "SpikyAngler_EyesOpen": {
+          "meshId": "135431092028826",
+          "textureId": "75423006132096"
+        },
+        "SpikyAngler_Foot": {
+          "meshId": "102160632633789",
+          "textureId": "75423006132096"
+        },
+        "SpikyAngler_Hair": {
+          "meshId": "70832515601185",
+          "textureId": "75423006132096"
+        },
+        "SpikyAngler_Stow": {
+          "meshId": "112791839875843",
+          "textureId": "75423006132096"
+        }
+      }
+    },
+    "SilverAssassin": {
+      "modelAssetId": "98041804781407",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_SilverAssassin",
+      "parts": {
+        "SilverAssassin_Blade": {
+          "meshId": "101153179029295",
+          "textureId": "94307295756349"
+        },
+        "SilverAssassin_Body": {
+          "meshId": "127834027799570",
+          "textureId": "94307295756349"
+        },
+        "SilverAssassin_EyesOpen": {
+          "meshId": "81562206489074",
+          "textureId": "94307295756349"
+        },
+        "SilverAssassin_Foot": {
+          "meshId": "139393445757406",
+          "textureId": "94307295756349"
+        },
+        "SilverAssassin_Hair": {
+          "meshId": "83475864031101",
+          "textureId": "94307295756349"
+        },
+        "SilverAssassin_Sleeve": {
+          "meshId": "137933679590098",
+          "textureId": "94307295756349"
+        }
+      }
+    },
+    "ShadowSovereign": {
+      "modelAssetId": "125816362563395",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_ShadowSovereign",
+      "parts": {
+        "ShadowSovereign_Blade": {
+          "meshId": "124943822253700",
+          "textureId": "79746040168773"
+        },
+        "ShadowSovereign_Body": {
+          "meshId": "130366068341580",
+          "textureId": "79746040168773"
+        },
+        "ShadowSovereign_EyesOpen": {
+          "meshId": "78941464470889",
+          "textureId": "79746040168773"
+        },
+        "ShadowSovereign_Foot": {
+          "meshId": "122900851804802",
+          "textureId": "79746040168773"
+        },
+        "ShadowSovereign_Hair": {
+          "meshId": "139238824737379",
+          "textureId": "79746040168773"
+        },
+        "ShadowSovereign_Sleeve": {
+          "meshId": "87055549783853",
+          "textureId": "79746040168773"
+        }
+      }
+    },
+    "GoldenDancer": {
+      "modelAssetId": "98301076253559",
+      "moderation": "Approved",
+      "assembledModel": "ServerStorage.BallHeroes_Batch1.BallHero_GoldenDancer",
+      "parts": {
+        "GoldenDancer_Blade": {
+          "meshId": "119513497195715",
+          "textureId": "133719455108673"
+        },
+        "GoldenDancer_Body": {
+          "meshId": "122760325587895",
+          "textureId": "133719455108673"
+        },
+        "GoldenDancer_EyesOpen": {
+          "meshId": "95086239739449",
+          "textureId": "133719455108673"
+        },
+        "GoldenDancer_Foot": {
+          "meshId": "126522359667793",
+          "textureId": "133719455108673"
+        },
+        "GoldenDancer_Hair": {
+          "meshId": "138938626080911",
+          "textureId": "133719455108673"
+        },
+        "GoldenDancer_Sleeve": {
+          "meshId": "124264873397775",
+          "textureId": "133719455108673"
+        },
+        "GoldenDancer_Stow": {
+          "meshId": "80397806259274",
+          "textureId": "133719455108673"
+        }
+      }
+    }
+  }
+}

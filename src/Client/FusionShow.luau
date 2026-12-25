@@ -50,7 +50,7 @@ return function(kit: any): { [string]: (any) -> () }
 		p.cf = CFrame.lookAt(at, to + V(0, 0, 0.001)) * A(rad(-30), 0, 0)
 		p.squash = V(0.92, 0.92, 1.16)
 		p.rf, p.lf = foot(0.38, -1.3, 0.7, -50), foot(-0.38, -1.2, 0.95, -60)
-		if a.hero.Id == "Santoryu" then
+		if a.hero.Id == "TriplePirate" then
 			p.swords, a.rig.bandana = 3, true
 			p.rh, p.lh = reach(-0.35, 0.7, -1.3, 0, 55), reach(0.35, 0.7, -1.3, 0, -55)
 		else
@@ -385,13 +385,13 @@ return function(kit: any): { [string]: (any) -> () }
 		scatter(c)
 	end
 
-	------------------------------------------------------------------ Luffy + Zoro: nine blades on the end of a giant fist
+	------------------------------------------------------------------ RubberCaptain + TriplePirate: nine blades on the end of a giant fist
 	function scenes.NineSwordFist(c)
 		local st = c.pos
-		local luffy, zoro = who(c, "SunGod"), who(c, "Santoryu")
-		local first = c.crew[1] == luffy
-		local lp, zp = luffy.pose, zoro.pose
-		local green = zoro.hero.Color
+		local captain, pirate = who(c, "RubberCaptain"), who(c, "TriplePirate")
+		local first = c.crew[1] == captain
+		local lp, zp = captain.pose, pirate.pose
+		local green = pirate.hero.Color
 		local spotL, spotZ = st - V(5, 0, 0), st + V(5, 0, 0)
 		FX.Mood(hex("A8C8B4"), -0.2, 0.3, -0.1)
 		gather(c, 0.7, first and { spotL, spotZ } or { spotZ, spotL }, first and { -QUARTER, QUARTER } or { QUARTER, -QUARTER })
@@ -408,17 +408,17 @@ return function(kit: any): { [string]: (any) -> () }
 				set(cf * A(0, 0, i / 6 * 2 * pi) * CFrame.new(0, r, -size * 0.9) * A(rad(-tilt), 0, 0) * FX.FLIP, size)
 			end
 		end
-		luffy.rig:SetForm("Gear5")
+		captain.rig:SetForm("RubberAwakened")
 		FX.Puffs(spotL + V(0, 2, 0), 7, 7, 1.6, WHITE, 0.6, 3)
 		FX.Sound("boom", 0.8, 1)
 		run(c, 1.6, function(k, dt, t) -- one laughs, the other draws nine
-			stand(luffy)
-			stand(zoro)
+			stand(captain)
+			stand(pirate)
 			face(lp, "Happy", "Grin")
 			lp.cf = body(spotL, pi + sin(t * 14) * 0.15, lp.scale, math.abs(sin(t * 14)) * 0.8)
 			lp.rh, lp.lh = reach(1.4, 0.7, -0.2), reach(-1.4, 0.7, -0.2)
 			face(zp, "Open", "Smirk")
-			zoro.rig.bandana, zp.swords = true, 3
+			pirate.rig.bandana, zp.swords = true, 3
 			zp.cf = body(spotZ, pi, zp.scale, 0, rad(-6))
 			zp.rh, zp.lh = reach(1.4, 0.1, -0.6, 20, -30), reach(-1.4, 0.1, -0.6, 20, 30)
 			fan(CFrame.new(spotZ + V(0, 3.6, -1.6)) * A(rad(90), 0, 0) * A(rad(-90), pi, 0), 0.6 + out(k) * 2.6, 0.2 + out(k) * 1.2, 68)
@@ -435,7 +435,7 @@ return function(kit: any): { [string]: (any) -> () }
 		local function throw(zoroAt: Vector3, fistAt: Vector3, size: number, spin: number, t: number)
 			local aim = CFrame.lookAt(zoroAt, BOSS)
 			face(zp, "Open", "Open")
-			zp.swords, zoro.rig.bandana = 3, true
+			zp.swords, pirate.rig.bandana = 3, true
 			zp.cf = aim * A(0, 0, spin) * A(rad(-70), 0, 0)
 			zp.rh, zp.lh = reach(0.5, 1.35, -0.5, 80), reach(-0.5, 1.35, -0.5, 80)
 			fan(aim * A(0, 0, spin * 1.3), 2.6, 1.7, -14)
@@ -447,8 +447,8 @@ return function(kit: any): { [string]: (any) -> () }
 			lp.armWidth = 0.34
 		end
 		run(c, 3.15, function(k, dt, t) -- the arm goes back a whole street; the drill winds up in front of it
-			stand(luffy)
-			stand(zoro)
+			stand(captain)
+			stand(pirate)
 			face(lp, "Open", "Grin")
 			lp.cf = body(feet, 0.5 * out(k), lp.scale, 0, rad(10 * k))
 			lp.lh = reach(-0.7, 0.2, -1.3)
@@ -461,8 +461,8 @@ return function(kit: any): { [string]: (any) -> () }
 			cam(st + V(-27 + k * 3, 8, 2), st + V(0, 6.5, 2.5), 62, -5)
 		end)
 		run(c, c.data.HitAt, function(k, dt, t) -- contact, and the whole thing leaves
-			stand(luffy)
-			stand(zoro)
+			stand(captain)
+			stand(pirate)
 			face(lp, "Open", "Open")
 			lp.cf = body(feet, 0.5 - 0.9 * out(k * 3), lp.scale, 0, rad(-14))
 			local go = inn(seg(k, 0.3, 1), 1.7)
@@ -486,20 +486,20 @@ return function(kit: any): { [string]: (any) -> () }
 		cone.Transparency = 1
 		fan(CFrame.new(0, -120, 0), 1, 0.1, 0)
 		scatter(c)
-		luffy.rig:SetForm("SunGod")
+		captain.rig:SetForm("RubberCaptain")
 	end
 
-	------------------------------------------------------------------ Naruto + Sasuke: a tailed beast bomb for an arrowhead
-	function scenes.TailedBeastArrow(c)
+	------------------------------------------------------------------ Leaf Village + CrimsonAvenger: a fox spirit orb for an arrowhead
+	function scenes.FoxSpiritArrow(c)
 		local st = c.pos
-		local naruto, sasuke = who(c, "NineTails"), who(c, "Sharingan")
-		local np, sp = naruto.pose, sasuke.pose
+		local fox, avenger = who(c, "FoxRascal"), who(c, "CrimsonAvenger")
+		local np, sp = fox.pose, avenger.pose
 		local violet, orange = hex("8A4DFF"), hex("FFA52E")
 		local spotN, spotS = st + V(-6, 0, 0), st + V(6, 0, 0)
-		local first = c.crew[1] == naruto
+		local first = c.crew[1] == fox
 		FX.Mood(hex("A894D0"), -0.3, 0.35, -0.15)
 		gather(c, 0.7, first and { spotN, spotS } or { spotS, spotN }, { 0, 0 })
-		local fox, giantS = prop(c, "P_Fox", orange, 0.12), prop(c, "P_Susanoo", violet, 0.38)
+		local fox, giantS = prop(c, "P_Fox", orange, 0.12), prop(c, "P_CrimsonArmor", violet, 0.38)
 		local auraN, auraS = blaze(c, hex("FF7823"), hex("FFE27A"), 0.62), blaze(c, violet, hex("C9A6FF"), 0.66)
 		local bow = prop(c, "FX_Slash", hex("C9A6FF"), 0.05, true)
 		local shaft = keep(c, FX.Box(CFrame.new(0, -120, 0), V(1, 1, 1), WHITE, 0))
@@ -586,14 +586,14 @@ return function(kit: any): { [string]: (any) -> () }
 		end)
 	end
 
-	------------------------------------------------------------------ Gojo + Sukuna: two domains, one street
+	------------------------------------------------------------------ BlindfoldMage + CurseTyrant: two domains, one street
 	function scenes.DomainClash(c)
 		local st = c.pos
-		local gojo, sukuna = who(c, "Infinity"), who(c, "KingOfCurses")
-		local gp, kp = gojo.pose, sukuna.pose
+		local blindfold, tyrant = who(c, "BlindfoldMage"), who(c, "CurseTyrant")
+		local gp, kp = blindfold.pose, tyrant.pose
 		local purple, red = hex("9A35FF"), hex("E0202E")
 		local spotG, spotK = st + V(-6, 0, 0), st + V(6, 0, 0)
-		local first = c.crew[1] == gojo
+		local first = c.crew[1] == blindfold
 		FX.Mood(hex("B088B8"), -0.25, 0.3)
 		gather(c, 0.7, first and { spotG, spotK } or { spotK, spotG }, { pi, pi })
 		-- the picture splits down the middle: his side, the other's side
@@ -612,7 +612,7 @@ return function(kit: any): { [string]: (any) -> () }
 		for i = 1, 26 do
 			piece(FX.Ball(V(-rng:NextNumber(2, 34), FLOOR + rng:NextNumber(1, 30), backZ + 0.8), rng:NextNumber(0.15, 0.5), i % 3 == 0 and hex("8FC4FF") or WHITE, 1)).Name = "Star"
 		end
-		local shrine = statue(c, "MalevolentShrine")
+		local shrine = statue(c, "CursedShrine")
 		FX.Sound("boom", 0.4, 1.8)
 		FX.Shake(1.8)
 		run(c, 2.75, function(k, dt, t)
@@ -665,7 +665,7 @@ return function(kit: any): { [string]: (any) -> () }
 			domes[i][2].Size, domes[i][2].CFrame = V(r, r, r) * 0.9, CFrame.new(at)
 		end
 		run(c, c.data.HitAt, function(k, dt, t) -- and the boss stands exactly where they meet
-			for i, a in { gojo, sukuna } do
+			for i, a in { blindfold, tyrant } do
 				stand(a)
 				local s = i == 1 and -1 or 1
 				local p = a.pose
@@ -694,15 +694,15 @@ return function(kit: any): { [string]: (any) -> () }
 		scatter(c)
 	end
 
-	------------------------------------------------------------------ Deku + All Might: the same punch, twice, at once
+	------------------------------------------------------------------ GreenHeir + GoldenChampion: the same punch, twice, at once
 	function scenes.DoubleSmash(c)
 		local st = c.pos
-		local deku, might = who(c, "OneForAll"), who(c, "SymbolOfPeace")
-		local green, gold = deku.hero.Color, might.hero.Color
+		local heir, might = who(c, "GreenHeir"), who(c, "GoldenChampion")
+		local green, gold = heir.hero.Color, might.hero.Color
 		local spots = { st + V(-4.5, 0, 0), st + V(4.5, 0, 0) }
-		local pair = { deku, might }
+		local pair = { heir, might }
 		FX.Mood(hex("D8CC94"), -0.18, 0.3, -0.1)
-		gather(c, 0.7, c.crew[1] == deku and spots or { spots[2], spots[1] }, { 0, 0 })
+		gather(c, 0.7, c.crew[1] == heir and spots or { spots[2], spots[1] }, { 0, 0 })
 		local wind = {}
 		for i = 1, 2 do
 			local m = keep(c, FX.Mesh("FX_Tornado", CFrame.new(0, -120, 0), 1, i == 1 and green or gold, 0.7))

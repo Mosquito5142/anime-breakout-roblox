@@ -28,6 +28,8 @@ local ARENA_ORIGIN: Vector3 = GameConfig.ARENA_ORIGIN
 local PADDLE_Z: number = ARENA_ORIGIN.Z + GameConfig.PADDLE_Z
 local reachX: number = require(Shared:WaitForChild("TeamRules")).For(1).ReachX -- the server sends the match's own value
 local moveSpeed: number = GameConfig.PADDLE_MOVE_SPEED -- so is this one
+local speedBuffUntil: number = 0
+local speedBuffMult: number = 1.0
 local DASH_COOLDOWN: number = GameConfig.DASH_COOLDOWN or 2.5
 local DASH_DURATION: number = GameConfig.DASH_DURATION or 0.2
 local DASH_DISTANCE: number = GameConfig.DASH_DISTANCE or 10
@@ -43,7 +45,7 @@ local baseCamera: CFrame = TARGET_CAMERA_CFRAME
 -- State
 local isInArena: boolean = false
 local stickX = 0 -- gamepad steering, -1..1
-local equippedHeroId: string = GameConfig.STARTER_HERO or "Santoryu"
+local equippedHeroId: string = GameConfig.STARTER_HERO or "TriplePirate"
 
 local currentX: number = ARENA_ORIGIN.X
 local targetX: number = ARENA_ORIGIN.X
@@ -350,6 +352,13 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	end
 end)
 
+;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
+	if kind == "Power" and type(d) == "table" and d.Kind == "speedbuff" then
+		speedBuffUntil = math.max(speedBuffUntil, os.clock() + (tonumber(d.Duration) or 8))
+		speedBuffMult = tonumber(d.Mult) or 1.3
+	end
+end)
+
 CutsceneEvent.OnClientEvent:Connect(function(data: any)
 	if type(data) == "table" and isInArena then
 		local now, duration = os.clock(), tonumber(data.Duration) or 2
@@ -501,7 +510,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 			keyDir = steering()
 		end
 
-		local effectiveSpeed = moveSpeed * (tied and VINE_SPEED or slowMultiplier)
+		local speedBoost = if os.clock() < speedBuffUntil then speedBuffMult else 1.0
+		local effectiveSpeed = moveSpeed * (tied and VINE_SPEED or slowMultiplier) * speedBoost
 		if isDashing then
 			effectiveSpeed *= 2.5
 		end

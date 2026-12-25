@@ -1,7 +1,7 @@
 --!strict
 -- HUDController.client.luau
 -- Procedurally builds the stylized Anime ScreenGui ("AnimeBreakoutHUD"):
--- Lobby bar + HERO SELECT modal (Santoryu / Infinity / Gear 5 Sun God),
+-- Lobby bar + HERO SELECT modal (TriplePirate / BlindfoldMage / Rubber Laugh Captain),
 -- Gacha & Loadout modals, In-Match Boss HP / Hearts / Combo / Energy / Team Sync /
 -- Dynamic Hero Ultimate skill cards (Q/E/R/F/Space), Stunned badge,
 -- Dramatic Anime Cut-In Banner + Movie Letterbox Black Bars on 2.5s R Cutscenes,
@@ -989,13 +989,13 @@ local function createSkillCard(id: string, keyText: string, title: string, cost:
 	}
 end
 
-createSkillCard("Q", "Q", "Bandana Oni Giri", 35, COLORS.Emerald, false, function()
+createSkillCard("Q", "Q", "Bandana Triple Slash", 35, COLORS.Emerald, false, function()
 	TriggerUltimate:FireServer("Q")
 end)
-createSkillCard("E", "E", "Dragon Twister", 55, COLORS.Cyan, false, function()
+createSkillCard("E", "E", "Blade Cyclone", 55, COLORS.Cyan, false, function()
 	TriggerUltimate:FireServer("E")
 end)
-createSkillCard("R", "R", "Asura: 9-Sword", 75, COLORS.Purple, false, function()
+createSkillCard("R", "R", "Phantom Nine-Blade", 75, COLORS.Purple, false, function()
 	TriggerUltimate:FireServer("R")
 end)
 createSkillCard("TeamSync", "F", "ท่ารวม", GameConfig.Ultimates.TeamSync.Cost, COLORS.Gold, true, function()

@@ -1,0 +1,54 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **OrangeReaper** (Display Name: Orange Spike Soul Reaper, Crew: Soul Wardens, Rarity: Mythic).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesOrangeReaper` (mirrored to `src\Client\AnimeScenesOrangeReaper.luau`) following the exact same pattern as `AnimeScenesCrimsonCaptain`, `AnimeScenesRoyalPrince`, `AnimeScenesOrangeFighter`, `AnimeScenesGoldenDancer`, `AnimeScenesSilverAssassin`, `AnimeScenesSpikyAngler`, `AnimeScenesWallBreaker`, `AnimeScenesHeir`, and `AnimeScenesShadow`.
+- Move `CrescentMoonWave`, `TripleBlinkDash`, and `BlackMoonEclipseSlash` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesOrangeReaper.luau`, and require/merge `AnimeScenesOrangeReaper` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for black-crimson crescent waves, crisp white-and-black afterimage clones, the Eclipse long coat & black katana, and the colossal Black Moon Eclipse slash.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest OrangeReaper's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("OrangeReaper")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `OrangeReaper` (SoulWardens, Mythic)
+- Palette: Spiky orange hair `#F07A1E`, Fair skin `#F0C7A0`, Fierce scowling eyes, Black warden kimono/robe `#1B1B1F` with white collar trim & sash `#F0F0F2`, Giant wrapped cleaver blade (normal form), Eclipse form: long flowing tattered black coat `#141418` with crimson inner lining `#8A1420` + long sleek black katana with cross guard and dangling black pommel chain, Black-crimson energy `#1A0A0C` core edged in blazing crimson `#B01E2A` / `#E02838`.
+- Inspect `ReplicatedStorage.Kit` for all `OrangeReaper_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check blade/robe/sleeve placement, and check lighting so dark robes remain readable with cel-shaded contrast).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper effects/props in `AnimeScenesOrangeReaper.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Sculpted Eclipse Transformation Rig / Cloak & Black Katana:** During R Shot 2, transform OrangeReaper with a sculpted tattered long black Eclipse coat (layered coat panels with crimson inner lining, collar, fluttering hem) and a sleek long black katana with a notched guard and dangling chain at the pommel (built from parts, NOT by scaling the hero up!).
+- **Cel-Shaded Crescent Moon Waves:** Curved crescent-shaped energy blades (`#1A0A0C` ink-black core + `#B01E2A` / `#E83040` blazing crimson edge + white wind streak) for both Q (5 studs wide) and the colossal R Black Moon Eclipse Slash (9 studs wide, towering down the entire street!).
+- **Triple Blink Afterimages:** 3 crisp cel-shaded semi-transparent silhouette afterimages (`#E8E8EE` / `#1B1B1F` with ink outline and white wind-dash streaks) left behind along his rapid 3-step teleport path during E!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `CrescentMoonWave` (弦月斬波 · Cast 1.6s, Hit 1.2s, Color `#B01E2A`)
+- **Motion:**
+  1. Wind-Up (0.0–0.5s): Lowers the heavy cleaver blade from his right shoulder down to his right hip, knees bent, crimson-black energy coiling along the blade edge.
+  2. Rising Diagonal Slash (0.5–1.2s Hit): Sweeps the giant blade fiercely upward from lower-right to upper-left, launching a crisp 5-stud-wide cel-shaded black-and-crimson crescent wave straight down the street toward the boss (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.2–1.6s): Follows through cleanly as crimson sparks trail off the blade and camera returns smoothly.
+
+### 2. E — `TripleBlinkDash` (三連瞬移 · Cast 1.6s, Hit 1.2s, Color `#E8E8EE`)
+- **Motion:**
+  1. Crouch (0.0–0.35s): Drops into a razor-sharp sprinter's crouch with wind rings snapping around his sandals.
+  2. Triple Blink (0.35–1.2s Hit): Vanishes with a crisp sonic ring and flashes forward in 3 rapid straight-line blinks (0.25s apart), leaving 3 distinct cel-shaded afterimages and razor white-black slash streaks cutting through the street (hit-stop + camera shake on the final blink Hit!).
+  3. Recovery (1.2–1.6s): Rematerializes in a sharp landing stance as the 3 afterimages dissolve into wind streaks and camera returns smoothly.
+
+### 3. R — `BlackMoonEclipseSlash` (黒月蝕斬 · Cast 4.9s, Hit 3.7s, Color `#1A0A0C`)
+Rebuild the R cutscene shot by shot in `AnimeScenesOrangeReaper.luau`:
+- **Shot 1 (0.0–1.0s):** Dramatic front close-up / hero shot of OrangeReaper standing firmly with his huge cleaver blade resting on his right shoulder, scowling fiercely as dark crimson wind whips his spiky orange hair + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Power eruption & Eclipse transformation! A towering pillar of ink-black and crimson spiritual pressure erupts around him as the camera orbits smoothly — his outfit transforms into the sculpted long tattered black Eclipse coat with crimson lining, and his huge cleaver compresses into the sleek black katana with its dangling pommel chain!
+- **Shot 3 (2.2–3.2s):** Gripping the black katana two-handed, he raises it high overhead; dark-crimson crescent energy and ink-black lightning condense densely along the black blade with radial speed lines!
+- **Shot 4 (3.2–3.7s Hit):** Dynamic over-the-shoulder / low-angle action shot as he brings the black katana crashing straight down, unleashing a colossal 9-stud-wide Black Moon Eclipse crescent wave roaring straight down the entire street toward the boss (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.7–4.9s):** The colossal black-crimson crescent cleaves the entire road open with crimson shock rings, shattered asphalt debris, and billowing dark-red dust before dissipating cleanly as the camera pulls smoothly back to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for OrangeReaper's Q/E/R VFX (crescent wave, blink afterimage trails, colossal black-crimson crescent) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesOrangeReaper.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest OrangeReaper's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

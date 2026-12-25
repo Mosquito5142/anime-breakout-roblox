@@ -14,10 +14,10 @@ StyleOrb.__index = StyleOrb
 local PLAIN: { [string]: Color3 } = { Blue = Color3.fromHex("2F8CFF"), Red = Color3.fromHex("FF2A3C"), Purple = Color3.fromHex("9A35FF") }
 -- extra meshes per style: { kit name, scale, transparency, spin (x, y, z), tilt, whitened }
 local GIMMICK: { [string]: { any } } = {
-	SpiralRasengan = { { "FX_Swirl", 0.62, 0.35, V(3, 11, 2), V(0, 0, 0), 0.6 }, { "FX_Swirl", 0.75, 0.6, V(-2, -8, 1), V(1, 0, 0), 0 }, { "FX_Ring", 0.95, 0.35, V(0, 6, 0), V(0.5, 0, 0.3), 0.3 } },
+	SpiralOrb = { { "FX_Swirl", 0.62, 0.35, V(3, 11, 2), V(0, 0, 0), 0.6 }, { "FX_Swirl", 0.75, 0.6, V(-2, -8, 1), V(1, 0, 0), 0 }, { "FX_Ring", 0.95, 0.35, V(0, 6, 0), V(0.5, 0, 0.3), 0.3 } },
 	CrimsonFireball = { { "FX_Flame", 0.62, 0.25, V(0, 3, 0), V(0, 0, 0), 0 }, { "FX_Flame", 0.46, 0.1, V(0, -4, 0), V(0, 1, 0), 0.45 } },
-	ThunderChidori = { { "FX_Star", 0.75, 0.35, V(0, 14, 0), V(pi / 2, 0, 0), 0.6 }, { "FX_Swirl", 0.6, 0.6, V(9, 5, 7), V(0, 0, 0), 0.4 } },
-	VoidRasenshuriken = {
+	ThunderSparkOrb = { { "FX_Star", 0.75, 0.35, V(0, 14, 0), V(pi / 2, 0, 0), 0.6 }, { "FX_Swirl", 0.6, 0.6, V(9, 5, 7), V(0, 0, 0), 0.4 } },
+	VoidSpiralStar = {
 		{ "FX_Slash", 0.95, 0.1, V(0, 12, 0), V(1.05, 0, 0), 0.5, 1.0 }, { "FX_Slash", 0.95, 0.1, V(0, 12, 0), V(1.05, pi / 2, 0), 0.5, 1.0 },
 		{ "FX_Slash", 0.95, 0.1, V(0, 12, 0), V(1.05, pi, 0), 0.5, 1.0 }, { "FX_Slash", 0.95, 0.1, V(0, 12, 0), V(1.05, -pi / 2, 0), 0.5, 1.0 },
 	},
@@ -75,7 +75,7 @@ function StyleOrb:Set(pos: Vector3, d: number)
 		self.motes.Speed = NumberRange.new(d * 1.1, d * 2.4)
 		self.light.Range = 6 + d * 6
 	end
-	if self.id == "ThunderChidori" and t > self.zap then
+	if self.id == "ThunderSparkOrb" and t > self.zap then
 		self.zap = t + (self.small and 0.35 or 0.09)
 		local r = FX.Rng
 		local dir = V(r:NextNumber(-1, 1), r:NextNumber(-1, 1), r:NextNumber(-1, 1))

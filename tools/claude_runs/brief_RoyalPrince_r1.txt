@@ -1,0 +1,54 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **RoyalPrince** (Display Name: Proud Royal Prince, Crew: Orb Seekers, Rarity: Rare).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesRoyalPrince` (mirrored to `src\Client\AnimeScenesRoyalPrince.luau`) following the exact same pattern as `AnimeScenesShadow`, `AnimeScenesHeir`, `AnimeScenesWallBreaker`, `AnimeScenesSpikyAngler`, `AnimeScenesSilverAssassin`, `AnimeScenesGoldenDancer`, and `AnimeScenesOrangeFighter`.
+- Move `VioletCrossBeam`, `PlantedEnergyMine`, and `GoldenWideBeam` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesRoyalPrince.luau`, and require/merge `AnimeScenesRoyalPrince` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for violet beams, ringed energy mines, and the colossal golden wide beam.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest RoyalPrince's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("RoyalPrince")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `RoyalPrince` (OrbSeekers, Rare)
+- Palette: Flame-spiked jet-black hair `#1B1B1F`, Fair skin `#F0C29B`, Sharp proud eyes, White curved-shoulder armor `#EDEDED` over deep navy bodysuit `#1E2A5A`, Gold midsection plating `#D4A93A`, White gloves `#F2F2F2`, White boots with gold tips, Violet energy `#9B4DFF` edged with `#4B1F8C`, Golden wide beam `#FFD23A` with pure white core `#FFFFFF`.
+- Inspect `ReplicatedStorage.Kit` for all `RoyalPrince_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check glove/sleeve placement, and check lighting so white armor and gloves don't wash out).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper effects/props in `AnimeScenesRoyalPrince.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Twin Violet Cross Beams:** Crisp angled cel-shaded violet energy beams (`#9B4DFF` core + `#4B1F8C` outer edge + ink outline) that cross at mid-street and detonate into a sharp cel-shaded violet shock-star!
+- **Ringed Violet Energy Mines:** Sculpted glossy violet spheres (`#B06CFF` / `#4B1F8C`) encircled by tilted cel-shaded energy rings that zip out and latch cleanly onto blocks.
+- **Colossal Golden Wide Beam (14 studs wide!):** Solid faceted cel-shaded golden energy cylinder/cannon (`#FFD23A` outer + `#FFF8CC` mid + `#FFFFFF` core + orbiting golden shock rings & electric gold arcs) that engulfs the entire central street!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `VioletCrossBeam` (紫十字光線 · Cast 1.6s, Hit 1.25s, Color `#9B4DFF`)
+- **Motion:**
+  1. Wind-Up (0.0–0.6s): Uncrosses his arms, drops into a low power stance, cups both hands at his right hip with wrists together and elbows bent as a crackling violet sphere (`#9B4DFF`) charges between his palms.
+  2. Twin Cross Fire (0.6–1.25s Hit): Thrusts both arms forward together; two sharp diagonal violet beams shoot from his hands/ball and intersect mid-street in a crisp violet blast (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.25–1.6s): Smirks proudly as residual violet sparks fade and camera returns smoothly.
+
+### 2. E — `PlantedEnergyMine` (設置気弾 · Cast 1.8s, Hit 1.4s, Color `#B06CFF`)
+- **Motion:**
+  1. Raise & Charge (0.0–0.5s): Raises his right arm high overhead with palm open as 3 ringed violet energy orbs (`#B06CFF`) form and orbit above his hand.
+  2. Snap Flick (0.5–1.4s Hit): Snaps his arm and wrist sharply downward toward the street, flinging the 3 ringed violet orbs out to stick onto blocks with crisp lock-on rings (hit-stop + camera shake at Hit!).
+  3. Recovery (1.4–1.8s): Crosses arms smugly as the mines pulse cleanly on the blocks and camera returns smoothly.
+
+### 3. R — `GoldenWideBeam` (黄金広域光線 · Cast 4.9s, Hit 3.8s, Color `#FFD23A`)
+Rebuild the R cutscene shot by shot in `AnimeScenesRoyalPrince.luau`:
+- **Shot 1 (0.0–1.2s):** Dramatic front push-in close-up; RoyalPrince spreads both arms wide to shoulder height, palms facing forward, proud fierce glare as golden wind and ink-outlined sparks whip around him + kanji/title beat.
+- **Shot 2 (1.2–2.4s):** Bright golden energy spheres (`#FFD23A` / `#FFFFFF`) blaze in both outstretched palms; his whole body tenses and trembles with raw power as golden lightning arcs crackle and street debris lifts around his boots!
+- **Shot 3 (2.4–3.2s):** Sweeps both arms forward to clap his palms together in front of his chest — the two golden spheres fuse into a blinding cel-shaded golden orb with radial speed lines as he roars!
+- **Shot 4 (3.2–3.8s Hit):** Over-the-shoulder dynamic camera behind RoyalPrince as he thrusts both hands forward and unleashes a colossal 14-stud-wide cel-shaded Golden Wide Beam roaring straight down the street toward the boss (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.8–4.9s):** The massive golden beam engulfs the entire road in ringed shockwaves and golden dust plumes before dissipating cleanly as the camera pulls smoothly back to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for RoyalPrince's Q/E/R VFX (violet cross beams, planted violet energy mines & chain blasts, golden wide beam) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesRoyalPrince.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest RoyalPrince's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

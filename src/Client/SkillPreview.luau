@@ -172,7 +172,7 @@ function Engine:DamageWhere(who: any, dmg: number, test: (any) -> boolean): bool
 	return self.running
 end
 function Engine:TriggerBalloonShockwave(ball: any)
-	Engine.emit("GiantBalloon", { Position = ball.part.Position, Radius = ball.transformRadius })
+	Engine.emit("InflatedGiantForm", { Position = ball.part.Position, Radius = ball.transformRadius })
 	self:DamageWhere(ball.owner, 2, function(b)
 		return (b.x - ball.x) ^ 2 + (b.z - ball.z) ^ 2 <= ball.transformRadius ^ 2
 	end)
@@ -189,7 +189,7 @@ function Engine:BeginTransform(ball: any, _, skill: any, _, speed: number, dmg: 
 	ball.transformBehavior = skill.Behavior
 	ball.transformUntil = self.clock:Now() + (skill.Duration or 4.5)
 	ball.transformSpeedMult, ball.transformDamageMult = speed, dmg
-	ball.piercing = skill.Behavior == "Raikiri"
+	ball.piercing = skill.Behavior == "LightningBladeDash"
 	ball.part:SetAttribute("Mode", skill.Behavior)
 	ball.vz = -math.abs(ball.vz)
 end
@@ -295,9 +295,9 @@ function Engine:Step(dt: number)
 					end
 					self:DamageBlock(b, ball.transformDamageMult >= 1.5 and 2 or 1, Players.LocalPlayer)
 					HeroPowers.BlockHit(self, ball, b)
-					if ball.transformBehavior == "GiantBalloon" then
+					if ball.transformBehavior == "InflatedGiantForm" then
 						self:TriggerBalloonShockwave(ball)
-					elseif ball.transformBehavior == "RubberRicochet" then -- from block to block
+					elseif ball.transformBehavior == "StretchPunchChain" then -- from block to block
 						local next = self:FindNearestBlock(ball.x, ball.z, b.id)
 						if next then
 							ball.vx, ball.vz = next.x - ball.x, next.z - ball.z

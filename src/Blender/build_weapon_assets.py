@@ -4,14 +4,14 @@ Generates 4 Roblox-ready, stylized anime .glb models with smooth shading,
 crisp bevels, Principled BSDF PBR materials, and verified triangle budgets
 (< 8,000 triangles per asset, 1 Roblox stud = 0.28 m):
 
-  1. SantoryuKatana.glb  (~1.20 m long, pivot at grip)
-  2. NichirinBlade.glb   (~1.20 m long, pivot at grip)
-  3. AnimeToriiGate.glb  (~6.00 m wide, pivot at ground center)
+  1. TripleBladeKatana.glb  (~1.20 m long, pivot at grip)
+  2. SunforgedBlade.glb   (~1.20 m long, pivot at grip)
+  3. CrimsonToriiGate.glb  (~6.00 m wide, pivot at ground center)
   4. ShadowShogunBoss.glb (~5.20 m tall, pivot at ground center)
 
 Usage:
-  blender --background --python src/Blender/build_anime_assets.py
-  blender --background --python src/Blender/build_anime_assets.py -- --output-dir assets/blender
+  blender --background --python src/Blender/build_weapon_assets.py
+  blender --background --python src/Blender/build_weapon_assets.py -- --output-dir assets/blender
 """
 
 from __future__ import annotations
@@ -550,12 +550,12 @@ def _build_katana_hilt_mesh(
 
 
 # ---------------------------------------------------------------------------
-# Asset 1: SantoryuKatana.glb (~1.2m long, pivot at grip)
+# Asset 1: TripleBladeKatana.glb (~1.2m long, pivot at grip)
 # ---------------------------------------------------------------------------
 
 
-def build_santoryu_katana() -> List[bpy.types.Object]:
-    """Build SantoryuKatana: silver/dark curved blade, ornate gold tsuba, dark-green/black hilt."""
+def build_tripleBlade_katana() -> List[bpy.types.Object]:
+    """Build TripleBladeKatana: silver/dark curved blade, ornate gold tsuba, dark-green/black hilt."""
     col = bpy.context.scene.collection
 
     mat_silver = make_material(
@@ -598,7 +598,7 @@ def build_santoryu_katana() -> List[bpy.types.Object]:
     )
 
     blade = _build_katana_blade_mesh(
-        "Santoryu_Blade",
+        "TripleBlade_Blade",
         col,
         mat_edge=mat_silver,
         mat_spine=mat_spine,
@@ -608,7 +608,7 @@ def build_santoryu_katana() -> List[bpy.types.Object]:
         sori_curve=0.045,
     )
     hilt = _build_katana_hilt_mesh(
-        "Santoryu_Hilt",
+        "TripleBlade_Hilt",
         col,
         mat_rayskin=mat_green,
         mat_wrap=mat_black_wrap,
@@ -685,7 +685,7 @@ def build_santoryu_katana() -> List[bpy.types.Object]:
         )
 
     tsuba = finalize_bmesh(
-        "Santoryu_Tsuba",
+        "TripleBlade_Tsuba",
         bm_tsuba,
         [mat_gold, mat_dark_metal],
         col,
@@ -699,12 +699,12 @@ def build_santoryu_katana() -> List[bpy.types.Object]:
 
 
 # ---------------------------------------------------------------------------
-# Asset 2: NichirinBlade.glb (~1.2m long, pivot at grip)
+# Asset 2: SunforgedBlade.glb (~1.2m long, pivot at grip)
 # ---------------------------------------------------------------------------
 
 
 def build_nichirin_blade() -> List[bpy.types.Object]:
-    """Build NichirinBlade: crimson-black blade, flame-shaped golden-red tsuba, wrapped hilt."""
+    """Build SunforgedBlade: crimson-black blade, flame-shaped golden-red tsuba, wrapped hilt."""
     col = bpy.context.scene.collection
 
     mat_crimson_edge = make_material(
@@ -751,7 +751,7 @@ def build_nichirin_blade() -> List[bpy.types.Object]:
     )
 
     blade = _build_katana_blade_mesh(
-        "Nichirin_Blade",
+        "Sunforged_Blade",
         col,
         mat_edge=mat_crimson_edge,
         mat_spine=mat_obsidian_spine,
@@ -761,7 +761,7 @@ def build_nichirin_blade() -> List[bpy.types.Object]:
         sori_curve=0.048,
     )
     hilt = _build_katana_hilt_mesh(
-        "Nichirin_Hilt",
+        "Sunforged_Hilt",
         col,
         mat_rayskin=mat_hilt_crimson,
         mat_wrap=mat_hilt_black,
@@ -826,7 +826,7 @@ def build_nichirin_blade() -> List[bpy.types.Object]:
     )
 
     tsuba = finalize_bmesh(
-        "Nichirin_FlameTsuba",
+        "Sunforged_FlameTsuba",
         bm_tsuba,
         [mat_flame_gold, mat_flame_red],
         col,
@@ -840,7 +840,7 @@ def build_nichirin_blade() -> List[bpy.types.Object]:
 
 
 # ---------------------------------------------------------------------------
-# Asset 3: AnimeToriiGate.glb (~6.0m wide, pivot at ground center)
+# Asset 3: CrimsonToriiGate.glb (~6.0m wide, pivot at ground center)
 # ---------------------------------------------------------------------------
 
 
@@ -1076,7 +1076,7 @@ def build_anime_torii_gate() -> List[bpy.types.Object]:
     )
 
     torii_obj = finalize_bmesh(
-        "AnimeToriiGate",
+        "CrimsonToriiGate",
         bm_struct,
         [mat_vermilion, mat_black_lacquer, mat_stone_dark, mat_stone_light, mat_gold],
         col,
@@ -1551,9 +1551,9 @@ def build_shadow_shogun_boss() -> List[bpy.types.Object]:
 
 
 ASSETS = [
-    ("SantoryuKatana.glb", build_santoryu_katana),
-    ("NichirinBlade.glb", build_nichirin_blade),
-    ("AnimeToriiGate.glb", build_anime_torii_gate),
+    ("TripleBladeKatana.glb", build_tripleBlade_katana),
+    ("SunforgedBlade.glb", build_nichirin_blade),
+    ("CrimsonToriiGate.glb", build_anime_torii_gate),
     ("ShadowShogunBoss.glb", build_shadow_shogun_boss),
 ]
 
@@ -1577,7 +1577,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--only",
         nargs="*",
         default=None,
-        help="Optional subset of asset filenames (e.g. SantoryuKatana.glb) to export.",
+        help="Optional subset of asset filenames (e.g. TripleBladeKatana.glb) to export.",
     )
     return parser.parse_args(script_args)
 
@@ -1590,8 +1590,8 @@ def main() -> int:
     selected = set(args.only) if args.only else None
     results: List[Dict[str, object]] = []
 
-    print(f"[build_anime_assets] Blender {bpy.app.version_string}")
-    print(f"[build_anime_assets] Output directory: {output_dir}")
+    print(f"[build_weapon_assets] Blender {bpy.app.version_string}")
+    print(f"[build_weapon_assets] Output directory: {output_dir}")
     print("-" * 78)
 
     for filename, builder in ASSETS:
@@ -1615,10 +1615,10 @@ def main() -> int:
     print("-" * 78)
     failed = [r for r in results if not r["ok"]]
     if failed:
-        print(f"[build_anime_assets] WARNING: {len(failed)} asset(s) exceeded {MAX_TRIANGLES} tris.")
+        print(f"[build_weapon_assets] WARNING: {len(failed)} asset(s) exceeded {MAX_TRIANGLES} tris.")
         return 1
 
-    print(f"[build_anime_assets] Exported {len(results)} stylized anime .glb asset(s) successfully.")
+    print(f"[build_weapon_assets] Exported {len(results)} stylized anime .glb asset(s) successfully.")
     return 0
 
 

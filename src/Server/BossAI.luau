@@ -12,6 +12,7 @@ local Kit = ReplicatedStorage:WaitForChild("Kit")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
 
 local BossAI = {}
 BossAI.__index = BossAI
@@ -92,6 +93,9 @@ function BossAI.new(engine: any, playerStates: { [Player]: any }, callbacks: Bos
 
 	self.config = (GameConfig.Boss :: any)[engine.rules.Stage.Boss]
 	self.engine = engine
+	if engine then
+		engine.bossAI = self
+	end
 	self.playerStates = playerStates
 	self.callbacks = callbacks
 
@@ -122,8 +126,8 @@ function BossAI:Start()
 		if not self.running or self.hp <= 0 then
 			return
 		end
-		-- Hold every timer and projectile while a cutscene plays
-		if self.engine and self.engine:IsFrozen() then
+		-- Hold every timer and projectile while a cutscene plays or Time Stop is active (StarDelinquent / Golden Night Lord R)
+		if self.engine and (self.engine:IsFrozen() or (self.engine.IsTimeStopped and self.engine:IsTimeStopped())) then
 			return
 		end
 		local clampedDt = math.min(dt, 0.05)
@@ -283,6 +287,21 @@ function BossAI:Step(dt: number)
 			wave.part.CFrame = CFrame.new(origin.X + wave.x, origin.Y + 2.0, origin.Z + wave.z)
 		end
 
+		-- ดาบล่าปีศาจ (Shouting Anti-Magic Boy E): สะท้อนคลื่นดาบหรือกระสุนบอสที่ผ่านใกล้บอลในรัศมี 8
+		if self.engine and HeroPowers.CheckReflect then
+			local reflected, refDmg, refOwner = HeroPowers.CheckReflect(self.engine, wave.x, wave.z)
+			if reflected then
+				if wave.part and wave.part.Parent then
+					wave.part:Destroy()
+				end
+				table.remove(self.slashWaves, i)
+				if self.engine.callbacks and self.engine.callbacks.onBossDamaged then
+					self.engine.callbacks.onBossDamaged(refDmg, refOwner, Vector3.new(origin.X + wave.x, origin.Y + 4, origin.Z + wave.z))
+				end
+				continue
+			end
+		end
+
 		if math.abs(wave.z - GameConfig.PADDLE_Z) <= 2.4 then
 			for player, pState in pairs(self.playerStates) do
 				if not wave.resolvedPlayers[player] then
@@ -324,6 +343,21 @@ function BossAI:Step(dt: number)
 			end
 		end
 
+		-- ดาบล่าปีศาจ (Shouting Anti-Magic Boy E): สะท้อนอุกกาบาตบอสที่ตกใกล้บอลในรัศมี 8
+		if not m.car and alpha >= 0.65 and self.engine and HeroPowers.CheckReflect then
+			local reflected, refDmg, refOwner = HeroPowers.CheckReflect(self.engine, m.x, m.z)
+			if reflected then
+				if m.part and m.part.Parent then
+					m.part:Destroy()
+				end
+				table.remove(self.meteors, i)
+				if self.engine.callbacks and self.engine.callbacks.onBossDamaged then
+					self.engine.callbacks.onBossDamaged(refDmg, refOwner, Vector3.new(origin.X + m.x, origin.Y + 4, origin.Z + m.z))
+				end
+				continue
+			end
+		end
+
 		if m.elapsed >= m.duration then
 			local impactPos = Vector3.new(origin.X + m.x, origin.Y + 1.0, origin.Z + m.z)
 			if m.car then
@@ -357,6 +391,17 @@ function BossAI:Step(dt: number)
 		local laser = self.pendingLasers[i]
 		laser.elapsed += dt
 		if laser.elapsed >= laser.duration then
+			-- ดาบล่าปีศาจ (Shouting Anti-Magic Boy E): สะท้อนลำแสงบอสถ้าผ่านใกล้บอลในรัศมี 8
+			if self.engine and HeroPowers.CheckReflect then
+				local reflected, refDmg, refOwner = HeroPowers.CheckReflect(self.engine, laser.centerX, GameConfig.PADDLE_Z - 4)
+				if reflected then
+					table.remove(self.pendingLasers, i)
+					if self.engine.callbacks and self.engine.callbacks.onBossDamaged then
+						self.engine.callbacks.onBossDamaged(refDmg, refOwner, Vector3.new(laser.worldCenterX, laser.y + 4, laser.endZ))
+					end
+					continue
+				end
+			end
 			local halfW = laser.width * 0.5
 			local heartsBefore = self.engine.hearts
 			for player, pState in pairs(self.playerStates) do

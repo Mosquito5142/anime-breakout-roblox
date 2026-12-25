@@ -1,0 +1,53 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **SilverAssassin** (Display Name: Silver Hair Heir Assassin, Crew: Trial Hunters, Rarity: Rare).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesSilverAssassin` (mirrored to `src\Client\AnimeScenesSilverAssassin.luau`) following the exact same pattern as `AnimeScenesShadow`, `AnimeScenesHeir`, `AnimeScenesWallBreaker`, and `AnimeScenesSpikyAngler`.
+- Move `AssassinsClaw`, `LightningReflex`, and `LightningCrownRush` out of `AnimeScenes.luau` into `AnimeScenesSilverAssassin.luau`, and require/merge `AnimeScenesSilverAssassin` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts. Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for comic lightning bolts, afterimages, and claw slash ribbons.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest SilverAssassin's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("SilverAssassin")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `SilverAssassin` (TrialHunters, Rare)
+- Palette: Fluffy spiky silver-white hair `#E6E8EE`, Pale skin `#F2DCCB`, Deep blue sharp eyes `#2F5FA8`, Dark purple turtleneck `#3B2A5C`, Light gray shorts `#BFC3C9`, Electric cyan-white `#BFE6FF`, Deep electric blue `#3F7FD6`, Claw metallic silver `#C9CED6`.
+- Existing parts in `ReplicatedStorage.Kit`: `SilverAssassin_Body`, `SilverAssassin_Hair`, `SilverAssassin_EyesOpen`, `SilverAssassin_Blade` (inspect live in Studio to verify all parts and check if the model faces forward or backwards 180° — fix orientation in `OrbHero.luau` if backwards!).
+
+## Build Proper Cel-Shaded Props & Afterimages (NO Neon!)
+Build dedicated helper effects/props in `AnimeScenesSilverAssassin.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Elongated Assassin Claws:** Sculpted sharp silver-steel finger blades (`#C9CED6` with dark ink edge) attaching cleanly to his hand during Q.
+- **Electric Afterimage Silhouettes & Twin Silver Yo-Yos:** 4–5 crisp translucent cyan-white cel-shaded full-body silhouette clones (`#BFE6FF` / `#3F7FD6`) + twin sculpted silver disc yo-yos on taut electric wires for the R blitz!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `AssassinsClaw` (爪 · Cast 1.6s, Hit 1.2s, Color `#C9CED6`)
+- **Motion:**
+  1. Anticipation (0.0–0.5s): Cool relaxed stance; pulls right hand swiftly out from his side as fingers splay wide and elongate into sharp metallic silver claws (`#C9CED6`) with a crisp steel glint.
+  2. Triple Claw Rip (0.5–1.2s Hit): Lunges and slashes diagonally downward; 3 bold parallel cel-shaded silver-cyan claw slash ribbons tear across the street with sparks, brief hit-stop, and camera shake at Hit!
+  3. Recovery (1.2–1.6s): Retracts hand coolly as slash marks fade and camera returns smoothly to street view.
+
+### 2. E — `LightningReflex` (銀髪暗殺 · Cast 1.7s, Hit 1.3s, Color `#BFE6FF`)
+- **Motion:**
+  1. Charge Crouch (0.0–0.55s): Drops into a low sprinter crouch leaning forward with arms swept back; crisp jagged comic-style cyan-white lightning bolts (`#BFE6FF` / `#3F7FD6`) arc around his body and his silver hair bristles upward.
+  2. Zig-Zag Lightning Sprint (0.55–1.3s Hit): Launches forward in 3 sharp angular zig-zag bursts leaving bright cyan-blue lightning ribbons and brief afterimages across the street, with hit-stop + camera shake at Hit!
+  3. Recovery (1.3–1.7s): Skids to a halt with static sparks popping off as camera returns smoothly to arena view.
+
+### 3. R — `LightningCrownRush` (雷冠疾走 · Cast 4.6s, Hit 3.4s, Color `#3F7FD6`)
+Rebuild the R cutscene shot by shot in `AnimeScenesSilverAssassin.luau`:
+- **Shot 1 (0.0–0.9s):** Cool close-up; SilverAssassin stands calm with eyes closed, shoulders relaxed, slight confident smirk, tiny blue static sparks flicking off his silver hair + kanji/title beat.
+- **Shot 2 (0.9–2.0s):** Eyes snap open bright electric blue; a dramatic jagged crown of cel-shaded cyan-blue lightning bolts (`#BFE6FF` / `#3F7FD6`) erupts around his head and body, hair puffing outward with concentric electric rings!
+- **Shot 3 (2.0–2.8s):** Vanishes with a crisp thunderclap — 4–5 cyan-tinted cel afterimage silhouettes flash across multiple points on the street connected by sharp zig-zag lightning lines and twin spinning silver yo-yos!
+- **Shot 4 (2.8–3.4s Hit):** Reappears beside the ball in a dynamic low lunge and taps/infuses it with a concentrated cel lightning sphere (hit-stop + impact flash + heavy camera shake at Hit!), transforming the ball into a crackling cyan thunderbolt!
+- **Shot 5 (3.4–4.6s):** The lightning ball streaks in sharp zig-zag angles across the street blasting sparks off blocks as the camera pulls smoothly back to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for SilverAssassin's Q/E/R VFX (claw slash marks, electric reflex trail, zig-zag lightning rush) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesSilverAssassin.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest SilverAssassin's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

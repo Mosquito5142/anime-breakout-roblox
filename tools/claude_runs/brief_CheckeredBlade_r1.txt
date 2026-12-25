@@ -1,0 +1,56 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **CheckeredBlade** (Display Name: Checkered Scar Swordsman, Crew: Blade Corps, Rarity: Epic).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesCheckeredBlade` (mirrored to `src\Client\AnimeScenesCheckeredBlade.luau`) following the exact same pattern as `AnimeScenesOrangeReaper`, `AnimeScenesCrimsonCaptain`, `AnimeScenesRoyalPrince`, etc.
+- Move `RipplingWaterSlash`, `SunfireCircleDance`, and `FigureEightFlameWyrm` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesCheckeredBlade.luau`, and require/merge `AnimeScenesCheckeredBlade` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for stylized ukiyo-e water ribbons, blazing sunfire rings, and the sculpted Fire Wyrm.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest CheckeredBlade's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("CheckeredBlade")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `CheckeredBlade` (BladeCorps, Epic)
+- Palette: Dark burgundy-red spiky hair `#5A1E1E` tipped `#8E2F2A`, Fair skin `#F1C9A5`, Deep crimson eyes `#8B1A1A`, Forehead scar `#7A3B3B`, Checkered green `#1E6B4F` & black `#141414` haori jacket over dark charcoal-teal uniform `#1F2A2A` with gold buttons `#C9A44A` and white belt, Black-bladed katana `#1A1A1D` with silver spine and round black guard, Rectangular red-white earrings.
+- Water VFX palette: Stylized cel-shaded water ribbon `#3FA9F5` with deep blue edge `#1F5F99` and crisp white foam crests `#F4F8FF`.
+- Sunfire VFX palette: Layered sunfire orange-red `#FF7A2A` / gold `#FFC04A` / pale cream core `#FFF1B0` with dark-crimson ink outlines `#8A1C14`.
+- Inspect `ReplicatedStorage.Kit` for all `CheckeredBlade_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check haori sleeves/blade placement, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper effects/props in `AnimeScenesCheckeredBlade.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Sculpted Sunfire Flame Wyrm (18 studs long):** Built from articulated parts (NOT scaled hero!) — sculpted horned dragon head with glowing-white cel eyes, whiskered snout, jaw, and a 3-layered ribbon-flame segmented serpentine body (`#FF7A2A` outer flame, `#FFC04A` mid flame, `#FFF1B0` bright core) with trailing ember fins that coils and dives smoothly!
+- **Stylized Water Ribbon Wave:** Curved cel-shaded water ribbon with white ukiyo-e foam curls and droplet bursts for Q.
+- **Sunfire Circle Ring:** Crisp layered horizontal flame ring with swirling crimson-orange flame tongues and ember sparks for E.
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `RipplingWaterSlash` (波紋水斬 · Cast 1.7s, Hit 1.3s, Color `#3FA9F5`)
+- **Motion:**
+  1. Wind-Up (0.0–0.5s): Drops into a low kendo stance, drawing the black katana horizontally to his right hip as stylized blue water mist coils around the blade.
+  2. Horizontal Water Slash (0.5–1.3s Hit): Sweeps the blade in a crisp wide horizontal arc, launching a curling stylized blue-and-white water ribbon wave surging down the street with foam spray (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.3–1.7s): Finishes in a poised follow-through as water droplets scatter and camera returns smoothly.
+
+### 2. E — `SunfireCircleDance` (円舞 · Cast 1.8s, Hit 1.4s, Color `#FF7A2A`)
+- **Motion:**
+  1. Wind-Up (0.0–0.45s): Grips the katana two-handed, knees coiled, ember sparks igniting along the black blade.
+  2. 360° Sunfire Spin (0.45–1.4s Hit): Spins a full 360° in a blazing circular dance, carving a fiery sun-ring ribbon around himself that expands outward across the street (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.4–1.8s): Lands sharply with blade angled low as embers drift upward and camera returns smoothly.
+
+### 3. R — `FigureEightFlameWyrm` (八字炎龍 · Cast 4.8s, Hit 3.6s, Color `#FF7A2A`)
+Rebuild the R cutscene shot by shot in `AnimeScenesCheckeredBlade.luau`:
+- **Shot 1 (0.0–0.8s):** Close-up of CheckeredBlade with eyes narrowed/focused, taking a deep breath as crisp white breath-vapor wisps curl from his mouth while the camera orbits slowly around him + kanji/title beat.
+- **Shot 2 (0.8–1.8s):** Eyes snap wide open! He draws the black katana from his left hip and spins a full blazing revolution, leaving a continuous circular ribbon of layered orange-gold sunfire framing him!
+- **Shot 3 (1.8–3.0s):** The sculpted 18-stud Sunfire Flame Wyrm bursts out of the fire ring! Dynamic side-tracking camera races alongside the horned dragon head and undulating 3-layer flame body as it weaves forward!
+- **Shot 4 (3.0–3.6s Hit):** The Flame Wyrm coils fiercely around the hero ball, igniting it in blazing sunfire as it surges toward the boss (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.6–4.8s):** Camera pulls smoothly back to top-down arena view as the fiery wyrm-wrapped ball carves a blazing figure-eight trail up the street with ember rings and scorched-road marks before clearing cleanly with zero leftover parts.
+- Also check `PowerFX.client.luau` for CheckeredBlade's Q/E/R VFX (water wave ribbon, sunfire ground rings, flame wyrm trail) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesCheckeredBlade.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest CheckeredBlade's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

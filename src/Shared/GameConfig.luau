@@ -60,18 +60,18 @@ GameConfig.RAID_INTRO = 3.2 -- seconds the match holds still behind the boss tit
 
 -- Anime Ultimates
 GameConfig.Ultimates = {
-	ShadowClone = {
-		Id = "ShadowClone",
-		Name = "Shadow Clone Barrage",
+	MirrorCloneBarrage = {
+		Id = "MirrorCloneBarrage",
+		Name = "Mirror Clone Barrage",
 		Key = "Q",
 		Cost = 50,
 		MaxClones = 40,
 		Duration = 12,
 		Description = "Splits active orbs into up to 40 rapid clone orbs",
 	},
-	Kamehameha = {
-		Id = "Kamehameha",
-		Name = "Kamehameha Beam",
+	SolarWaveBeam = {
+		Id = "SolarWaveBeam",
+		Name = "Solar Wave Beam",
 		Key = "E",
 		Cost = 60,
 		Duration = 1.8,
@@ -80,9 +80,9 @@ GameConfig.Ultimates = {
 		TickRate = 0.15,
 		Description = "Fires a piercing vertical Neon laser beam",
 	},
-	GiantSpiritBomb = {
-		Id = "GiantSpiritBomb",
-		Name = "Giant Spirit Bomb",
+	GatheredStarOrb = {
+		Id = "GatheredStarOrb",
+		Name = "Gathered Star Orb",
 		Key = "R",
 		Cost = 75,
 		Duration = 5.0,
@@ -298,8 +298,8 @@ GameConfig.BlockTypes = {
 -- Gacha Pool & Ball Styles (Free In-Game Coins, Transparent Odds)
 local ballStyles = {
 	{
-		Id = "SpiralRasengan",
-		Name = "Spiral Rasengan",
+		Id = "SpiralOrb",
+		Name = "Spiral Orb",
 		Rarity = "Starter",
 		Weight = 0,
 		DropRate = 0,
@@ -326,8 +326,8 @@ local ballStyles = {
 		BonusText = "แรงใส่บล็อก +10%",
 	},
 	{
-		Id = "ThunderChidori",
-		Name = "Thunder Chidori",
+		Id = "ThunderSparkOrb",
+		Name = "Thunder Spark Orb",
 		Rarity = "Rare",
 		Weight = 25,
 		DropRate = 0.25,
@@ -340,8 +340,8 @@ local ballStyles = {
 		BonusText = "บอลเร็วขึ้น 15%",
 	},
 	{
-		Id = "VoidRasenshuriken",
-		Name = "Void Rasenshuriken",
+		Id = "VoidSpiralStar",
+		Name = "Void Spiral Star",
 		Rarity = "Epic",
 		Weight = 9,
 		DropRate = 0.09,
@@ -377,13 +377,13 @@ end
 GameConfig.GachaPool = {
 	ROLL_COST = 100,
 	DUPLICATE_REFUND = 15,
-	StarterId = "SpiralRasengan",
+	StarterId = "SpiralOrb",
 	BallStyles = ballStyles,
 	ById = ballStylesById,
 }
 
 -- Stands in wherever some hero has to be shown. Nobody is given it: the first hero comes from the first, free summon.
-GameConfig.STARTER_HERO = "Santoryu"
+GameConfig.STARTER_HERO = "TriplePirate"
 
 local Roster = require(script.Parent:WaitForChild("Roster"))
 local heroes = Roster.Heroes
@@ -418,7 +418,7 @@ GameConfig.HeroBanner = {
 
 -- The newest hero gets the event banner. Naming the next one here is all it takes: the previous hero
 -- then drops from the standard banner like everybody else.
-local EVENT_HERO = "KingOfCurses"
+local EVENT_HERO = "CurseTyrant"
 
 -- Turns tier chances (percent, adding up to 100) into the exact chance of every hero. The server rolls on
 -- this very list and the shop prints it, so the odds on screen are always the real ones.

@@ -121,11 +121,11 @@ local function attachHeroWeapons(player: Player, hero: any): Model?
 	local model = Instance.new("Model")
 	model.Name = "HeroWeaponProps"
 	model.Parent = char
-	if hero.Id == "Santoryu" then
+	if hero.Id == "TriplePirate" then
 		wear("Katana_Red", model, rightHand, CFrame.new(0, -0.2, -0.1) * CFrame.Angles(math.rad(20), math.rad(-12), 0), 1.15)
 		wear("Katana_Green", model, leftHand, CFrame.new(0, -0.2, -0.1) * CFrame.Angles(math.rad(20), math.rad(12), 0), 1.15)
 		wear("Katana_White", model, head, CFrame.new(0, -0.3, -0.62) * CFrame.Angles(0, math.rad(-90), 0), 1.0)
-	elseif hero.Id == "SunGod" then
+	elseif hero.Id == "RubberCaptain" then
 		wear("Sun5_Cloud", model, torso, CFrame.new(0, 0.3, 0), 1.0)
 	else
 		for _, o in { { "LeftHand", Color3.fromRGB(47, 140, 255), leftHand }, { "RightHand", Color3.fromRGB(255, 42, 60), rightHand } } do

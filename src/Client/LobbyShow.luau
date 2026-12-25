@@ -39,9 +39,9 @@ local RAINBOW = ColorSequence.new({
 })
 -- the first three heroes stand and show off in their own way, everybody else like their crew
 local OWN_POSE: { [string]: boolean } = {
-	Santoryu = true,
-	Infinity = true,
-	SunGod = true,
+	TriplePirate = true,
+	BlindfoldMage = true,
+	RubberCaptain = true,
 }
 
 local function jpOf(h: any): { string }
@@ -536,12 +536,12 @@ local function attitude(rig: any, heroId: string, t: number)
 		else
 			p.rh, p.lh = reach(0.95, -0.35 + s, -0.95, 20, -30, 0), reach(-1.25, -0.5, 0.2)
 		end
-	elseif heroId == "Santoryu" then
+	elseif heroId == "TriplePirate" then
 		rig.bandana = false
 		p.swords = 2
 		p.rh, p.lh = reach(1.36, -0.12 + s, -0.32, 0, -42, 0), reach(-1.36, -0.12 + s, -0.32, 0, 42, 0)
 		p.bladeR, p.bladeL = A(rad(35), 0, 0), A(rad(35), 0, 0)
-	elseif heroId == "Infinity" then
+	elseif heroId == "BlindfoldMage" then
 		p.point = true
 		p.rh = reach(0.92, 0.12 + s, -1.02, 78, 0, 0)
 		p.lh = reach(-1.16, -0.62, -0.12, 0, 20, 0)
@@ -736,7 +736,8 @@ local function manyCard(s: Session, res: any, opts: any)
 		else
 			Thumb.Orb(art, r.StyleId)
 		end
-		local name = r.HeroId or GameConfig.GachaPool.ById[r.StyleId].Name
+		local hero = r.HeroId and GameConfig.HeroById[r.HeroId]
+		local name = r.HeroId and (hero and hero.Name or r.HeroId) or GameConfig.GachaPool.ById[r.StyleId].Name
 		text(cell, name, 13, WHITE, UDim2.fromOffset(4, 80), UDim2.new(1, -8, 0, 16), { TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd })
 		LobbyShow.Rarity(text(cell, r.Rarity, 12, tier.color, UDim2.fromOffset(4, 97), UDim2.new(1, -8, 0, 15), { TextXAlignment = Enum.TextXAlignment.Center }), tier.id, "TextColor3")
 		if not r.IsDuplicate then
@@ -1490,7 +1491,7 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 					splash(h)
 				end
 			end
-		elseif h.Id == "Santoryu" then
+		elseif h.Id == "TriplePirate" then
 			local k = seg(e, 0.45, 0.8)
 			stand(p, world.Position + front * out(k) * 1.4, yaw + smooth(k) * pi * 2, t, sin(k * pi) * 1.2, rad(-14) * sin(k * pi))
 			rig.bandana = true
@@ -1508,7 +1509,7 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 				FX.SpeedLines(0.35)
 				splash(h)
 			end
-		elseif h.Id == "Infinity" then
+		elseif h.Id == "BlindfoldMage" then
 			stand(p, world.Position, yaw, t, 0.5 * smooth(e / 0.5))
 			p.fold = smooth(seg(e, 0.05, 0.4))
 			local c = smooth(seg(e, 0.4, 0.75))
@@ -1538,7 +1539,7 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 		else
 			local k = seg(e, 0.35, 0.95)
 			if e > 0.35 and once("five") then
-				rig:SetForm("Gear5")
+				rig:SetForm("RubberAwakened")
 				FX.Puffs(world.Position + V(0, 2, 0), 7, 6, 1.2, WHITE, 0.6, 1.5)
 				FX.Flash(WHITE, 0.4, 0.3)
 				FX.Sound("jump", 0.8, 1.2)

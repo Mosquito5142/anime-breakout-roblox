@@ -16,3 +16,11 @@ Thumbs.db
 # Local only
 __pycache__/
 _backup*/
+
+# Claude Code run artifacts (frames, videos, work copies)
+tools/claude_runs/*/
+tools/claude_runs/*.jpg
+tools/claude_runs/*.png
+tools/claude_runs/*.mp4
+tools/claude_runs/*.json
+

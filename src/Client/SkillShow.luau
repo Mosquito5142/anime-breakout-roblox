@@ -1,5 +1,5 @@
 --!strict
--- Cutscenes: the three starters are staged here, the roster in AnimeScenes. The F technique is in FusionShow.
+-- Cutscenes: the three starters are staged here, the roster in HeroScenes. The F technique is in FusionShow.
 -- The server freezes the match for data.Duration seconds;
 -- here the ball character is taken over ("puppet") and performs the technique.
 local Players = game:GetService("Players")
@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local Motion = require(script.Parent:WaitForChild("Motion"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local Fusion = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fusion"))
@@ -26,12 +27,12 @@ local SkillShow = { Active = false }
 
 -- A technique sounds like its hero's element, unless it is one of these.
 local SOUNDS_LIKE: { [string]: string } = {
-	Amaterasu = "Fire", DivineFlame = "Fire",
-	IceWall = "Ice", FlashfreezeHeatwave = "Ice",
-	WoodDragon = "Earth", TengaiShinsei = "Earth",
-	KamuiVortex = "Energy", KamuiShuriken = "Energy", DivineDogs = "Energy",
-	Mahoraga = "Slash",
-	NineSwordFist = "Slash", TailedBeastArrow = "Energy", DomainClash = "Energy", DoubleSmash = "Punch",
+	EverblackFlame = "Fire", FlameArrowBlast = "Fire",
+	SkywardIceSpikes = "Ice", SuddenHeatBurst = "Ice",
+	TimberSerpent = "Earth", TwinMeteorFall = "Earth",
+	SpiralVoidPull = "Energy", WarpingGiantShuriken = "Energy", TwinShadowWolves = "Energy",
+	EightTurnWheelGuardian = "Slash",
+	NineSwordFist = "Slash", FoxSpiritArrow = "Energy", DomainClash = "Energy", DoubleSmash = "Punch",
 }
 
 local function out(p: number, k: number?): number
@@ -66,6 +67,9 @@ type Ctx = { t0: number, rig: any, pose: any, S: number, pos: Vector3, data: any
 local function run(c: Ctx, untilT: number, fn: (p: number, dt: number, t: number) -> ())
 	local from = os.clock() - c.t0
 	local span = math.max(0.01, untilT - from)
+	for _, a in c.crew do
+		a.motion:Beat()
+	end
 	while true do
 		local dt = RunService.RenderStepped:Wait()
 		if c.data.Stop then
@@ -75,7 +79,7 @@ local function run(c: Ctx, untilT: number, fn: (p: number, dt: number, t: number
 		local p = clamp((t - from) / span, 0, 1)
 		fn(p, dt, t)
 		for _, a in c.crew do
-			a.rig:Render()
+			a.motion:Step(dt)
 		end
 		if p >= 1 then
 			break
@@ -219,7 +223,7 @@ function scenes.SwordTornado(c: Ctx)
 	FX.Mood()
 end
 
-function scenes.AsuraBlades(c: Ctx)
+function scenes.PhantomNineBlades(c: Ctx)
 	local rig, p, S = c.rig, c.pose, 2.3
 	local pos = c.pos -- right where the ball is
 	local aura = hex("8A3DFF")
@@ -253,7 +257,7 @@ function scenes.AsuraBlades(c: Ctx)
 	-- 2. two more of him step out of the smoke: three faces, nine swords
 	local ghosts = {}
 	for i = 1, 2 do
-		local g = OrbHero.new("Santoryu", i == 1 and hex("A45CFF") or hex("5B2BD9"))
+		local g = OrbHero.new("TriplePirate", i == 1 and hex("A45CFF") or hex("5B2BD9"))
 		g.puppet = true
 		g.bandana = true
 		keep(c, g.model)
@@ -452,7 +456,7 @@ function scenes.RepulsionBlast(c: Ctx)
 	end)
 end
 
-function scenes.HollowPurple(c: Ctx)
+function scenes.VioletErasure(c: Ctx)
 	local p, S = c.pose, 2.3
 	local pos = c.pos -- right where the ball is
 	p.scale = S
@@ -567,7 +571,7 @@ function scenes.HollowPurple(c: Ctx)
 end
 
 ------------------------------------------------------------------ RUBBER
-function scenes.RubberRicochet(c: Ctx)
+function scenes.StretchPunchChain(c: Ctx)
 	local p, S, pos = c.pose, c.S, c.pos
 	local aim = c.data.AimPosition + V(0, 2, 0)
 	FX.Mood(hex("FFE9C8"), -0.05, 0.2, 0.1)
@@ -611,7 +615,7 @@ function scenes.RubberRicochet(c: Ctx)
 	FX.Mood()
 end
 
-function scenes.GiantBalloon(c: Ctx)
+function scenes.InflatedGiantForm(c: Ctx)
 	local p, S, pos = c.pose, c.S, c.pos
 	local big = S * (c.data.RadiusMult or 2.4)
 	FX.Mood(hex("FFEBD0"), -0.06, 0.2, 0.08)
@@ -683,7 +687,7 @@ function scenes.GiantBalloon(c: Ctx)
 	FX.Mood()
 end
 
-function scenes.BajrangGun(c: Ctx)
+function scenes.SkyfallGiantFist(c: Ctx)
 	local rig, p, S = c.rig, c.pose, 2.3
 	local pos = c.pos -- right where the ball is
 	p.scale = S
@@ -709,7 +713,7 @@ function scenes.BajrangGun(c: Ctx)
 	FX.Flash(WHITE, 1, 0.3)
 	FX.ImpactFrame(hex("FFE9A8"))
 	FX.Mood(hex("FFF4E4"), 0.02, 0.2, 0.15)
-	rig:SetForm("Gear5")
+	rig:SetForm("RubberAwakened")
 	FX.Sound("boom", 0.7, 1.4)
 	FX.Ring(pos + V(0, 0.3, 0), 2, 26, WHITE, 0.8)
 	FX.Puffs(pos - V(0, 0, 7), 9, 12, 1.4, WHITE, 0.9, 4)
@@ -822,7 +826,7 @@ function scenes.BajrangGun(c: Ctx)
 		CameraRig.Look(V(-15 + k * 5, 7 + k * 14, 9 + k * 14), BOSS, 66)
 	end)
 	FX.Fade(fist, 0.25, { Size = fist.Size * 0.05 }, "Back", "In")
-	rig:SetForm("SunGod")
+	rig:SetForm("RubberCaptain")
 	FX.Puffs(sky, 5, 4, 1.5, WHITE, 0.5)
 end
 
@@ -919,6 +923,9 @@ function SkillShow.Play(data: any, rig: any, team: { any }?)
 		end,
 	}
 	local hidden = hideList()
+	for _, a in crew do
+		a.motion = Motion.new(a.rig, a.hero and a.hero.Color or data.Color)
+	end
 	-- neutral key light riding beside the lens, so skin stays skin under coloured technique light
 	local key = keep(c, FX.Ball(V(0, -60, 0), 0.2, WHITE, 1))
 	local keyLight = Instance.new("PointLight")
@@ -991,6 +998,7 @@ function SkillShow.Play(data: any, rig: any, team: { any }?)
 	end
 	FX.Mood()
 	for _, a in crew do
+		a.motion:Destroy()
 		a.rig.pose.squash = Vector3.one
 		a.rig.puppet = false
 	end

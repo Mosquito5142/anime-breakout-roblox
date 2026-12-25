@@ -1,0 +1,54 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **OrangeFighter** (Display Name: Orange Gi Martial Artist, Crew: Orb Seekers, Rarity: Prism).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesOrangeFighter` (mirrored to `src\Client\AnimeScenesOrangeFighter.luau`) following the exact same pattern as `AnimeScenesShadow`, `AnimeScenesHeir`, `AnimeScenesWallBreaker`, `AnimeScenesSpikyAngler`, `AnimeScenesSilverAssassin`, and `AnimeScenesGoldenDancer`.
+- Move `CrimsonPowerSurge`, `BlinkStep`, and `GatheredWishesOrb` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesOrangeFighter.luau`, and require/merge `AnimeScenesOrangeFighter` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for crimson aura flames, blink rings, and the giant gathered energy sphere.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest OrangeFighter's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("OrangeFighter")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `OrangeFighter` (OrbSeekers, Prism)
+- Palette: Spiky sky-blue martial hair `#3FB8E6` with pale cyan tips `#8FE0F7`, Warm skin `#F2C39A`, Teal-blue eyes `#2AA7B8`, Bright orange martial-arts gi `#F07C1E`, Deep royal-blue undershirt, belt, and wristbands `#1F3C88` / `#233E8C`, Blue boots with yellow soles `#E8C33A`, Crimson surge aura `#E0312B` with dark edge `#7A1014`, Wish-sphere sky-cyan `#BFEFFF` with pure white core `#FFFFFF`.
+- Inspect `ReplicatedStorage.Kit` for all `OrangeFighter_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check sleeve/limb placement, and check lighting so bright cyan hair and white core don't wash out).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper effects/props in `AnimeScenesOrangeFighter.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Layered Crimson Surge Aura:** Multi-layered sculpted flame-cone / jagged aura blades (`#E0312B` outer + `#FF6B57` mid + dark ink outline) erupting around OrangeFighter during Q, plus ground-crack shockwave rings.
+- **Crisp Blink-Step Warp Rings:** Concentric flat white-cyan speed rings (`#BFEFFF` / `#FFFFFF`) and comic afterimage lines for E's instant vanish and reappearance in front of the boss.
+- **Sculpted Giant Gathered Wishes Orb (~22 studs diameter at peak):** Multi-layered cel-shaded celestial energy sphere — pure white inner core (`#FFFFFF`), sky-blue faceted outer shell (`#8FE0F7` / `#BFEFFF`), orbiting comic energy rings, and dozens of rising light-mote streams drawn upward from across the entire street into the sphere!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `CrimsonPowerSurge` (紅蓮増幅 · Cast 1.6s, Hit 1.2s, Color `#E0312B`)
+- **Motion:**
+  1. Tense Charge (0.0–0.6s): Wide martial-arts stance, head lowered, fists clenched tight at his sides, shoulders shaking as a tight crimson aura ring compresses inward and pebbles lift from the street.
+  2. Roar Eruption (0.6–1.2s Hit): Snaps head up shouting, elbows bent 90° and arms thrown wide as a dramatic layered crimson flame aura (`#E0312B`) explodes skyward with ground shockwaves, hit-stop, comic impact frame, and heavy camera shake at Hit!
+  3. Recovery (1.2–1.6s): Settles back into his angled fighting stance with crimson aura wisps flickering around him as camera returns smoothly.
+
+### 2. E — `BlinkStep` (瞬間跳躍 · Cast 1.7s, Hit 1.2s, Color `#BFEFFF`)
+- **Motion:**
+  1. Focus Pose (0.0–0.7s): Raises right hand to touch two fingers to his forehead, closes eyes calmly, tilts head slightly down as crisp pale-cyan focus rings pulse around his temple.
+  2. Instant Blink Vanish & Reappear (0.7–1.2s Hit): Snaps out of existence with sharp horizontal white-cyan warp rings (`#BFEFFF`) and a comic pop, then blinks into view near the boss's front line in a shockwave burst (hit-stop + camera shake at Hit!) launching the ball straight at the boss!
+  3. Recovery (1.2–1.7s): Residual warp rings shrink and vanish cleanly as camera returns smoothly to arena view.
+
+### 3. R — `GatheredWishesOrb` (橙衣武道家 · Cast 5.2s, Hit 3.9s, Color `#8FE0F7`)
+Rebuild the R cutscene shot by shot in `AnimeScenesOrangeFighter.luau`:
+- **Shot 1 (0.0–1.0s):** Heroic low-angle close-up; OrangeFighter raises his right arm straight toward the sky, palm open upward, gazing up with fierce determination as the camera tilts up along his raised arm + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Wide dramatic street shot; glowing cel-shaded cyan-white energy motes and rising light ribbons stream upward from across the entire city street and sidelines, converging into a growing radiant sphere above his raised hands!
+- **Shot 3 (2.2–3.2s):** The Gathered Wishes Orb swells to massive scale (~22 studs diameter) with orbiting cel energy rings; OrangeFighter braces both arms overhead supporting the colossal sphere as wind-dust whips outward beneath his boots!
+- **Shot 4 (3.2–3.9s Hit):** OrangeFighter lunges forward 40° with front knee bent and hurls both hands downward, slamming the giant sphere down toward the street — dynamic overhead tracking camera follows the colossal sphere plunging down (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.9–5.2s):** The colossal sphere rolls relentlessly up the street toward the boss, smashing into a massive cel-shaded cyan-white dome shockwave explosion before the camera pulls smoothly back to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for OrangeFighter's Q/E/R VFX (crimson ball transform aura, blink-step warp rings, rolling wish-orb dome) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesOrangeFighter.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest OrangeFighter's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

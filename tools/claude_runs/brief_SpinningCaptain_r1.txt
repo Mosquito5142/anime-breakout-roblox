@@ -1,0 +1,47 @@
+﻿You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **SpinningCaptain** (Display Name: Spinning Blade Captain, Crew: Wall Scouts, Rarity: Legendary).
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (Studio is already open on place "ทดสอบ", placeId 135855008121793).
+- Mirror every script you change in Studio to the matching file under `src\` in this repo (check `tools\studiomcp\studio_sync.py` for the exact Studio-path-to-repo-path mapping).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts. Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for gas, trails, and slash arcs.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest SpinningCaptain's Q, E, and R in Studio (use a temporary in-memory equip/unlock that is never saved to DataStore), check `get_console_output` to confirm 0 errors, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `SpinningCaptain` (WallScouts, Legendary)
+- Palette: Jacket `#A68A5B`, Cloak `#3E5236`, Blades `#C5CBD1`, Hair `#1A1A1D`, Eyes `#7C838A`.
+- Existing parts in `ReplicatedStorage.Kit`: `SpinningCaptain_Body`, `SpinningCaptain_Hair`, `SpinningCaptain_EyesOpen`, `SpinningCaptain_Sleeve`, `SpinningCaptain_Foot`, `SpinningCaptain_Gear`, `SpinningCaptain_Blade`.
+- Inspect how `OrbHero.luau`, `AnimeScenes.luau`, `PowerFX.client.luau`, `FX.luau`, and `Motion.luau` currently work for `SpinningCaptain` and for the existing high-polish heroes in `AnimeScenes.luau`. Make sure `OrbHero.luau` attaches/animates `Gear` and `Blade` cleanly if needed.
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `CableHookLaunch` (鋼線射出 · Cast 1.6s, Hit 1.2s, Color `#C5CBD1`)
+- **Motion:**
+  1. Anticipation (0.0–0.3s): Low crouch, torso leaned forward ~30°, twin blades/handles pulled back, camera tightens slightly.
+  2. Fire & Snap (0.3–0.5s): Thrust both arms forward firing twin thin steel-grey anchor cables; crisp white pressurized gas puffs erupt from the waist gear; brief anticipation beat.
+  3. Explosive Zip & Impact (0.5–1.2s Hit): Hero launches forward with legs trailing behind, twin taut steel cables extending ahead, dynamic speed lines, impact frame + subtle screen shake at Hit.
+  4. Recovery (1.2–1.6s): Clean settle back into arena view.
+- **PowerFX (`kinds.wire`):** Ensure twin steel-grey cable beams, white pressurized gas puffs (SmoothPlastic / ParticleEmitter, Zero-Neon), and crisp metallic slash impact at target; zero leftover parts after completion.
+
+### 2. E — `SpinningSlash` (回転斬り · Cast 1.8s, Hit 1.4s, Color `#DDE3E8`)
+- **Motion:**
+  1. Wind-up (0.0–0.4s): Reverse-grip twin silver blades extended wide, tense crouched coil, brief anticipation hold.
+  2. Buzzsaw Spin (0.4–1.4s Hit): Tuck and spin rapidly 360°+ with layered cel-shaded silver-white circular slash ribbons/arcs and white gas bursts trailing the rotation; accelerating camera pull/tilt.
+  3. Impact & Recovery (1.4–1.8s): Snap out of spin into wide twin-blade stance with brief hit-stop/impact flash (Zero-Neon) and screen shake, then smooth return to street view.
+
+### 3. R — `SpinningSlashBarrage` (回転斬り · Cast 4.8s, Hit 3.6s, Color `#9FB0BC`)
+Rebuild the R cutscene shot by shot in `AnimeScenes.luau`:
+- **Shot 1 (0.0–0.9s):** Dramatic close-up on Spinning Blade Captain's calm face and sharp grey eyes looking down, hands gripping twin cable triggers; slow tense camera push-in + kanji/title beat.
+- **Shot 2 (0.9–1.8s):** Fires twin steel anchor cables upward (visible taut silver-grey cable parts shooting up + twin white pressurized gas plumes from waist gear); body launches airborne with knees tucking, camera tilts and tracks upward with him.
+- **Shot 3 (1.8–3.0s):** Mid-air, spins into a high-speed vertical top with twin blades extended wide, generating layered cel-shaded silver-white circular slash rings, gas vortex puffs, and comic speed lines; camera orbits dynamically around the spinning silhouette.
+- **Shot 4 (3.0–3.6s Hit):** Explosive downward dive-slash straight through the ball — crisp hit-stop / Zero-Neon ink-and-white cel impact frame, heavy screen shake, silver shockwave rings expanding on the floor, ball ignites into spinning blade barrage.
+- **Shot 5 (3.6–4.8s):** Smooth camera pull-back to top-down arena view as the spinning ball hunts blocks.
+
+## Finish Checklist
+1. Verify NO `Enum.Material.Neon` was introduced in any modified script.
+2. Mirror all Studio script edits to `src\`.
+3. Playtest Q, E, and R in Studio and verify `get_console_output` has 0 errors.
+4. Call `save_place` (do NOT publish).
+5. In your final response, summarize every file/function changed, playtest results, and saved place version.
+

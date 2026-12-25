@@ -71,6 +71,8 @@ type BlockObj = {
 	part: BasePart,
 	accentPart: BasePart?,
 	destroyed: boolean,
+	brittleUntil: number?,
+	bigBang: any?,
 }
 
 type BallObj = {
@@ -109,12 +111,18 @@ type BallObj = {
 	steerAt: number,
 	heldUntil: number?, -- waiting inside a gate (LV3)
 	gateAt: number?, -- when it last went through one
+	fireBuffUntil: number?,
+	antiMagicUntil: number?,
+	wavePath: any?,
+	figure8: any?,
+	thunderVertical: any?,
+	orbitLoop: any?,
 }
 
 local LEGACY_SKILL_KEY_MAP: { [string]: string } = {
-	ShadowClone = "Q",
-	Kamehameha = "E",
-	GiantSpiritBomb = "R",
+	MirrorCloneBarrage = "Q",
+	SolarWaveBeam = "E",
+	GatheredStarOrb = "R",
 }
 
 local function getOrCreateArenaFolder(name: string): Folder
@@ -228,6 +236,11 @@ function BreakoutEngine:IsFrozen(): boolean
 	return self.clock:IsFrozen()
 end
 
+-- ตรวจว่าอยู่ในช่วงหยุดเวลา (StarDelinquent R / Golden Night Lord R) หรือไม่: หยุดเฉพาะบอสกับโปรเจกไทล์ บอลยังวิ่งต่อ
+function BreakoutEngine:IsTimeStopped(): boolean
+	return self.powers._timeStopUntil ~= nil and self.clock:Now() < self.powers._timeStopUntil
+end
+
 -- No technique of the players is on its way, waiting for its turn, or only just over.
 function BreakoutEngine:IsCalm(): boolean
 	if self.landing > 0 or #self.queue.list > 0 or self.clock:Now() - self.queue.endedAt < 1.2 then
@@ -335,6 +348,9 @@ function BreakoutEngine:ClearBallTransform(ball: BallObj)
 	ball.transformRadius = 0
 	ball.transformHitsLeft = 0
 	ball.piercing = false
+	ball.wavePath = nil
+	ball.figure8 = nil
+	ball.thunderVertical = nil
 	ball.radius = ball.baseRadius
 	ball.part:SetAttribute("Mode", "")
 
@@ -711,6 +727,25 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 		return
 	end
 
+	-- แรงกดดันราชา (Crimson Hair Captain Q): บล็อกทั้งสนามรับดาเมจ x2 และบล็อก Armored แตกในครั้งเดียว
+	if self.powers._conquerorUntil and self.clock:Now() < self.powers._conquerorUntil then
+		if block.typeId == "Armored" then
+			damage = math.max(damage * 2, block.hp)
+		else
+			damage *= 2
+		end
+	end
+
+	-- พลังต้านเวท (Shouting Anti-Magic Boy Q/R): ทำลายบล็อก Armored ทันทีไม่สน HP ที่เหลือ
+	if self._antiMagicHit and block.typeId == "Armored" then
+		damage = math.max(damage, block.hp)
+	end
+
+	-- บล็อกเปราะ (SnowMaiden Q/E/R): รับดาเมจจากทุกแหล่ง x1.5 (ทำงานร่วมกับ frozen ได้ไม่ชนกัน)
+	if block.brittleUntil and self.clock:Now() < block.brittleUntil then
+		damage *= 1.5
+	end
+
 	block.hp -= damage
 	local worldPos = Vector3.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z)
 	local cfg = GameConfig.BlockTypes[block.typeId] or GameConfig.BlockTypes.Normal
@@ -729,7 +764,8 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 		if attacker and self.callbacks.onCount then
 			self.callbacks.onCount(attacker, "blocks")
 		end
-		local energyAward = (block.typeId == "Energy") and ENERGY_BLOCK_GAIN or (cfg.EnergyGain or 4)
+		-- บล็อก Energy ที่ถูกมีดของ Golden Night Lord ปักไว้จะไม่ให้พลังงานเพิ่ม
+		local energyAward = (block.typeId == "Energy") and (block.pinned and 0 or ENERGY_BLOCK_GAIN) or (cfg.EnergyGain or 4)
 		self:AddEnergy(attacker, energyAward)
 		self:AddTeamGauge(cfg.TeamSyncGain or 2)
 
@@ -788,7 +824,7 @@ function BreakoutEngine:TriggerBalloonShockwave(ball: BallObj)
 	local worldPos = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
 
 	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients("GiantBalloon", {
+	vfxEvent:FireAllClients("InflatedGiantForm", {
 		Position = worldPos,
 		Radius = shockRadius,
 		Color = ball.transformColor or Color3.fromRGB(255, 230, 120),
@@ -982,7 +1018,7 @@ function BreakoutEngine:PlayScene(player: Player, skill: any, primaryBall: BallO
 end
 
 -- The one roster power that borrows the homing sprint physics.
-local BALL_KIND = { Raikiri = "BandanaDashSlash" }
+local BALL_KIND = { LightningBladeDash = "BandanaDashSlash" }
 
 function BreakoutEngine:BeginTransform(ball: BallObj, player: Player, skill: any, color: Color3, speedMult: number, damageMult: number)
 	self:ClearBallTransform(ball)
@@ -1253,9 +1289,9 @@ function BreakoutEngine:Step(dt: number)
 
 		-- Transformed balls keep coming back at the boss for as long as the form lasts
 		local homing = ball.transformBehavior == "BandanaDashSlash" and 11
-			or ball.transformBehavior == "RubberRicochet" and 6
+			or ball.transformBehavior == "StretchPunchChain" and 6
 			or ball.transformBehavior == "SwordTornado" and 4
-			or ball.transformBehavior == "AsuraBlades" and 4
+			or ball.transformBehavior == "PhantomNineBlades" and 4
 			or ball.transformBehavior and 2.5
 		if homing and now >= ball.steerAt then
 			local tx, tz = bossLocalX, bossLocalZ
@@ -1305,16 +1341,16 @@ function BreakoutEngine:Step(dt: number)
 				if not self.running then
 					return
 				end
-				if ball.transformBehavior == "GiantBalloon" then
+				if ball.transformBehavior == "InflatedGiantForm" then
 					self:TriggerBalloonShockwave(ball)
 					if not self.running then
 						return
 					end
-				elseif ball.transformBehavior == "RubberRicochet" and ball.transformHitsLeft > 0 then
+				elseif ball.transformBehavior == "StretchPunchChain" and ball.transformHitsLeft > 0 then
 					ball.transformHitsLeft -= 1
 					self:SnapBallTowardBoss(ball, 1.25)
 					local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-					vfxEvent:FireAllClients("RubberRicochet", {
+					vfxEvent:FireAllClients("StretchPunchChain", {
 							BallId = ball.id,
 						Position = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z),
 						Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
@@ -1322,6 +1358,18 @@ function BreakoutEngine:Step(dt: number)
 					if ball.transformHitsLeft <= 0 then
 						self:ClearBallTransform(ball)
 					end
+				end
+				if HeroPowers.WallBounce then
+					HeroPowers.WallBounce(self, ball)
+				end
+			end
+
+			-- ภูตลมช่วย (WindProdigy E): บอลหลักที่วิ่งลงผ่านเส้น Z = 30 ถูกพัดกลับขึ้นไปหาบอสหนึ่งครั้ง
+			if not ball.isClone and ball.vz > 0 and ball.z >= 30 and ball.z <= GameConfig.LOSE_Z then
+				if HeroPowers.CheckSylphSave and HeroPowers.CheckSylphSave(self, ball) then
+					ball.z = math.min(ball.z, 29.5)
+					self:SnapBallTowardBoss(ball, 1.1)
+					break
 				end
 			end
 
@@ -1396,15 +1444,15 @@ function BreakoutEngine:Step(dt: number)
 							})
 						end
 
-						if ball.transformBehavior == "GiantBalloon" then
+						if ball.transformBehavior == "InflatedGiantForm" then
 							self:TriggerBalloonShockwave(ball)
 							if not self.running then
 								return
 							end
-						elseif ball.transformBehavior == "RubberRicochet" and ball.transformHitsLeft > 0 then
+						elseif ball.transformBehavior == "StretchPunchChain" and ball.transformHitsLeft > 0 then
 							ball.transformHitsLeft -= 1
 							self:SnapBallTowardBoss(ball, 1.25)
-							vfxEvent:FireAllClients("RubberRicochet", {
+							vfxEvent:FireAllClients("StretchPunchChain", {
 							BallId = ball.id,
 								Position = hitWorldPos,
 								Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
@@ -1431,20 +1479,29 @@ function BreakoutEngine:Step(dt: number)
 						block.halfD
 					)
 					if hit then
-						if ball.piercing then
+						local jotaroStop = self.powers._jotaroStopUntil ~= nil and now < self.powers._jotaroStopUntil
+						local inRoom = HeroPowers.InRoom and HeroPowers.InRoom(self, ball) or false
+						if ball.piercing or jotaroStop or inRoom then
 							local lastHit = ball.pierceCooldowns[block.id] or 0
 							if now - lastHit >= PIERCE_BLOCK_COOLDOWN then
 								ball.pierceCooldowns[block.id] = now
-								local pierceDmg = (ball.transformBehavior == "BandanaDashSlash") and 2 or 3
+								local styleMult = (ball.style and ball.style.BlockDmgMult) or 1.0
+								local normalDmg = (isSupercharged or styleMult >= 1.2 or ball.transformDamageMult >= 1.5) and 2 or 1
+								local pierceDmg = jotaroStop and 99 or (inRoom and not ball.piercing) and normalDmg or (ball.transformBehavior == "BandanaDashSlash" and 2 or 3)
+								if ball.fireBuffUntil and now < ball.fireBuffUntil then
+									pierceDmg = pierceDmg * 1.25
+								end
+								self._antiMagicHit = ball.antiMagicUntil ~= nil and now < ball.antiMagicUntil
 								self.slicing = ball.transformBehavior ~= nil
 								self:DamageBlock(block, pierceDmg, ball.lastHitBy, false)
 								self.slicing = false
+								self._antiMagicHit = false
 								HeroPowers.BlockHit(self, ball, block)
 								if not self.running then
 									return
 								end
 
-								if ball.transformBehavior == "AsuraBlades" and not ball.isClone then
+								if ball.transformBehavior == "PhantomNineBlades" and not ball.isClone then
 									(Remotes.VFXEvent :: RemoteEvent):FireAllClients(ball.transformVfx or "BandanaDashSlash", {
 										BallId = ball.id,
 										Position = Vector3.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z),
@@ -1478,22 +1535,30 @@ function BreakoutEngine:Step(dt: number)
 
 							local styleMult = (ball.style and ball.style.BlockDmgMult) or 1.0
 							local dmg = (isSupercharged or styleMult >= 1.2 or ball.transformDamageMult >= 1.5) and 2 or 1
+							if HeroPowers.AfterBounce then
+								HeroPowers.AfterBounce(self, ball)
+							end
+							if ball.fireBuffUntil and now < ball.fireBuffUntil then
+								dmg = dmg * 1.25
+							end
+							self._antiMagicHit = ball.antiMagicUntil ~= nil and now < ball.antiMagicUntil
 							self:DamageBlock(block, dmg, ball.lastHitBy, false)
+							self._antiMagicHit = false
 							HeroPowers.BlockHit(self, ball, block)
 							if not self.running then
 								return
 							end
 
-							if ball.transformBehavior == "GiantBalloon" then
+							if ball.transformBehavior == "InflatedGiantForm" then
 								self:TriggerBalloonShockwave(ball)
 								if not self.running then
 									return
 								end
-							elseif ball.transformBehavior == "RubberRicochet" and ball.transformHitsLeft > 0 then
+							elseif ball.transformBehavior == "StretchPunchChain" and ball.transformHitsLeft > 0 then
 								ball.transformHitsLeft -= 1
 								self:SnapBallTowardBoss(ball, 1.25)
 								local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-								vfxEvent:FireAllClients("RubberRicochet", {
+								vfxEvent:FireAllClients("StretchPunchChain", {
 							BallId = ball.id,
 									Position = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z),
 									Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
@@ -1520,7 +1585,7 @@ function BreakoutEngine:Step(dt: number)
 			)
 			if hitBoss then
 				-- piercing goes through blocks, not through him: inside, it would hit again and again
-				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "AsuraBlades" then
+				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "PhantomNineBlades" then
 					ball.steerAt = now + 0.4 -- let the rebound breathe before homing again
 					local overlapX = (bossHalfW + ball.radius) - math.abs(ball.x - bossLocalX)
 					local overlapZ = (bossHalfD + ball.radius) - math.abs(ball.z - bossLocalZ)
@@ -1533,15 +1598,25 @@ function BreakoutEngine:Step(dt: number)
 					end
 				end
 
-				if now - ball.lastBossHitAt >= BOSS_HIT_COOLDOWN then
+				local jotaroStopBoss = self.powers._jotaroStopUntil ~= nil and now < self.powers._jotaroStopUntil
+				local bossCd = jotaroStopBoss and 0.3 or BOSS_HIT_COOLDOWN
+				if now - ball.lastBossHitAt >= bossCd then
 					ball.lastBossHitAt = now
 					local styleBossMult = (ball.style and ball.style.BossDmgMult) or 1.0
 					local dmg = GameConfig.BALL_BASE_DAMAGE * styleBossMult * ball.transformDamageMult
 					if isSupercharged then
 						dmg *= GameConfig.ALLEY_OOP_DMG_MULT
 					end
+					if ball.fireBuffUntil and now < ball.fireBuffUntil then
+						dmg *= 1.25
+					end
 					if ball.isClone then
 						dmg *= 0.45
+					end
+					-- PolearmFighter R (RicochetBladeDance): ชนบอสระหว่างร่างตื่นเสริมดาเมจจากสกิล
+					if ball.transformBehavior == "RicochetBladeDance" and ball.makiBossBonus and ball.makiBossBonus > 0 then
+						dmg += ball.makiBossBonus
+						ball.makiBossBonus = math.floor(ball.makiBossBonus * 0.6)
 					end
 					dmg = math.max(8, math.floor(dmg + 0.5))
 
@@ -1550,17 +1625,21 @@ function BreakoutEngine:Step(dt: number)
 					self:AddTeamGauge(ball.isClone and 1 or 4)
 
 					local hitPos = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
+					-- พลังต้านเวท (Shouting Anti-Magic Boy Q): ดาเมจต่อโล่รูนของ Verdan x2
+					if ball.antiMagicUntil and now < ball.antiMagicUntil and self.bossAI and self.bossAI.shield and self.bossAI.Absorb then
+						self.bossAI:Absorb(dmg)
+					end
 					self.callbacks.onBossDamaged(dmg, ball.lastHitBy, hitPos)
 					if not self.running then
 						return
 					end
 
-					if ball.transformBehavior == "GiantBalloon" then
+					if ball.transformBehavior == "InflatedGiantForm" then
 						self:TriggerBalloonShockwave(ball)
 						if not self.running then
 							return
 						end
-					elseif ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "RubberRicochet" then
+					elseif ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "StretchPunchChain" then
 						ball.transformHitsLeft -= 1
 						;(Remotes.VFXEvent :: RemoteEvent):FireAllClients(ball.transformVfx or ball.transformBehavior, { BallId = ball.id, Position = hitPos, Color = ball.transformColor })
 						if ball.transformHitsLeft <= 0 then

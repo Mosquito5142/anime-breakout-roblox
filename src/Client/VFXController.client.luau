@@ -123,7 +123,7 @@ function on.AlleyOop(d, pos)
 	FX.Shake(0.5)
 end
 
-function on.GiantBalloon(d, pos)
+function on.InflatedGiantForm(d, pos)
 	local r = d.Radius or 11
 	FX.Ring(V(pos.X, FLOOR + 0.3, pos.Z), 2, r, hex("FFE9A8"), 0.5)
 	FX.Puffs(V(pos.X, FLOOR + 0.8, pos.Z), 8, r * 0.8, 1.8, WHITE, 0.6, 2)

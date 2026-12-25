@@ -23,7 +23,7 @@ task.spawn(function()
 	game:GetService("ContentProvider"):PreloadAsync(Kit:GetChildren())
 	-- a speck-sized copy stays on the street, so a transformation never waits for the renderer to fetch
 	-- a mesh it has not drawn yet (every hero in the match is already drawn by its own ball)
-	for i, form in { "Gear5" } do
+	for i, form in { "RubberAwakened" } do
 		local warm = OrbHero.new(form)
 		if warm.highlight then
 			warm.highlight:Destroy()
@@ -370,7 +370,7 @@ local swing = 0
 	if type(data) ~= "table" or typeof(data.Position) ~= "Vector3" then
 		return
 	end
-	if kind == "BandanaDashSlash" or kind == "HeroRush" or kind == "RubberRicochet" or kind == "PaddleBounce" or kind == "AlleyOop" then
+	if kind == "BandanaDashSlash" or kind == "HeroRush" or kind == "StretchPunchChain" or kind == "PaddleBounce" or kind == "AlleyOop" then
 		local rig = rigNear(data.BallId, data.Position)
 		if not rig then
 			return
@@ -388,7 +388,7 @@ local swing = 0
 			FX.Cut(cf * CFrame.Angles(0, math.rad(swing % 2 == 0 and 28 or -28), 0), 15, tint, 0.22, 0.5)
 			FX.Sound("slash", 0.9 + (swing % 4) * 0.08)
 			FX.Shake(0.6)
-		elseif kind == "RubberRicochet" then
+		elseif kind == "StretchPunchChain" then
 			rig.stretchT, rig.stretchTo = 0, pos
 			rig.hopT = 0
 			FX.Star(CFrame.new(pos + Vector3.new(0, 1.5, 0)) * CFrame.Angles(math.rad(-60), 0, 0), 4, Color3.fromHex("FFE27A"), 0.3)

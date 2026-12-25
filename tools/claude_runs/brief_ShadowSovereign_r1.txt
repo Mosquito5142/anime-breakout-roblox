@@ -1,0 +1,56 @@
+﻿You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **ShadowSovereign** (Display Name: Shadow Army Sovereign, Crew: Shadow Risers, Rarity: Mythic).
+
+## CRITICAL FIRST STEP — Split `AnimeScenes.luau` Before Adding Code!
+- `AnimeScenes.luau` is currently ~197,000 characters, right at Roblox's ~200,000-character Script.Source limit!
+- BEFORE writing the new ShadowSovereign animations, create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesShadow` (mirrored to `src\Client\AnimeScenesShadow.luau`) that receives the same `kit` (and any shared helpers it needs, or passes a small helper table from `AnimeScenes.luau`) and registers `ShadowStep`, `RiseShadows`, and `ShadowArmyMarch`.
+- Remove the old inline `ShadowStep`, `RiseShadows`, and `ShadowArmyMarch` implementations from `AnimeScenes.luau` and require/merge `AnimeScenesShadow` inside `AnimeScenes.luau` so `AnimeScenes.luau` drops safely below the 200k limit!
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (Studio is already open on place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` in this repo (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero (including SpinningCaptain and StarDelinquent's recent polish) completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts. Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for shadow smoke, aura, and slash arcs.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest ShadowSovereign's Q, E, and R in Studio (use a temporary in-memory equip via `Remotes.EquipHero:InvokeServer("ShadowSovereign")` in Play Solo, never saved to DataStore), verify `get_console_output` has 0 script errors, confirm zero leftover shadow/soldier parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `ShadowSovereign` (ShadowRisers, Mythic)
+- Palette: Long black coat `#1A1A1F`, Hair `#141418`, Pale skin `#EEDBCB`, Purple aura `#8E5CFF` / `#5B3FA8`, Shadow smoke `#2A1B3D`, Cyan soldier eyes `#4FC3FF`, Crimson knight plume/cape `#A82438`.
+- Existing parts in `ReplicatedStorage.Kit`: `ShadowSovereign_Body`, `ShadowSovereign_Hair`, `ShadowSovereign_EyesOpen`, `ShadowSovereign_Sleeve`, `ShadowSovereign_Foot`, `ShadowSovereign_Blade`.
+- **Check model orientation first!** Earlier checks showed `ShadowSovereign`'s blades and body may be facing backwards 180° just like SpinningCaptain and StarDelinquent. Inspect ShadowSovereign live in Studio and fix its orientation in `OrbHero.luau` (e.g., `straight = true` and sleeve/blade alignment) so he faces forward and grips his twin curved daggers properly.
+
+## Build Proper Cel-Shaded Shadow Soldiers & Shadow Knight (NO scaled-up hero!)
+Build dedicated helper rigs in `AnimeScenesShadow.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+1. **Shadow Soldier Rig:** Dark obsidian-black armored silhouette (`#14141C`) with sculpted helmet/torso/shoulders, cel-shaded dark-purple shadow wisps at feet/shoulders (`#2A1B3D` / `#8E5CFF`), bright cyan cel visor eyes (`#4FC3FF` SmoothPlastic — NOT Neon!), wielding a shadow spear or longsword, rising smoothly out of a flat dark purple-edged shadow puddle on the street.
+2. **Shadow Knight Commander Rig (for R):** Taller armored knight in matte black-crimson plate (`#1A141C` / `#A82438`), sweeping crimson helmet plume & layered cape, cyan SmoothPlastic visor eyes, and a large dark-edged greatsword leading the front center of the R march!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `ShadowStep` (影歩 · Cast 1.6s, Hit 1.2s, Color `#5B3FA8`)
+- **Motion:**
+  1. Anticipation (0.0–0.3s): Low crouched coil with twin curved daggers held low and reversed; dark purple shadow ring tightens around his feet.
+  2. Shadow Dash (0.3–0.9s): Explosive forward blitz leaving 3–4 translucent dark-purple cel afterimage silhouettes trailing behind his path with shadow smoke puffs.
+  3. Cross-Slash Impact & Recovery (0.9–1.6s, Hit 1.2s): Reappears at strike point delivering a crisp twin-dagger X-slash (layered cel-shaded purple-silver slash arcs), brief hit-stop + camera shake at Hit, then settles cleanly back into street view.
+
+### 2. E — `RiseShadows` (影よ起て · Cast 1.9s, Hit 1.4s, Color `#8E5CFF`)
+- **Motion:**
+  1. Summon Stance (0.0–0.5s): Raises right hand calmly while looking down at the street; dark purple-black shadow pool expands beneath him with swirling cel smoke puffs.
+  2. Command Beat (0.5–1.4s Hit): Lowers hand decisively on the command beat; 3 sculpted cel-shaded **Shadow Soldiers** with cyan eyes and spears/swords erupt upward from 3 shadow puddles across the lane with purple shockwave rings and subtle screen shake at Hit.
+  3. Recovery (1.4–1.9s): Soldiers lunge forward into battle as camera returns smoothly to arena view.
+
+### 3. R — `ShadowArmyMarch` (影軍進撃 · Cast 5.0s, Hit 3.8s, Color `#3B2566`)
+Rebuild the R cutscene shot by shot in `AnimeScenesShadow.luau`:
+- **Shot 1 (0.0–1.0s):** Sovereign stands with his back turned to the camera, twin curved daggers held low at his sides, coat still; he turns his head slightly over his shoulder as his eyes flare bright purple (`#8E5CFF` SmoothPlastic overlay) — moody camera push-in + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Arms spread wide as a towering dark purple-black cel-shaded aura column & shadow wisps erupt skyward; camera pulls back wide to frame the full arena street.
+- **Shot 3 (2.2–3.2s):** The entire lower street floods with an expanding dark ink-purple shadow floor; 8 sculpted **Shadow Soldiers** plus the crimson-caped **Shadow Knight** commander rise dramatically out of the shadow floor in staggered waves with cyan eyes and weapons raised.
+- **Shot 4 (3.2–3.8s Hit):** Sovereign snaps his right curved dagger forward pointing straight at the boss — brief hit-stop / command flash, then the Shadow Knight and all 8 Shadow Soldiers charge forward in formation down the street with purple shadow trails and heavy camera shake!
+- **Shot 5 (3.8–5.0s):** The Shadow Army slams into the boss with layered purple-cyan cel slash bursts as the camera pulls smoothly back to top-down arena view.
+- Also polish `PowerFX.client.luau` (`kinds.shadow`) to ensure crisp Zero-Neon cel-shaded shadow pools/soldiers/trails and zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesShadow.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest ShadowSovereign's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.
+

@@ -1,8 +1,8 @@
 -- Balance simulator: plays whole matches with bots, without Play mode. Not part of the game.
 -- Paste into a ModuleScript ServerStorage.SimTemp (Archivable = false), then in Edit mode:
 --   local S = assert(loadstring(game.ServerStorage.SimTemp.Source))()
---   S.play("BlackLeg", {react=.2,blur=3,slip=.5,dodge=.8}, {"R","Q"}, 3)      one player
---   S.team({"BlackLeg","SunGod"}, {react=.35,blur=6,slip=1.5,dodge=.5}, 3)   a team
+--   S.play("FlameChef", {react=.2,blur=3,slip=.5,dodge=.8}, {"R","Q"}, 3)      one player
+--   S.team({"FlameChef","RubberCaptain"}, {react=.35,blur=6,slip=1.5,dodge=.5}, 3)   a team
 -- returns { win, time, hp, dealt, hearts }. Bots: good as above, mid {.35,6,1.5,.5}, poor {.5,9,2.5,.2}.
 local RS, SS = game:GetService("ReplicatedStorage"), game:GetService("ServerScriptService").Server
 local base = getfenv()
@@ -41,7 +41,7 @@ end
 function M.play(heroId, who, keys, stage, probe, limit)
 	local rules = Rules.For(1, stage)
 	local pl, hero = { UserId = 1, Name = "bot" }, Cfg.HeroById[heroId]
-	local st = { player = pl, seat = 1, x = 0, z = Cfg.PADDLE_Z, width = rules.PaddleWidth, depth = Cfg.PADDLE_DEPTH, energy = 0, isDashing = false, dashIFramesUntil = 0, dashCooldownUntil = 0, slowUntil = 0, stunUntil = 0, style = Cfg.GachaPool.ById.SpiralRasengan, heroId = heroId, hero = hero }
+	local st = { player = pl, seat = 1, x = 0, z = Cfg.PADDLE_Z, width = rules.PaddleWidth, depth = Cfg.PADDLE_DEPTH, energy = 0, isDashing = false, dashIFramesUntil = 0, dashCooldownUntil = 0, slowUntil = 0, stunUntil = 0, style = Cfg.GachaPool.ById.SpiralOrb, heroId = heroId, hero = hero }
 	local states, over, ai, e, n = { [pl] = st }, nil, nil, nil, 0
 	e = Engine.new(states, { onBossDamaged = function(d, a, p) d = math.floor(d) if ai.Absorb then d = ai:Absorb(d) end if d > 0 then ai:TakeDamage(d, a, p) end end, onPass = function() end, bossHP = function() return ai.hp end, onDefeat = function() over = over or "lose" e.running = false end }, rules)
 	ai = AI[rules.Stage.Boss].new(e, states, { onBossDefeated = function() over = over or "win" e.running = false end })
@@ -95,7 +95,7 @@ function M.team(heroes, who, stage, probe, limit)
 	local states, bots, over, ai, e = {}, {}, nil, nil, nil
 	for i, h in heroes do
 		local pl = { UserId = i, Name = "bot" .. i, DisplayName = "bot" .. i }
-		local st = { player = pl, seat = i, x = (i - (n + 1) / 2) * 12, z = Cfg.PADDLE_Z, width = rules.PaddleWidth, depth = Cfg.PADDLE_DEPTH, energy = 0, isDashing = false, dashIFramesUntil = 0, dashCooldownUntil = 0, slowUntil = 0, stunUntil = 0, style = Cfg.GachaPool.ById.SpiralRasengan, heroId = h, hero = Cfg.HeroById[h] }
+		local st = { player = pl, seat = i, x = (i - (n + 1) / 2) * 12, z = Cfg.PADDLE_Z, width = rules.PaddleWidth, depth = Cfg.PADDLE_DEPTH, energy = 0, isDashing = false, dashIFramesUntil = 0, dashCooldownUntil = 0, slowUntil = 0, stunUntil = 0, style = Cfg.GachaPool.ById.SpiralOrb, heroId = h, hero = Cfg.HeroById[h] }
 		states[pl] = st
 		table.insert(bots, { pl = pl, st = st, seen = 0, off = 0, nt = 0, noise = 0, flip = 0, slide = 0, n = 0 })
 	end

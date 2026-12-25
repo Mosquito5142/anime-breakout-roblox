@@ -4,11 +4,11 @@ Generates 3 Roblox-ready, stylized anime cutscene .glb models with smooth shadin
 crisp bevels, multi-material Principled BSDF PBR slots, and verified triangle budgets
 (< 8,000 triangles per asset, 1 Roblox stud = 0.28 m):
 
-  1. MalevolentShrine.glb  — Sukuna's demonic Japanese shrine (curved layered roof,
+  1. CursedShrine.glb  — CurseTyrant's demonic Japanese shrine (curved layered roof,
                              skull/rib pillars, dark stone dais; pivot at ground center)
-  2. TengaiMeteor.glb      — Dramatic cratered volcanic celestial meteor sphere with
+  2. TwinMeteor.glb      — Dramatic cratered volcanic celestial meteor sphere with
                              jagged rock ridges and glowing-crack material slot (centered)
-  3. MahoragaWheel.glb     — Iconic 8-handled Golden Dharma Wheel with ring, 8 spherical-
+  3. EightTurnWheel.glb     — Iconic 8-handled Golden Dharma Wheel with ring, 8 spherical-
                              tipped handles, and central hub (centered, horizontal spin axis)
 
 Usage:
@@ -319,7 +319,7 @@ def export_objects_glb(objects: Sequence[bpy.types.Object], output_path: Path) -
 
 
 # ---------------------------------------------------------------------------
-# Asset 1: MalevolentShrine.glb (Sukuna's Demonic Japanese Shrine)
+# Asset 1: CursedShrine.glb (CurseTyrant's Demonic Japanese Shrine)
 # ---------------------------------------------------------------------------
 
 
@@ -429,7 +429,7 @@ def _add_stylized_skull(
 
 
 def build_malevolent_shrine() -> List[bpy.types.Object]:
-    """Build Sukuna's MalevolentShrine (~7.2m wide, ~6.8m tall, 5 material slots)."""
+    """Build CurseTyrant's CursedShrine (~7.2m wide, ~6.8m tall, 5 material slots)."""
     col = bpy.context.scene.collection
 
     mat_stone = make_material("ShrineDarkStone", (0.11, 0.10, 0.12, 1.0), metallic=0.05, roughness=0.84)
@@ -557,7 +557,7 @@ def build_malevolent_shrine() -> List[bpy.types.Object]:
     add_cylinder(bm, radius1=0.22, radius2=0.05, depth=0.65, segments=8, center=(0.0, 0.0, 6.62), mat_index=4)
 
     shrine_obj = finalize_bmesh(
-        "MalevolentShrine",
+        "CursedShrine",
         bm,
         materials,
         col,
@@ -570,12 +570,12 @@ def build_malevolent_shrine() -> List[bpy.types.Object]:
 
 
 # ---------------------------------------------------------------------------
-# Asset 2: TengaiMeteor.glb (Cratered Volcanic Celestial Meteor)
+# Asset 2: TwinMeteor.glb (Cratered Volcanic Celestial Meteor)
 # ---------------------------------------------------------------------------
 
 
 def build_tengai_meteor() -> List[bpy.types.Object]:
-    """Build Madara's TengaiMeteor (~5.0m diameter cratered volcanic meteor, 3 material slots)."""
+    """Build CrimsonMoon's TwinMeteor (~5.0m diameter cratered volcanic meteor, 3 material slots)."""
     col = bpy.context.scene.collection
 
     mat_rock = make_material("MeteorVolcanicRock", (0.14, 0.13, 0.15, 1.0), metallic=0.05, roughness=0.88)
@@ -702,7 +702,7 @@ def build_tengai_meteor() -> List[bpy.types.Object]:
         )
 
     meteor_obj = finalize_bmesh(
-        "TengaiMeteor",
+        "TwinMeteor",
         bm,
         materials,
         col,
@@ -713,12 +713,12 @@ def build_tengai_meteor() -> List[bpy.types.Object]:
 
 
 # ---------------------------------------------------------------------------
-# Asset 3: MahoragaWheel.glb (8-Handled Golden Dharma Wheel)
+# Asset 3: EightTurnWheel.glb (8-Handled Golden Dharma Wheel)
 # ---------------------------------------------------------------------------
 
 
-def build_mahoraga_wheel() -> List[bpy.types.Object]:
-    """Build Mahoraga's 8-handled Golden Dharma Wheel (~3.66m tip-to-tip, horizontal XY plane)."""
+def build_eightTurn_wheel() -> List[bpy.types.Object]:
+    """Build EightTurn's 8-handled Golden Dharma Wheel (~3.66m tip-to-tip, horizontal XY plane)."""
     col = bpy.context.scene.collection
 
     mat_gold = make_material(
@@ -850,7 +850,7 @@ def build_mahoraga_wheel() -> List[bpy.types.Object]:
         )
 
     wheel_obj = finalize_bmesh(
-        "MahoragaWheel",
+        "EightTurnWheel",
         bm,
         materials,
         col,
@@ -868,9 +868,9 @@ def build_mahoraga_wheel() -> List[bpy.types.Object]:
 
 
 ASSETS = [
-    ("MalevolentShrine.glb", build_malevolent_shrine),
-    ("TengaiMeteor.glb", build_tengai_meteor),
-    ("MahoragaWheel.glb", build_mahoraga_wheel),
+    ("CursedShrine.glb", build_malevolent_shrine),
+    ("TwinMeteor.glb", build_tengai_meteor),
+    ("EightTurnWheel.glb", build_eightTurn_wheel),
 ]
 
 

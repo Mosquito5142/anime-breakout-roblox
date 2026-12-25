@@ -22,11 +22,11 @@ local Fusion = {}
 Fusion.WINDOW = 3.0 -- seconds the team has to join
 
 Fusion.ElementOf = {
-	FlameFist = "Fire", BlackLeg = "Fire", ExplosionKing = "Fire", HalfColdHalfHot = "Fire", UchihaLegend = "Fire",
-	CopyNinja = "Lightning", Sharingan = "Lightning", TenShadows = "Lightning",
-	Santoryu = "Slash", KingOfCurses = "Slash",
-	SunGod = "Punch", BlackFlash = "Punch", OneForAll = "Punch", SymbolOfPeace = "Punch",
-	Infinity = "Energy", NineTails = "Energy",
+	BlazingBrother = "Fire", FlameChef = "Fire", BlastHothead = "Fire", FrostfireProdigy = "Fire", CrimsonMoon = "Fire",
+	MaskedNinja = "Lightning", CrimsonAvenger = "Lightning", ShadowSummoner = "Lightning",
+	TriplePirate = "Slash", CurseTyrant = "Slash",
+	RubberCaptain = "Punch", PinkBrawler = "Punch", GreenHeir = "Punch", GoldenChampion = "Punch",
+	BlindfoldMage = "Energy", FoxRascal = "Energy",
 } :: { [string]: Element }
 
 local KANJI: { [Element]: string } = { Fire = "炎", Lightning = "雷", Slash = "斬", Punch = "拳", Energy = "気" }
@@ -34,10 +34,10 @@ local GOLD = hex("FFD75A")
 
 -- pairs with a history get a scene of their own and hit a little harder
 local SPECIAL = {
-	{ "SunGod", "Santoryu", Id = "NineSwordFist", Name = "หมัดเก้าดาบ", Kanji = "九刀拳", Color = hex("5CF0A0") },
-	{ "NineTails", "Sharingan", Id = "TailedBeastArrow", Name = "ศรสัตว์หาง", Kanji = "尾獣の矢", Color = hex("B06CFF") },
-	{ "Infinity", "KingOfCurses", Id = "DomainClash", Name = "ปะทะอาณาเขต", Kanji = "領域衝突", Color = hex("E0489A") },
-	{ "OneForAll", "SymbolOfPeace", Id = "DoubleSmash", Name = "Double Smash", Kanji = "双撃", Color = hex("FFD746") },
+	{ "RubberCaptain", "TriplePirate", Id = "NineSwordFist", Name = "หมัดเก้าดาบ", Kanji = "九刀拳", Color = hex("5CF0A0") },
+	{ "FoxRascal", "CrimsonAvenger", Id = "FoxSpiritArrow", Name = "ศรจิ้งจอกเพลิง", Kanji = "狐霊の矢", Color = hex("B06CFF") },
+	{ "BlindfoldMage", "CurseTyrant", Id = "DomainClash", Name = "ปะทะเขตแดน", Kanji = "領域衝突", Color = hex("E0489A") },
+	{ "GreenHeir", "GoldenChampion", Id = "DoubleSmash", Name = "Double Smash", Kanji = "双撃", Color = hex("FFD746") },
 }
 Fusion.Special = SPECIAL
 

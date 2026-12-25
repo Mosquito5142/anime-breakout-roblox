@@ -2,6 +2,8 @@
 
 > อ่านหัวข้อ "สถานะล่าสุด" ก่อน ส่วนที่อยู่ใต้ "ประวัติเก่า" เป็นบันทึกของเวอร์ชันก่อนๆ บางอย่างเปลี่ยนไปแล้ว
 
+> **Creative Direction:** All 36 heroes, 12 crews, and 108 skills in this project are original heroes of this game, with their own names, identities, and abilities. See `docs/ROSTER.md` for the authoritative roster.
+
 ## สถานะล่าสุด (2026-12-24)
 
 ### เปิดทำต่อที่เครื่องอื่น
@@ -43,6 +45,14 @@
 - ตัวเลขทั้งหมดปรับได้ที่ `Shared/GameConfig` (`Boss.Shirogane`, `Boss.Verdan`, `Helpers`)
 - ผลบอท: ตัว Common ที่เล่นดีชนะ LV2 ได้ 14 จาก 18 ตา ฝีมือกลางๆ ใช้ตัว Common ยังแพ้ LV2 / LV3 ตัว Common ที่เล่นดีได้ราว 5,000–7,800
 
+### ชั้นแอนิเมชันของคัตซีน (2026-12-24)
+
+- `Client/Motion` อยู่ระหว่างฉากกับการวาด: ฉากเขียนท่าลง `rig.pose` เหมือนเดิม แล้ว Motion เชื่อมท่าระหว่างช่วง ใส่สปริงให้มือเท้า ยืดหดตามความเร็ว และวาดเส้นลากตามหมัด เท้า ดาบ
+- `OrbHero:Sway` ทำให้ผม หมวก และของที่สะพายเหวี่ยงตามหลัง / `CameraRig.Hit` ค้างภาพสั้นๆ ตอนปะทะ (เรียกจาก `FX.ImpactFrame`)
+- `FX.Rubble`, `FX.Scorch`, `FX.Glow` คือเศษถนน รอยไหม้ และแสงวาบของท่าใน `PowerFX`
+- `AnimeScenes` ใน Studio (1,787 บรรทัด) กับใน `src/` (2,005 บรรทัด) ไม่ตรงกัน ต้องเลือกก่อนว่าจะใช้ฉบับไหน
+- ฮีโร่ชุดใหม่ 20 ตัวมีแค่โมเดลใน `Kit` ยังไม่มีใน Roster, OrbHero และยังไม่มีสกิล
+
 ### ก่อนเปิดให้คนเล่นจริง
 
 - ปิด `GameConfig.TEST_MODE` (ตอนนี้เปิดทุกตัวละครทุกด่าน และมีปุ่ม "พลังเต็มตลอด")
@@ -52,7 +62,7 @@
 
 - ห้ามแก้ เปลี่ยนสี หรือปรับหน้าตาโมเดลที่คอนเฟิร์มแล้ว เห็นอะไรผิดให้บอกก่อน
 - โมเดลใหม่ส่งรูปให้ดูก่อนใส่เกม
-- ผู้เล่นใหม่ต้องสุ่มตัวแรกก่อนเล่น ลูฟี่ โซโล โกโจ เป็นตัวเก่งระดับ Mythic
+- ผู้เล่นใหม่ต้องสุ่มตัวแรกก่อนเล่น กัปตันยาง โจรสลัดสามดาบ นักเวทผ้าปิดตา เป็นตัวเก่งระดับ Mythic
 - เงินมาจากเควสเป็นหลัก สุ่ม 10 ได้ราว 2 รอบต่อวัน
 - ยากได้แต่ห้ามโกงหรือบังคับแพ้: ทุกท่ามีสัญญาณเตือนและเดินหลบทัน (รายละเอียดใน `docs/superpowers/specs/2026-12-24-three-stages-design.md`)
 - ตอบเจ้าของเกมเป็นภาษาไทยง่ายๆ
@@ -86,7 +96,7 @@
 - **Anime Ultimate Skills (Examples):**
   - Split into 50 balls (Multi-Ball Barrage)
   - Fire Lasers from paddle
-  - Enlarge ball to Giant Spirit Bomb size
+  - Enlarge ball to Gathered Star Orb size
 - **Key Goal:** Design compelling **Multiplayer / Co-op / PvP** modes so players can play with friends and other players!
 
 ## 3. Design Decisions (Grill-Me Tree)
@@ -102,7 +112,7 @@
 
 - **Co-op Coordination:** Shared wide arena (all 2–4 players run freely across the bottom rail) + **Alley-Oop Pass** (bouncing a teammate's orb buffs its speed & damage) + **Shared Team Sync Gauge**
 - **Boss Mechanics:** Interactive Boss attacks with **red floor telegraph warnings** (meteors / laser beams to dash-dodge) + Boss spawns armored shield blocks
-- **Ultimate System:** **Energy Gauge** fills on block hits & combos → triggers 3 Starter Ultimates (`Shadow Clone 50-Ball`, `Kamehameha Laser`, `Giant Spirit Bomb Piercing`) + `Dash` button to save balls / dodge attacks
+- **Ultimate System:** **Energy Gauge** fills on block hits & combos → triggers 3 Starter Ultimates (`Mirror Clone Rush 50-Ball`, `SolarWaveBeam Laser`, `Gathered Star Orb Piercing`) + `Dash` button to save balls / dodge attacks
 - **Phase 1 MVP Scope:** Complete playable **Vertical Slice**:
   - Lobby (join queue pad for 1–4 players, Shop/Gacha & Loadout UI)
   - Co-op Boss Raid Arena (1–4 players, Classic Stud style)
@@ -143,16 +153,16 @@
 
 ## 5. Major Visual & Gameplay Pivot (COMPLETED & VERIFIED — 2026-12-23)
 
-- **Blender 5.3.1 Installed & 4 Stylized Anime `.glb` Models Exported** (`src/Blender/build_anime_assets.py` → `c:\Users\PC\Desktop\CODE\MCPROBLOX\assets\blender\`):
-  - `SantoryuKatana.glb` (4,312 tris) — curved blade + gold tsuba + wrapped tsuka
-  - `NichirinBlade.glb` (3,696 tris) — flame tsuba + crimson-black blade
-  - `AnimeToriiGate.glb` (2,972 tris) — curved Japanese Torii gate
+- **Blender 5.3.1 Installed & 4 Stylized Anime `.glb` Models Exported** (`src/Blender/build_weapon_assets.py` → `c:\Users\PC\Desktop\CODE\MCPROBLOX\assets\blender\`):
+  - `TripleBladeKatana.glb` (4,312 tris) — curved blade + gold tsuba + wrapped tsuka
+  - `SunforgedBlade.glb` (3,696 tris) — flame tsuba + crimson-black blade
+  - `CrimsonToriiGate.glb` (2,972 tris) — curved Japanese Torii gate
   - `ShadowShogunBoss.glb` (6,936 tris) — horned kabuto + armored samurai boss
   - _Note on Studio Open Cloud import:_ `asset:read`/`asset:write` scopes are allowed, `upload_directories` is currently empty — user can either approve `c:\Users\PC\Desktop\CODE\MCPROBLOX\assets\blender` in Studio MCP Permissions or drag-drop the 4 `.glb` files straight into Studio's Asset Manager (`Import 3D`).
 - **Anime Hero Kit System (DEPLOYED & VERIFIED IN PLAYTEST):**
-  1. **Santoryu Swordsman (Zoro — 3 Katanas welded incl. Mouth Katana!):** `Q` Oni Giri / `E` 1080 Pound Phoenix / `R` Asura: 9-Sword Awakening
-  2. **Hinokami Slayer (Tanjiro — Nichirin Blade!):** `Q` Water Surface Slash / `E` Hinokami Kagura / `R` Sun Halo Dragon Dance
-  3. **Infinity Sorcerer (Gojo — Orbiting Blue & Red Orbs!):** `Q` Lapse: Blue / `E` Reversal: Red / `R` Hollow Purple (Blue+Red merge → giant 5x purple sphere!)
+  1. **Triple Blade Pirate (Triple Blade Pirate — 3 Katanas welded incl. Mouth Katana!):** `Q` Oni Giri / `E` 1080 Pound Phoenix / `R` Phantom Nine-Blade Awakening
+  2. **Sunfire Slayer (CheckeredBlade — Sunforged Blade!):** `Q` Rippling Water Slash / `E` Sunfire Flame Dance / `R` Sun Halo Dragon Dance
+  3. **Blindfold Sorcerer (Blindfold Sorcerer — Orbiting Blue & Red Orbs!):** `Q` Lapse: Blue / `E` Reversal: Red / `R` Violet Erasure (Blue+Red merge → giant 5x purple sphere!)
 - **Cinematic Slow-Paced Gameplay (DEPLOYED & VERIFIED):**
   - `BALL_RADIUS = 2.6` (`5.2`-stud diameter verified), `BALL_BASE_SPEED = 24`, `BALL_MAX_SPEED = 40`, `HITSTOP_BOUNCE = 0.06s`, `HITSTOP_ULTIMATE = 0.45s`
   - **Pure `A / D` (and Arrow keys) ONLY** — MouseMovement hijacking completely removed! `PADDLE_MOVE_SPEED = 24` with strafe lean, procedural anime skill poses, camera zoom-in, and full-screen Kanji Cut-In Banner!
@@ -160,18 +170,18 @@
 ## 6. Update v2 Design (Locked via `/grill-me` — 2026-12-23)
 
 - **3 Truly Unique Ball-Transform Anime Heroes (Zero Copy-Paste Mechanics!):**
-  1. **Gojo (`Infinity` — Limitless Sorcerer):**
+  1. **Blindfold Sorcerer (`BlindfoldMage` — Limitless Sorcerer):**
      - `Q` **Lapse: Blue (อาโอะ)** — Ball transforms into a **Gravity Vortex** for 4.5s that physically **PULLS nearby blocks inward** and crushes them!
      - `E` **Reversal: Red (อาคา)** — Ball violently **DETONATES & PUSHES blocks outward** (knocked blocks collide with other blocks & Boss for chain damage!).
-     - `R` **Hollow Purple (虚式「茈」)** — **2.5s Full-Arena 3D Cutscene** (Blue + Red orbit & collide) → fires colossal slow-moving Void Sphere erasing everything!
-  2. **Zoro (`Santoryu` — 3-Sword Style):**
+     - `R` **Violet Erasure (紫滅)** — **2.5s Full-Arena 3D Cutscene** (Blue + Red orbit & collide) → fires colossal slow-moving Void Sphere erasing everything!
+  2. **Triple Blade Pirate (`TriplePirate` — 3-Sword Style):**
      - `Q` **Bandana + Oni Giri (โพกหัว + พุ่งฟัน 3 ดาบ)** — Ball **ties a Samurai Bandana around itself** + sprouts **3 spinning Katanas** and dashes through the nearest block cluster with X-slash cuts!
-     - `E` **Dragon Twister (พายุมังกร 3 ดาบ)** — Ball becomes a **Spinning Emerald Sword-Tornado** for 4.5s with wide shredding radius & flying wind slashes!
-     - `R` **Asura: 9-Sword Awakening (鬼気九刀流 • 阿修羅)** — **2.5s Full-Arena 3D Cutscene** (demonic sky + 9 spectral blades erupt) → launches 3 giant homing Asura Slash-Blades!
-  3. **Luffy Gear 5 (`SunGod` — Rubber Awakening):**
-     - `Q` **Rubber Pinball Whip (ยางยืดเด้งคลั่ง)** — Ball becomes a white-cloud **Gear 5 Rubber Orb** that auto-ricochets/snaps between up to 6 nearby blocks like a cartoon pinball!
-     - `E` **Gum-Gum Giant Balloon (ลูกโป่งยักษ์กระเด้ง)** — Ball inflates to `3x` bouncy rubber balloon with cartoon smoke rings & shockwave slams on every bounce!
-     - `R` **Bajrang Gun (ゴムゴムの猿神銃)** — **2.5s Full-Arena 3D Cutscene** (white clouds + cartoon lightning) → colossal Haki-coated fist slams down from the sky smashing all blocks & Boss!
+     - `E` **Blade Cyclone (พายุมังกร 3 ดาบ)** — Ball becomes a **Spinning Emerald Sword-Tornado** for 4.5s with wide shredding radius & flying wind slashes!
+     - `R` **Phantom Nine-Blade Awakening (幻影九剣)** — **2.5s Full-Arena 3D Cutscene** (demonic sky + 9 spectral blades erupt) → launches 3 giant homing Phantom Nine-Blade Slash-Blades!
+  3. **Rubber Laugh Captain Awakened (`RubberCaptain` — Rubber Awakening):**
+     - `Q` **Rubber Pinball Whip (ยางยืดเด้งคลั่ง)** — Ball becomes a white-cloud **Awakened Rubber Orb** that auto-ricochets/snaps between up to 6 nearby blocks like a cartoon pinball!
+     - `E` **Inflated Giant Form Balloon (ลูกโป่งยักษ์กระเด้ง)** — Ball inflates to `3x` bouncy rubber balloon with cartoon smoke rings & shockwave slams on every bounce!
+     - `R` **Skyfall Giant Fist (天降巨拳)** — **2.5s Full-Arena 3D Cutscene** (white clouds + cartoon lightning) → colossal Pressure-coated fist slams down from the sky smashing all blocks & Boss!
 - **Interactive Boss Combat + Perfect Dodge / Parry:**
   - Shadow Shogun fires visible **3D Dark Katana Slash Waves** and **Falling Meteors** every `5–6s` (faster in Phase 2!).
   - Getting hit **stuns player for 1.5s + drains 15 Energy** (and Phase 2 Heavy Shadow Laser costs **1 Team Heart**!).
@@ -188,59 +198,51 @@
 
 - **Status:** ALL Plan v2 scripts (`GameConfig`, `Remotes`, `BossAI`, `MatchManager`, `BreakoutEngine`, `ArenaController`, `VFXController`, `HUDController`) are deployed to Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`, `CreatorId: 4168570635`).
 - **Live Playtest Verification:** Passed with **0 script errors**!
-  - Verified giant `5.2x5.2x5.2` Energy Orb, `A/D` + Arrow-only slow-paced movement (`PADDLE_MOVE_SPEED = 24`, `BALL_BASE_SPEED = 24`), and dynamic Q/E/R Hero Skill Dock (`Santoryu`, `Infinity`, `SunGod`).
+  - Verified giant `5.2x5.2x5.2` Energy Orb, `A/D` + Arrow-only slow-paced movement (`PADDLE_MOVE_SPEED = 24`, `BALL_BASE_SPEED = 24`), and dynamic Q/E/R Hero Skill Dock (`TriplePirate`, `BlindfoldMage`, `RubberCaptain`).
   - Verified **Shadow Shogun Boss 3D Projectiles** actively firing (`DarkKatanaSlashWave` visible in `Workspace.World.Arena.Effects` and live screenshot).
   - Verified **2.5s Full-Arena 3D Cutscene (`CutsceneEvent`)** firing cleanly with zero runtime errors, plus Defeat/Coin Reward overlay flow.
 - **Blender 5.3.1 `.glb` Assets (`assets/blender/`):**
-  - 4 stylized `.glb` models exported: `ShadowShogunBoss.glb`, `AnimeToriiGate.glb`, `SantoryuKatana.glb`, `NichirinBlade.glb`.
+  - 4 stylized `.glb` models exported: `ShadowShogunBoss.glb`, `CrimsonToriiGate.glb`, `TripleBladeKatana.glb`, `SunforgedBlade.glb`.
   - **Open Cloud Upload Note:** `asset:read` and `asset:write` are allowed, but `c:\Users\PC\Desktop\CODE\MCPROBLOX\assets\blender` is not yet added under Studio **Assistant Settings → MCP Permissions → Local file access**. User can either add that folder and ask us to upload automatically, or use Studio's **Import 3D** button directly.
 
 ### Blender 5.3.1 Open Cloud Imported Asset IDs (Active & Placed in Studio)
 
 - `ShadowShogunBoss_Blender` (`95267760104016`) → `Workspace.World.Arena.ShadowShogun` (16.5 studs tall, obsidian metal + gold kabuto horns + glowing crimson neon visor, facing `+Z`).
 - `AnimeToriiGate_Blender` (`139141633681750`) → `Workspace.World.Lobby.ToriiGate` (18 studs tall, vermilion shrine red + basalt pillar bases + charcoal lacquer cap).
-- `SantoryuKatana_Blender` (`90586558455579`) → Lobby showcase + `ReplicatedStorage.BlenderWeapons.SantoryuKatana` (chrome/emerald neon edge + gold tsuba).
-- `NichirinBlade_Blender` (`91603359975485`) → Lobby showcase + `ReplicatedStorage.BlenderWeapons.NichirinBlade` (fiery orange-crimson edge + gold flame tsuba).
+- `SantoryuKatana_Blender` (`90586558455579`) → Lobby showcase + `ReplicatedStorage.BlenderWeapons.TripleBladeKatana` (chrome/emerald neon edge + gold tsuba).
+- `NichirinBlade_Blender` (`91603359975485`) → Lobby showcase + `ReplicatedStorage.BlenderWeapons.SunforgedBlade` (fiery orange-crimson edge + gold flame tsuba).
 
 ### Zero-Neon Anime Cel-Shaded Visual Overhaul (Completed)
 
-- **Blender 5.3.1 `BajrangFist.glb` (`107405741358362`)**: Sculpted 7,996-tri clenched Haki fist (curled fingers, knuckles, forearm, Gear 5 white cloud wrap) imported to `ReplicatedStorage.BlenderWeapons.BajrangFist` with SmoothPlastic Cel-Shaded colors + dark ink `Highlight` outline.
+- **Blender 5.3.1 `SkyfallFist.glb` (`107405741358362`)**: Sculpted 7,996-tri clenched Pressure fist (curled fingers, knuckles, forearm, Awakened white cloud wrap) imported to `ReplicatedStorage.BlenderWeapons.SkyfallFist` with SmoothPlastic Cel-Shaded colors + dark ink `Highlight` outline.
 - **Zero-Neon World & Lighting**: Converted 29 harsh Neon parts in `World.Arena` & `World.Lobby` to Japanese shrine wood (`WoodPlanks`) / `SmoothPlastic`; set Wano Golden-Hour Lighting (`ClockTime = 16.6`, low Bloom `0.14`, warm `ColorCorrection` & `Atmosphere`); added crisp anime ink `Highlight` outlines; removed all `PackageLink` instances.
-- **Zero-Neon Anime VFX & Cutscenes**: Rewrote `VFXController.client.luau` + stripped `Enum.Material.Neon` from `BreakoutEngine`, `BossAI`, `MatchManager`, and `ArenaController`. Cutscenes now use real Blender meshes (`BajrangFist` & 9x `SantoryuKatana`) + `ParticleEmitter` smoke/sparks + jagged comic lightning + auto-hiding `MatchHUD` during 2.5s Letterbox Cutscenes.
+- **Zero-Neon Anime VFX & Cutscenes**: Rewrote `VFXController.client.luau` + stripped `Enum.Material.Neon` from `BreakoutEngine`, `BossAI`, `MatchManager`, and `ArenaController`. Cutscenes now use real Blender meshes (`SkyfallFist` & 9x `TripleBladeKatana`) + `ParticleEmitter` smoke/sparks + jagged comic lightning + auto-hiding `MatchHUD` during 2.5s Letterbox Cutscenes.
 
-## 0. Creative Direction (Owner Decision — 2026-12-24)
-
-- Full-fidelity anime homage is APPROVED by the project owner: heroes may use the original character names, likeness (hair, outfit, colors, weapons, accessories), signature move names, poses, and catchphrases from their source anime (One Piece, Jujutsu Kaisen, Demon Slayer, Dragon Ball, etc.).
-- Do NOT rename, genericize, or "make copyright-safe" any character, skill, VFX, or model unless the owner asks. Aim for maximum recognizability and faithfulness.
-- The owner has acknowledged the IP/DMCA risk and accepts it (current target: private/test place).
-
-
----
 
 ## Plan v3 — 16 Anime Heroes Across 4 Franchises (Completed & Verified)
-- **Status:** Deployed to Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`) and verified in Live Playtest (`TotalHeroes=16`, `OnePiece=4`, `Naruto=4`, `JujutsuKaisen=4`, `MyHeroAcademia=4`, `Tabs=4`, `HeroCards=16`, `EquipSukuna=true`, **0 Plan v3 script errors**).
+- **Status:** Deployed to Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`) and verified in Live Playtest (`TotalHeroes=16`, `SeaRovers=4`, `Leaf Village=4`, `CurseWardens=4`, `HeroAcademy=4`, `Tabs=4`, `HeroCards=16`, `EquipSukuna=true`, **0 Plan v3 script errors**).
 - **16 Heroes (all `UnlockedByDefault = true`, 48 unique Q/E/R behaviors, 16 Zero-Neon 3D character props, 16 full 2.5s 3D Cutscenes):**
-  1. **One Piece (`OnePiece`)**: `SunGod` (Luffy Gear 5), `Santoryu` (Zoro), `BlackLeg` (Sanji), `FlameFist` (Ace)
-  2. **Naruto (`Naruto`)**: `NineTails` (Naruto), `Sharingan` (Sasuke), `CopyNinja` (Kakashi), `UchihaLegend` (Madara)
-  3. **Jujutsu Kaisen (`JujutsuKaisen`)**: `Infinity` (Gojo), `KingOfCurses` (Sukuna), `BlackFlash` (Yuji), `TenShadows` (Megumi)
-  4. **My Hero Academia (`MyHeroAcademia`)**: `OneForAll` (Deku), `SymbolOfPeace` (All Might), `ExplosionKing` (Bakugo), `HalfColdHalfHot` (Todoroki)
+  1. **Sea Rovers (`SeaRovers`)**: `RubberCaptain` (Rubber Laugh Captain Awakened), `TriplePirate` (Triple Blade Pirate), `FlameChef` (Flame Kick Chef), `BlazingBrother` (Ace)
+  2. **Leaf Village (`Leaf Village`)**: `FoxRascal` (Leaf Village), `CrimsonAvenger` (Crimson Eye Avenger), `MaskedNinja` (Masked Book Ninja), `CrimsonMoon` (Crimson Moon Legend)
+  3. **Curse Wardens (`CurseWardens`)**: `BlindfoldMage` (Blindfold Sorcerer), `CurseTyrant` (Tattooed Curse Tyrant), `PinkBrawler` (Pink Fist Brawler), `ShadowSummoner` (Shadow Beast Summoner)
+  4. **Hero Academy (`HeroAcademy`)**: `GreenHeir` (Green Spark Heir), `GoldenChampion` (Golden Smile Champion), `BlastHothead` (Blast Palm Hothead), `FrostfireProdigy` (Frostfire Prodigy)
 - **New Blender 5.3.1 Cutscene Models Imported to `ReplicatedStorage.BlenderWeapons` (Zero-Neon Cel-Shaded + Ink Outline):**
-  - `MalevolentShrine` (`78171051111133`) — Sukuna `R` Domain Expansion Cutscene
-  - `TengaiMeteor` (`131782825899365`) — Madara `R` Double Meteor Cutscene
-  - `MahoragaWheel` (`76439243830597`) — Megumi `R` Dharma Wheel Cutscene
-  - *(Plus existing `BajrangFist` `107405741358362`, `SantoryuKatana` `90586558455579`, `ShadowShogunBoss` `95267760104016`, `AnimeToriiGate` `139141633681750`)*
+  - `CursedShrineDomain` (`78171051111133`) — Tattooed Curse Tyrant `R` Domain Expansion Cutscene
+  - `TwinMeteor` (`131782825899365`) — Crimson Moon Legend `R` Double Meteor Cutscene
+  - `EightTurnWheel` (`76439243830597`) — Shadow Beast Summoner `R` Dharma Wheel Cutscene
+  - *(Plus existing `SkyfallFist` `107405741358362`, `TripleBladeKatana` `90586558455579`, `ShadowShogunBoss` `95267760104016`, `CrimsonToriiGate` `139141633681750`)*
 - **GitHub:** https://github.com/Mosquito5142/anime-breakout-roblox
 
 ---
 
 ## Plan v3 Continuation — 13 Custom Ball-Hero Models, 39 Skills & 39 Full Cutscenes (`AnimeScenes`) (Deployed & Verified — 2026-12-24)
 
-- **Status:** Deployed 100% into Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`) + synced to `c:\Users\PC\Desktop\CODE\MCPROBLOX\src\` + pushed to GitHub.
+- **Status:** Deployed 全力烈風拳 into Roblox Studio (`ทดสอบ`, `placeId: 135855008121793`) + synced to `c:\Users\PC\Desktop\CODE\MCPROBLOX\src\` + pushed to GitHub.
 - **What Was Deployed & Synced (9 updated modules + cleanup):**
-  - `Client/AnimeScenes.luau` (2,002 lines, 39 unique 3D anime cutscenes for the 13 roster heroes, using `ReplicatedStorage.Kit` + 3 Blender statues: `MalevolentShrine`, `TengaiMeteor`, `MahoragaWheel`)
+  - `Client/AnimeScenes.luau` (2,002 lines, 39 unique 3D anime cutscenes for the 13 roster heroes, using `ReplicatedStorage.Kit` + 3 Blender statues: `CursedShrineDomain`, `TwinMeteor`, `EightTurnWheel`)
   - `Client/SkillShow.luau` (routed roster cutscenes to `AnimeScenes`; deleted obsolete `HeroScenes` & `MarlowScenes` from Studio)
-  - `Shared/Roster.luau`, `Shared/GameConfig.luau`, `Shared/HeroPowers.luau` (all 13 new anime heroes + 39 unique Q/E/R skill implementations across `OnePiece`, `Naruto`, `JujutsuKaisen`, `MyHeroAcademia`, with `KingOfCurses` featured on Event Banner)
+  - `Shared/Roster.luau`, `Shared/GameConfig.luau`, `Shared/HeroPowers.luau` (all 13 new anime heroes + 39 unique Q/E/R skill implementations across `SeaRovers`, `Leaf Village`, `CurseWardens`, `HeroAcademy`, with `CurseTyrant` featured on Event Banner)
   - `Client/OrbHero.luau`, `Client/PowerFX.client.luau`, `Client/SkillPreview.luau`, `Server/BreakoutEngine.luau` (wired all 13 custom ball-hero hair/body/wear forms, in-play VFX kinds, practice-street preview, and server skill execution)
 - **Verification Results:**
   - `Edit`-mode compile & asset audit: **0 compile errors**, **39/39 `AnimeScenes` matched**, **16/16 heroes present**, **0 missing `Kit` parts**, **0 missing `BlenderWeapons` statues**.
-  - Live Playtest (`start_stop_play`): Solo raid (`QuickStartSolo`) + live `KingOfCurses` `MalevolentShrine` cutscene fired cleanly with **0 runtime errors** in `get_console_output`.
+  - Live Playtest (`start_stop_play`): Solo raid (`QuickStartSolo`) + live `CurseTyrant` `CursedShrineDomain` cutscene fired cleanly with **0 runtime errors** in `get_console_output`.

@@ -1,0 +1,45 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **GreenHeir** (Display Name: Green Spark Heir, Crew: Hero Academy, Rarity: Rare).
+
+Use the same workflow and quality bar as the recent polish of SpinningCaptain, StarDelinquent and ShadowSovereign (see src\\Client\\AnimeScenes.luau and src\\Client\\AnimeScenesShadow.luau for those finished scenes, and tools\\claude_runs\\work_ShadowSovereign\\ for the test harness scripts play.py / push.py / sheets.sh you can copy and adapt into tools\\claude_runs\\work_GreenHeir\\).
+
+## SIZE LIMIT — check first
+- AnimeScenes.luau is currently 186,519 characters; Roblox's Script.Source limit is about 200,000, and the project wants it under 190,000.
+- If polishing GreenHeir would push AnimeScenes.luau over 190,000 characters, first move this hero's three scenes (and any helpers only they use) into a sibling ModuleScript, the same way AnimeScenesShadow.luau was split out and merged at line ~2441 of AnimeScenes.luau. Mirror any new ModuleScript to src\\Client\\. Do not change the behaviour of scenes already in AnimeScenesShadow.luau.
+
+## Important Rules
+- Work in Roblox Studio via the Roblox_Studio MCP server (Studio is open on place "ทดสอบ").
+- Mirror EVERY script you create or change in Studio to the matching file under src\\ (do NOT use studio_sync.py pull on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, cast/hit timings, and every other hero (including the already polished SpinningCaptain, StarDelinquent, ShadowSovereign and GoldenDancer scenes) unchanged.
+- Strict Zero-Neon cel-shaded style: NEVER add Enum.Material.Neon. Use SmoothPlastic, crisp cel-shaded colours, ink outlines via Highlight, and ParticleEmitter / shaped meshes for energy, sparks and smoke. Note: FX.Box ignores the material it is given, so check the result is not Neon.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Check the model orientation first: several new heroes were built facing backwards. If GreenHeir faces backwards or his sleeves cover his hands, fix it for this hero only in OrbHero.luau (straight / cuffs flags), as done for the polished heroes.
+
+## Hero
+- A teenage hero student with messy dark-green hair, freckles, a green hero suit with white gloves, and crackling green lightning-like energy sparks (green #2DE191, accent red #E13741). Personality: nervous and muttering at first, then suddenly fearless and determined. He fights with stored power released through punches and finger flicks, and can throw out dark energy tendrils.
+
+## What to polish (read the current scenes first, then upgrade them)
+
+### Q — DarkTendrilPull (黒触手)
+1. Anticipation: he mutters nervously, then his eyes snap open; dark energy flickers around his gloved hand.
+2. Black tendrils whip out of his arm/hand, arc through the air and lash toward several blocks ahead, each tendril clearly readable as a dark ribbon with a lighter edge.
+3. He yanks his arm back and the tendrils snap tight and pull; quick hit accent, then he settles with a small determined grin.
+
+### E — StoredPowerFingerFlick (蓄力指弾)
+1. Wind-up: he braces, coils his body, aims with two fingers / thumb-and-finger flick pose down the street while green sparks gather at the fingertips.
+2. The flick: a sharp snap of the fingers releases a compressed air-pressure blast — concentric cel-shaded shock rings racing down the lane, dust puffs kicked up, hit-stop and camera shake at the hit.
+3. Recovery: his hand recoils slightly from the force; camera returns to street view.
+
+### R — FullPowerGalePunch (全力烈風拳) — cinematic cutscene, shot by shot
+- Shot 1: close-up of him looking down at his own clenched, scarred fist; he closes it and green sparks crawl over the arm. Determined face.
+- Shot 2: he launches straight up into the air, body spinning, green lightning tearing off him, arm cocked back at the top of the jump; camera follows up from below/side.
+- Shot 3: mid-air peak — silhouette against the sky with the aura flaring, fist drawn back.
+- Shot 4 (hit): he comes down fist first and throws one full-power punch; a huge cel-shaded gale/shockwave cone and radial speed lines burst outward, strong hit-stop and camera shake.
+- Shot 5: aftermath — dust settling, him landing in a low stance, camera pulls smoothly back to top-down arena view.
+Every shot must keep him and the key action clearly framed (not cropped by the frame edges, not hidden behind effects or props).
+
+## Finish checklist
+1. Playtest GreenHeir's Q, E and R in Studio Play Solo with a temporary in-memory equip (Remotes.EquipHero:InvokeServer("GreenHeir")), record video, extract frames and LOOK at them; fix framing/readability problems you see.
+2. Verify get_console_output has 0 script errors (ignore Studio DataStore 403), and no leftover effect parts after the scenes finish.
+3. Verify no Enum.Material.Neon was introduced, and AnimeScenes.luau stays under 190,000 characters.
+4. Mirror to src\\, confirm Studio and src\\ are identical, call save_place (do NOT publish).
+5. Summarize every file/function changed, playtest results, and the saved place version.

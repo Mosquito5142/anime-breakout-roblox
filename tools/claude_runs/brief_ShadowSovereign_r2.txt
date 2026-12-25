@@ -1,0 +1,8 @@
+Reviewer feedback on ShadowSovereign round 1 (saved v150). I checked your frames from the final playtest against the storyboard. The soldiers and the crimson knight are proper part-built figures, good. Please fix these specific points, keeping mechanics, timings, other heroes and the Golden Sword Dancer scenes unchanged, zero Neon, Studio and src\ identical:
+
+1. R shot 1 (about 0.0-1.0 s): the camera is so close behind him that his head and hair fill the whole frame and are cropped at the top and bottom edges; the coat and the twin daggers held low at his sides are barely visible. Pull the camera back (and/or raise it slightly) so shot 1 frames his back from about the waist up, with both daggers readable at his sides, then the head turn over the shoulder with the purple eye flare.
+2. R shot 2 (about 1.0-2.2 s): we still only see the back of his head and the aura column; his arms spread wide are hidden behind his hair/head. Reframe so the spread arms and the full aura column read (e.g. camera behind and above, or a three-quarter angle), keeping him clearly in frame.
+3. E RiseShadows at the command beat (about 1.4-1.9 s): the three soldiers are buried in a cloud of purple smoke puffs, so their helmets, cyan eyes and weapons are hard to read. Cut down the number/size/opacity of the puffs at the eruption so the three sculpted soldiers read clearly as they rise and lunge.
+4. Minor, E: the summon-stance close-up (hand raised, looking down) is fine; keep it.
+
+Then playtest Q, E, R again (temporary in-memory equip), look at the frames, confirm 0 script errors and no leftover parts, mirror to src\, save_place (no publish, no commit), and summarize what changed and the saved version.

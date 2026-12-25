@@ -1,0 +1,52 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **SpikyAngler** (Display Name: Green Spiky Angler, Crew: Trial Hunters, Rarity: Epic).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesSpikyAngler` (mirrored to `src\Client\AnimeScenesSpikyAngler.luau`) following the exact same pattern as `AnimeScenesShadow`, `AnimeScenesHeir`, and `AnimeScenesWallBreaker`.
+- Move `FistGameRock`, `FistGameScissors`, and `FistGamePaper` out of `AnimeScenes.luau` into `AnimeScenesSpikyAngler.luau`, and require/merge `AnimeScenesSpikyAngler` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero (including SpinningCaptain, StarDelinquent, ShadowSovereign, GreenHeir, and WallBreaker) completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts. Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for aura, energy blades, wind rings, and explosions.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest SpikyAngler's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("SpikyAngler")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `SpikyAngler` (TrialHunters, Epic)
+- Palette: Dark forest-black spiky hair `#1E2620`, Warm tan skin `#E3B184`, Golden-brown eyes `#A8702A`, Green jacket/boots `#3E8E41` with red/yellow trim, Aura orange-gold `#FFB02E` / `#FFC65A` / `#FFD98A`.
+- Existing parts in `ReplicatedStorage.Kit`: `SpikyAngler_Body`, `SpikyAngler_Hair`, `SpikyAngler_EyesOpen`, `SpikyAngler_Stow`, `SpikyAngler_Blade` (inspect live in Studio to verify all parts and check if the model faces forward or backwards 180° — fix orientation in `OrbHero.luau` if backwards!).
+
+## Build Proper Cel-Shaded Awakened Adult Form Rig (NO scaled-up hero!)
+Build a dedicated helper rig in `AnimeScenesSpikyAngler.luau` for the R cutscene (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Awakened Adult Rig (~10 studs tall):** Sculpted tall, heavily muscled shirtless warrior torso and arms (`#E3B184` with defined cel-shaded pecs/abs/shoulders), tattered dark-green shorts (`#2F6E32`), green tall boots, fierce shadowed brow with glowing-style amber eyes (`#FFB02E` SmoothPlastic — NOT Neon!), and an iconic **towering vertical pillar of jet-black/dark-green spiky hair** (`#141A16`) shooting straight upward ~12+ studs above his head, wreathed in swirling golden-amber cel aura sheets and ground-cracking wind pressure rings!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `FistGameRock` (拳勝負 石 · Cast 1.6s, Hit 1.2s, Color `#FFB02E`)
+- **Motion:**
+  1. Anticipation (0.0–0.55s): Drops into a wide martial stance, draws right fist back to his hip as layered orange-gold cel aura rings (`#FFB02E`) condense tightly onto his fist with crackling sparks.
+  2. Straight Power Punch (0.55–1.2s Hit): Steps forward hard and drives a straight extended-arm punch forward; crisp orange-gold shockwave cone + impact ring + hit-stop + camera shake at Hit!
+  3. Recovery (1.2–1.6s): Follows through cleanly as dust clears and camera returns smoothly to street view.
+
+### 2. E — `FistGameScissors` (拳勝負 鋏 · Cast 1.7s, Hit 1.3s, Color `#FFC65A`)
+- **Motion:**
+  1. Wind-up (0.0–0.55s): Extends right hand forward in a two-finger blade stance; a long razor-sharp golden-orange cel-shaded energy blade (`#FFC65A` with crisp white core) ignites from his fingertips.
+  2. Twin Diagonal X-Slash (0.55–1.3s Hit): Sweeps his energy blade in two crisp crossing diagonal slashes forming a huge glowing-style cel X-cut across the street toward the boss, with sparks, brief hit-stop, and camera shake at Hit!
+  3. Recovery (1.3–1.7s): Blade dissipates cleanly as camera returns smoothly to arena view.
+
+### 3. R — `FistGamePaper` (拳勝負 紙 · Cast 4.9s, Hit 3.7s, Color `#FFD98A`)
+Rebuild the R cutscene shot by shot in `AnimeScenesSpikyAngler.luau`:
+- **Shot 1 (0.0–1.0s):** Young SpikyAngler stands still with head bowed and eyes tightly shut, fists clenched at his sides; ominous dark-amber wind gusts and cel-shaded ground cracks boil around his boots + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Towering pillar of golden-white cel aura blasts skyward; camera tilts dramatically upward from a low angle revealing the sculpted **Awakened Adult Rig** with his massive vertical black-green hair spire and fierce aura!
+- **Shot 3 (2.2–3.2s):** Awakened Adult pulls his right arm far back, charging a blazing layered orange-gold energy sphere (`#FFB02E` / `#FFD98A`) in his hand while concentric wind-pressure rings whip outward and the street cracks beneath him.
+- **Shot 4 (3.2–3.7s Hit):** Snaps his open palm straight forward — brief hit-stop + dramatic impact flash, launching a huge cel-shaded golden energy orb with trailing sonic rings straight down the street toward the boss with heavy camera shake!
+- **Shot 5 (3.7–4.9s):** The energy orb slams into the boss and erupts in a massive layered golden-orange cel explosion dome and shockwave rings as the camera pulls smoothly back to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for SpikyAngler's Q/E/R VFX (Rock punch trail, Scissors X-slash blades, Paper orb + explosion) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesSpikyAngler.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest SpikyAngler's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.
