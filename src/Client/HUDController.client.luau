@@ -503,22 +503,32 @@ local function drawRates(banner: any)
 		end
 		return a.Chance > b.Chance
 	end)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "RatesScroll"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Size = UDim2.fromScale(1, 1)
+	scroll.ClipsDescendants = true
+	scroll.ScrollBarThickness = 5
+	scroll.ScrollBarImageColor3 = COLORS.StrokeSubtle
+	scroll.CanvasSize = UDim2.fromOffset(0, math.ceil(#list / 4) * 64 + 4)
+	scroll.Parent = bannerView
 	for i, o in ipairs(list) do
 		local h = o.Hero
 		local cell = Instance.new("TextButton")
 		cell.Name, cell.Text, cell.AutoButtonColor = h.Id, "", false
 		cell.Position = UDim2.new(((i - 1) % 4) / 4, 2, 0, math.floor((i - 1) / 4) * 64)
-		cell.Size = UDim2.new(1 / 4, -6, 0, 58)
+		cell.Size = UDim2.new(1 / 4, -8, 0, 58)
 		cell.BackgroundColor3 = COLORS.BgCard:Lerp(RARITY_COLORS[h.Rarity], 0.12)
-		cell.Parent = bannerView
+		cell.Parent = scroll
 		addCorner(cell, 9)
 		local art = Instance.new("Frame")
 		art.BackgroundTransparency, art.Position, art.Size = 1, UDim2.fromOffset(1, 4), UDim2.fromOffset(50, 50)
 		art.Parent = cell
 		Thumb.Face(art, h.Id)
-		bannerLabel(cell, h.Id, 52, 7, 66, 16, 13, unlockedHeroes[h.Id] and COLORS.Emerald or COLORS.TextMain)
-		LobbyShow.Rarity(bannerLabel(cell, h.Rarity, 52, 23, 66, 13, 10, COLORS.TextMain), h.Rarity, "TextColor3")
-		bannerLabel(cell, chanceText(o.Chance), 52, 37, 66, 15, 13, COLORS.Gold)
+		bannerLabel(cell, h.Id, 52, 7, 64, 16, 13, unlockedHeroes[h.Id] and COLORS.Emerald or COLORS.TextMain)
+		LobbyShow.Rarity(bannerLabel(cell, h.Rarity, 52, 23, 64, 13, 10, COLORS.TextMain), h.Rarity, "TextColor3")
+		bannerLabel(cell, chanceText(o.Chance), 52, 37, 64, 15, 13, COLORS.Gold)
 		LobbyShow.Juice(cell)
 		cell.MouseButton1Click:Connect(function()
 			openHeroPage(h.Id)

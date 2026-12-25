@@ -32,7 +32,7 @@ export type PlayerProfile = {
 }
 
 local DATASTORE_NAME = "AnimeBreakout_PlayerData_v1"
-local STARTING_COINS = 250
+local STARTING_COINS = if GameConfig.TEST_MODE then 99999 else 250
 local MANY = 10 -- summons in the big button
 local AUDIO_KEYS = { "Master", "Music", "Effects" }
 local LOCK_STALE = 240 -- seconds without a sign of life before another server's lock is ignored
