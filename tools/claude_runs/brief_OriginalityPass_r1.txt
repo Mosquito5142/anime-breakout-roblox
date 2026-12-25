@@ -1,0 +1,105 @@
+ORIGINALITY PASS - round 1 (and later rounds) - apply docs/COPYRIGHT_SAFE_PLAN.md
+=================================================================================
+
+Goal
+----
+Make every hero look like an original hero of this game while fans can still guess the
+archetype. Keep ALL animation work: skill mechanics, numbers, timings, rigs, joints,
+cutscene choreography and camera timing stay exactly as they are.
+The full per-hero change list (Thai) is in docs/COPYRIGHT_SAFE_PLAN.md, section 4.
+Read it before touching anything, and follow it hero by hero.
+
+Hard rules
+----------
+- Roblox Studio (place "ทดสอบ", placeId 135855008121793) is the source of truth.
+  Use the Roblox_Studio MCP tools.
+- Mirror every change into src/ so Studio and src/ stay identical
+  (src/Shared -> ReplicatedStorage.Shared, src/Server -> ServerScriptService.Server,
+   src/Client -> StarterPlayer.StarterPlayerScripts.Client).
+- After each batch: save_place. NEVER publish. NEVER commit or push.
+- Use only the original hero names from docs/ROSTER.md in code comments, logs and reports.
+- Do not delete anything in ServerStorage backup folders.
+- Keep the Zero-Neon style: SmoothPlastic, no Neon material.
+
+What may change
+---------------
+- Colors and materials of Kit parts (ReplicatedStorage.Kit, named <Hero>_<Part>).
+- Limb / fire colors in the FORMS table of Client/OrbHero.luau (keys arm, leg, fire,
+  footColor, handColor) - colors only.
+- Small parts: hats, headbands, scarves, earrings, emblems, capes, glasses. You may
+  recolor, hide, or swap a small part for a simple replacement part, as long as it is
+  attached to the same joint and does not change how the rig is posed.
+- Texture art on a hero's own texture (each textured hero has its own TextureID):
+  recolor regions or replace emblem/pattern art, then upload as a new texture for that
+  hero only, keeping the same MeshId. Never edit a texture shared by other heroes.
+- Text: cutscene title cards, skill kanji, blurbs, banners - only to remove leftover
+  source-specific words. Skill names in ROSTER.md are already original; do not rename them
+  unless the plan says so.
+
+What must NOT change
+--------------------
+- Skill mechanics, damage, energy costs, durations, cooldowns, hit boxes.
+- Animation code, pose timings, cutscene shot timings, camera paths.
+- Rig structure, part names used by code, joints, attachments, sizes that animation relies on.
+- Gacha rates, save data, hero ids.
+
+Technical notes found while planning
+------------------------------------
+- 23 heroes (RubberCaptain = Sun_*, TriplePirate = Sword_*, BlindfoldMage = Void_*, and the
+  20 new heroes) are MeshParts with baked color textures. Changing MeshPart.Color only tints
+  the whole part, so point recolors need a texture edit.
+- 13 older heroes (FlameChef, BlazingBrother, MaskedNinja, CrimsonAvenger, FoxRascal,
+  CrimsonMoon, PinkBrawler, ShadowSummoner, CurseTyrant, GreenHeir, BlastHothead,
+  FrostfireProdigy, GoldenChampion) use UnionOperation bodies with baked part colors
+  (UsePartColor = false) and untextured hair MeshParts. Hair color can be changed directly.
+  For clothing colors inside a union, test a tint first; if it flattens the look, report it
+  instead of rebuilding the model.
+- Before/after frames: capture the hero idle in the lobby/preview and the R cutscene.
+
+Batches (about 6 heroes per round), high risk first
+--------------------------------------------------
+Round 1 (high): RubberCaptain, TriplePirate, FoxRascal, BlindfoldMage, CurseTyrant, OrangeFighter
+Round 2 (high): RoyalPrince, CheckeredBlade, CrimsonCaptain, SpottedSurgeon, StarDelinquent, GoldenNightLord
+Round 3 (high): OrangeReaper, SpinningCaptain, SpikyAngler, HauntedSwordsman*, + GoldenChampion, FrostfireProdigy
+Round 4 (medium): FlameChef, BlazingBrother, MaskedNinja, CrimsonAvenger, CrimsonMoon, PinkBrawler
+Round 5 (medium): GreenHeir, BlastHothead, SleepyThunder, AntiMagicBoy, WallBreaker, SilverAssassin
+Round 6 (medium/low): ShadowSovereign, PolearmFighter, WindProdigy, SnowMaiden, GoldenDancer, ShadowSummoner
+Round 7: non-character cleanup from plan section 5 (comments with "Shibuya", internal
+         variable names that still use source character names, docs/spec prop names).
+         Renaming an internal variable must update every use in the same round.
+
+* HauntedSwordsman is being reworked by a separate brief
+  (tools/claude_runs/brief_HauntedSwordsmanPremium_r1.txt). Do NOT change HauntedSwordsman
+  until that rework has landed and been reviewed. After that, only coordinate its
+  colors/emblems with the premium design, following plan item 15. It is the planned paid
+  premium hero, so it must end up among the most clearly original heroes.
+
+Other heroes still waiting for their own animation polish (HauntedSwordsman, PolearmFighter,
+WindProdigy, SnowMaiden): if their polish brief is still pending, do their originality
+changes after that polish, so the two jobs do not overwrite each other.
+
+Per hero, each round
+--------------------
+1. Capture BEFORE frames (idle + R cutscene).
+2. Apply only the changes listed for that hero in the plan. If a listed change is not
+   possible without rebuilding a rig or changing animation, skip it and write down why.
+3. Mirror changes to src/.
+4. Playtest the hero: Q, E and R, check get_console_output for 0 errors.
+5. Capture AFTER frames (idle + R cutscene). Put frames in
+   tools/claude_runs/originality_<Hero>_r<N>/ (these folders are git-ignored).
+6. Check that the hero is still recognizable as its archetype and that nothing looks broken
+   (missing parts, wrong facing, texture lost, parts detached).
+
+End of each round
+-----------------
+- save_place.
+- Append to tools/claude_runs/progress.md: heroes done, changes applied, changes skipped
+  and why, playtest result, frame folder, saved version.
+- Every 3 rounds, replay all heroes changed so far and confirm 0 errors.
+- Stop and report if Claude tokens run out; leave Studio and src/ in sync.
+
+Report back
+-----------
+List per hero: risk tier, changes applied, changes skipped, playtest errors (must be 0),
+before/after frame paths, and the saved place version. Do not claim a hero is done without
+the playtest result and frames.

@@ -4,7 +4,25 @@
 
 > **Creative Direction:** All 36 heroes, 12 crews, and 108 skills in this project are original heroes of this game, with their own names, identities, and abilities. See `docs/ROSTER.md` for the authoritative roster.
 
-## สถานะล่าสุด (2026-12-24)
+## สถานะล่าสุด (2026-12-25 · Place v236 · `Studio == src`)
+
+- **เซฟล่าสุดบน Roblox Cloud:** เวอร์ชัน **236** (`0 script errors`, Zero-Neon, ยังไม่ Publish / ยังไม่ git commit)
+- **สำรองข้อมูลในเครื่อง:** `C:\Users\PC\Documents\AnimeBreakout_Backups\AnimeBreakout_backup_20261225-1639.zip` (`1,304` ไฟล์, `251.24 MB`)
+- **เกลาสกิล & คัตซีนฮีโร่ชุดใหม่ 20 ตัว:** เสร็จแล้ว **19 / 20** ตัว (เหลือ `SnowMaiden` ตัวสุดท้ายใน `tools/claude_runs/brief_SnowMaiden_r1.txt`) + คิวแก้ Q `PolearmFighter` เป็นท่าหวดเบสบอล (`brief_PolearmFighter_r2.txt`)
+- **Copyright-Safe Originality Pass:**
+  - Batch 1 (`RubberCaptain`, `TriplePirate`, `FoxRascal`, `BlindfoldMage`, `CurseTyrant`, `OrangeFighter`) — ผ่านการอนุมัติแล้ว (v214, หมวกครีม-ทีลสำหรับ `RubberCaptain`)
+  - Batch 2 (`RoyalPrince`, `CheckeredBlade`, `CrimsonCaptain`, `SpottedSurgeon`, `StarDelinquent`, `GoldenNightLord`) — ผ่านการอนุมัติแล้ว (v218)
+  - คิวถัดไปหลัง `SnowMaiden` + `PolearmFighter r2` (รอโทเคน Claude รีเซ็ต 17:10): Batch 3 (`OrangeReaper`, `SpinningCaptain`, `SpikyAngler`, `HauntedSwordsman`, `GoldenChampion`, `FrostfireProdigy`)
+- **อัปเกรดเกมเพลย์ & UI ล่าสุด (v198–v234):**
+  - ลบการ์ดข้อความ "โดนอะไร" ด้านซ้ายออก เหลือแค่แฟลชขอบจอ + เสียง (`HitNote.client.luau`, v198)
+  - แก้บั๊กสกิลไม่โดนบอส/บล็อกตอนกดใกล้บอส (`HeroPowers.luau`: `LANE=22`, `castZ0`, `ThunderWyrmZigzag`, `FigureEightFlameWyrm`, v225)
+  - `WindProdigy` E (`TailwindRescue`): เพิ่มเวลา `8วิ → 20วิ`, พลังงาน `55 → 75`, แสดงม่านลม + ภูตลมบินลาดตระเวนที่ `Z = 23.5` เหนือแถบสกิล (v226/v232)
+  - แก้หัวล้านกลางกระหม่อม & หน้าม้า + แก้กล่องดำใน `Thumb.luau` ด้วย `Enum.PartType.Ball` ครบทุกตัวที่มีรอยต่อ (`SpinningCaptain`, `ShadowSovereign`, `HauntedSwordsman`, `CheckeredBlade`, `OrangeReaper`, `SnowMaiden`, `AntiMagicBoy`, `WindProdigy`, `PolearmFighter`, `WallBreaker`) + แก้หันหน้า `SnowMaiden` (v230)
+  - **Combat HUD ใหม่ (v233–v234):** ถอดกล่องกลางล่างออก เปลี่ยนเป็นรางพลังงาน+ท่ารวมบาง `18px` ชิดขอบล่าง + ปุ่มสกิลวงกลมขวาล่าง (`Dash` ใหญ่สุด, `Q/E/R/F` โค้งรอบๆ, สีเทาเมื่อยังไม่พร้อม) + ไอคอนธีมครบ 108/108 สกิลใน `Client/SkillArt` + ต่อจอยสติ๊กมือถือของ Roblox โดยตรงใน `ArenaController`
+
+---
+
+## สถานะก่อนหน้า (2026-12-24)
 
 ### เปิดทำต่อที่เครื่องอื่น
 
@@ -246,3 +264,26 @@
 - **Verification Results:**
   - `Edit`-mode compile & asset audit: **0 compile errors**, **39/39 `AnimeScenes` matched**, **16/16 heroes present**, **0 missing `Kit` parts**, **0 missing `BlenderWeapons` statues**.
   - Live Playtest (`start_stop_play`): Solo raid (`QuickStartSolo`) + live `CurseTyrant` `CursedShrineDomain` cutscene fired cleanly with **0 runtime errors** in `get_console_output`.
+
+
+---
+
+## Producer / Reviewer Run — LV2–LV3 Obstacles & 20-Hero Animation/Cutscene Polish (2026-12-25, Saved v197)
+
+- **Workflow:** Acting as Producer/Reviewer driving headless **Claude Code (`claude-opus-5-6`)** via `tools/claude_runs/launch.ps1`, reviewing with `review_hero_v2.py` & `regression.py`, logging to `tools/claude_runs/progress.md`. All rules followed (original names from `docs/ROSTER.md`, Zero-Neon, Studio==`src/`, no publish, no commit/push).
+- **Completed & Verified Today (0 script errors each, Studio==`src/`, saved v197):**
+  - **LV2–LV3 Boss Obstacles (`LV23Obstacles`, v185):** Added `Client/StageProps.luau` + LV2 Shirogane (`PaperLantern`, `SpiritLantern`, `Stall`, `Cart`, `StoneLantern`) + LV3 Verdan (`CursedCrystal`, `ManaCrystal`, `VinePillar`, `RuneStone`); cadence 8s/6s, low<14 rush, cap 28, hit+break energy. Verified live playtest LV2 & LV3 (0 errors).
+  - **5 Heroes Reviewed & Passed:** `CheckeredBlade` (r1), `AntiMagicBoy` (r1, v187), `GoldenNightLord` (r1, v190), `SleepyThunder` (r1, v193), `SpottedSurgeon` (r1, v197).
+  - **14-Hero Regression PASS (v187):** `SpinningCaptain`, `StarDelinquent`, `ShadowSovereign`, `GreenHeir`, `WallBreaker`, `SpikyAngler`, `SilverAssassin`, `GoldenDancer`, `OrangeFighter`, `RoyalPrince`, `CrimsonCaptain`, `OrangeReaper`, `CheckeredBlade`, `AntiMagicBoy` (all 0 script errors).
+- **Paused for Claude 5-hour Token Reset (`12:10` Asia/Bangkok):**
+  - 4 remaining hero briefs are **already written and ready** under `tools/claude_runs/`: `HauntedSwordsman`, `PolearmFighter`, `WindProdigy`, `SnowMaiden`.
+  - Next on resume: run 17-hero `regression.py`, then run the final 4 heroes + final 21-hero regression.
+
+### Afternoon Session Update (2026-12-25 15:11, Saved v224)
+- **Originality Batch 1 (v214, APPROVED):** Restored all 6 heroes (`RubberCaptain`, `TriplePirate`, `FoxRascal`, `BlindfoldMage`, `CurseTyrant`, `OrangeFighter`) to Round 1 level + changed `RubberCaptain`'s cap to cream-white crown / teal band / gold cord / burgundy visor peak (distinct from `StarDelinquent`).
+- **Originality Batch 2 (v218, APPROVED):** Redesigned 6 high-risk heroes (`RoyalPrince`, `CheckeredBlade`, `CrimsonCaptain`, `SpottedSurgeon`, `StarDelinquent`, `GoldenNightLord`) at clear Round 1 level (`0 script errors`, `Backup_2026-12-25_OriginalityBatch2`). Boss also approved updating mismatched display names later without touching skill mechanics.
+- **20-Hero Animation Polish (19/20 DONE!):**
+  - `PolearmFighter` (r1, v221): PASS (`AnimeScenesPolearmFighter.luau`, 0 errors)
+  - `WindProdigy` (r1, v224): PASS (`AnimeScenesWindProdigy.luau`, 0 errors)
+  - **Only 1 hero left:** `SnowMaiden` (`tools/claude_runs/brief_SnowMaiden_r1.txt` ready)
+- **Paused for Claude 5h reset (`17:10` Asia/Bangkok):** Next resume → `SnowMaiden` r1 → Originality Batch 3 (`OrangeReaper`, `SpinningCaptain`, `SpikyAngler`, `HauntedSwordsman`, `GoldenChampion`, `FrostfireProdigy`).

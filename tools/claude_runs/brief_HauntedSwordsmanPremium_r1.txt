@@ -1,0 +1,50 @@
+Task: rework one hero's kit in this Roblox game (Anime Breakout, an Arkanoid-style co-op raid where the player is the paddle and heroes are "ball heroes" with Q/E/R skills that transform the ball; R plays a cutscene). Roblox Studio has place "ทดสอบ" (placeId 135855008121793) open, and you have the Roblox_Studio MCP. Studio is the source of truth: after you edit a script in Studio, write the same content to the matching file under src\. Then save_place. Never publish, never commit.
+
+Hero: HauntedSwordsman ("Haunted Ring Swordsman", kanji 憑霊指輪, crew CurseWardens). Roster entry is in src\Shared\Roster.luau (around line 195). Skills live in src\Shared\HeroPowers.luau: Q = MimicCopy (it uses COPY_Q_POOL, around lines 1150-1320), E = SummonGuardianSpirit, R = GuardianSpiritRampage. The cutscene is in AnimeScenes or its split modules. Kit parts are in ReplicatedStorage.Kit as HauntedSwordsman_<Part>.
+
+Why: the boss is turning this hero into a premium hero, later sold for Robux or through a pass. The kit has to feel strong, flashy and cool, at Mythic-level power. Change Roster: set rarity to "Mythic" and add a flag `Premium = true`. Keep it in the normal gacha pools for now; selling it is a separate task. Don't touch gacha rates.
+
+New kit:
+
+Q - Mimic (upgraded copy)
+- Picks one random skill from ALL other heroes' Q and E skills. Never R, because R plays a long cutscene. Never this hero's own skills. Never the same pick twice in a row for the same player. Build the pool automatically from Roster/HeroPowers, so heroes added later join it with no manual list. Exclude any skill that isn't implemented or would error.
+- Run the picked skill through the existing HeroPowers.Cast[skillId] with this hero's power (Mythic pow) and the same context. Don't write new per-skill animations. Instead add a short "copy" overlay before the cast, about 0.35s: a purple-black cursed ring flashes around the ball, a ring glint, and a small banner showing the copied skill's name and kanji. Then tint the copied skill's VFX slightly toward this hero's colors (E8E6E0 / CFE8FF plus a cursed purple) where PowerFX allows a tint. If it doesn't, the overlay alone is enough.
+- Energy cost stays the Q tier (35).
+
+E - Sword Domain (no direct damage)
+- Unfolds a domain over the arena: a translucent ground decal/ring plus floating ward symbols, in Zero-Neon cel style. Lasts 8s.
+- Drops 6 spectral swords into random reachable spots in the block area, with a soft cap of 8 swords alive per domain. They don't block the ball's path and don't damage anything.
+- When the caster's ball (any of their balls, clones included) touches a sword, the sword shatters and casts one random copied skill from the same pool and power as Q. Hitting swords often means firing skills rapidly.
+- Rapid-fire safety: copied casts from swords are queued with a minimum 0.6s gap per player, and the queue holds at most 3 pending casts. Extra pickups past that just refresh the cooldown sparkle. Copied skills that would open a domain or room-type area use their non-area variant, or are excluded from the sword pool, to avoid domain-in-domain chains.
+- Stacking rules:
+  (a) Recasting E while your own domain is active refreshes the duration to 8s and tops the swords back up to the cap. Never create a second domain.
+  (b) In co-op with several players on this hero, there is one shared domain. Swords are capped in total at 8 + 2 per extra caster, max 12. Whoever's ball touches a sword gets the cast, at their own pow.
+  (c) If another hero's area effect is active (e.g. a ROOM-type dome), both keep working logically. Only the newest one shows its full ground visuals, and the older one fades to 30% opacity, so it never looks messy.
+- Energy cost stays the E tier (55).
+
+R - Ring Vow: Guardian Spirit Rampage (upgraded)
+- Keep the idea: the hero puts on the ring and summons the giant guardian spirit to fire a massive cursed beam. Upgrade it to premium:
+  - Cutscene, about 2.5s, shot by shot:
+    1. Close-up of the ring sliding on with a cursed flash.
+    2. The spirit erupts behind the hero, built from parts, never by scaling the hero.
+    3. The spirit charges, and the screen darkens with a purple rim light.
+    4. The beam fires the full height of the arena with hit-stop and screen shake.
+    5. The impact on the boss gets a title card.
+  - Gameplay: a wide beam (about 12 studs) from the ball to the boss, destroying blocks in its width, full Mythic BossDamage. Then for 4s the spirit lingers and slaps the nearest block every 0.8s, as the old E did.
+- Energy cost stays the R tier (80).
+
+Rules:
+- Check the model faces the correct direction (several heroes were rotated 180 degrees).
+- Zero-Neon cel style: no Enum.Material.Neon.
+- If AnimeScenes is close to the 200,000-character limit, put this hero's cutscene in its own module, AnimeScenesHauntedSwordsman.
+- Don't change other heroes, LV1-3 stages, or gacha. Keep the legacy save-id migration in PlayerDataManager intact.
+
+Verify:
+- Playtest solo. In the playtest only, give an in-memory temporary unlock that is never saved. Then run EquipHero, QuickStartSolo(1), TestEnergy(true).
+- Cast Q about 6 times and log which skills were copied: no repeats in a row, no R skills, no errors.
+- Cast E, let the ball hit several swords, and confirm the queue spacing, the cap, and that recasting E refreshes instead of stacking.
+- Cast R.
+- Confirm 0 console errors.
+- Take screen_captures of the Q overlay, the E domain with swords, and R cutscene shots 1, 2 and 4.
+
+Finish with a short report: what each skill does as built, the pool size, the stacking behavior, the error count, the files changed, and the saved place version.

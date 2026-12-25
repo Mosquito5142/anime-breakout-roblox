@@ -49,7 +49,7 @@ All 36 heroes, 12 crews, 108 skills, 5 ball styles, and 3 arena ultimates in thi
 | `PinkBrawler` | Pink Fist Brawler | พิงก์ ฟิสต์ บรอว์เลอร์ | 桜拳 | Common | Delayed Echo Punch (`DelayedEchoPunch` · 遅延反響拳) | Dark Spark Combo (`DarkSparkCombo` · 黒光連撃) | Perfect Dark Strike (`PerfectDarkStrike` · 完璧黒撃) |
 | `ShadowSummoner` | Shadow Beast Summoner | แชโดว์ บีสต์ ซัมมอนเนอร์ | 影獣召喚 | Rare | Twin Shadow Wolves (`TwinShadowWolves` · 双影狼) | Thunderbird Strike (`ThunderbirdStrike` · 雷鳥撃) | Eight-Turn Wheel Guardian (`EightTurnWheelGuardian` · 八転法輪) |
 | `CurseTyrant` | Tattooed Curse Tyrant | แทททู เคิร์ส ไทแรนต์ | 刺青呪王 | Prism | Invisible Cross Cut (`InvisibleCrossCut` · 見えぬ十字斬) | Flame Arrow Blast (`FlameArrowBlast` · 炎矢爆) | Cursed Shrine Domain (`CursedShrineDomain` · 呪祠領域) |
-| `HauntedSwordsman` | Haunted Ring Swordsman | ฮอนเต็ด ริง ซอร์ดสแมน | 憑霊指輪 | Common | Copy (`MimicCopy` · 模倣) | Summon the Guardian Spirit (`SummonGuardianSpirit` · 守護霊召喚) | Guardian Spirit Rampage (`GuardianSpiritRampage` · 守護霊暴走) |
+| `HauntedSwordsman` | Haunted Ring Swordsman | ฮอนเต็ด ริง ซอร์ดสแมน | 憑霊指輪 | Mythic (Premium) | Mimic (`MimicCopy` · 模倣) | Sword Domain (`SwordDomain` · 憑剣領域) | Ring Vow: Guardian Spirit Rampage (`GuardianSpiritRampage` · 守護霊暴走) |
 | `PolearmFighter` | Spectacles Polearm Fighter | สเปกทาเคิลส์ โพลอาร์ม ไฟเตอร์ | 眼鏡武闘 | Common | Three-Section Staff (`ThreeSectionStaff` · 三節棍) | Soul-Cleaving Blade (`SoulCleavingBlade` · 断魂刀) | Ricochet Blade Dance (`RicochetBladeDance` · 跳刃乱舞) |
 
 ### Hero Academy (`HeroAcademy` · 英雄)

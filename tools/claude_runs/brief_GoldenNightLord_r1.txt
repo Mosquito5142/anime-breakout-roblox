@@ -1,0 +1,55 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **GoldenNightLord** (Display Name: Golden Night Lord, Crew: Phantom Brawlers, Rarity: Rare).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesGoldenNightLord` (mirrored to `src\Client\AnimeScenesGoldenNightLord.luau`) following the exact same pattern as `AnimeScenesAntiMagicBoy`, `AnimeScenesCheckeredBlade`, `AnimeScenesOrangeReaper`, etc.
+- Move `KnifeThrow`, `PhantomBarrage`, and `StoppedTimeRoadRoller` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesGoldenNightLord.luau`, and require/merge `AnimeScenesGoldenNightLord` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for stylized golden time-stop aura, silver throwing knives, sculpted Golden Phantom Guardian, and the heavy yellow Road Roller!
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest GoldenNightLord's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("GoldenNightLord")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `GoldenNightLord` (PhantomBrawlers, Rare)
+- Palette: Swept-back shoulder-length golden hair `#E8C24A`, Pale sharp face `#EAD9C4`, Heart-emblem golden headband, Yellow-orange vest & short golden jacket `#E0A030`, Orange trousers, Green knee-guards `#2E8B57`, Dark boots, Heart-buckle waist belt.
+- VFX palette: Villainous time-stop yellow-green mood shift (`#C9D64A` / `#7C9C3E` tint), gleaming metallic silver knives `#C9CED6` with white cel glints, golden-amber phantom shockwaves `#E8C24A` / `#D9B43A`.
+- Inspect `ReplicatedStorage.Kit` for all `GoldenNightLord_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check cuffs/sleeves/lighting, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper props in `AnimeScenesGoldenNightLord.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Sculpted Golden Phantom Guardian (8 studs tall, NOT scaled hero!):** Broad-shouldered muscular golden spirit rig (`#D9B43A` armor plates, `#22242B` dark helmet/mask & shoulder gear, twin silver-gold air cylinders on back, articulated fists for rapid-fire punch barrages and smashing the road roller!).
+- **Gleaming Silver Throwing Knives (12+ blades):** Sleek cel-shaded metallic silver blades `#C9CED6` with dark hilts and crisp glint trails for Q and R.
+- **Heavy Construction Road Roller (14 studs long):** Sculpted cel-shaded yellow-gold `#E0A82E` heavy roller vehicle with massive dark steel front drum `#2E323B`, cab roof, exhaust pipes, headlights, and ink outline that slams down onto the boss in R!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `KnifeThrow` (ナイフ · Cast 1.6s, Hit 1.2s, Color `#C9CED6`)
+- **Motion:**
+  1. Wind-Up (0.0–0.45s): Raises his right hand beside his head with 5 silver throwing knives fanned crisply between his fingers, smirking toward the street.
+  2. Fan Flick Release (0.45–1.2s Hit): Snaps his wrist forward with wide splayed fingers, launching all 5 silver knives in a 50° razor fan down the street with crisp metallic glint streaks (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.2–1.6s): Lowers hand smugly as silver sparks fade and camera returns smoothly.
+
+### 2. E — `PhantomBarrage` (幻影乱打 · Cast 1.8s, Hit 1.4s, Color `#D9B43A`)
+- **Motion:**
+  1. Wind-Up (0.0–0.45s): GoldenNightLord folds his arms smugly as the sculpted Golden Phantom Guardian materializes directly in front of him with a golden ring pulse.
+  2. Rapid Alternating Barrage (0.45–1.4s Hit): The Golden Phantom Guardian unleashes a blistering flurry of alternating left-right golden phantom fists + afterimage impact rings hammering down the lane while GoldenNightLord watches arms-folded (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.4–1.8s): Guardian disperses into golden dust motes as camera returns smoothly.
+
+### 3. R — `StoppedTimeRoadRoller` (黄金夜帝 · Cast 5.0s, Hit 3.8s, Color `#E8C24A`)
+Rebuild the R cutscene shot by shot in `AnimeScenesGoldenNightLord.luau`:
+- **Shot 1 (0.0–1.0s):** GoldenNightLord stands with his back turned to the camera, then slowly turns his head and shoulders around with a wicked grin + kanji/title beat.
+- **Shot 2 (1.0–2.0s):** The sculpted Golden Phantom Guardian surges out behind him! Both arms spread wide as an expanding inverted golden-green time-stop shockwave dome washes over the street, shifting lighting to a dramatic yellow-green frozen-time tint!
+- **Shot 3 (2.0–2.8s):** Twelve gleaming silver knives freeze mid-air in a menacing arc aimed down the street! The camera glides smoothly right past the suspended knives with subtle frozen dust particles.
+- **Shot 4 (2.8–3.8s Hit):** Time resumes with a sharp snap! All 12 knives rocket downward in unison, followed immediately by the colossal sculpted yellow Road Roller dropping out of the sky straight onto the boss as GoldenNightLord points downward (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.8–5.0s):** The Golden Phantom Guardian rapidly pounds the top of the Road Roller with twin fists, detonating a massive golden-amber shockwave explosion as the camera pulls smoothly back to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for GoldenNightLord's Q/E/R VFX so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesGoldenNightLord.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest GoldenNightLord's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

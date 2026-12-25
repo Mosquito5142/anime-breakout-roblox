@@ -1,6 +1,6 @@
-param([string]$Hero, [int]$Round)
-$R0 = "C:\Users\mos\Documents\GitHub\anime-breakout-roblox"
-$root = "C:\Users\mos\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\claude-code"
+﻿param([string]$Hero, [int]$Round)
+$R0 = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path  # repo root on any PC
+$root = Join-Path $env:LOCALAPPDATA "Claude-Data"  # newest claude.exe under here
 $found = Get-ChildItem $root -Recurse -Filter "claude.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $found) { Write-Output "NO CLAUDE.EXE under $root"; exit 1 }
 $exe = $found.FullName

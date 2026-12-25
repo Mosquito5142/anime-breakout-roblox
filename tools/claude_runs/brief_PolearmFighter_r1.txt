@@ -1,0 +1,55 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **PolearmFighter** (Display Name: Spectacles Polearm Fighter, Crew: Curse Wardens, Rarity: Common).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesPolearmFighter` (mirrored to `src\Client\AnimeScenesPolearmFighter.luau`) following the exact same pattern as `AnimeScenesHauntedSwordsman`, `AnimeScenesSpottedSurgeon`, `AnimeScenesSleepyThunder`, etc.
+- Move `ThreeSectionStaff`, `SoulCleavingBlade`, and `RicochetBladeDance` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesPolearmFighter.luau`, and require/merge `AnimeScenesPolearmFighter` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for razor-white cel slash arcs, metallic weapon flashes, and white-vapor awakened aura!
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest PolearmFighter's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("PolearmFighter")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `PolearmFighter` (CurseWardens, Common)
+- Palette: Deep pine-green hair `#2E4A3A` tied in a high ponytail (awakened form in R has shorter cropped dark-green hair and burn-scar markings `#A8746A`), Warm skin `#F0CBA8`, Thin-framed spectacles, Dark navy long-sleeve uniform `#2A2F45`, Matching navy trousers & black combat boots.
+- VFX palette: Razor-sharp crisp white-silver slash ribbons `#E6E6EA` with jet-black ink borders `#141418`, metallic staff-clash sparks `#C8D0C0`, and billowing white awakened vapor aura `#F4F4F8`.
+- Inspect `ReplicatedStorage.Kit` for all `PolearmFighter_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check cuffs/sleeves/glasses/weapon placement, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper props in `AnimeScenesPolearmFighter.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Articulated Three-Section Staff:** Three sleek dark-lacquered hardwood/black-metal rod segments `#1E1E24` linked by crisp silver-gray chain rings `#C8D0C0` that whip and fold dynamically in Q and R!
+- **Wide Soul-Cleaving Blade:** Broad square-tipped steel blade `#E6E6EA` with dark spine `#22242C` and wrapped hilt for E.
+- **Removable Spectacles & Spinning Ricochet Blade Ring:** Crisp thin-rimmed glasses prop that she removes and drops to the asphalt in R Shot 1, plus a ferocious spinning ring of white-edged steel blades orbiting the ball in R!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `ThreeSectionStaff` (三節棍 · Cast 1.6s, Hit 1.2s, Color `#C8D0C0`)
+- **Motion:**
+  1. Wind-Up (0.0–0.45s): Swings the articulated three-section staff overhead in a tight high-speed whirling arc, chain links snapping taut.
+  2. Overhead Smash-Drive (0.45–1.2s Hit): Lunges forward leaning 30° and drives the staff straight down into the ball, sending a crisp white-ink directional shockwave toward the densest block cluster (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.2–1.6s): Rests the staff back across her right shoulder with left hand on hip as sparks fade and camera returns smoothly.
+
+### 2. E — `SoulCleavingBlade` (眼鏡武闘 · Cast 1.8s, Hit 1.4s, Color `#E6E6EA`)
+- **Motion:**
+  1. Wind-Up (0.0–0.5s): Grips the broad Soul-Cleaving Blade two-handed to her right hip, knees planted low, crisp white edge-glint running up the steel.
+  2. Full-Width Horizontal Row Cleave (0.5–1.4s Hit): Pivots her hips 90° and sweeps a massive horizontal white-and-black ink slash ribbon across the entire width of the street (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.4–1.8s): Holds the finished left-side follow-through as ink slash lines dissipate and camera returns smoothly.
+
+### 3. R — `RicochetBladeDance` (跳刃乱舞 · Cast 4.6s, Hit 3.5s, Color `#A8746A`)
+Rebuild the R cutscene shot by shot in `AnimeScenesPolearmFighter.luau`:
+- **Shot 1 (0.0–1.0s):** Close-up as PolearmFighter lifts her hand, slides off her spectacles, and drops them cleanly onto the asphalt with a sharp clink + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** White vapor aura erupts around her! Her silhouette shifts into awakened form (shorter hair + burn-scar accents `#A8746A`) as the camera orbits rapidly around her fierce focused expression!
+- **Shot 3 (2.2–3.0s):** She bursts into the center of the street, spinning the three-section staff and wide blade in blinding white-and-black circular blurs around her body!
+- **Shot 4 (3.0–3.5s Hit):** She drives a devastating strike straight into the ball, wrapping it in a ferocious spinning ring of white-edged ricochet blades (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.5–4.6s):** Camera pulls smoothly back to top-down arena view as the spinning blade-orb ricochets crisply across the lane leaving white-and-black ink slash trails before clearing cleanly with zero leftover parts.
+- Also check `PowerFX.client.luau` for PolearmFighter's Q/E/R VFX so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesPolearmFighter.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest PolearmFighter's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

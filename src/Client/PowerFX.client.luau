@@ -629,7 +629,7 @@ end
 
 -- StarDelinquent's own effects: painted fists, hoops and beams with an ink outline, no Neon anywhere.
 -- His colours are his alone, so the kinds he shares with other heroes branch on them.
-local PHANTOM_INK, PHANTOM_DEEP, PHANTOM_LILAC, PHANTOM_PALE = Color3.fromHex("150F26"), Color3.fromHex("6A4BB5"), Color3.fromHex("8E74D8"), Color3.fromHex("E8DEFF")
+local PHANTOM_INK, PHANTOM_DEEP, PHANTOM_MINT, PHANTOM_PALE = Color3.fromHex("0C1F20"), Color3.fromHex("2F8F8A"), Color3.fromHex("55B3AC"), Color3.fromHex("E0F5F2")
 local function celRing(cf: CFrame, r0: number, r1: number, color: Color3, t: number)
 	FX.Ring(cf, r0 * 1.07, r1 * 1.07, PHANTOM_INK, t * 1.1).Material = Enum.Material.SmoothPlastic
 	FX.Ring(cf * CFrame.new(0, 0.08, 0), r0, r1, color, t).Material = Enum.Material.SmoothPlastic
@@ -655,7 +655,7 @@ local function phantomFist(at: Vector3, r: number)
 	local group = inkGroup(0.34)
 	local src = Kit:WaitForChild("GiantFist") :: MeshPart
 	local fists = {}
-	for i, color in { WHITE:Lerp(PHANTOM_PALE, 0.5), PHANTOM_PALE:Lerp(PHANTOM_LILAC, 0.5), PHANTOM_LILAC } do -- the blow and two afterimages dragging behind it
+	for i, color in { WHITE:Lerp(PHANTOM_PALE, 0.5), PHANTOM_PALE:Lerp(PHANTOM_MINT, 0.5), PHANTOM_MINT } do -- the blow and two afterimages dragging behind it
 		local p = src:Clone()
 		p.TextureID, p.Material, p.Color, p.CastShadow = "", Enum.Material.SmoothPlastic, color, false
 		p.Size, p.CFrame, p.Parent = src.Size * 0.05, dir * FX.FLIP, group
@@ -674,12 +674,12 @@ local function phantomFist(at: Vector3, r: number)
 	task.delay(0.07, function()
 		local across = dir.Rotation * A(-math.pi / 2, 0, 0) + c
 		celRing(across, 0.5, r * 1.05, PHANTOM_PALE, 0.22)
-		celRing(across * CFrame.new(0, 0.5, 0), 0.4, r * 0.7, PHANTOM_LILAC, 0.28)
+		celRing(across * CFrame.new(0, 0.5, 0), 0.4, r * 0.7, PHANTOM_MINT, 0.28)
 		if not big then
 			celRing(CFrame.new(up(at, 0.35)), 0.6, r * 1.1, PHANTOM_DEEP, 0.3)
 		end
 		celStar(c + V(0, 0.6, 0.8), r * 0.8, WHITE)
-		FX.Burst(c, "spark", 7, WHITE, PHANTOM_LILAC, 24, 0.8, 0.22)
+		FX.Burst(c, "spark", 7, WHITE, PHANTOM_MINT, 24, 0.8, 0.22)
 		FX.Sound("punch", 1.3 + rng:NextNumber(0, 0.3), 0.6)
 		FX.Shake(big and 0.6 or 0.35)
 	end)
@@ -690,7 +690,7 @@ local function fingerLine(at: Vector3, to: Vector3, w: number)
 	local cf, len = CFrame.lookAt((a + b) / 2, b), (b - a).Magnitude
 	local group, tubes = inkGroup(0.42), {}
 	-- in the cutscene the Phantom Fighter's own fingers are the line
-	for i, l in SkillShow.Active and {} or { { 0, 1.5, PHANTOM_LILAC, 0.5 }, { -0.27, 0.46, WHITE, 0 }, { 0.27, 0.46, PHANTOM_PALE, 0 } } do
+	for i, l in SkillShow.Active and {} or { { 0, 1.5, PHANTOM_MINT, 0.5 }, { -0.27, 0.46, WHITE, 0 }, { 0.27, 0.46, PHANTOM_PALE, 0 } } do
 		local p = FX.Box(CFrame.new(0, -120, 0), V(1, 1, 1), l[3] :: Color3, l[4] :: number)
 		p.Material, p.Shape, p.Parent = Enum.Material.SmoothPlastic, Enum.PartType.Cylinder, group
 		tubes[i] = { p = p, x = (l[1] :: number) * w, w = (l[2] :: number) * w }
@@ -704,16 +704,16 @@ local function fingerLine(at: Vector3, to: Vector3, w: number)
 	end)
 	local n = math.clamp(math.floor(len / 6), 2, 7)
 	for i = 1, n do
-		celRing(CFrame.lookAt(a:Lerp(b, i / n), b + cf.LookVector) * A(-math.pi / 2, 0, 0), w * 0.5, w * (1.6 + i * 0.25), i % 2 == 0 and PHANTOM_PALE or PHANTOM_LILAC, 0.26 + i * 0.03)
+		celRing(CFrame.lookAt(a:Lerp(b, i / n), b + cf.LookVector) * A(-math.pi / 2, 0, 0), w * 0.5, w * (1.6 + i * 0.25), i % 2 == 0 and PHANTOM_PALE or PHANTOM_MINT, 0.26 + i * 0.03)
 	end
 	celStar(b + V(0, 0, 1.5), 6, WHITE)
-	FX.Burst(b, "spark", 12, WHITE, PHANTOM_LILAC, 34, 1.1, 0.35)
+	FX.Burst(b, "spark", 12, WHITE, PHANTOM_MINT, 34, 1.1, 0.35)
 	FX.Sound("energyBlast", 1.1, 0.8)
 	FX.Shake(1.2)
 end
 local sharedBeam = kinds.beam
 function kinds.beam(at, color, d)
-	if color:ToHex() == "b7a6f0" then
+	if color:ToHex() == "9ed9d3" then
 		fingerLine(at, d.To, d.Width)
 	else
 		sharedBeam(at, color, d)
@@ -739,7 +739,7 @@ local function phantomTimeStop(at: Vector3, dur: number)
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name, cc.Parent = "PhantomTimeStop", Lighting
 	Debris:AddItem(cc, dur + 0.4) -- gone on time whatever happens below
-	FX.Tween(cc, 0.18, { TintColor = Color3.fromHex("CBBBFF"), Saturation = -0.55, Contrast = 0.24, Brightness = -0.03 }, "Quad")
+	FX.Tween(cc, 0.18, { TintColor = Color3.fromHex("BDE6E3"), Saturation = -0.55, Contrast = 0.24, Brightness = -0.03 }, "Quad")
 	for i = 1, 3 do
 		celRing(CFrame.new(up(at, 0.4 + i * 0.12)), 2, 18 + i * 11, i == 2 and PHANTOM_PALE or PHANTOM_DEEP, 0.4 + i * 0.08)
 	end
@@ -748,58 +748,19 @@ local function phantomTimeStop(at: Vector3, dur: number)
 	if cc.Parent then
 		FX.Tween(cc, 0.25, { TintColor = WHITE, Saturation = 0, Contrast = 0, Brightness = 0 }, "Quad")
 	end
-	celRing(CFrame.new(up(at, 0.6)), 34, 2, PHANTOM_LILAC, 0.35)
+	celRing(CFrame.new(up(at, 0.6)), 34, 2, PHANTOM_MINT, 0.35)
 	FX.Sound("tick", 0.8, 1.2)
 	FX.Sound("sub", 1.1, 0.8)
 end
 
-local activeTimeStopCC: ColorCorrectionEffect? = nil
-function kinds.timestop(at, color, d) -- หยุดเวลา (StarDelinquent R / Golden Night Lord R)
-	local dur = d.Duration or 2.5
-	local tone = d.Tone or "invert"
-	if tone == "invert" then
-		phantomTimeStop(at, dur)
-		return
-	end
-	local c = up(at, 1.2)
-	FX.Ring(c, 2, 48, color, 0.6)
-	FX.Ring(c + V(0, 0.5, 0), 1, 32, WHITE, 0.45)
-	FX.Sound("void", 0.55, 1.4, 0.8)
-	FX.Shake(1.6)
-	if activeTimeStopCC and activeTimeStopCC.Parent then
-		activeTimeStopCC:Destroy()
-	end
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "TimeStopFX"
-	if tone == "gold" then
-		cc.TintColor = Color3.fromHex("E8E08A")
-		cc.Saturation = -0.45
-		cc.Contrast = 0.28
-		cc.Brightness = -0.06
-	else
-		cc.TintColor = Color3.fromHex("B9A6FF")
-		cc.Saturation = -0.65
-		cc.Contrast = 0.45
-		cc.Brightness = -0.08
-	end
-	cc.Parent = game:GetService("Lighting")
-	activeTimeStopCC = cc
-	task.delay(dur, function()
-		if cc.Parent then
-			cc:Destroy()
-		end
-		if activeTimeStopCC == cc then
-			activeTimeStopCC = nil
-		end
-		FX.Ring(c, 36, 2, color, 0.35)
-		FX.Sound("sub", 1.1, 0.9)
-	end)
+function kinds.timestop(at, _, d) -- หยุดเวลา (StarDelinquent R; Golden Night Lord R has his own below)
+	phantomTimeStop(at, d.Duration or 2.5)
 end
 
-function kinds.rushPunch(at, color, d) -- หมัดรัว Phantom Fighter / Stopped-Time Road Roller (StarDelinquent Q/R, Golden Night Lord E)
+function kinds.rushPunch(at, color, d) -- หมัดรัว Phantom Fighter (StarDelinquent Q/R)
 	local r = d.Radius or 3.5
 	local tint = color:ToHex()
-	if tint == "8e74d8" or tint == "6a4bb5" then
+	if tint == "55b3ac" or tint == "2f8f8a" then
 		phantomFist(at, r)
 		return
 	end
@@ -811,100 +772,7 @@ function kinds.rushPunch(at, color, d) -- หมัดรัว Phantom Fighter 
 	FX.Sound("hit", 1.35 + rng:NextNumber(0, 0.35), 0.75)
 end
 
-function kinds.knife(at, color, d) -- มีด Golden Night Lord Q / R
-	local a = up(at, 2.6)
-	local b = d.To and up(d.To, 2.2) or (a + V(0, 0, -10))
-	local hold = d.Hold or 0
-	local blade = FX.Box(CFrame.lookAt(a, b + V(0, 0, 0.001)), V(0.32, 0.16, 2.2), color, 0.05, Enum.Material.Metal)
-	if hold > 0 then
-		task.delay(hold, function()
-			if blade.Parent then
-				FX.Fade(blade, 0.22, { CFrame = CFrame.lookAt(b, b + (b - a).Unit + V(0, 0, 0.001)) })
-				FX.Burst(b, "spark", 6, WHITE, color, 20, 0.8, 0.22)
-			end
-		end)
-	else
-		play(0.18, function(k)
-			if blade.Parent then
-				blade.CFrame = CFrame.lookAt(a:Lerp(b, k), b + V(0, 0, 0.001))
-			end
-		end, function()
-			if blade.Parent then
-				FX.Fade(blade, 0.25, { Size = V(0.2, 0.1, 1.4) })
-			end
-			FX.Burst(b, "spark", 6, WHITE, color, 22, 0.8, 0.25)
-			FX.Sound("slash", 1.9, 0.55)
-		end)
-	end
-end
-
-function kinds.roadroller(at, color, d) -- รถบดถนน (Golden Night Lord R)
-	local ground = up(at, 3.5)
-	local sky = ground + V(0, 32, 0)
-	local body = FX.Box(CFrame.new(sky), V(9.5, 5.0, 11.5), Color3.fromHex("E8C24A"), 0, Enum.Material.SmoothPlastic)
-	local drum = FX.Box(CFrame.new(sky + V(0, -2.0, -5.2)), V(10.0, 3.8, 3.8), Color3.fromHex("444952"), 0, Enum.Material.Metal)
-	FX.Sound("blast", 0.55, 1.4)
-	play(0.32, function(k)
-		local p = sky:Lerp(ground, k * k)
-		body.CFrame = CFrame.new(p) * A(0, 0, math.rad(4 * (1 - k)))
-		drum.CFrame = CFrame.new(p + V(0, -2.0, -5.2))
-	end, function()
-		FX.Ring(up(at, 0.5), 2, 22, color, 0.6)
-		FX.Burst(ground, "spark", 28, WHITE, color, 48, 1.8, 0.6)
-		FX.Rubble(up(at, 0.2), 10, 14, Color3.fromHex("2A2622"))
-		FX.Sound("blast", 0.7, 1.5)
-		FX.Shake(2.4)
-		task.delay(0.55, function()
-			if body.Parent then FX.Fade(body, 0.35, { Size = V(11, 6, 13) }) end
-			if drum.Parent then FX.Fade(drum, 0.35, { Size = V(11, 4.5, 4.5) }) end
-		end)
-	end)
-end
-
-function kinds.piercezone(at, color, d) -- โดม Piercing Zone / Levitating Slash Zone (SpottedSurgeon E / R)
-	local r = d.Radius or 16
-	local dur = d.Duration or 6.0
-	local c = up(at, 0.4)
-	local dome = FX.Ball(c, r * 2, color, 0.78, Enum.Material.SmoothPlastic)
-	FX.Ring(c, 1, r, color, 0.45)
-	FX.Sound("void", 1.35, 0.9, 0.45)
-	task.delay(dur, function()
-		if dome.Parent then
-			FX.Fade(dome, 0.35, { Size = V(r * 2.15, r * 2.15, r * 2.15) })
-		end
-	end)
-end
-
-function kinds.guardian(at, color, d) -- วิญญาณผู้พิทักษ์ (HauntedSwordsman E / R)
-	local dur = d.Duration or 6.0
-	local sc = d.Full and 1.55 or 1.0
-	local c = up(at, 4.2 * sc)
-	local body = FX.Ball(c, 5.2 * sc, color, 0.18, Enum.Material.SmoothPlastic)
-	local cowl = FX.Ball(c + V(0, 2.2 * sc, 0), 3.6 * sc, Color3.fromHex("20222A"), 0.15, Enum.Material.SmoothPlastic)
-	FX.Ring(up(at, 0.4), 1, 8 * sc, Color3.fromHex("CFE8FF"), 0.45)
-	FX.Sound("void", 0.85, 1.0, 0.5)
-	task.delay(dur, function()
-		if body.Parent then FX.Fade(body, 0.35, { Size = V(1, 1, 1) }) end
-		if cowl.Parent then FX.Fade(cowl, 0.35, { Size = V(1, 1, 1) }) end
-	end)
-end
-
 -- ชุดที่ 3: CheckeredBlade, SleepyThunder, Proud Royal Prince, OrangeReaper, SnowMaiden, Shouting Anti-Magic Boy, WindProdigy (Zero-Neon)
-function kinds.thunderdash(at, color, d) -- สายฟ้าพุ่งตรง SleepyThunder Q/E/R
-	local a = up(at, 2.2)
-	local b = d.To and up(d.To, 2.2) or (a + V(0, 0, -14))
-	local w = d.Width or 3
-	local dist = math.max(1, (b - a).Magnitude)
-	local mid = a:Lerp(b, 0.5)
-	local bolt = FX.Box(CFrame.lookAt(mid, b + V(0, 0, 0.001)), V(w * 0.55, 0.65, dist), color, 0.08, Enum.Material.SmoothPlastic)
-	local inner = FX.Box(CFrame.lookAt(mid, b + V(0, 0, 0.001)), V(w * 0.25, 0.35, dist), WHITE, 0.04, Enum.Material.SmoothPlastic)
-	FX.Fade(bolt, 0.28, { Size = V(w * 1.2, 0.1, dist) })
-	FX.Fade(inner, 0.22, { Size = V(w * 0.6, 0.08, dist) })
-	FX.Burst(b, "spark", 14, WHITE, color, 34, 1.1, 0.3)
-	FX.Sound("zap", 1.5, 1.0)
-	FX.Shake(0.9)
-end
-
 function kinds.icering(at, color, d) -- วงน้ำแข็ง SnowMaiden Q
 	local r = d.Radius or 9
 	local c = up(at, 0.5)
@@ -942,62 +810,214 @@ function kinds.icefield(at, color, d) -- น้ำแข็งคลุมทั
 	end)
 end
 
-function kinds.antimagic(at, color, d) -- พลังต้านเวท Shouting Anti-Magic Boy Q/E/R
-	local a = up(at, 2.2)
-	if d.To then
-		local b = up(d.To, 2.2)
-		local w = d.Width or 4
-		local giant = d.Giant == true
-		local dist = math.max(1, (b - a).Magnitude)
-		local mid = a:Lerp(b, 0.5)
-		local blade = FX.Box(CFrame.lookAt(mid, b + V(0, 0, 0.001)), V(w, giant and 2.4 or 1.1, dist), Color3.fromHex("1A0A0C"), 0.04, Enum.Material.Metal)
-		local trim = FX.Box(CFrame.lookAt(mid, b + V(0, 0, 0.001)), V(w * 1.25, giant and 1.0 or 0.55, dist), Color3.fromHex("8E1B1B"), 0.14, Enum.Material.SmoothPlastic)
-		FX.Fade(blade, giant and 0.45 or 0.28, { Size = V(w * 1.35, 0.15, dist) })
-		FX.Fade(trim, giant and 0.45 or 0.28, { Size = V(w * 1.6, 0.1, dist) })
-		FX.Burst(b, "spark", giant and 26 or 14, Color3.fromHex("8E1B1B"), Color3.fromHex("1A0A0C"), 40, 1.4, 0.4)
-		FX.Sound("slash", giant and 0.6 or 1.05, giant and 1.4 or 1.0)
-		FX.Shake(giant and 2.2 or 1.1)
-	else
-		local r = d.Radius or 6
-		FX.Ring(up(at, 0.5), 1, r, Color3.fromHex("8E1B1B"), 0.45)
-		FX.Ring(up(at, 0.8), 0.6, r * 0.85, Color3.fromHex("1A0A0C"), 0.35)
-		FX.Burst(a, "spark", 14, Color3.fromHex("8E1B1B"), Color3.fromHex("1A0A0C"), 28, 1.1, 0.35)
-		FX.Sound("hit", 0.85, 0.9)
+-- The Wind Spirit Prodigy in play: the ribbons, the spirit and the arrow of his cutscenes, painted, no Neon anywhere.
+-- These kinds are only his; what lands during a cutscene of his own is already in that picture.
+do
+	local P = (require(script.Parent:WaitForChild("AnimeScenesWindProdigy")) :: any).Props
+	local AWAY = CFrame.new(0, -120, 0)
+	local MINT, DUST = Color3.fromHex("DFF5E1"), Color3.fromHex("DCE8DE")
+	-- runs fn(progress, seconds) for t seconds with a bag of props of its own, then throws the bag away
+	local function staged(t: number, make: (any) -> ((number, number) -> ()))
+		local bag = { trash = {} }
+		local fn = make(bag)
+		local function clear()
+			for _, q in bag.trash do q:Destroy() end
+			table.clear(bag.trash)
+		end
+		play(t, function(k, e)
+			if SkillShow.Active then -- the next picture has begun: off the stage
+				clear()
+			elseif #bag.trash > 0 then
+				fn(k, e)
+			end
+		end, clear)
 	end
-end
+	local function fade(k: number, from: number): number return math.clamp((k - from) / (1 - from), 0, 1) end
 
-function kinds.windloop(at, color, d) -- ลมหมุนวงปิด WindProdigy Q
-	local r = d.Radius or 8
-	local c = up(at, 1.0)
-	FX.Ring(c, r * 0.4, r * 1.15, Color3.fromHex("DFF5E1"), 0.55)
-	FX.Ring(c + V(0, 1.2, 0), r * 0.2, r * 0.95, Color3.fromHex("7FBF8A"), 0.45)
-	FX.Burst(c, "spark", 14, WHITE, Color3.fromHex("A8E0B0"), 26, 1.0, 0.4)
-	FX.Sound("slash", 1.5, 0.8)
-end
+	function kinds.windloop(at, _, d) -- Q: the ball goes round inside it; the small one at the end throws it out
+		local r, life = d.Radius or 8, d.Duration
+		local c = up(at, 0.3)
+		task.spawn(function()
+			local waited = os.clock()
+			while SkillShow.Active and os.clock() - waited < 4 do -- the ball only starts its round when the picture is over
+				task.wait()
+			end
+			if not life then
+				P.gust(c, r * 1.3, 0.38)
+				P.spark(up(at, 2.5), 3)
+			end
+			FX.Sound("wind", life and 1.1 or 1.5, 0.9, life or 0.5)
+			staged(life and life + 0.25 or 0.5, function(bag)
+				local w = P.paints(bag)
+				local storm, fly = P.tornado(bag, w), P.leaves(bag, life and 14 or 8, 0.6)
+				local rim = P.ribbon(w, 30)
+				return function(k, e)
+					local grow, gone = math.min(1, e / 0.18), fade(k, 0.72)
+					storm(CFrame.new(c), (life and 9 or 6) * grow, r * 0.5 * grow, e * 16, gone)
+					rim(P.circle(CFrame.new(c), r * grow), V(0, 1, 0), 0.9, -e * 1.4, -e * 1.4 + 0.8, gone)
+					fly(P.around(c, r * 0.4, r, 7, e), 1 - gone)
+				end
+			end)
+		end)
+	end
 
-function kinds.tailwind(at, color, d) -- ภูตลมช่วยพัดบอล WindProdigy E
-	local r = d.Radius or 6.5
-	local c = up(at, 2.5)
-	local fairy = FX.Ball(c, d.Save and 3.4 or 2.2, Color3.fromHex("A8E0B0"), 0.2, Enum.Material.SmoothPlastic)
-	FX.Fade(fairy, 0.55, { Size = V(0.4, 0.4, 0.4) })
-	FX.Ring(up(at, 0.5), 1, r, Color3.fromHex("DFF5E1"), 0.45)
-	FX.Burst(c, "spark", 16, WHITE, Color3.fromHex("7FBF8A"), 30, 1.0, 0.45)
-	FX.Sound("zap", 1.6, 0.9)
-end
+	local tailwindGuards: { () -> () } = {}
 
-function kinds.windarrow(at, color, d) -- ธนูลม Gale Arrow Dive WindProdigy R
-	local a = up(at, 2.6)
-	local b = d.To and up(d.To, 2.6) or (a + V(0, 0, -28))
-	local w = d.Width or 4
-	local dist = math.max(1, (b - a).Magnitude)
-	local mid = a:Lerp(b, 0.5)
-	local shaft = FX.Box(CFrame.lookAt(mid, b + V(0, 0, 0.001)), V(w * 0.45, 0.65, dist), Color3.fromHex("DFF5E1"), 0.08, Enum.Material.SmoothPlastic)
-	local glow = FX.Box(CFrame.lookAt(mid, b + V(0, 0, 0.001)), V(w * 0.95, 0.35, dist), Color3.fromHex("7FBF8A"), 0.28, Enum.Material.SmoothPlastic)
-	FX.Fade(shaft, 0.42, { Size = V(w * 0.8, 0.1, dist) })
-	FX.Fade(glow, 0.42, { Size = V(w * 1.4, 0.08, dist) })
-	FX.Burst(b, "spark", 22, WHITE, Color3.fromHex("7FBF8A"), 42, 1.3, 0.45)
-	FX.Sound("slash", 1.3, 1.2)
-	FX.Shake(1.6)
+	function kinds.tailwind(at, _, d) -- E: the spirit shows herself where she catches the ball, plus a persistent guard line
+		if d.Save then
+			local stop = table.remove(tailwindGuards, 1)
+			if stop then
+				stop()
+			end
+		end
+		if SkillShow.Active and d.Save then
+			return
+		end
+		local r = d.Radius or 6.5
+		local c = up(at, 0.3)
+		if not SkillShow.Active then
+			P.gust(c, math.min(r, 9) * 1.2, 0.45)
+		end
+		if d.Save then
+			P.spark(up(at, 3), 4)
+			FX.Puffs(up(at, 0.5), 6, r * 0.8, 1, DUST, 0.45, 2)
+			FX.Shake(0.6)
+		end
+		if not SkillShow.Active then
+			staged(0.85, function(bag)
+				local w = P.paints(bag)
+				local her, fly = P.spirit(bag), P.leaves(bag, 10, 0.6)
+				local wall, rises = P.ribbon(w, 22), {}
+				for i = 1, 5 do rises[i] = P.ribbon(w, 9) end
+				return function(k, e)
+					local gone = fade(k, 0.6)
+					local y = 1.4 + 6 * (1 - (1 - k) ^ 3)
+					her(CFrame.new(up(at, y + 1)) * A(0, e * 7, 0), 2.6 * math.min(1, e / 0.12) * (1 - fade(k, 0.75)), { arms = 1, flap = 40 })
+					wall(function(u: number): Vector3
+						return up(at, 1.8 + 0.4 * math.sin(u * 8 - e * 9)) + V((u - 0.5) * 2 * math.min(r, 9), 0, 0.6 * math.cos(u * 8 - e * 9))
+					end, V(0, 0, 1), 3, 0, math.min(1, e / 0.15), gone)
+					for i, q in rises do
+						local s = math.min(1, e / 0.4)
+						q(function(u: number): Vector3
+							return up(at, 0.3 + 9 * u) + V((i - 3) * math.min(r, 9) * 0.36 + 0.5 * math.sin(u * 5 + i), 0, 0)
+						end, V(0, 0, 1), 0.7, s * 0.45, s, gone)
+					end
+					fly(P.around(c, 1, math.min(r, 9), 7, e), 1 - gone)
+				end
+			end)
+			FX.Sound("wind", 1.5, 1.1, 0.7)
+			FX.Sound("chime", 1.4, 0.8)
+		end
+		if not d.Save and d.Duration and d.Duration > 1 then
+			local cancelled = false
+			local stopFn: () -> ()
+			stopFn = function()
+				cancelled = true
+			end
+			table.insert(tailwindGuards, stopFn)
+			-- Draw the wind guard right at the save line behind the paddle (Z = 37.5, visible now that the bottom modal is gone)
+			local guardCenter = at
+			local dur = d.Duration
+			task.spawn(function()
+				local waitStart = os.clock()
+				while SkillShow.Active and os.clock() - waitStart < 3 do
+					task.wait()
+				end
+				if cancelled then
+					return
+				end
+				local bag = { trash = {} }
+				local w = P.paints(bag)
+				local line1, line2 = P.ribbon(w, 26), P.ribbon(w, 20)
+				local her, fly = P.spirit(bag), P.leaves(bag, 12, 0.8)
+				local span = math.max(15, r)
+				local function clear()
+					for _, q in bag.trash do
+						if q and q.Parent then
+							q:Destroy()
+						end
+					end
+					table.clear(bag.trash)
+					local idx = table.find(tailwindGuards, stopFn)
+					if idx then
+						table.remove(tailwindGuards, idx)
+					end
+				end
+				play(dur, function(k, e)
+					if cancelled then
+						clear()
+						return
+					end
+					if #bag.trash == 0 then
+						return
+					end
+					if SkillShow.Active then
+						-- Hide cleanly during another hero's cutscene, then reappear when play resumes
+						line1(nil)
+						line2(nil)
+						her(nil)
+						fly(nil)
+						return
+					end
+					local gone = fade(k, 0.93)
+					local fadeIn = math.min(1, e / 0.25)
+					-- Double wavy emerald-mint wind ribbon clearly visible above the skill bar
+					line1(function(u: number): Vector3
+						return up(guardCenter, 1.8 + 0.35 * math.sin(u * 10 - e * 6.5)) + V((u - 0.5) * 2 * span, 0, 0.45 * math.cos(u * 10 - e * 6.5))
+					end, V(0, 1, 0.35).Unit, 2.2 * fadeIn, 0, 1, gone)
+					line2(function(u: number): Vector3
+						return up(guardCenter, 3.2 + 0.35 * math.cos(u * 8 + e * 5.5)) + V((u - 0.5) * 2 * span, 0, 0.4 * math.sin(u * 8 + e * 5.5))
+					end, V(0, 0.8, 0.6).Unit, 1.25 * fadeIn, 0, 1, gone)
+					-- Patrolling Wind Spirit gliding along the guard line so players instantly know the 20s shield is active
+					local px = math.sin(e * 1.6) * (span * 0.55)
+					local py = 4.2 + 0.5 * math.sin(e * 4.2)
+					local dir = math.cos(e * 1.6) >= 0 and -0.45 or 0.45
+					her(CFrame.new(up(guardCenter, py) + V(px, 0, 0)) * A(0, dir, 0), 2.3 * fadeIn * (1 - gone), { arms = 0.6, flap = 34 })
+					fly(function(i: number, seed: number)
+						local u = ((seed + e * 0.22) % 1)
+						local x = (u - 0.5) * 2 * span
+						local y = 1.8 + 2.4 * math.abs(math.sin(u * 9 + e * 3 + i))
+						return up(guardCenter, y) + V(x, 0, math.sin(u * 12 + i) * 0.9), 0.95
+					end, fadeIn * (1 - gone))
+				end, clear)
+			end)
+		end
+	end
+
+	function kinds.windarrow(at, _, d) -- R
+		if SkillShow.Active then
+			return
+		end
+		local a: Vector3 = up(at, 3)
+		local b: Vector3 = d.To and up(d.To, 5) or a + V(0, 0, -28)
+		local dir = (b - a).Magnitude > 0.5 and (b - a).Unit or V(0, 0, -1)
+		staged(0.75, function(bag)
+			local w = P.paints(bag)
+			local bolt, fly = P.arrow(bag), P.leaves(bag, 12, 0.7)
+			local road, turns = P.ribbon(w, 24), { P.ribbon(w, 26), P.ribbon(w, 26) }
+			local struck = false
+			return function(k, e)
+				local x, gone = math.min(1, e / 0.26), fade(k, 0.45)
+				local tip = a:Lerp(b, x)
+				bolt(e < 0.32 and CFrame.lookAt(tip, tip + dir) or AWAY, 12, 1.2, e * 13)
+				road(function(u: number): Vector3 return a:Lerp(b, u) - V(0, 1.6, 0) end, V(0, 1, 0), d.Width or 4, 0, x, gone)
+				for i, q in turns do
+					local f, face = P.coil(P.across(tip, dir), 1.8, 0, -math.min(18, (tip - a).Magnitude + 2), 0.8, 2.6, e * 22 + i * math.pi)
+					q(f, face, 1.1, 0, 1, gone)
+				end
+				fly(P.around(tip, 1, 4, 3, e), 1 - gone)
+				if x >= 1 and not struck then
+					struck = true
+					P.spark(b, 6)
+					P.gust(P.across(b, dir), 10, 0.36)
+					FX.Burst(b, "spark", 10, WHITE, MINT, 30, 1, 0.35)
+					FX.Shake(1.6)
+				end
+			end
+		end)
+		FX.Sound("swing", 0.6, 1.5)
+		FX.Sound("wind", 1.2, 1.2, 0.7)
+	end
 end
 
 -- The Green Spark Heir's strikes: the same shapes, painted instead of lit. He is known by his skill colours,
@@ -2232,7 +2252,7 @@ do
 		FX.Sound("blast", 1.15 + rng:NextNumber(0, 0.3), 0.8)
 		FX.Shake(0.9)
 	end
-	function own.beam(at, color, d) -- flat bands with a pointed head: grape and violet, or amber and gold as wide as the road
+	function own.beam(at, color, d) -- flat bands with a pointed head: grape and violet, or gold in a violet rim as wide as the road
 		local gold = same(color, GOLD)
 		local w = d.Width
 		local a, b = up(at, gold and 3 or 2.8), up(d.To, gold and 3 or 4)
@@ -2241,9 +2261,10 @@ do
 		local cf, len = CFrame.lookAt(a, b), (b - a).Magnitude
 		local rims = group(life + 0.15, gold and GOLD or VIOLET, 0.7, ink)
 		local cores = group(life + 0.15, WHITE, 0.25)
+		local edge = gold and group(life + 0.15, VIOLET, 0.3, VIOLET_INK) or rims
 		local bands = {}
-		for j, l in gold and { { AMBER, 1 }, { GOLD, 0.84 }, { CREAM, 0.52 }, { WHITE, 0.26 } } or { { GRAPE, 1 }, { VIOLET, 0.76 }, { LILAC, 0.44 }, { WHITE, 0.26 } } do
-			local home = j < 3 and rims or cores
+		for j, l in gold and { { VIOLET, 1 }, { GOLD, 0.76 }, { CREAM, 0.5 }, { WHITE, 0.26 } } or { { GRAPE, 1 }, { VIOLET, 0.76 }, { LILAC, 0.44 }, { WHITE, 0.26 } } do
+			local home = j == 1 and edge or j < 3 and rims or cores
 			local color2 = l[1] :: Color3
 			bands[j] = { body = solid(home, color2), tip = solid(home, color2), w = l[2] :: number }
 		end
@@ -2890,6 +2911,1097 @@ do
 		FX.Burst(up(at, 2.2), "spark", 12, CREAM, ORANGE, 32, 1.3, 0.4)
 		FX.Sound("fireBlast", 0.95, 1)
 		FX.Shake(1.1)
+	end
+end
+
+-- The Shouting Anti-Magic Boy in play: jagged black ink with a crimson rim, and black blades down the street.
+-- No Neon anywhere; the kind is only his, and during his own cutscene the scene draws the real ones.
+do
+	local CRIMSON, BLAZE, EDGE = Color3.fromHex("8E1B1B"), Color3.fromHex("C4252B"), Color3.fromHex("141016")
+	local QUILL, ROSE, DUST = Color3.fromHex("2A222E"), Color3.fromHex("F0655C"), Color3.fromHex("4A2A30")
+	local AWAY = CFrame.new(0, -120, 0)
+	local pi = math.pi
+	-- goes, with everything in it, when it is over
+	local function group(life: number, ink: Color3): Model
+		local m = Instance.new("Model")
+		m.Name, m.Parent = "GrimoireFX", FX.Folder
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency, hl.DepthMode, hl.Parent = 1, ink, 0, Enum.HighlightDepthMode.Occluded, m
+		Debris:AddItem(m, life)
+		return m
+	end
+	local function solid(m: Instance, color: Color3, shape: string?): any
+		local p: any = shape == "spike" and Kit:WaitForChild("IceSpike"):Clone() or Instance.new("Part")
+		if shape == "wedge" then p.Shape = Enum.PartType.Wedge end
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Material, p.Color, p.Transparency, p.CFrame, p.Parent = Enum.Material.SmoothPlastic, color, 0, AWAY, m
+		return p
+	end
+	local function hoop(at: Vector3, r0: number, r1: number, color: Color3, t: number)
+		FX.Ring(at, r0, r1, color, t).Material = Enum.Material.SmoothPlastic
+	end
+	-- a black sword flies point first from a to b with the road splitting under it; w = the lane it clears
+	local function charge(at: Vector3, to: Vector3, w: number, giant: boolean)
+		local y = giant and 4 or 2.6
+		local a, b = up(at, y), up(to, y)
+		local way = CFrame.lookAt(a, b + V(0, 0, 0.001))
+		local fly, fade = giant and 0.44 or 0.26, 0.14
+		local steel, road = group(fly + fade + 0.1, BLAZE), group(fly + 0.6, CRIMSON)
+		local long, wide = giant and 15 or 7, w * 0.62
+		local tip = wide * 0.85
+		local slab, ridge, guard, grip = solid(steel, EDGE), solid(steel, QUILL), solid(steel, QUILL), solid(steel, CRIMSON)
+		local wedges, ribs = {}, {}
+		for s = 0, 1 do wedges[s + 1] = solid(steel, EDGE, "wedge") end
+		for i = 1, giant and 14 or 8 do ribs[i] = solid(steel, i % 3 == 0 and EDGE or i % 2 == 0 and CRIMSON or BLAZE, "spike") end
+		play(fly + fade, function(_, t)
+			local go, gone = math.min(1, t / fly) ^ 1.3, math.clamp((t - fly) / fade, 0, 1)
+			local z = 1 - gone
+			if z < 0.03 then steel.Parent = nil return end
+			-- flat over the street, turning once on the way; `o` is the point of it
+			local o = CFrame.new(a:Lerp(b, go)) * way.Rotation * A(0, 0, pi / 2 + go * (giant and pi * 2 or pi))
+			local th = wide * 0.24 * z
+			slab.Size, slab.CFrame = V(th, wide * z, (long - tip) * z), o * CFrame.new(0, 0, (tip + (long - tip) / 2) * z)
+			ridge.Size, ridge.CFrame = V(th * 1.3, wide * 0.36 * z, (long - tip) * z), slab.CFrame
+			for s, q in wedges do
+				q.Size, q.CFrame = V(th, wide / 2 * z, tip * z), o * CFrame.new(0, (s == 1 and 0.25 or -0.25) * wide * z, tip / 2 * z) * A(0, 0, s == 1 and 0 or pi)
+			end
+			guard.Size, guard.CFrame = V(th * 1.8, wide * 1.6 * z, wide * 0.24 * z), o * CFrame.new(0, 0, long * z)
+			grip.Size, grip.CFrame = V(th * 0.8, wide * 0.2 * z, long * 0.22 * z), o * CFrame.new(0, 0, long * 1.12 * z)
+			for i, q in ribs do
+				local s = i % 2 == 0 and 1 or -1
+				local len = wide * (0.5 + 0.4 * math.abs(math.noise(i * 3.7, t * 9))) * z
+				q.Size = V(wide * 0.3 * z, len, th * 0.6)
+				q.CFrame = o * CFrame.new(0, s * (wide * 0.5 * z + len * 0.25), (tip + (long - tip) * i / #ribs) * z) * A(s > 0 and 0.8 or pi - 0.8, 0, 0) * A(0, pi / 2, 0)
+			end
+		end)
+		local n = giant and 9 or 6
+		local last = up(at, 0.3)
+		for i = 1, n do
+			local nxt = up(at:Lerp(to, i / n), 0.3) + way.RightVector * (i < n and (i % 2 == 0 and 0.7 or -0.7) or 0)
+			local black, red = solid(road, EDGE), solid(road, CRIMSON)
+			local from, till = last, nxt
+			task.delay(fly * i / n, function()
+				play(0.45, function(k)
+					local thin = 1 - k * k
+					span(black, from, till, (giant and 2.6 or 1.3) * thin + 0.02, 0.12)
+					span(red, from + V(0, 0.08, 0), till + V(0, 0.08, 0), (giant and 0.9 or 0.45) * thin + 0.02, 0.12)
+				end)
+				if i % 2 == 1 then hoop(up(till, 0.4), 1, giant and 9 or 5, i % 4 == 1 and CRIMSON or EDGE, 0.3) end
+				if giant then FX.Puffs(till + way.RightVector * (i % 2 == 0 and 4 or -4), 2, 4, 1.5, DUST, 0.5, 2.2) end
+			end)
+			last = nxt
+		end
+		FX.Sound("slash", giant and 0.6 or 1.05, giant and 1.4 or 1.0)
+		FX.Shake(giant and 2.2 or 1.1)
+		task.delay(fly, function()
+			hoop(up(b, 0.4), 1, giant and 16 or 8, BLAZE, 0.38)
+			hoop(up(b, 0.55), 1, giant and 11 or 5.5, EDGE, 0.34)
+			FX.Burst(b, "spark", giant and 15 or 10, ROSE, CRIMSON, 42, 1.3, 0.38)
+		end)
+	end
+	-- ink bursts out of the street: rings and a star of jagged splinters
+	local function splash(at: Vector3, r: number, edged: boolean)
+		hoop(up(at, 0.4), 1, r, CRIMSON, 0.42)
+		hoop(up(at, 0.55), 0.8, r * 0.8, EDGE, 0.36)
+		if edged then hoop(up(at, 0.7), r, r * 0.45, BLAZE, 0.3) end
+		local m = group(0.55, BLAZE)
+		local list = {}
+		for i = 1, 12 do list[i] = solid(m, i % 3 == 0 and CRIMSON or i % 3 == 1 and EDGE or QUILL, "spike") end
+		play(0.45, function(k)
+			local grow, thin = 1 - (1 - math.min(1, k * 3.5)) ^ 3, 1 - k * k
+			for i, q in list do
+				local yaw = i / 12 * pi * 2
+				local len = r * (i % 2 == 0 and 0.42 or 0.62) * grow * thin + 0.05
+				q.Size = V(r * 0.15 * thin + 0.03, len, r * 0.1 * thin + 0.03)
+				q.CFrame = CFrame.new(up(at, 0.4)) * A(0, yaw, 0) * CFrame.new(0, 0, -r * 0.4 * grow) * A(-0.95, 0, 0) * CFrame.new(0, len / 2, 0)
+			end
+		end)
+		FX.Burst(up(at, 2.2), "spark", 12, ROSE, CRIMSON, 28, 1.1, 0.35)
+		FX.Sound("slash", 0.85, 0.9)
+	end
+	function kinds.antimagic(at, _, d) -- พลังต้านเวท Shouting Anti-Magic Boy Q/E/R
+		if SkillShow.Active then
+			return
+		end
+		if d.To then
+			charge(at, d.To, d.Width or 4, d.Giant == true)
+		else
+			splash(at, d.Radius or 6, d.Ring == true)
+		end
+	end
+end
+
+-- The Golden Night Lord in play: silver knives, violet fists, stopped time in yellow-green and the road roller.
+-- No Neon anywhere. Knives and roller are the sculpted ones of his cutscene; kinds he shares with others branch on his violet.
+do
+	local GOLD, CREAM = Color3.fromHex("E8C24A"), Color3.fromHex("FFF4B8")
+	local STEEL, SHEEN, EDGE = Color3.fromHex("C9CED6"), Color3.fromHex("F4F7FA"), Color3.fromHex("1A1610")
+	local BILE, MOSS, DUST = Color3.fromHex("C9D64A"), Color3.fromHex("7C9C3E"), Color3.fromHex("D8CBA6")
+	local Night = (FX :: any).GoldenNight
+	local VIOLET, ARMOR, LILAC = Color3.fromHex("4B3A78"), Color3.fromHex("7A66B4"), Color3.fromHex("B7A8E0") -- his guardian
+	local HIS = ARMOR:ToHex()
+	local FIST = (Kit:WaitForChild("GiantFist") :: BasePart).Size
+	-- goes, with everything in it, when it is over
+	local function group(life: number): Model
+		local m = Instance.new("Model")
+		m.Name, m.Parent = "GoldenNightFX", FX.Folder
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency, hl.DepthMode, hl.Parent = 1, EDGE, 0, Enum.HighlightDepthMode.Occluded, m
+		Debris:AddItem(m, life)
+		return m
+	end
+	local function hoop(where: Vector3 | CFrame, r0: number, r1: number, color: Color3, t: number)
+		local cf = typeof(where) == "CFrame" and where or CFrame.new(where :: Vector3)
+		if r1 < 14 and r0 < r1 then FX.Ring(cf, r0 * 1.07, r1 * 1.07, EDGE, t * 1.1).Material = Enum.Material.SmoothPlastic end
+		FX.Ring(cf * CFrame.new(0, 0.08, 0), r0, r1, color, t).Material = Enum.Material.SmoothPlastic
+	end
+	local function sceneOver(limit: number) -- match time stands still until the cutscene lets go
+		local from = os.clock()
+		while SkillShow.Active and os.clock() - from < limit do task.wait() end
+	end
+
+	local function stick(at: Vector3, color: Color3)
+		celStar(at + V(0, 0.8, 0.6), 2.2, SHEEN)
+		hoop(at + V(0, 0.4, 0), 0.4, 3.4, color, 0.24)
+		FX.Burst(at, "spark", 7, WHITE, color, 24, 0.8, 0.25)
+		FX.Sound("steel", 1.3 + rng:NextNumber(0, 0.3), 0.6)
+	end
+	function kinds.knife(at, color, d) -- มีดเงิน Golden Night Lord Q / R
+		local a = up(at, 2.8)
+		local b = d.To and up(d.To, 2.6) or (a + V(0, 0, -10))
+		local hold = d.Hold or 0
+		if hold <= 0 and SkillShow.Active then
+			stick(b, color) -- his own hand threw the ones on screen; only the blow is left
+			return
+		end
+		if hold > 0 then sceneOver(2.5) end
+		local fly = 0.18
+		local m = group(hold + fly + 0.4)
+		local draw = Night.sculpt(m, Night.knife())
+		local tail, core = Night.solid(m, "spike", STEEL), Night.solid(m, "spike", SHEEN)
+		local way = CFrame.lookAt(a, b + V(0, 0, 0.001)).Rotation
+		local big = 2.1
+		if hold > 0 then -- hangs in stopped time, dead still, then time takes it back
+			hoop(a, 3, 0.6, SHEEN, 0.2)
+			play(hold, function(_, t)
+				draw(CFrame.new(a + V(0, 0.6, 0)) * way * A(0, 0, math.pi / 2), big * math.min(1, t / 0.12))
+			end, function()
+				draw()
+				hoop(a, 0.5, 3, color, 0.2)
+			end)
+			return
+		end
+		local long = (b - a).Magnitude
+		play(fly + 0.22, function(_, t)
+			local k = math.min(1, t / fly)
+			local thin = 1 - math.clamp((t - fly) / 0.22, 0, 1)
+			local head = a:Lerp(b, k)
+			draw(CFrame.new(head) * way * A(0, 0, math.pi / 2), big * math.max(thin, 0.03))
+			for i, q in { tail, core } do
+				local len = math.max(0.1, math.min(long * k, 8) * thin * (i == 1 and 1 or 0.7))
+				local w = (i == 1 and 0.8 or 0.36) * thin + 0.02
+				q.Size = V(w, len, w)
+				q.CFrame = CFrame.new(head) * way * A(math.pi / 2, 0, 0) * CFrame.new(0, len / 2, 0)
+			end
+		end)
+		task.delay(fly, stick, b, color)
+		FX.Sound("slash", 1.7, 0.6)
+	end
+
+	function kinds.roadroller(at, _, _) -- รถบดถนน Golden Night Lord R
+		local fall, stay, fold = 0.34, 0.6, 0.22
+		local m = group(fall + stay + fold + 0.2)
+		local draw = Night.sculpt(m, Night.roller())
+		local boss = GameConfig.Boss.ShadowShogun.Position
+		local land = up(boss, 0) + V(0, 0, 10)
+		FX.Sound("wind", 0.6, 1.2)
+		play(fall + stay + fold, function(_, t)
+			local k = math.min(1, t / fall) ^ 2
+			local down = math.clamp((t - fall) / 0.1, 0, 1)
+			local rest = Night.rest(boss, 0.8 - 0.35 * down)
+			draw((rest + V(0, 34 * (1 - k), 0)) * A(0.2 * (1 - k), 0, 0.2 * (1 - k)), 1 - math.clamp((t - fall - stay) / fold, 0, 1) ^ 2)
+		end, function()
+			draw()
+			FX.Puffs(land + V(0, 2, 0), 9, 11, 2.2, GOLD, 0.45, 4)
+		end)
+		task.delay(fall, function()
+			for i = 1, 3 do hoop(land + V(0, 0.2 + i * 0.12, 0), 2, 10 + i * 7, i == 2 and CREAM or GOLD, 0.4 + i * 0.07) end
+			celStar(land + V(0, 7, 2), 9, CREAM)
+			FX.Puffs(land + V(0, 0.8, 0), 11, 15, 2.2, DUST, 0.55, 3)
+			FX.Burst(land + V(0, 3, 0), "spark", 15, CREAM, GOLD, 48, 1.6, 0.5)
+			FX.Rubble(land + V(0, 0.2, 0), 9, 14, Color3.fromHex("5A5346"))
+			FX.Sound("blastBig", 0.7, 1.4); FX.Sound("steel", 0.5, 1.4)
+			FX.Shake(2.4)
+		end)
+	end
+
+	-- one violet fist out of the air, two afterimages behind it
+	local function guardianFist(at: Vector3, r: number)
+		local boss = at.Z < GameConfig.Boss.ShadowShogun.Position.Z + 9
+		local c = up(at, boss and rng:NextNumber(5, 11) or 2.4)
+		local from = c + V(rng:NextNumber(-2, 2), rng:NextNumber(0.8, 2.2), 6.5)
+		local dir = CFrame.lookAt(from, c)
+		local m, fists = group(0.4), {}
+		for i, color in { LILAC, ARMOR, VIOLET } do fists[i] = Night.solid(m, "fist", color) end
+		local size = r * 0.38
+		play(0.3, function(_, t)
+			for i, q in fists do
+				local k = math.clamp((t - (i - 1) * 0.022) / 0.075, 0, 1)
+				local thin = 1 - math.clamp((t - 0.13 - (3 - i) * 0.02) / 0.13, 0, 1)
+				local side = (i - 1) * 0.5 * (i % 2 == 0 and 1 or -1)
+				q.CFrame = dir * CFrame.new(side, (i - 1) * 0.3, 1.1 * size - (6.2 - (i - 1) * 1.1) * k * k) * FX.FLIP
+				q.Size = FIST * size * (1 - (i - 1) * 0.14) * V(thin, thin, 0.6 + 0.4 * thin) + V(0.02, 0.02, 0.02)
+			end
+		end)
+		task.delay(0.07, function()
+			local flat = dir.Rotation * A(-math.pi / 2, 0, 0) + c
+			hoop(flat, 0.5, r * 1.05, LILAC, 0.22)
+			hoop(flat * CFrame.new(0, 0.5, 0), 0.4, r * 0.7, ARMOR, 0.28)
+			if not boss then hoop(up(at, 0.35), 0.6, r * 1.15, VIOLET, 0.3) end
+			celStar(c + V(0, 0.6, 0.8), r * 0.75, WHITE)
+			FX.Burst(c, "spark", 7, WHITE, ARMOR, 24, 0.8, 0.22)
+			FX.Sound("punch", 1.2 + rng:NextNumber(0, 0.3), 0.65)
+			FX.Shake(0.5)
+		end)
+	end
+	local sharedPunch, sharedBoom, sharedStop = kinds.rushPunch, kinds.boom, kinds.timestop
+	function kinds.rushPunch(at, color, d)
+		if color:ToHex() == HIS then guardianFist(at, d.Radius or 3.8) else sharedPunch(at, color, d) end
+	end
+	function kinds.boom(at, color, d) -- the last blow of the barrage
+		if color:ToHex() ~= HIS then
+			sharedBoom(at, color, d)
+			return
+		end
+		local r = d.Radius or 7
+		for i = 1, 3 do hoop(up(at, 0.3 + i * 0.12), 1, r * (0.8 + i * 0.35), i == 2 and LILAC or ARMOR, 0.34 + i * 0.05) end
+		celStar(up(at, 7) + V(0, 0, 3), r, LILAC)
+		FX.Puffs(up(at, 1), 7, r, 1.6, ARMOR, 0.5, 3)
+		FX.Burst(up(at, 6), "spark", 15, CREAM, GOLD, 40, 1.4, 0.45)
+		FX.Rubble(up(at, 0.2), 5, r * 0.9, Color3.fromHex("5A5346"))
+		FX.Sound("blast", 1.05, 0.9)
+		FX.Shake(1.4)
+	end
+
+	local stops = 0
+	function kinds.timestop(at, color, d) -- his stopped time: everything goes yellow-green
+		if d.Tone ~= "gold" then
+			sharedStop(at, color, d)
+			return
+		end
+		local dur = d.Duration or 2.5
+		stops += 1
+		local mine = stops
+		sceneOver(2.5)
+		if mine ~= stops then return end
+		local Lighting = game:GetService("Lighting")
+		local old = Lighting:FindFirstChild("TimeStopFX")
+		if old then old:Destroy() end
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name, cc.Parent = "TimeStopFX", Lighting
+		Debris:AddItem(cc, dur + 0.4) -- gone on time whatever happens below
+		FX.Tween(cc, 0.18, { TintColor = BILE:Lerp(WHITE, 0.4), Saturation = -0.4, Contrast = 0.22, Brightness = -0.03 }, "Quad")
+		for i = 1, 3 do hoop(up(at, 0.4 + i * 0.12), 2, 18 + i * 11, i == 2 and CREAM or i == 1 and MOSS or GOLD, 0.4 + i * 0.08) end
+		FX.Sound("void", 0.6, 1, 0.6)
+		task.wait(dur)
+		if cc.Parent then FX.Tween(cc, 0.2, { TintColor = WHITE, Saturation = 0, Contrast = 0, Brightness = 0 }, "Quad") end
+		hoop(up(at, 0.6), 34, 2, GOLD, 0.35)
+		FX.Sound("tick", 0.7, 1.4)
+		FX.Sound("sub", 1.1, 0.8)
+	end
+end
+
+-- The Sleepy Thunder Blade in play: a jagged comic bolt that hangs for a quarter of a second, then shatters into sparks.
+-- No Neon anywhere; the kind is only his, and during his own cutscene the scene draws the real ones.
+do
+	local GOLD, AMBER, FLASH, BLACK = Color3.fromHex("FFE45C"), Color3.fromHex("F29A1F"), Color3.fromHex("FFFCE0"), Color3.fromHex("1A1410")
+	local DUST = Color3.fromHex("D9CDB0")
+	local AWAY = CFrame.new(0, -120, 0)
+	local HANG, BREAK = 0.25, 0.2
+	local function group(life: number, color: Color3, ink: Color3?): Model
+		local m = Instance.new("Model")
+		m.Name, m.Parent = "ThunderFX", FX.Folder
+		local hl = Instance.new("Highlight")
+		hl.FillColor, hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency, hl.DepthMode, hl.Parent = color, 0.15, ink or WHITE, ink and 0 or 1, Enum.HighlightDepthMode.Occluded, m
+		Debris:AddItem(m, life)
+		return m
+	end
+	local function solid(m: Instance, color: Color3, spike: boolean?): any
+		local p: any = spike and Kit:WaitForChild("IceSpike"):Clone() or Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Material, p.Color, p.Transparency, p.CFrame, p.Parent = Enum.Material.SmoothPlastic, color, 0, AWAY, m
+		return p
+	end
+	local function hoop(at: Vector3 | CFrame, r0: number, r1: number, color: Color3, t: number, mesh: string?)
+		FX.Ring(at, r0, r1, color, t, mesh).Material = Enum.Material.SmoothPlastic
+	end
+	-- `at` drawn flat over the street, seen from above
+	local function lay(q: any, mid: Vector3, dir: Vector3, w: number, len: number)
+		q.Size, q.CFrame = V(w, 0.16, len), CFrame.lookAt(mid, mid + dir)
+	end
+	function kinds.thunderdash(at, _, d) -- สายฟ้าพุ่งตรง SleepyThunder Q/E/R
+		if SkillShow.Active then
+			return
+		end
+		local a = up(at, 2.4)
+		local b = d.To and up(d.To, 2.4) or a + V(0, 0, -14)
+		local w = d.Width or 3
+		local big = w >= 4
+		if (b - a).Magnitude < 0.5 then
+			b = a + V(0, 0, -0.5)
+		end
+		local way = (b - a).Unit
+		local side = V(-way.Z, 0, way.X)
+		local n = math.clamp(math.floor((b - a).Magnitude / 2.1), 3, 22)
+		local life = HANG + BREAK
+		local paints = { group(life + 0.1, AMBER, BLACK), group(life + 0.1, GOLD), group(life + 0.1, FLASH) }
+		local rows, last = {}, a
+		for i = 1, n do
+			local p = a:Lerp(b, i / n) + (i < n and side * (i % 2 == 0 and 1 or -1) * w * rng:NextNumber(0.24, 0.5) or Vector3.zero)
+			rows[i] = { a = last, b = p, turn = rng:NextNumber(-2.4, 2.4), up = rng:NextNumber(0, 4), solid(paints[1], AMBER), solid(paints[2], GOLD), solid(paints[3], FLASH), solid(paints[1], AMBER, true) }
+			last = p
+		end
+		play(life, function(_, t)
+			for _, m in paints do
+				m.Parent = not SkillShow.Active and FX.Folder or nil -- never in the picture of somebody's cutscene
+			end
+			local head = math.min(1, t / 0.07) * n
+			local gone = math.clamp((t - HANG) / BREAK, 0, 1)
+			for i, q in rows do
+				local k = math.clamp(head - i + 1, 0, 1)
+				if k <= 0 or gone > 0.96 then
+					for j = 1, 4 do q[j].CFrame = AWAY end
+					continue
+				end
+				local dir = (q.b - q.a).Unit
+				local len = (q.b - q.a).Magnitude * k * (1 - 0.7 * gone)
+				local flip = i % 2 == 0 and 1 or -1
+				local mid = q.a:Lerp(q.b, k / 2) + (side * flip * w * 0.9 + V(0, q.up, 0)) * gone
+				dir = CFrame.Angles(0, q.turn * gone, 0):VectorToWorldSpace(dir)
+				local z = w * 0.42 * (0.5 + 0.5 * math.sin((i - 0.5) / n * math.pi)) * (1 - 0.75 * gone) * (t < 0.12 and 1.35 or 1)
+				lay(q[1], mid, dir, z, len + z * 0.5)
+				lay(q[2], mid + V(0, 0.14, 0), dir, z * 0.68, len + z * 0.35)
+				lay(q[3], mid + V(0, 0.28, 0), dir, z * 0.28, len)
+				if k >= 1 and i < n and gone < 0.3 then -- every stroke shoots past its corner
+					local long = z * 2.2
+					q[4].Size, q[4].CFrame = V(z * 0.9, long, 0.16), CFrame.fromMatrix(q.b + dir * long * 0.4, dir:Cross(V(0, 1, 0)).Unit, dir)
+				else
+					q[4].CFrame = AWAY
+				end
+			end
+		end)
+		for i = 0, big and 3 or 1 do -- golden rings left along the way
+			local o = a:Lerp(b, (i + 0.5) / (big and 4 or 2))
+			hoop(CFrame.lookAt(o, o + way) * A(math.pi / 2, 0, 0), 0.8, w * 1.25, i % 2 == 0 and GOLD or FLASH, 0.3, "FX_Ring")
+		end
+		hoop(up(a, 0.4), 0.8, w * 1.6, AMBER, 0.28)
+		hoop(up(b, 0.4), 0.8, w * (big and 2.8 or 2.1), GOLD, 0.32)
+		FX.Puffs(up(a, 0.4), 4, w * 1.1, 0.9, DUST, 0.4, 1)
+		FX.Burst(b, "spark", big and 15 or 10, FLASH, GOLD, 34, 1.1, 0.3)
+		FX.Sound("zap", (big and 1.1 or 1.5) + rng:NextNumber(0, 0.2), 1)
+		FX.Shake(big and 1.4 or 0.9)
+		task.delay(HANG, function()
+			if SkillShow.Active then
+				return
+			end
+			for i = 1, 3 do
+				FX.Burst(a:Lerp(b, i / 4), "spark", 6, FLASH, AMBER, 18, 0.9, 0.35)
+			end
+		end)
+	end
+end
+
+-- The Spotted Hat Surgeon in play: thin pale rings on the road and see-through lavender. No Neon anywhere.
+-- The shared kinds are only his in his own colours, and during a cutscene the scene draws the real ones.
+do
+	local ZONE, DEEP, GRID, SILVER, INKY = Color3.fromHex("B9A6F0"), Color3.fromHex("9F88E6"), Color3.fromHex("F3EEFF"), Color3.fromHex("DCE4EC"), Color3.fromHex("241A3A")
+	local DUST = Color3.fromHex("DDD6F0")
+	local AWAY = CFrame.new(0, -120, 0)
+	local TAU = math.pi * 2
+	local function group(life: number, paint: Color3?, fill: number?, ink: Color3?): Model
+		local m = Instance.new("Model")
+		m.Name, m.Parent = "ZoneFX", FX.Folder
+		local hl = Instance.new("Highlight")
+		hl.FillColor, hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency, hl.DepthMode, hl.Parent = paint or WHITE, fill or 1, ink or WHITE, ink and 0 or 1, Enum.HighlightDepthMode.Occluded, m
+		task.delay(life, m.Destroy, m) -- not Debris: it drops its oldest items early once 1000 are waiting
+		return m
+	end
+	local function solid(m: Instance, color: Color3, tr: number?): Part
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Material, p.Color, p.Transparency, p.CFrame, p.Parent = Enum.Material.SmoothPlastic, color, tr or 0, AWAY, m
+		return p
+	end
+	local function hoop(at: Vector3 | CFrame, r0: number, r1: number, color: Color3, t: number)
+		FX.Ring(at, r0, r1, color, t, "FX_Ring").Material = Enum.Material.SmoothPlastic
+	end
+	local function strokes(m: Instance, n: number, color: Color3): { Part }
+		local list = {}
+		for i = 1, n do list[i] = solid(m, color) end
+		return list
+	end
+	-- a line along f(u), as far as `to`
+	local function draw(list: { Part }, f: (number) -> Vector3, w: number, to: number)
+		if w < 0.02 or to < 0.01 then
+			for _, p in list do p.CFrame = AWAY end
+			return
+		end
+		local a = f(0)
+		for i, p in list do
+			local b = f(to * i / #list)
+			span(p, a, b, w, 0.1)
+			a = b
+		end
+	end
+	local function ringPath(at: Vector3, r: number, turn: number): (number) -> Vector3
+		return function(u) return at + V(math.cos(u * TAU + turn) * r, 0, math.sin(u * TAU + turn) * r) end
+	end
+	local function his(tint: string, fn: any, shared: any): any
+		return function(at, c, d)
+			if c:ToHex() == tint then fn(at, c, d) else shared(at, c, d) end
+		end
+	end
+
+	kinds.warp = his("b9a6f0", function(at, _, d) -- Q: two rings, and the street between them ripples
+		if SkillShow.Active then
+			return
+		end
+		local a, b = up(at, 0.5), up(d.To or at, 0.5)
+		for i, o in { a, b } do
+			hoop(o, 5.5, 1, GRID, 0.24)
+			hoop(o + V(0, 0.15, 0), 1, 7, DEEP, 0.36)
+			FX.Burst(o + V(0, 1.6, 0), "spark", 9, WHITE, ZONE, 26, 1, 0.32)
+			FX.Puffs(o, 4, 4, 0.8, DUST, 0.35, 1)
+			if i == 2 and (b - a).Magnitude < 1 then break end
+		end
+		if (b - a).Magnitude > 2 then
+			local m = group(0.5, GRID, 0.1)
+			local side = V(-(b - a).Z, 0, (b - a).X).Unit
+			local waves = {}
+			for i = 1, 3 do waves[i] = strokes(m, 18, i == 2 and GRID or ZONE) end
+			play(0.42, function(k)
+				for i, q in waves do
+					draw(q, function(u)
+						local swell = math.sin(u * math.pi)
+						return a:Lerp(b, u) + side * ((i - 2) * 1.2 + math.sin(u * 17 + k * 14 + i) * 0.5) * swell + V(0, 1 + swell, 0)
+					end, 0.3 * (1 - k * k), math.min(1, k * 5))
+				end
+			end)
+		end
+		FX.Sound("pop", 1.3, 1)
+		FX.Sound("zap", 1.7, 0.7)
+		FX.Shake(0.6)
+	end, kinds.warp)
+
+	local rooms = 0
+	local RINGS = { 0.17, 0.34, 0.69, 0.86 }
+	function kinds.piercezone(at, _, d) -- E: the plan of the zone lies on the road for as long as it works (R: the scene draws the dome)
+		local r, dur = d.Radius or 16, d.Duration or 6
+		if r > 30 and SkillShow.Active then
+			return
+		end
+		rooms += 1
+		local mine = rooms
+		local c = up(at, 0)
+		local m = group(dur + 0.5)
+		local lit = group(dur + 0.5, GRID, 0.1)
+		local plan = solid(m, DEEP, 0.78)
+		plan.Shape = Enum.PartType.Cylinder
+		plan.Size, plan.CFrame = V(0.06, r * 2, r * 2), CFrame.new(c + V(0, 0.12, 0)) * A(0, 0, math.pi / 2)
+		local rim, inner, ticks, lines = strokes(lit, 44, GRID), strokes(lit, 28, ZONE), {}, {}
+		for i = 1, 8 do ticks[i] = strokes(lit, 1, GRID) end
+		for i = 1, #RINGS do lines[i] = strokes(lit, 28, ZONE) end
+		play(dur, function(_, t)
+			local on = not SkillShow.Active and mine == rooms
+			m.Parent, lit.Parent = on and FX.Folder or nil, on and FX.Folder or nil -- never in the picture of somebody's cutscene
+			if not on then
+				return
+			end
+			local shut = math.clamp((t - dur + 0.35) / 0.35, 0, 1)
+			local s = r * (1 - shut * shut)
+			plan.Size = V(0.06, s * 2, s * 2)
+			draw(rim, ringPath(c + V(0, 0.25, 0), s, 0), 0.42, 1)
+			draw(inner, ringPath(c + V(0, 0.22, 0), s * 0.52, 0), 0.18, 1)
+			for i, q in ticks do
+				local dir = V(math.cos(t * 0.7 + i * TAU / 8), 0, math.sin(t * 0.7 + i * TAU / 8))
+				draw(q, function(u) return c + V(0, 0.27, 0) + dir * s * (0.92 + u * 0.14) end, 0.4, 1)
+			end
+			for i, q in lines do
+				draw(q, ringPath(c + V(0, 0.2, 0), s * RINGS[i], 0), 0.14, 1)
+			end
+		end, function()
+			m:Destroy()
+			lit:Destroy()
+		end)
+		if not SkillShow.Active then
+			hoop(c + V(0, 0.4, 0), 1, r, GRID, 0.4)
+			FX.Sound("void", 1.35, 0.9, 0.45)
+		end
+	end
+
+	kinds.cut = his("9f88e6", function(at, _, d) -- R: one level silver cut across the whole street
+		if SkillShow.Active then
+			return
+		end
+		local a, b = up(at, 3), up(d.To, 3)
+		local w = d.Width or 6
+		local body, core = group(0.5, DEEP, 0.2, INKY), group(0.5, WHITE, 0)
+		local outer, inside = strokes(body, 16, DEEP), strokes(core, 16, SILVER)
+		play(0.4, function(k)
+			local head, thin = math.min(1, k * 5), (1 - k) ^ 2
+			for j, list in { outer, inside } do
+				for i, p in list do
+					local u0, u1 = (i - 1) / 16, i / 16
+					local wide = w * 0.4 * math.sin((i - 0.5) / 16 * math.pi) * thin * (j == 1 and 1 or 0.45)
+					if u1 > head or wide < 0.03 then
+						p.CFrame = AWAY
+					else
+						span(p, a:Lerp(b, u0) + V(0, j * 0.12, 0), a:Lerp(b, u1) + V(0, j * 0.12, 0), wide, 0.12)
+					end
+				end
+			end
+		end)
+		FX.Sound("slash", 0.9, 1.1)
+		FX.Shake(0.8)
+	end, kinds.cut)
+end
+
+-- The Spectacles Polearm Fighter in play: white strokes with a black border and spinning steel. No Neon anywhere.
+-- The shared kinds are only hers in her own colours, and during a cutscene the scene draws the real ones.
+do
+	local SPARK, EDGE, SPINE, BLACK, DUST = Color3.fromHex("C8D0C0"), Color3.fromHex("E6E6EA"), Color3.fromHex("22242C"), Color3.fromHex("141418"), Color3.fromHex("D9DADF")
+	local AWAY = CFrame.new(0, -120, 0)
+	local TAU = math.pi * 2
+	local function group(life: number, paint: Color3?, fill: number?): Model
+		local m = Instance.new("Model")
+		m.Name, m.Parent = "PolearmFX", FX.Folder
+		local hl = Instance.new("Highlight")
+		hl.FillColor, hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency, hl.DepthMode, hl.Parent = paint or WHITE, fill or 1, BLACK, 0, Enum.HighlightDepthMode.Occluded, m
+		task.delay(life, m.Destroy, m)
+		return m
+	end
+	local function solid(m: Instance, color: Color3): Part
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Material, p.Color, p.CFrame, p.Parent = Enum.Material.SmoothPlastic, color, AWAY, m
+		return p
+	end
+	local function hoop(at: Vector3, r0: number, r1: number, color: Color3, t: number)
+		FX.Ring(at, r0, r1, color, t, "FX_Ring").Material = Enum.Material.SmoothPlastic
+	end
+	-- strokes along f(u): the head runs out in the first third, then they thin away
+	local function strokes(t: number, n: number, list: { { f: (number) -> Vector3, w: number } })
+		local white, ink = group(t + 0.1, WHITE, 0.04), group(t + 0.1, BLACK, 0)
+		local rows = {}
+		for j in list do
+			rows[j] = {}
+			for i = 1, n do rows[j][i] = { solid(white, WHITE), solid(ink, BLACK) } end
+		end
+		play(t, function(k)
+			local head, thin = math.min(1, k * 3.5), 1 - math.max(0, k - 0.3) / 0.7
+			for j, s in list do
+				local a = s.f(0)
+				for i, r in rows[j] do
+					local b = s.f(head * i / n)
+					local w = s.w * math.sin(math.pi * ((i - 0.5) / n) ^ 1.5) * thin * thin
+					if w < 0.04 then
+						r[1].CFrame, r[2].CFrame = AWAY, AWAY
+					else
+						span(r[1], a, b, w, 0.16)
+						span(r[2], a - V(0, 0.05, 0), b - V(0, 0.05, 0), w * 1.16 + 0.24, 0.08)
+					end
+					a = b
+				end
+			end
+		end)
+	end
+	local function hers(tint: string, fn: any, shared: any): any
+		return function(at, c, d)
+			if c:ToHex() ~= tint then
+				shared(at, c, d)
+			elseif not SkillShow.Active then
+				fn(at, c, d)
+			end
+		end
+	end
+
+	kinds.boom = hers("c8d0c0", function(at, _, d) -- Q: the staff comes down
+		local r = d.Radius or 5
+		hoop(up(at, 0.4), 1, r * 1.3, WHITE, 0.28)
+		hoop(up(at, 0.3), 1, r * 1.6, BLACK, 0.34)
+		FX.Burst(up(at, 1.5), "spark", 12, WHITE, SPARK, 34, 1, 0.35)
+		FX.Puffs(up(at, 0.6), 5, r * 0.8, 1, DUST, 0.4, 1)
+		FX.Sound("punch", 0.9, 0.9)
+		FX.Sound("steel", 1.1, 0.8)
+		FX.Shake(0.7)
+	end, kinds.boom)
+	kinds.gale = hers("c8d0c0", function(at, _, d) -- Q: crescents running at the thickest cluster
+		local a, b = up(at, 1), up(d.To or at, 1)
+		local way = b - a
+		if way.Magnitude < 1 then
+			return
+		end
+		local dir, len = way.Unit, way.Magnitude
+		local side = V(-dir.Z, 0, dir.X)
+		local w = (d.Width or 3.5) * 1.6
+		local list = {}
+		for i = 1, 3 do
+			local far, half = len * (0.3 + i * 0.22), w * (0.6 + i * 0.25)
+			list[i] = { w = 1.6 + i * 0.4, f = function(u: number): Vector3
+				local t = (u - 0.5) * 2.4
+				return a + dir * (far + math.cos(t) * half * 0.8) + side * math.sin(t) * half
+			end }
+		end
+		for s = -1, 1, 2 do
+			table.insert(list, { w = 1, f = function(u: number): Vector3 return a + dir * len * (0.08 + 0.85 * u) + side * s * w * 0.35 end })
+		end
+		strokes(0.5, 14, list)
+		FX.Sound("swing", 0.8, 1.2)
+		FX.Shake(0.9)
+	end, kinds.gale)
+	kinds.cut = hers("e6e6ea", function(at, _, d) -- E: kerb to kerb
+		local a, b = up(at, 2.6), up(d.To, 2.6)
+		strokes(0.45, 30, {
+			{ w = (d.Width or 3.2) * 1.8, f = function(u) return b:Lerp(a, u) + V(0, 0, -2 * math.sin(u * math.pi)) end },
+			{ w = 0.9, f = function(u) return b:Lerp(a, 0.08 + 0.84 * u) + V(0, 0, 2.4) end },
+		})
+		FX.Sound("cleave", 0.9, 1)
+		FX.Sound("steel", 0.9, 0.7)
+		FX.Shake(0.9)
+	end, kinds.cut)
+	kinds.ring = hers("a8746a", function(at, _, d) -- R: blades fly off where the wheel starts and where it glances off a kerb
+		local r = d.Radius or 3.5
+		local t = 0.22 + r * 0.02
+		local n = r > 6 and 8 or 5
+		local m = group(t + 0.1)
+		local list = {}
+		for i = 1, n do list[i] = { solid(m, EDGE), solid(m, WHITE), solid(m, SPINE) } end
+		play(t, function(k, e)
+			local out2, s = 1 - (1 - k) ^ 3, (1 - k * k) * (r > 6 and 1.1 or 0.8)
+			for i, q in list do
+				local cf = CFrame.new(up(at, 1.8)) * A(0, e * 16 + i / n * TAU, 0) * CFrame.new(r * (0.35 + 0.65 * out2), 0, 0) * A(0, 0.3, 0)
+				q[1].Size, q[1].CFrame = V(0.8, 0.14, 2.2) * s, cf
+				q[2].Size, q[2].CFrame = V(0.24, 0.17, 2.4) * s, cf * CFrame.new(0.42 * s, 0, 0)
+				q[3].Size, q[3].CFrame = V(0.2, 0.22, 1.9) * s, cf * CFrame.new(-0.36 * s, 0, 0)
+			end
+		end)
+		hoop(up(at, 0.4), 0.8, r, WHITE, t)
+		FX.Burst(up(at, 1.6), "spark", 8, WHITE, SPARK, 28, 0.8, 0.28)
+		FX.Sound("steel", 1.5 + rng:NextNumber(0, 0.4), 0.7)
+		FX.Shake(r > 6 and 0.6 or 0.3)
+	end, kinds.ring)
+end
+
+------------------------------------------------------------------ Curse Wardens: the Haunted Ring Swordsman
+do
+	local P = require(script.Parent:WaitForChild("HauntedProps"))
+	local AWAY, TAU = P.AWAY, math.pi * 2
+	local DOMAIN_SCENES: { [string]: boolean } = { SwordDomain = true, MimicCopy = true } -- his own pictures show the domain
+	local function ease(k: number): number
+		k = math.clamp(k, 0, 1)
+		return 1 - (1 - k) ^ 3
+	end
+
+	-- Areas on the road: only the newest is drawn in full, the ones under it fade to 30%
+	type Area = { list: { Instance }, was: { [Instance]: any } }
+	local areas: { Area } = {}
+	local function paintAreas()
+		for i, a in areas do
+			local k = i < #areas and 0.3 or 1
+			for _, top in a.list do
+				local all = top:GetDescendants()
+				table.insert(all, top)
+				for _, q: any in all do
+					if q:IsA("BasePart") then
+						q.LocalTransparencyModifier = 1 - k
+					elseif q:IsA("Highlight") then
+						a.was[q] = a.was[q] or { q.FillTransparency, q.OutlineTransparency }
+						q.FillTransparency, q.OutlineTransparency = 1 - (1 - a.was[q][1]) * k, 1 - (1 - a.was[q][2]) * k
+					elseif q:IsA("TextLabel") then
+						q.TextTransparency = 1 - k
+					end
+				end
+			end
+		end
+	end
+	local function dropArea(a: Area)
+		local i = table.find(areas, a)
+		if i then
+			table.remove(areas, i)
+			paintAreas()
+		end
+	end
+	local function newestArea(a: Area)
+		local i = table.find(areas, a)
+		if i then
+			table.remove(areas, i)
+		end
+		table.insert(areas, a)
+		paintAreas()
+	end
+	local function born(fn: () -> ()): { Instance } -- what fn puts on the stage
+		local before: { [Instance]: boolean } = {}
+		for _, q in FX.Folder:GetChildren() do before[q] = true end
+		fn()
+		local list = {}
+		for _, q in FX.Folder:GetChildren() do
+			if not before[q] then table.insert(list, q) end
+		end
+		return list
+	end
+
+	local copyGui = Instance.new("ScreenGui")
+	copyGui.Name, copyGui.IgnoreGuiInset, copyGui.ResetOnSpawn, copyGui.DisplayOrder = "CopyBanners", true, false, 6
+	copyGui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local lastBanner: Frame? = nil
+	-- Q: a cursed ring closes round the ball, a glint, and the name of what is being copied
+	local function copying(): boolean
+		return SkillShow.Active and SkillShow.Skill ~= "MimicCopy"
+	end
+	function kinds.copycast(at, _, d)
+		local quick = d.Sword == true
+		local close = SkillShow.Active -- his own close shot: the ring stays in front of the lens, not round it
+		local life = quick and 0.8 or 1.25
+		local c = up(at, 2.6)
+		local m = P.Group("CopyRings", P.CURSE, 0.55, P.LILAC)
+		local rims = { P.Torus(m, 30, P.INK), P.Torus(m, 30, P.CURSE), P.Torus(m, 24, P.NIGHT) }
+		local shut = quick and 0.18 or 0.35
+		play(shut + 0.14, function(_, t)
+			if copying() then -- the copied scene has begun: its picture is its own
+				for _, q in rims do q() end
+				return
+			end
+			local k = ease(t / shut)
+			local gone = math.clamp((t - shut) / 0.14, 0, 1)
+			local r = (close and 5.6 - 2.4 * k or 9.5 - 5.6 * k) + 5 * gone
+			local w = 1 - gone
+			if close then -- thin, one round the waist and one over the head: the face stays clear
+				rims[1](CFrame.new(c - V(0, 2.1, 0)) * A(0.05, t * 9, 0), r, 0.3 * w)
+				rims[2](CFrame.new(c + V(0, 3.4 - 0.5 * k, 0)) * A(-0.08, t * -12, 0.06), r * 0.8, 0.24 * w)
+				return
+			end
+			rims[1](CFrame.new(c) * A(0.16, t * 9, 0), r, 1.05 * w)
+			rims[2](CFrame.new(c + V(0, 0.5, 0)) * A(-0.14, t * -12, 0.1), r * 0.88, 0.5 * w)
+			rims[3](CFrame.new(c) * A(0.5 + t * 3, 0, 0.5), r * 0.72, 0.42 * w)
+		end, function()
+			m:Destroy()
+		end)
+		P.Glint(c + V(2.2, 1.8, 0), quick and 3 or 4.6, 0.36)
+		P.Hoop(up(at, 0.5), 7, 1.5, P.CURSE, shut + 0.1)
+
+		-- on the screen, not in the world: in a close shot it would hang outside the picture
+		local card = Instance.new("Frame")
+		card.Name, card.AnchorPoint, card.Size = "CopyBanner", Vector2.new(0.5, 1), UDim2.fromOffset(60, 56)
+		card.BackgroundColor3, card.BackgroundTransparency, card.BorderSizePixel, card.ClipsDescendants, card.Parent = P.INK, 0.1, 0, true, copyGui
+		if lastBanner then lastBanner:Destroy() end
+		lastBanner = card
+		local edge = Instance.new("UIStroke")
+		edge.Color, edge.Thickness, edge.Parent = P.LILAC, 2, card
+		local round = Instance.new("UICorner")
+		round.CornerRadius, round.Parent = UDim.new(0, 6), card
+		local function word(text: string, y: number, h: number, color: Color3)
+			local l = Instance.new("TextLabel")
+			l.BackgroundTransparency, l.Text, l.TextColor3, l.TextScaled = 1, text, color, true
+			l.Position, l.Size, l.FontFace = UDim2.fromScale(0.04, y), UDim2.fromScale(0.92, h), Font.new("rbxasset://fonts/families/NotoSansJP.json", Enum.FontWeight.Bold)
+			l.Parent = card
+		end
+		word("模倣・" .. tostring(d.Kanji or ""), 0.06, 0.5, WHITE)
+		word(tostring(d.Name or ""), 0.58, 0.36, d.SkillColor or P.ICE)
+		FX.Tween(card, 0.12, { Size = UDim2.fromOffset(280, 56) }, "Back")
+		play(life, function(_, t)
+			local cam = Workspace.CurrentCamera :: Camera
+			local at2 = cam:WorldToViewportPoint(c + V(0, 4, 0))
+			local see = cam.ViewportSize
+			card.Position = copying() and UDim2.new(0.5, 0, 0.2, 0) or UDim2.fromOffset(math.clamp(at2.X, 160, math.max(160, see.X - 160)), math.clamp(at2.Y - 34, see.Y * 0.2, see.Y * 0.7))
+			local left = math.clamp((life - t) / 0.14, 0, 1)
+			if left < 1 then card.Size = UDim2.fromOffset(280, 56 * left) end
+		end, function()
+			card:Destroy()
+		end)
+		FX.Sound("void", quick and 1.9 or 1.5, 0.8, 0.35)
+		FX.Sound("tick", 1.8, 0.9)
+	end
+
+	-- E: the domain. The server owns the swords; this only draws what it is told
+	local WARDS = { "憑", "霊", "剣", "封", "呪", "写", "守", "環" }
+	local domain: any = nil
+	local function closeDomain(dm: any)
+		if dm.closing then
+			return
+		end
+		dm.closing = os.clock()
+		if domain == dm then domain = nil end
+	end
+	local SWORD, SWORD_OUT = 2.6, 2.0 -- size, and how much of the blade's 2.65 stands clear of the street
+	local function addSwords(dm: any, list: { any })
+		for i, s in list do
+			local m, ground = Instance.new("Model"), Instance.new("Model")
+			m.Name, ground.Name, m.Parent, ground.Parent = "DomainSword", "Cracks", dm.model, m
+			local g = P.Group("Blade", P.ICE, 0.6, P.INK)
+			g.Parent = m
+			-- stuck in the street, each a little out of true
+			local lean = CFrame.Angles(0, rng:NextNumber(0, TAU), 0) * A(math.rad(rng:NextNumber(5, 12)), 0, 0) * A(0, rng:NextNumber(0, TAU), 0)
+			dm.swords[s.Id] = { at = up(s.At, 0), model = m, ground = ground, draw = P.Sword(g), rim = P.Torus(ground, 18, P.LILAC), from = os.clock() + (i - 1) * 0.05, lean = lean }
+		end
+	end
+	local function openDomain(at: Vector3, d: any)
+		local model = Instance.new("Model")
+		model.Name, model.Parent = "SwordDomain", FX.Folder
+		local plane, lines = P.Group("DomainFloor", nil, 1), P.Group("DomainLines", P.LILAC, 0.25)
+		plane.Parent, lines.Parent = model, model
+		local dm: any = { model = model, swords = {}, born = os.clock(), left = (d.Duration or 20) + 1, practice = CameraRig.Preview }
+		domain = dm
+		dm.area = { list = { plane, lines }, was = {} }
+		local c, r = up(at, 0), d.Radius or 28
+		local disc = P.Solid(plane, "tube", P.NIGHT, 0.5)
+		local outer, inner, heart = P.Torus(lines, 60, P.LILAC), P.Torus(lines, 60, P.CURSE), P.Torus(lines, 32, P.CURSE)
+		local star, spokes, wards = {}, {}, {}
+		for i = 1, 8 do star[i], spokes[i] = P.Solid(lines, "box", P.CURSE), P.Solid(lines, "box", P.LILAC) end
+		for i, kanji in WARDS do
+			local paper, band = P.Solid(plane, "box", P.PALE), P.Solid(plane, "box", P.CURSE)
+			paper.Size, band.Size = V(2.7, 0.1, 4.2), V(3.1, 0.08, 4.6)
+			local sg = Instance.new("SurfaceGui")
+			sg.Face, sg.LightInfluence, sg.CanvasSize, sg.Parent = Enum.NormalId.Top, 0, Vector2.new(135, 210), paper
+			local l = Instance.new("TextLabel")
+			l.BackgroundTransparency, l.Size, l.Text, l.TextScaled, l.TextColor3 = 1, UDim2.fromScale(1, 1), kanji, true, P.INK
+			l.FontFace, l.Parent = Font.new("rbxasset://fonts/families/NotoSansJP.json", Enum.FontWeight.Bold), sg
+			wards[i] = { paper = paper, band = band }
+		end
+		addSwords(dm, d.Swords or {})
+		newestArea(dm.area)
+
+		local shown = -1
+		local conn: RBXScriptConnection
+		conn = RunService.RenderStepped:Connect(function(dt)
+			local now = os.clock()
+			local t = now - dm.born
+			local mayShow = not SkillShow.Active or DOMAIN_SCENES[SkillShow.Skill or ""] == true
+			model.Parent = mayShow and FX.Folder or nil
+			if not SkillShow.Active then -- the server's clock stands still in a scene; it says "close" itself, this is the safety net
+				dm.left -= dt
+				if dm.left <= 0 or dm.practice ~= CameraRig.Preview then closeDomain(dm) end -- or the practice street was opened or shut
+			end
+			local shut = dm.closing and math.clamp((now - dm.closing) / 0.4, 0, 1) or 0
+			if shut >= 1 then
+				conn:Disconnect()
+				dropArea(dm.area)
+				model:Destroy()
+				return
+			end
+			if not mayShow then
+				return
+			end
+			local lens = CameraRig.Override -- in a close shot nothing hangs right in front of the lens
+			local function near(q: Vector3): boolean
+				return lens ~= nil and (lens.Position - q).Magnitude < 17
+			end
+			local size = r * ease(t / 0.45) * (1 - shut * shut)
+			if math.abs(size - shown) > 0.01 then
+				shown = size
+				disc.Size, disc.CFrame = V(0.05, size * 2, size * 2), CFrame.new(c + V(0, 0.08, 0)) * A(0, 0, math.pi / 2)
+				outer(CFrame.new(c + V(0, 0.2, 0)), size, 0.5)
+				inner(CFrame.new(c + V(0, 0.18, 0)), size * 0.93, 0.2)
+				heart(CFrame.new(c + V(0, 0.18, 0)), size * 0.36, 0.26)
+			end
+			for i = 1, 8 do
+				local a = i / 8 * TAU + t * 0.12
+				local b = a + TAU * 3 / 8
+				local function rim(q: number, k: number): Vector3 return c + V(math.cos(q) * size * k, 0.19, math.sin(q) * size * k) end
+				span(star[i], rim(a, 0.93), rim(b, 0.93), 0.2, 0.08)
+				span(spokes[i], rim(a, 0.93), rim(a, 1.05), 0.6, 0.14)
+				local o = a + TAU / 16
+				local cf = CFrame.new(c + V(math.cos(o) * size * 0.84, 3 + math.sin(t * 2 + i) * 0.6, math.sin(o) * size * 0.84)) * A(0.35, math.sin(t * 1.3 + i) * 0.18, math.sin(t * 1.7 + i * 2) * 0.12)
+				local shy = near(cf.Position)
+				wards[i].paper.CFrame, wards[i].band.CFrame = shy and AWAY or cf, shy and AWAY or cf * CFrame.new(0, -0.06, 0)
+			end
+			for _, s in dm.swords do
+				local since = now - s.from
+				local k = math.clamp(since / 0.24, 0, 1)
+				local hide = near(s.at)
+				if since < 1 or shut > 0 or hide ~= s.hidden then -- once it is stuck it does not move again
+					s.hidden = hide
+					local size = SWORD * (1 - shut * shut)
+					local shiver = k >= 1 and math.sin(since * 60) * 0.09 * math.exp(-(since - 0.24) * 7) or 0
+					local tip = CFrame.new(s.at) * s.lean * A(shiver - math.pi / 2, 0, 0) -- -Z is the point: straight down
+					s.draw(k > 0 and not hide and tip * CFrame.new(0, 0, SWORD_OUT * size + 30 * (1 - k * k)) or nil, size)
+					s.rim(k >= 1 and not hide and CFrame.new(s.at + V(0, 0.22, 0)) or nil, 2 * ease((since - 0.24) / 0.2) * (1 - shut), 0.16)
+				end
+				if k >= 1 and not s.down then
+					s.down = true
+					P.Cracks(s.ground, s.at, 2.3)
+					P.Hoop(s.at + V(0, 0.4, 0), 0.8, 4.6, P.ICE, 0.3)
+					FX.Puffs(s.at + V(0, 0.5, 0), 3, 2.6, 0.7, Color3.fromHex("8C86A6"), 0.35, 1)
+					FX.Sound("steel", 1.3 + rng:NextNumber(0, 0.4), 0.35)
+				end
+				if shut > 0.5 then s.ground.Parent = nil end
+			end
+		end)
+		P.Hoop(c + V(0, 0.4, 0), 2, r, P.LILAC, 0.5)
+		FX.Sound("void", 0.75, 1.1, 0.6)
+		FX.Shake(0.8)
+	end
+	function kinds.sworddomain(at, _, d)
+		if d.Op == "close" then
+			if domain then closeDomain(domain) end
+		elseif d.Op == "refresh" and domain then -- the same domain, wound up again
+			domain.left = (d.Duration or 20) + 1
+			addSwords(domain, d.Swords or {})
+			newestArea(domain.area)
+			P.Hoop(up(at, 0.4), 26, 4, P.LILAC, 0.4)
+			P.Hoop(up(at, 0.5), 2, d.Radius or 28, P.ICE, 0.45)
+			FX.Sound("void", 1.1, 0.9, 0.4)
+		else
+			if domain then closeDomain(domain) end
+			openDomain(at, d)
+		end
+	end
+	;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
+		if domain and not domain.practice and type(p) == "table" and p.State and p.State ~= "Playing" then
+			closeDomain(domain)
+		end
+	end)
+	function kinds.swordbreak(at, _, d)
+		local s = domain and domain.swords[d.Id]
+		if s then
+			s.model:Destroy()
+			domain.swords[d.Id] = nil
+		end
+		if SkillShow.Active then
+			return
+		end
+		local c = up(at, 2.4)
+		if d.Full then -- three are waiting already: only a sparkle
+			P.Glint(c, 3, 0.35)
+			FX.Sound("tick", 2.2, 0.7)
+			return
+		end
+		local m = P.Group("SwordShards", P.ICE, 0.25, P.CURSE)
+		local bits = {}
+		for i = 1, 8 do
+			local a = i / 8 * TAU + rng:NextNumber(-0.3, 0.3)
+			bits[i] = { q = P.Solid(m, "spike", i % 3 == 0 and P.LILAC or P.ICE), v = V(math.cos(a) * 15, rng:NextNumber(5, 13), math.sin(a) * 15), s = rng:NextNumber(0.7, 1.2) }
+		end
+		play(0.42, function(k, t)
+			for i, b in bits do
+				b.q.Size = V(0.5, 1.9, 0.5) * b.s * math.max(0.03, 1 - k * k)
+				b.q.CFrame = CFrame.new(c + b.v * t - V(0, 32 * t * t, 0)) * A(t * 14 + i, i, t * 9)
+			end
+		end, function()
+			m:Destroy()
+		end)
+		P.Glint(c, 3.6, 0.3)
+		P.Hoop(up(at, 0.5), 1, 5.5, P.LILAC, 0.32)
+		FX.Sound("steel", 1.7, 0.9)
+		FX.Sound("ice", 1.5, 0.7)
+		FX.Shake(0.35)
+	end
+
+	-- R: his cutscene draws the beam; without one (a team cast, somebody else's picture) it is drawn here
+	function kinds.cursebeam(at, _, d)
+		if SkillShow.Active then
+			return
+		end
+		local beam = P.Beam()
+		local a, b = up(at, 6), up(d.To, 8)
+		play(0.8, function(k, t)
+			beam.Draw(a, b, ease(t / 0.08) * (1 - math.clamp((k - 0.6) / 0.4, 0, 1) ^ 2), t)
+		end, function()
+			beam.Destroy()
+		end)
+		FX.Sound("energyBlast", 0.7, 1.3)
+		FX.Shake(2.4)
+	end
+	local spirits: { [number]: any } = {}
+	function kinds.guardian(at, _, d) -- the spirit stays beside the boss and looks down the arena
+		local id, dur = d.UserId or 0, d.Duration or 4.3
+		if spirits[id] then spirits[id].ends = 0 end
+		local me: any = { spirit = P.Spirit(), root = CFrame.new(up(at, 0)) * A(0, math.pi, 0), scale = 0.95, practice = CameraRig.Preview, ends = nil, hit = nil }
+		spirits[id] = me
+		local t, last = 0, os.clock()
+		local conn: RBXScriptConnection
+		conn = RunService.RenderStepped:Connect(function()
+			local now = os.clock()
+			local dt = now - last
+			last = now
+			me.spirit.Model.Parent = not SkillShow.Active and FX.Folder or nil
+			if SkillShow.Active then
+				return
+			end
+			t += dt
+			local over = me.ends == 0 or t >= dur
+			if t >= dur + 0.4 or me.ends == 0 or me.practice ~= CameraRig.Preview then
+				conn:Disconnect()
+				me.spirit.Destroy()
+				if spirits[id] == me then spirits[id] = nil end
+				return
+			end
+			local rise = ease(t / 0.35) * (over and 1 - ease((t - dur) / 0.4) or 1)
+			local pose: any = { rise = rise, jaw = 0.25, lean = 0.2 }
+			if me.hit then
+				local s = (now - me.hit.t) / 0.5 -- 0.24 up to the blow, then back
+				if s < 1 then
+					local target = me.root:PointToObjectSpace(me.hit.at) / me.scale
+					local right = target.X >= 0
+					local rest = V(right and 5.2 or -5.2, 5.4, -3.2)
+					local over2 = rest + V(0, 9, 1)
+					local p = s < 0.2 and rest:Lerp(over2, ease(s / 0.2)) or s < 0.4 and over2:Lerp(target, ((s - 0.2) / 0.2) ^ 2) or target:Lerp(rest, ease((s - 0.5) / 0.5))
+					if right then pose.handR = p else pose.handL = p end
+					pose.jaw, pose.spread, pose.lean = 0.9, 1, 0.2 + 0.25 * math.sin(math.clamp(s, 0, 1) * math.pi)
+				end
+			end
+			me.spirit.Draw(me.root, me.scale, t, pose)
+		end)
+		P.Hoop(up(at, 0.4), 1, 11, P.CURSE, 0.5)
+		FX.Puffs(up(at, 0.6), 6, 7, 1.8, Color3.fromHex("4A3A66"), 0.5, 2)
+		FX.Sound("void", 0.75, 1, 0.5)
+	end
+	function kinds.guardslap(at, _, d)
+		local me = spirits[d.UserId or 0]
+		if me then me.hit = { at = up(at, 1.6), t = os.clock() - 0.12 } end
+		task.delay(0.08, function()
+			P.Hoop(up(at, 0.6), 1, 7, P.LILAC, 0.3)
+			P.Hoop(up(at, 0.8), 0.6, 4.2, WHITE, 0.24)
+			P.Glint(up(at, 3), 3.4, 0.26)
+			FX.Puffs(up(at, 0.8), 5, 5, 1.2, Color3.fromHex("8C7FB0"), 0.4, 1.6)
+			FX.Sound("punch", 0.7, 1)
+			FX.Shake(0.8)
+		end)
+	end
+
+	-- other heroes' areas that stay on the road take their place in the order
+	local piercezone = kinds.piercezone
+	function kinds.piercezone(at, color, d)
+		local a: Area = { list = born(function() piercezone(at, color, d) end), was = {} }
+		if #a.list == 0 then
+			return
+		end
+		newestArea(a)
+		task.delay((d.Duration or 6) + 0.05, dropArea, a)
+	end
+
+	-- a copied technique wears a breath of the curse
+	local function cursed(q: Color3): Color3
+		local _, _, v = q:ToHSV()
+		return q:Lerp(v > 0.6 and P.ICE or P.CURSE, 0.3)
+	end
+	for kind, fn in table.clone(kinds) do
+		kinds[kind] = function(at, color, d)
+			if not d or not d.Mimic then
+				fn(at, color, d)
+				return
+			end
+			for _, top in born(function() fn(at, color, d) end) do
+				local all = top:GetDescendants()
+				table.insert(all, top)
+				for _, q: any in all do
+					if q:IsA("BasePart") and not (q:IsA("MeshPart") and q.TextureID ~= "") then
+						q.Color = cursed(q.Color)
+					elseif q:IsA("Highlight") then
+						q.OutlineColor = q.OutlineColor:Lerp(P.CURSE, 0.35)
+					end
+				end
+			end
+		end
 	end
 end
 

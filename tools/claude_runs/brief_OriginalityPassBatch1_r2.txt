@@ -1,0 +1,82 @@
+# Originality Pass — Batch 1 Revision (Round 2)
+
+## Boss Feedback on Batch 1 (v211)
+The boss reviewed Batch 1 and said the new looks drifted **too far** from the originals.
+He wants them **closer to the original look** — a clear middle ground where each hero still immediately reads as its original archetype/silhouette, while exact trademarks (logos, emblems, crests, exact scars/marks, exact patterns, precise color blocking) are altered.
+
+## CRITICAL: Start from the ORIGINAL Backup
+- Build this revision from the **ORIGINAL** parts in `ServerStorage.Backup_2026-12-25_OriginalityBatch1` and the **ORIGINAL** source textures — NOT from the Batch 1 textures/recolors.
+- Never delete or modify `ServerStorage.Backup_2026-12-25_OriginalityBatch1`.
+
+## New Rule for Every Hero
+- **KEEP:**
+  - The main silhouette
+  - The main hair shape and main hair color
+  - The overall shape and silhouette of the signature accessory or weapon
+- **CHANGE:**
+  - Remove logos, emblems, crests, and exact symbols — or replace them with our own simple original symbol
+  - Remove exact scars and marks, or alter their shape
+  - Shift secondary outfit colors and trims by ~20–40% hue or value (NOT a full swap to unrelated colors)
+  - Change patterns
+  - Alter small accessory details (e.g., hat band color, metal headband plate becoming cloth, plain blindfold becoming wrapped bandage with silver edging)
+
+## Per-Hero Direction (All 6 Heroes)
+
+1. **RubberCaptain**
+   - Go back to a **straw-colored wide-brim hat** (restore straw hat look from original), but change the **band from red to deep blue or teal**.
+   - **Keep the black hair**.
+   - Make the red vest a **crimson-orange** with a different collar or button detail.
+   - Change the shorts to a **different blue shade with a cuff stripe**.
+   - **Keep sandals**.
+   - **Remove the scar under the eye**.
+   - **Awakened form:** keep **white hair**, with clouds tinted slightly **lilac**.
+
+2. **TriplePirate**
+   - **Keep the green hair**, the **three swords**, and the overall look.
+   - Recolor the **bandana to dark forest green** with a small pattern (subtle pattern if texture UVs allow, or clean small accent).
+   - Change the **sash/haramaki color** (shift away from the exact original color).
+   - Keep the coat/outfit shape, but **shift its tone** (~20–40% hue/value).
+   - Give the **sword hilts our own colors** (e.g., white / black-gold / red-brown).
+   - **Alter the eye scar into a short diagonal nick, or remove it**.
+
+3. **FoxRascal**
+   - **Keep the spiky blond hair** (restore original spiky blond hair — do NOT flatten it) and an **orange-dominant outfit**.
+   - Shift the orange slightly toward **amber** and use **different trim (blue or black)**.
+   - Turn the **headband into cloth only**, with **no metal plate or symbol**.
+   - **Shorten the whisker marks to two thin lines, or remove them**.
+   - The **red scarf from Batch 1 can stay** as an extra if it looks good with the outfit.
+
+4. **BlindfoldMage**
+   - **Keep the spiky white hair** and a **dark cloth over BOTH eyes** (remove the Batch 1 single eye patch; restore full eye-covering silhouette), styled as a **wrapped bandage with silver edging** instead of the exact plain blindfold.
+   - **Keep the dark high-collar outfit**, with a **different trim color (silver or deep blue)** and **no exact buttons**.
+
+5. **CurseTyrant**
+   - **Keep the pink hair** (restore from original, possibly slightly deeper or salmon).
+   - Change the **face markings into a different curved pattern** (not the exact original marks).
+   - Use a **dark kimono with different trim and pattern**.
+   - **Keep the shrine shape** with slightly different colors.
+
+6. **OrangeFighter**
+   - **Keep the spiky blue hair** (awakened look, restore from original) and an **orange-plus-dark-blue gi feel**.
+   - Shift the orange a bit (~20–40%) and change the **undershirt and wristband tones**.
+   - **Replace the chest emblem with our own simple symbol** (never the original kanji).
+   - **Keep the original R orb color** (revert Batch 1's pale gold orb).
+
+## Unchanged Hard Rules
+- Studio (place "ทดสอบ", placeId 135855008121793) is the source of truth. Mirror every script change into `src/` so Studio and `src/` stay identical.
+- Only colors, materials, small parts, emblems, and text change.
+- Same meshes (`MeshId`), same rig structure, part names, joints, attachments.
+- Skill mechanics, damage, energy costs, durations, cooldowns, hitboxes, animation code, pose timings, cutscene shot timings, camera paths MUST NOT change.
+- Upload all edited textures as NEW Roblox assets.
+- Zero-Neon cel-shaded style (`SmoothPlastic`, no `Enum.Material.Neon`).
+- Use ONLY original hero names from `docs/ROSTER.md` in code comments, logs, and reports.
+- After completing all 6 heroes and verifying: call `save_place`. **NEVER publish. NEVER commit or push. Do NOT start Batch 2.**
+
+## Required Verification & Output Frames
+1. Playtest Q, E, and R for all 6 heroes with **0 script errors** (use temporary in-memory unlock, never saved). Confirm R cutscene/cast/hit timing is unchanged.
+2. Save frames into `tools/claude_runs/originality_batch1_r2/` (create folder if needed), matching the camera framing of `tools/claude_runs/originality_batch1/<HeroId>_before.jpg`:
+   - `<HeroId>_r2.jpg` for each of: `RubberCaptain`, `TriplePirate`, `FoxRascal`, `BlindfoldMage`, `CurseTyrant`, `OrangeFighter`
+   - `<HeroId>_r2_R.jpg` (R cutscene frame) for each of the 6 heroes
+   - `RubberAwakened_r2.jpg` if captured separately
+3. Keep `tools/claude_runs/originality_batch1/` intact (do not overwrite Batch 1 frames).
+4. In your final response, list per hero: what changed vs the original, uploaded texture asset IDs, Q/E/R error count, R timing check, saved place version, and anything skipped or noteworthy.

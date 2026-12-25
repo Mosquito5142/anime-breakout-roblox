@@ -13,6 +13,7 @@ local FX = require(script.Parent:WaitForChild("FX"))
 local Helpers = require(script.Parent:WaitForChild("Helpers"))
 local Rig = require(script.Parent:WaitForChild("Rig"))
 local StageKit = require(script.Parent:WaitForChild("StageKit"))
+local StageProps = require(script.Parent:WaitForChild("StageProps"))
 
 local FLOOR, PADDLE_Z = GameConfig.ARENA_ORIGIN.Y, GameConfig.PADDLE_Z
 local V, A, rad, sin, hex = Vector3.new, CFrame.Angles, math.rad, math.sin, Color3.fromHex
@@ -41,7 +42,7 @@ local snapAt = -9
 local rage = 0 -- seconds into the scene in which he lets go, 0 outside it
 local idleAt, idle = 0, 0 -- a gesture now and then while nothing is going on
 -- by the side of the street it is on; his right hand is on the players' left
-type Arm = { mesh: string, act: string, t: number, len: number, x: number, x2: number, time: number, hit: boolean }
+type Arm = { mesh: string, act: string, t: number, len: number, x: number, x2: number, time: number, hit: boolean, z: number? }
 local arms: { [number]: Arm } = {}
 local trails: { [number]: { part: Part, trail: Trail } } = {} -- the streak behind a striking fist
 local function shoulder(side: number, torso: CFrame): Vector3
@@ -87,6 +88,16 @@ local function hand(side: number, arm: Arm, from: Vector3): (Vector3, number, nu
 		local at = V(arm.x + (arm.x2 - arm.x) * k, FLOOR + 3, PADDLE_Z - 1)
 		local gone = smooth((t - len - arm.time) / back)
 		return at:Lerp(rest, gone), 1.2 - 0.3 * gone, 0.35 * (1 - gone)
+	end
+	if arm.act == "wipe" then -- over the middle of the street, pushing the props in; far from the players
+		local ready = V(arm.x + side * 4, FLOOR + 12 + sin(t * 30) * 0.4, arm.z)
+		if t < len then
+			return rest:Lerp(ready, grow), 0.8 + 0.3 * grow, 0.1
+		end
+		local k = clamp01((t - len) / arm.time)
+		local at = V(arm.x + (arm.x2 - arm.x) * smooth(k), FLOOR + 7, arm.z)
+		local gone = smooth((t - len - arm.time) / back)
+		return at:Lerp(rest, gone), 1.1 - 0.2 * gone, 0.45 * (1 - gone)
 	end
 	-- lance: drawn back like a bowstring, then straight down the lane
 	local drawn = from + V(side * 7, -3 + sin(t * 40) * 0.3, -7)
@@ -159,7 +170,7 @@ local function poseBoss(dt: number)
 				arm.hit = true
 				if arm.act == "slam" then
 					impact(to, 9)
-				elseif arm.act == "sweep" then
+				elseif arm.act == "sweep" or arm.act == "wipe" then
 					FX.Sound("wind", 0.7, 1.3)
 					FX.Shake(1)
 				else
@@ -364,6 +375,28 @@ local WARN: { [string]: (any) -> () } = {
 			roar = 0.6
 		end)
 	end,
+	Props = function(d)
+		local side = d.Side
+		local free = arms[-1].act == "" and arms[1].act == ""
+		if d.Act == "sweep" and free then
+			local z = 0
+			for _, s in d.Spots do
+				z += s[3] / #d.Spots
+			end
+			strike(side, "wipe", d.Duration - 0.55, side * 27, side * -20, 0.5)
+			arms[side].z = z
+		else
+			snapAt = os.clock()
+			StageKit.Run(0.45, nil, function() -- the fingers meet at the top of the gesture
+				if folder then
+					local at = boss.joints.ForeR.part.Position + V(0, 2, 2)
+					FX.Burst(at, "spark", 14, WHITE, hex("FFC777"), 26, 1.5, 0.35)
+					FX.Sound("tick", 0.7, 1.4)
+				end
+			end)
+		end
+		StageProps.Call(d, d.Act == "sweep" and free and "slide" or "fall", side)
+	end,
 	Pillars = function(d)
 		StageKit.Run(0.01, nil, function() -- comes with a scene, waits for its end
 			for _, s in d.Spots do
@@ -431,6 +464,7 @@ function Stage2.Enter(arena: Instance)
 		trails[side] = { part = fist, trail = trail }
 	end
 	Helpers.Enter(f)
+	StageProps.Enter(f, arena:WaitForChild("Blocks"))
 	local line = Instance.new("Highlight")
 	line.FillTransparency, line.FillColor, line.OutlineColor = 1, WHITE, hex("0C0712")
 	line.DepthMode = Enum.HighlightDepthMode.Occluded
@@ -447,6 +481,7 @@ function Stage2.Enter(arena: Instance)
 			poseBoss(play)
 			line.FillTransparency = 1 - math.min(0.5, hurt * 0.5)
 			Helpers.Step(play)
+			StageProps.Step()
 			for block, a in pillars do
 				if block.Parent then
 					posePillar(a)
@@ -488,6 +523,7 @@ function Stage2.Leave()
 	table.clear(conns)
 	StageKit.Clear()
 	Helpers.Leave()
+	StageProps.Leave()
 	table.clear(pillars)
 	ice, boss = nil, nil
 	if folder then

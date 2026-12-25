@@ -23,7 +23,7 @@ local hex = Color3.fromHex
 local WHITE, BLUE, RED, PURPLE, GREEN = Color3.new(1, 1, 1), hex("2F8CFF"), hex("FF2A3C"), hex("9A35FF"), hex("35F08A")
 local rng = FX.Rng
 
-local SkillShow = { Active = false }
+local SkillShow = { Active = false, Skill = nil :: string? }
 
 -- A technique sounds like its hero's element, unless it is one of these.
 local SOUNDS_LIKE: { [string]: string } = {
@@ -893,6 +893,7 @@ function SkillShow.Play(data: any, rig: any, team: { any }?)
 		return
 	end
 	SkillShow.Active = true
+	SkillShow.Skill = data.SkillId -- whose scene it is: the sword domain stays in its own caster's picture
 	Audio.Voice = SOUNDS_LIKE[team and data.Fusion.Id or data.SkillId or ""] or Fusion.ElementOf[data.HeroId]
 	Audio.Duck(true)
 	local done: { [string]: boolean } = {}

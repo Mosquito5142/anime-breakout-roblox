@@ -3,6 +3,7 @@
 -- over the whole street, a sweep over one side, both arms closing in, a lance down a lane that takes a heart.
 -- Now and then a helper bursts in with a scene, does one heavy technique and leaps away again (Visit): Utsuro cuts
 -- shields short, Yukihana freezes the street, Dondoro drums three volleys.
+-- Whenever the street runs empty he calls props onto it (Summon), so that the ball always has something to hit.
 -- Fairness: whatever lands on the players comes at least GAP apart and can be walked out of; he waits while a helper
 -- is there, and only one curse runs at a time.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,6 +38,7 @@ type Zone = {
 
 Shirogane.Cast = { "Utsuro", "Yukihana", "Dondoro" } -- the helpers he can call; another boss brings his own
 Shirogane.Plan = PLAN
+Shirogane.SweepsProps = true
 
 function Shirogane.new(engine: any, playerStates: { [Player]: any }, callbacks: BossAI.BossCallbacks, class: any?): any
 	local self = BossAI.new(engine, playerStates, callbacks, class or Shirogane)
@@ -45,6 +47,9 @@ function Shirogane.new(engine: any, playerStates: { [Player]: any }, callbacks: 
 	self.nextVisitAt = self.config.FirstVisit
 	self.rageDue = false
 	self.landings = {} :: { number }
+	self.nextSummonAt, self.lastSummonAt = self.config.Summon.First, 0
+	self.propsComing = 0
+	self.drawn = math.random(0, #self.config.Summon.Deck - 1) -- cards drawn from the deck so far
 	self.curseUntil = 0 -- a shortened shield or ice on the floor, never both
 	self.ice = nil :: { X: number, Width: number, Until: number }?
 	return self
@@ -89,6 +94,7 @@ function Shirogane:ClearProjectiles()
 	BossAI.ClearProjectiles(self)
 	table.clear(self.zones)
 	self.ice = nil
+	self.propsComing = 0
 end
 
 function Shirogane:OnPhase2()
@@ -105,7 +111,7 @@ end
 
 -- Nothing of his is in the air and no technique of the players is about to land or play.
 function Shirogane:Calm(): boolean
-	return #self.zones == 0 and #self.slashWaves == 0 and #self.pendingLasers == 0 and self.engine:IsCalm()
+	return self.propsComing == 0 and #self.zones == 0 and #self.slashWaves == 0 and #self.pendingLasers == 0 and self.engine:IsCalm()
 end
 
 function Shirogane:StepScenes()
@@ -129,8 +135,64 @@ function Shirogane:Step(dt: number)
 	if self.running then
 		self:StepCurses()
 		self:StepScenes()
+		self:StepSummon()
 	end
 end
+
+------------------------------------------------------------------ props
+function Shirogane:StepSummon()
+	local cfg = self.config.Summon
+	local now = self:Now()
+	if self.propsComing > 0 or self.gatesComing or self.engine:IsFrozen() then
+		return
+	end
+	local live = self.engine:GetActiveBlockCount()
+	local low = live < cfg.Low
+	if now < self.nextSummonAt and not (low and now >= self.lastSummonAt + cfg.Rush) then
+		return
+	end
+	if live >= 10 and (self.rageDue or self:VisitDue()) then
+		return -- a scene comes first, unless the street is nearly empty
+	end
+	-- a technique can wipe the whole street: then it takes as many as get it back to LowTo
+	local count = math.min(low and math.clamp(cfg.LowTo[self.phase] - live, cfg.Count[self.phase], cfg.Most) or cfg.Count[self.phase], cfg.Max - live)
+	if count >= 2 then
+		self:Summon(count)
+	end
+end
+
+-- Nothing of this touches the players: the props land far above their line and are marked on the floor first.
+function Shirogane:Summon(count: number)
+	local cfg = self.config.Summon
+	local now = self:Now()
+	self.lastSummonAt, self.nextSummonAt = now, now + cfg.Every[self.phase]
+	local types = {}
+	for i = 1, count do
+		types[i] = cfg.Deck[(self.drawn + i - 1) % #cfg.Deck + 1]
+	end
+	self.drawn += count
+	local spots = self.engine:FindPropSpots(types)
+	if #spots == 0 then
+		return
+	end
+	self.propsComing = #spots
+	-- enraged and with his arms free he wipes them in from one side instead
+	local sweep = self.phase == 2 and #self.zones == 0 and #self.pendingLasers == 0 and self.SweepsProps
+	if sweep then
+		self.nextAttackTimer = math.max(self.nextAttackTimer, cfg.Warning + 0.7)
+	end
+	warn({ Type = "Props", Spots = spots, Duration = cfg.Warning, Act = sweep and "sweep" or "snap", Side = math.random() < 0.5 and -1 or 1 })
+	self:Later(cfg.Warning, function()
+		self.propsComing = 0
+		for _, s in spots do
+			if self.engine:PropFits(s[2], s[3], GameConfig.BlockTypes[s[1]].Size) then -- a skill may have pushed something there
+				self:PropLanded(self.engine:Drop(s[1], s[2], s[3]))
+			end
+		end
+	end)
+end
+
+function Shirogane:PropLanded(_block: any) end
 
 ------------------------------------------------------------------ arms
 function Shirogane:StepZones()
@@ -288,6 +350,8 @@ function Shirogane:Visit()
 		show("HelperLeave", { Kind = kind })
 	end)
 	self.nextAttackTimer = stay + 0.8
+	self.nextSummonAt = math.max(self.nextSummonAt, self:Now() + stay + 0.3)
+	self.lastSummonAt = math.max(self.lastSummonAt, self:Now() + stay + 0.3 - self.config.Summon.Rush)
 	self.nextVisitAt = self:Now() + stay + self:VisitGap()
 end
 

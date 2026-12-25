@@ -1991,267 +1991,18 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 	end
 
-	-- Shadow Risers, the Green Spark Heir, the Roaring Wall Breaker, the Spiky Angler, the Silver Assassin, the Golden Sword Dancer, the Orange Gi Martial Artist, the Proud Royal Prince, the Crimson Hair Captain, the Orange Spike Soul Reaper and the Checkered Scar Swordsman: modules of their own
+	-- Shadow Risers, the Green Spark Heir, the Roaring Wall Breaker, the Spiky Angler, the Silver Assassin, the Golden Sword Dancer, the Orange Gi Martial Artist, the Proud Royal Prince, the Crimson Hair Captain, the Orange Spike Soul Reaper, the Checkered Scar Swordsman, the Shouting Anti-Magic Boy, the Golden Night Lord, the Sleepy Thunder Blade, the Spotted Hat Surgeon, the Haunted Ring Swordsman, the Spectacles Polearm Fighter and the Wind Spirit Prodigy: modules of their own
 	kit.begin, kit.watch, kit.cam, kit.street, kit.slam, kit.glint = begin, watch, cam, street, slam, glint
-	for _, name in { "AnimeScenesShadow", "AnimeScenesHeir", "AnimeScenesWallBreaker", "AnimeScenesSpikyAngler", "AnimeScenesSilverAssassin", "AnimeScenesGoldenDancer", "AnimeScenesOrangeFighter", "AnimeScenesRoyalPrince", "AnimeScenesCrimsonCaptain", "AnimeScenesOrangeReaper", "AnimeScenesCheckeredBlade" } do
+	for _, name in { "AnimeScenesShadow", "AnimeScenesHeir", "AnimeScenesWallBreaker", "AnimeScenesSpikyAngler", "AnimeScenesSilverAssassin", "AnimeScenesGoldenDancer", "AnimeScenesOrangeFighter", "AnimeScenesRoyalPrince", "AnimeScenesCrimsonCaptain", "AnimeScenesOrangeReaper", "AnimeScenesCheckeredBlade", "AnimeScenesAntiMagicBoy", "AnimeScenesGoldenNightLord", "AnimeScenesSleepyThunder", "AnimeScenesSpottedSurgeon", "AnimeScenesHauntedSwordsman", "AnimeScenesPolearmFighter", "AnimeScenesWindProdigy" } do
 		for id, scene in (require(script.Parent:WaitForChild(name)) :: any)(kit) do
 			scenes[id] = scene
 		end
 	end
 
-	------------------------------------------------------------------ Sea Rovers: Spotted Hat Surgeon
-	function scenes.PositionSwap(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.6, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.lh = reach(-0.6, 0.65, -1.2)
-			if k > 0.5 and c.once("snap") then FX.Ring(pos + V(0, 2.5, 0), 0.6, 9, color, 0.3); FX.Sound("zap", 1.7, 0.9) end
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.3, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			cam(pos + V(9, 6, 13), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.PiercingZone(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.7, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.lh = reach(-0.5, 0.75, -1.3)
-			if c.once("rm") then FX.Ring(pos + V(0, 0.5, 0), 1, 20, color, 0.55); FX.Sound("void", 1.4, 1.0, 0.5) end
-			cam(pos + V(5 + k * 4, 4 + k * 4, 9 + k * 6), pos + V(0, 3, 0), 54)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			cam(pos + V(11, 9, 17), pos + V(0, 3, -8), 62)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.LevitatingSlashZone(c)
-		local p, S, pos, color = begin(c, 2.0)
-		FX.Mood(hex("6FC4FF"), -0.15, 0.35, -0.15)
-		local dome = FX.Ball(pos + V(0, 3, 0), 1.5, color, 0.78, Enum.Material.SmoothPlastic)
-		keep(c, dome)
-		run(c, 1.0, function(k) -- 0.0-1.0: ถือดาบบนบ่า ยกมือซ้ายกางนิ้ว
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh, p.lh = reach(1.2, 0.55, 0.2), reach(-0.7, 0.75 * k, -1.1)
-			cam(pos + V(3.8, 3.8, 8), pos + V(0, 3.5, 0), 46)
-		end)
-		run(c, 2.2, function(k) -- 1.0-2.2: โดม Piercing Zone ขยายคลุมสนาม กล้องถอยออก
-			local e = out(k, 2)
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			dome.Size = V(1, 1, 1) * (2 + e * 56)
-			if c.once("expand") then FX.Sound("void", 1.1, 1.2, 0.8); FX.Shake(1.0) end
-			cam(pos + V(5 + e * 9, 5 + e * 9, 10 + e * 14), pos + V(0, 3, -6), 54 + e * 12)
-		end)
-		run(c, 3.0, function(k) -- 2.2-3.0: กำมือแล้วยกขึ้น บล็อกลอย
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			p.lh = reach(-0.6, 1.35, -0.8)
-			cam(pos + V(14, 14, 24), V(0, FLOOR + 5, -8), 66)
-		end)
-		run(c, c.data.HitAt, function(k) -- 3.0-3.6 (Hit): ฟันดาบครั้งเดียว
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-20))
-			p.rh = reach(-0.7, 0.1, -1.6, 0, 75)
-			if c.once("kslice") then slam(color, 2.4); FX.SpeedLines(0.45, color) end
-			cam(pos + V(12, 10, 20), V(0, FLOOR + 3, -10), 64)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-
-	------------------------------------------------------------------ Curse Wardens: Haunted Ring Swordsman
-	function scenes.MimicCopy(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.65, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.lh = reach(-0.4, 0.5, -1.1)
-			if k > 0.45 and c.once("cp") then FX.Ring(pos + V(0, 2.5, 0), 1, 10, color, 0.35); FX.Sound("void", 1.5, 0.9, 0.35) end
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.3, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-16))
-			cam(pos + V(9, 6, 13), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.SummonGuardianSpirit(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.75, function(k)
-			face(p, "Open", "Open")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.lh = reach(-0.5, 0.7, -1.1)
-			if k > 0.45 and c.once("guardian") then FX.Ring(pos + V(0, 0.5, 0), 1, 14, color, 0.45); FX.Sound("void", 0.8, 1.1, 0.55) end
-			cam(pos + V(5, 4.2, 9.5), pos + V(0, 3.5, 0), 52)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			cam(pos + V(10, 7, 15), pos + V(0, 3, -8), 62)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.GuardianSpiritRampage(c)
-		local p, S, pos, color = begin(c, 2.0)
-		FX.Mood(hex("B9D8F0"), -0.22, 0.35, -0.2)
-		local guardian = FX.Ball(pos + V(0, 1, 5), 1, hex("D8D6CF"), 0.18, Enum.Material.SmoothPlastic)
-		keep(c, guardian)
-		run(c, 1.0, function(k) -- 0.0-1.0: นักดาบแหวนกุมแหวนที่คอ หลับตา
-			face(p, "Closed", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.lh = reach(-0.2, 0.35, -0.8)
-			cam(pos + V(2.8, 3.8, 7.2 - k), pos + V(0, 3.6, 0), 44)
-		end)
-		run(c, 2.2, function(k) -- 1.0-2.2: เงาขยาย วิญญาณผู้พิทักษ์โผล่ขึ้น กล้องเงยตาม
-			local e = out(k, 2)
-			face(p, "Open", "Open")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			guardian.Size = V(1, 1, 1) * (2 + e * 11)
-			guardian.Position = pos + V(0, 2 + e * 7, 4.5)
-			if c.once("manifest") then FX.Ring(pos + V(0, 0.5, 4), 2, 18, color, 0.55); FX.Sound("void", 0.6, 1.4, 0.8); FX.Shake(1.6) end
-			cam(pos + V(6 + e * 5, 4 + e * 5, 11 + e * 8), guardian.Position, 56)
-		end)
-		run(c, 3.0, function(k) -- 2.2-3.0: วิญญาณผู้พิทักษ์ยกแขนทั้งสองขึ้น
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			guardian.Position = pos + V(0, 9.5 + k * 2.5, 2)
-			cam(pos + V(11, 10, 19), guardian.Position, 62)
-		end)
-		run(c, c.data.HitAt, function(k) -- 3.0-3.6 (Hit): ทุบพื้นครั้งแรก
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-18))
-			guardian.Position = (pos + V(0, 12, 2)):Lerp(pos + V(0, 4, -8), out(k, 2))
-			if c.once("slam1") then slam(color, 2.5); FX.SpeedLines(0.45, color) end
-			cam(pos + V(11, 9, 18), pos + V(0, 3, -10), 64)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-
-	------------------------------------------------------------------ Curse Wardens: Spectacles Polearm Fighter
-	function scenes.ThreeSectionStaff(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.6, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S, 0, rad(-12))
-			p.rh = reach(1.3, 0.3, -0.7, 0, -50)
-			cam(pos + V(4.5, 3.6, 8.5), pos + V(0, 3.2, 0), 50)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-22))
-			p.rh = reach(-0.5, 0.1, -1.5, 0, 60)
-			if c.once("staff") then FX.Ring(pos + V(0, 2, 0), 1, 10, color, 0.3); FX.Sound("hit", 1.2, 1.1); FX.Shake(1.0) end
-			cam(pos + V(8, 5.5, 12), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.SoulCleavingBlade(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.7, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh = reach(1.4, 0.2, -0.6, 0, -70)
-			cam(pos + V(4.8, 3.8, 8.8), pos + V(0, 3.2, 0), 50)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-18))
-			p.rh = reach(-0.8, 0.2, -1.5, 0, 85)
-			if c.once("ssk") then FX.Ring(pos + V(0, 2, 0), 1, 14, color, 0.35); FX.Sound("slash", 1.5, 1.2); FX.Shake(1.2) end
-			cam(pos + V(10, 6.5, 14), pos + V(0, 3, -6), 62)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.RicochetBladeDance(c)
-		local p, S, pos, color = begin(c, 2.0)
-		FX.Mood(hex("A8746A"), -0.18, 0.35, -0.15)
-		run(c, 1.0, function(k) -- 0.0-1.0: ถอดแว่นทิ้งลงพื้น
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.lh = reach(-0.3, 0.65 - k * 0.4, -0.9)
-			cam(pos + V(3.2, 3.8, 7.4 - k), pos + V(0, 3.5, 0), 44)
-		end)
-		run(c, 2.2, function(k) -- 1.0-2.2: กล้องหมุนรอบตัว ไอพลังสีขาว
-			local ang = k * pi * 1.5
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			if k > 0.4 and c.once("awake") then FX.Ring(pos + V(0, 0.5, 0), 1, 16, WHITE, 0.45); FX.Sound("wind", 1.3, 1.1, 0.5) end
-			cam(pos + V(sin(ang) * 8.5, 4.2, math.cos(ang) * 8.5), pos + V(0, 3.4, 0), 50)
-		end)
-		run(c, 3.0, function(k) -- 2.2-3.0: พุ่งเข้ากลางสนาม หมุนอาวุธ
-			p.swords = 1
-			p.cf = body(pos + V(0, 0, -k * 6), k * pi * 3, S, 0, rad(-20))
-			cam(pos + V(9, 6, 14), pos + V(0, 3, -6), 60)
-		end)
-		run(c, c.data.HitAt, function(k) -- 3.0-3.5 (Hit): ฟาดบอลกลายเป็นใบมีดหมุน
-			p.swords = 1
-			p.cf = body(pos + V(0, 0, -6), 0, S, 0, rad(-26))
-			p.rh = reach(-0.6, 0.2, -1.6, 0, 75)
-			if c.once("makiR") then slam(color, 2.4); FX.SpeedLines(0.45, WHITE) end
-			cam(pos + V(10, 7, 15), pos + V(0, 3, -8), 62)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-
 	------------------------------------------------------------------ Phantom Brawlers: Star Cap Delinquent
-	do -- him and the fighter behind him. Everything is painted, never lit: flat purple, lavender-white hits, ink edges
-		local EDGE, DEEP, SKIN, LILAC, PALE = hex("150F26"), hex("4A3390"), hex("6A4BB5"), hex("8E74D8"), hex("E8DEFF")
-		local GOLD, LEATHER, MANE = hex("E5C158"), hex("7B5233"), hex("17171B")
+	do -- him and the fighter behind him. Everything is painted, never lit: flat sea-teal, mint-white hits, ink edges
+		local EDGE, DEEP, SKIN, LILAC, PALE = hex("0C1F20"), hex("1C5F5E"), hex("2F8F8A"), hex("55B3AC"), hex("E0F5F2")
+		local SILVER, LEATHER, MANE = hex("D3D9E2"), hex("7B5233"), hex("17171B")
 		local AWAY = CFrame.new(0, -120, 0)
 		local AHEAD = V(0, 0, -1)
 		local function cel(q: any): any
@@ -2340,14 +2091,14 @@ return function(kit: any): { [string]: (any) -> () }
 				for i = 0, 2 do
 					add("chest", "ball", LILAC, V(0.44 - i * 0.03, 0.3, 0.2), CFrame.new(x * 0.23, -0.52 - i * 0.32, -0.47 + i * 0.015))
 				end
-				-- pauldrons: two sculpted plates over a gold rim
-				add("chest", "ball", GOLD, V(1.24, 0.3, 1.22), CFrame.new(x * 1.32, 0.46, 0) * A(0, 0, rad(-x * 24)))
+				-- pauldrons: two sculpted plates over a silver rim
+				add("chest", "ball", SILVER, V(1.24, 0.3, 1.22), CFrame.new(x * 1.32, 0.46, 0) * A(0, 0, rad(-x * 24)))
 				add("chest", "ball", LILAC, V(1.14, 0.92, 1.12), CFrame.new(x * 1.34, 0.6, 0) * A(0, 0, rad(-x * 24)))
 				add("chest", "ball", SKIN, V(0.86, 0.56, 0.86), CFrame.new(x * 1.46, 0.88, 0) * A(0, 0, rad(-x * 24)))
-				add("chest", "ball", GOLD, V(0.26, 0.26, 0.2), CFrame.new(x * 1.42, 0.62, -0.54))
+				add("chest", "ball", SILVER, V(0.26, 0.26, 0.2), CFrame.new(x * 1.42, 0.62, -0.54))
 			end
-			add("chest", "ball", GOLD, V(1.24, 0.24, 1.04), CFrame.new(0, -1.62, 0.02))
-			add("chest", "box", GOLD, V(0.4, 0.34, 0.14), CFrame.new(0, -1.62, -0.5))
+			add("chest", "ball", SILVER, V(1.24, 0.24, 1.04), CFrame.new(0, -1.62, 0.02))
+			add("chest", "box", SILVER, V(0.4, 0.34, 0.14), CFrame.new(0, -1.62, -0.5))
 			add("tail1", "box", LEATHER, V(0.58, 1.1, 0.1), CFrame.new(0, -0.1, -0.52) * A(rad(6), 0, 0))
 			-- no legs: it trails off into the one it belongs to
 			for i, s in { V(1.2, 1.15, 0.96), V(0.94, 1.1, 0.76), V(0.66, 1.05, 0.54), V(0.36, 1.0, 0.3) } do
@@ -2362,7 +2113,7 @@ return function(kit: any): { [string]: (any) -> () }
 			face3("ball", LILAC, V(0.62, 0.46, 0.62), 0, 0.16, -0.12)
 			face3("ball", SKIN, V(0.12, 0.26, 0.16), 0, 0.38, -0.46)
 			face3("ball", MANE, V(0.96, 0.74, 0.98), 0, 0.74, 0.08)
-			face3("ball", GOLD, V(0.98, 0.2, 1.04), 0, 0.68, -0.02)
+			face3("ball", SILVER, V(0.98, 0.2, 1.04), 0, 0.68, -0.02)
 			face3("box", PALE, V(0.15, 0.15, 0.08), 0, 0.68, -0.53, 45)
 			for x = -1, 1, 2 do
 				face3("ball", EDGE, V(0.32, 0.2, 0.1), x * 0.19, 0.46, -0.4, x * 14)
@@ -2388,7 +2139,7 @@ return function(kit: any): { [string]: (any) -> () }
 			for _, x in { 1, -1 } do
 				limbs[x] = {
 					upper = solid(m, "ball", SKIN), elbow = solid(m, "ball", DEEP), fore = solid(m, "ball", SKIN),
-					guard = solid(m, "tube", LEATHER), rimA = solid(m, "tube", GOLD), rimB = solid(m, "tube", GOLD),
+					guard = solid(m, "tube", LEATHER), rimA = solid(m, "tube", SILVER), rimB = solid(m, "tube", SILVER),
 					fist = dyed(m, "GiantFist", LILAC), plate = solid(m, "ball", LEATHER), f1 = solid(m, "tube", LILAC), f2 = solid(m, "tube", LILAC),
 				}
 			end
@@ -2704,7 +2455,7 @@ return function(kit: any): { [string]: (any) -> () }
 				else
 					local e = out((age - 0.17) / 0.3)
 					grade.Contrast, grade.Saturation, grade.Brightness = lerp(1, 0.42, e), lerp(-1, -0.72, e), -0.03
-					grade.TintColor = hex("C4B2FF")
+					grade.TintColor = hex("A9DEDA")
 				end
 			end
 			-- splinters of aura. They run on their own clock, so they can stop dead in the air
@@ -2907,175 +2658,6 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 	end
 
-	------------------------------------------------------------------ Phantom Brawlers: Golden Night Lord
-	function scenes.KnifeThrow(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.6, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh = reach(1.2, 0.6, -0.5)
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.3, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-16))
-			p.rh = reach(0.3, 0.3, -1.6)
-			if c.once("knives") then FX.Ring(pos + V(0, 2.5, -2), 0.8, 10, color, 0.3); FX.Sound("slash", 1.8, 1.0) end
-			cam(pos + V(8, 5.5, 12), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.PhantomBarrage(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.7, function(k)
-			face(p, "Open", "Smirk")
-			p.cf = body(pos, pi, S)
-			p.rh, p.lh = reach(0.7, 0.1, -0.7), reach(-0.7, 0.1, -0.7)
-			cam(pos + V(4.8, 3.8, 8.8), pos + V(0, 3.3, 0), 50)
-		end)
-		run(c, c.data.HitAt, function(k, dt, t)
-			p.cf = body(pos, 0, S, 0, rad(-14))
-			local alt = sin(t * 48)
-			p.rh = reach(0.8, 0.2, -1.1 - math.max(0, alt) * 0.6)
-			p.lh = reach(-0.8, 0.2, -1.1 - math.max(0, -alt) * 0.6)
-			if every(t, dt, 16) then FX.Burst(pos + V(0, 3, -4), "spark", 5, WHITE, color, 26, 0.9, 0.25); FX.Sound("hit", 1.35, 0.7) end
-			cam(pos + V(9, 6, 13), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.StoppedTimeRoadRoller(c)
-		local p, S, pos, color = begin(c, 2.1)
-		local aura = blaze(c, hex("9A7010"), hex("E8C24A"), 0.28)
-		FX.Mood(hex("E8C24A"), -0.18, 0.4, -0.25)
-		run(c, 1.0, function(k) -- 0.0-1.0: Golden Night Lord หันหลัง ค่อยๆ หันมายิ้ม
-			face(p, "Open", "Smirk")
-			p.cf = body(pos, k * pi, S)
-			p.rh, p.lh = reach(1.2, -0.2, 0), reach(-1.2, -0.2, 0)
-			if k > 0.65 and c.once("grin") then glint(pos + V(0.4, 4.1, -1.6), 3.2, hex("E8C24A")) end
-			cam(pos + V(3.2, 3.8, 7.8 - k * 1.2), pos + V(0, 3.6, 0), 44)
-		end)
-		run(c, 2.0, function(k, dt, t) -- 1.0-2.0: Stopped-Time Road Roller โผล่ ฉากเปลี่ยนโทนทอง
-			local e = out(k, 2)
-			p.cf = body(pos, pi, S)
-			p.rh, p.lh = reach(1.4, 1.1 * e, -0.2), reach(-1.4, 1.1 * e, -0.2)
-			aura(pos, 4.5 * e, 11 * e, t)
-			if c.once("toki") then
-				FX.Ring(pos + V(0, 2, 0), 2, 42, color, 0.65)
-				FX.Sound("void", 0.5, 1.5, 0.9); FX.Shake(1.8)
-			end
-			cam(pos + V(6 + e * 5, 5 + e * 4, 11 + e * 8), pos + V(0, 3.5, 0), 54)
-		end)
-		run(c, 2.8, function(k, dt, t) -- 2.0-2.8: มีดหลายเล่มลอยค้าง กล้องลอยผ่าน
-			p.cf = body(pos, 0, S)
-			p.rh, p.lh = reach(1.3, 1.2, -0.3), reach(-1.3, 1.2, -0.3)
-			if every(t, dt, 10) then
-				FX.Star(CFrame.new(pos + V(rng:NextNumber(-10, 10), 4, rng:NextNumber(-12, 0))), 3.5, hex("C9CED6"), 0.45)
-			end
-			cam(pos + V(10 - k * 6, 8, 16 - k * 6), pos + V(0, 3.5, -10), 60)
-		end)
-		run(c, c.data.HitAt, function(k) -- 2.8-3.8 (Hit): มีดพุ่งลง + รถบดถนนตกลงบนบอส
-			p.cf = body(pos, 0, S, 0, rad(-18))
-			p.rh = reach(0.5, 0.2, -1.6)
-			if c.once("roller") then slam(color, 3.0); FX.SpeedLines(0.55, color) end
-			cam(pos + V(12, 11, 20), c.data.BossPosition + V(0, 5, 0), 64)
-		end)
-		watch(c, function(k)
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-
-	------------------------------------------------------------------ Blade Corps: Sleepy Thunder Blade
-	function scenes.LightningLineDash(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.55, function(k)
-			face(p, "Closed", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S, -0.5, rad(20))
-			p.rh = reach(-0.4, -0.2, -0.6)
-			cam(pos + V(4.2, 3.2, 7.8), pos + V(0, 2.8, 0), 46)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-26))
-			p.rh = reach(1.3, 0.1, 0.8)
-			if c.once("zenq") then FX.Ring(pos + V(0, 2, -2), 0.8, 12, color, 0.3); FX.Sound("zap", 1.7, 1.1); FX.Shake(1.2) end
-			cam(pos + V(8, 5.5, 12), pos + V(0, 3, -10), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.SixfoldLightningDash(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.6, function(k)
-			face(p, "Closed", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S, -0.5, rad(18))
-			p.rh = reach(-0.4, -0.2, -0.6)
-			cam(pos + V(4.5, 3.4, 8.2), pos + V(0, 3.0, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k, dt, t)
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-24))
-			if every(t, dt, 10) then FX.Burst(pos + V(rng:NextNumber(-5, 5), 2.5, -5), "spark", 8, WHITE, color, 34, 1.1, 0.25); FX.Sound("zap", 1.8, 0.8) end
-			cam(pos + V(9, 6, 13), pos + V(0, 3, -8), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.ThunderWyrmZigzag(c)
-		local p, S, pos, color = begin(c, 2.1)
-		local aura = blaze(c, hex("F29A1F"), hex("FFE45C"), 0.26)
-		FX.Mood(hex("FFE45C"), -0.22, 0.45, -0.3)
-		run(c, 1.0, function(k) -- 0.0-1.0: นั่งคุกเข่าหลับตา มือจับด้าม ฉากหลังมืดลง
-			face(p, "Closed", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S, -0.6, rad(22))
-			p.rh = reach(-0.4, -0.2, -0.6)
-			cam(pos + V(3.5, 3.2, 7.2 - k * 1.2), pos + V(0, 2.8, 0), 42)
-		end)
-		run(c, 1.6, function(k) -- 1.0-1.6: ประกายไฟที่ด้ามดาบ ตาเปิด
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S, -0.5, rad(24))
-			if c.once("zenspark") then glint(pos + V(0.5, 3.4, -1.6), 3.6, hex("FFE45C")); FX.Sound("zap", 1.9, 1.0) end
-			cam(pos + V(3.2, 3.0, 6.0), pos + V(0, 2.9, 0), 44)
-		end)
-		run(c, 2.6, function(k, dt, t) -- 1.6-2.6: พุ่งออกไปเร็วมาก เหลือแค่เส้นแสง
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-28))
-			p.rh = reach(1.3, 0.1, 0.9)
-			aura(pos, 4.5, 11, t)
-			if every(t, dt, 12) then FX.Burst(pos + V(0, 2.5, -4 - k * 18), "spark", 10, WHITE, hex("FFE45C"), 38, 1.2, 0.3) end
-			cam(pos + V(9, 6, 13 - k * 12), pos + V(0, 3, -12 - k * 12), 62)
-		end)
-		run(c, c.data.HitAt, function(k) -- 2.6-3.4 (Hit): มังกรสายฟ้าผ่าทั้งถนนถึงบอส
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-22))
-			if c.once("zenhit") then slam(color, 2.8); FX.SpeedLines(0.55, hex("FFE45C")) end
-			cam(pos + V(11, 9, 18), c.data.BossPosition + V(0, 5, 0), 64)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-
 	------------------------------------------------------------------ Soul Wardens: Snow Dance Soul Maiden
 	function scenes.FrostRingDance(c)
 		local p, S, pos, color = begin(c)
@@ -3156,167 +2738,6 @@ return function(kit: any): { [string]: (any) -> () }
 		end)
 		watch(c, function(k)
 			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-
-	------------------------------------------------------------------ Grimoire Knights: Shouting Anti-Magic Boy
-	function scenes.ArmorBreakingBlackBlade(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.55, function(k)
-			face(p, "Open", "Roar")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh, p.lh = reach(0.3, 1.5, -0.4), reach(-0.3, 1.5, -0.4)
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.4, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, -0.3, rad(-18))
-			p.rh, p.lh = reach(0.2, 0.1, -1.6), reach(-0.2, 0.1, -1.6)
-			if c.once("astacut") then FX.Ring(pos + V(0, 2, -2), 1, 11, hex("8E1B1B"), 0.35); FX.Sound("slash", 0.8, 1.1); FX.Shake(1.2) end
-			cam(pos + V(9, 6, 13), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.ReturnStrikeBlackBlade(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.65, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh = reach(-0.6, 0.4, -1.1)
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.3, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-12))
-			p.rh = reach(1.2, 0.4, -1.3)
-			if c.once("astadeflect") then FX.Ring(pos + V(0, 2.5, -2), 1, 12, color, 0.35); FX.Sound("hit", 0.85, 1.1) end
-			cam(pos + V(9, 6, 13), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.GiantBlackBladeCharge(c)
-		local p, S, pos, color = begin(c, 2.1)
-		local aura = blaze(c, hex("1A0A0C"), hex("8E1B1B"), 0.28)
-		FX.Mood(hex("8E1B1B"), -0.28, 0.5, -0.35)
-		run(c, 1.0, function(k) -- 0.0-1.0: ยืนถือดาบ ตะโกน
-			face(p, "Open", "Roar")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh = reach(1.1, 0.8, 0.3)
-			cam(pos + V(3.8, 3.8, 8.0 - k * 1.2), pos + V(0, 3.6, 0), 44)
-		end)
-		run(c, 2.2, function(k, dt, t) -- 1.0-2.2: พลังต้านเวทสีดำพุ่งขึ้น กล้องหมุนรอบ
-			local e = out(k, 2)
-			p.swords = 1
-			p.cf = body(pos, pi, S, 0.3 * e)
-			p.rh, p.lh = reach(1.4, 0.7, -0.3), reach(-1.4, 0.7, -0.3)
-			aura(pos, 5.2 * e, 12 * e, t)
-			if c.once("blackform") then FX.Ring(pos + V(0, 1.5, 0), 2, 24, hex("8E1B1B"), 0.6); FX.Sound("void", 0.6, 1.4, 0.8); FX.Shake(1.8) end
-			cam(pos + V(9 * sin(k * 2.4), 4.5 + e * 2, 9 * cos(k * 2.4)), pos + V(0, 3.5, 0), 54)
-		end)
-		run(c, 3.2, function(k) -- 2.2-3.2: ยกดาบขึ้นเหนือหัว
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			p.rh, p.lh = reach(0.3, 1.65, -0.3), reach(-0.3, 1.65, -0.3)
-			cam(pos + V(8, 6.5, 13), pos + V(0, 4, -3), 56)
-		end)
-		run(c, c.data.HitAt, function(k) -- 3.2-3.7 (Hit): ฟาดดาบลงพื้น คลื่นดำยักษ์พุ่งไปหาบอส
-			p.swords = 1
-			p.cf = body(pos, 0, S, -0.4, rad(-24))
-			p.rh, p.lh = reach(0.2, 0.0, -1.8), reach(-0.2, 0.0, -1.8)
-			if c.once("blackhit") then slam(hex("8E1B1B"), 3.0); FX.SpeedLines(0.55, hex("8E1B1B")) end
-			cam(pos + V(11, 9, 18), c.data.BossPosition + V(0, 5, 0), 64)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-
-	------------------------------------------------------------------ Grimoire Knights: Wind Spirit Prodigy
-	function scenes.ToweringTornado(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.65, function(k)
-			face(p, "Open", "Smirk")
-			p.cf = body(pos, pi, S)
-			p.rh = reach(0.8, 1.3, -0.3)
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.4, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.cf = body(pos, 0, S)
-			p.rh = reach(0.9 * cos(k * 6.28), 1.3, -0.6 + 0.5 * sin(k * 6.28))
-			if c.once("tornado") then FX.Ring(pos + V(0, 2, -2), 1, 12, color, 0.4); FX.Sound("slash", 1.5, 0.9) end
-			cam(pos + V(9, 6, 13), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.TailwindRescue(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.6, function(k)
-			face(p, "Open", "Smirk")
-			p.cf = body(pos, pi, S)
-			p.lh = reach(-0.8, 0.4, -1.2)
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.3, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.cf = body(pos, 0, S)
-			p.lh = reach(-0.5, 0.5, -1.5)
-			if c.once("sylphcast") then FX.Ring(pos + V(0, 2.5, -2), 1, 10, color, 0.35); FX.Sound("zap", 1.6, 0.9) end
-			cam(pos + V(8, 5.5, 12), pos + V(0, 3, -6), 60)
-		end)
-		watch(c, function(k)
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.GaleArrowDive(c)
-		local p, S, pos, color = begin(c, 2.1)
-		local aura = blaze(c, hex("7FBF8A"), hex("DFF5E1"), 0.28)
-		FX.Mood(hex("A8E0B0"), -0.1, 0.32, -0.18)
-		run(c, 1.0, function(k) -- 0.0-1.0: ยกมือ ภูตลมบินวนรอบ
-			face(p, "Open", "Smirk")
-			p.cf = body(pos, pi, S)
-			p.rh = reach(0.8, 1.1, -0.5)
-			cam(pos + V(4.0, 3.8, 8.2 - k * 1.2), pos + V(0, 3.6, 0), 44)
-		end)
-		run(c, 2.2, function(k, dt, t) -- 1.0-2.2: ภูตลมรวมร่าง กางปีกลม กล้องหมุน
-			local e = out(k, 2)
-			p.cf = body(pos, pi, S, 0.4 * e)
-			p.rh, p.lh = reach(1.5, 0.8, -0.2), reach(-1.5, 0.8, -0.2)
-			aura(pos, 4.8 * e, 11 * e, t)
-			if c.once("galedive") then FX.Ring(pos + V(0, 2, 0), 1.5, 22, hex("DFF5E1"), 0.6); FX.Sound("slash", 1.35, 1.1) end
-			cam(pos + V(8 * sin(k * 2.2), 4.5 + e * 2, 8 * cos(k * 2.2)), pos + V(0, 3.6, 0), 54)
-		end)
-		run(c, 3.0, function(k) -- 2.2-3.0: ขึ้นธนูลม เล็งไปทางบอส
-			p.cf = body(pos, 0, S)
-			p.lh = reach(-0.4, 0.4, -1.6)
-			p.rh = reach(0.8, 0.45, -0.4)
-			cam(pos + V(7, 5.5, 12), c.data.BossPosition + V(0, 4, 0), 56)
-		end)
-		run(c, c.data.HitAt, function(k) -- 3.0-3.5 (Hit): ปล่อยลูกธนูลม กล้องตามลูกธนู
-			p.cf = body(pos, 0, S, 0, rad(-14))
-			p.lh = reach(-0.4, 0.4, -1.6)
-			p.rh = reach(1.2, 0.45, 0.2)
-			if c.once("yunohit") then slam(color, 2.5); FX.SpeedLines(0.5, hex("DFF5E1")) end
-			cam(pos + V(10, 8, 16), c.data.BossPosition + V(0, 5, 0), 62)
-		end)
-		watch(c, function(k)
 			p.cf = body(pos, 0, S)
 			street(c, k)
 		end)

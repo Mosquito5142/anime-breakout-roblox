@@ -14,6 +14,7 @@ local FX = require(script.Parent:WaitForChild("FX"))
 local Helpers = require(script.Parent:WaitForChild("Helpers"))
 local Rig = require(script.Parent:WaitForChild("Rig"))
 local StageKit = require(script.Parent:WaitForChild("StageKit"))
+local StageProps = require(script.Parent:WaitForChild("StageProps"))
 
 local FLOOR, PADDLE_Z = GameConfig.ARENA_ORIGIN.Y, GameConfig.PADDLE_Z
 local V, A, rad, sin, hex = Vector3.new, CFrame.Angles, math.rad, math.sin, Color3.fromHex
@@ -394,6 +395,12 @@ local WARN: { [string]: (any) -> () } = {
 			end
 		end)
 	end,
+	Props = function(d)
+		if act == "" or StageKit.Now - actAt > actLen + 0.6 then -- an attack of his keeps its own gesture
+			play("call", d.Duration)
+		end
+		StageProps.Call(d, "rise", d.Side)
+	end,
 	Gates = function(d)
 		play("gates", d.Duration)
 		for i, s in d.Spots do
@@ -484,6 +491,7 @@ function Stage3.Enter(arena: Instance)
 		hands[s].Parent = f
 	end
 	Helpers.Enter(f)
+	StageProps.Enter(f, arena:WaitForChild("Blocks"))
 	boss = Rig.new("Verdan", BOSS_JOINTS, f, 1)
 	boss.joints.Eyes.part.Material = Enum.Material.Neon
 	local line = Instance.new("Highlight")
@@ -514,6 +522,7 @@ function Stage3.Enter(arena: Instance)
 				fl.part.CFrame = fl.cf * A(0, t * 2 + i, 0)
 			end
 			Helpers.Step(step)
+			StageProps.Step()
 		end),
 		(Remotes.BossAttackWarning :: RemoteEvent).OnClientEvent:Connect(function(d: any)
 			local fn = type(d) == "table" and WARN[d.Type]
@@ -550,6 +559,7 @@ function Stage3.Leave()
 	end
 	showRune(false)
 	Helpers.Leave()
+	StageProps.Leave()
 	boss = nil
 	if folder then
 		folder:Destroy()

@@ -1,0 +1,11 @@
+# Hero Hair / Bald-Crown Polish (All Affected Heroes)
+
+Boss noticed from the top-down gameplay camera that several hero models show a bald skin-colored patch on top of the head (`ShadowSummoner`, and other spiky/low-crown heroes where the top of the `Body` sphere pokes through the crown of the hair mesh).
+
+## Requirements
+1. Audit ALL 36 heroes in `ReplicatedStorage.Kit` from both **top-down gameplay angle** AND **front / ViewportFrame UI card** (remember: `ViewportFrame` UI cards do NOT render `SpecialMesh` on `PartType.Block` — any crown fix MUST look clean in BOTH 3D gameplay AND the ViewportFrame hero cards!).
+2. For every hero whose hair exposes a bald skin circle on top (e.g., `ShadowSummoner`, `CurseTyrant`, and any other anime-roster or newer heroes):
+   - Properly lift/adjust the hair mesh (`_Hair` / `_HairL`) or use a clean `Enum.PartType.Ball` (NOT `Block` + `SpecialMesh`, which breaks in `ViewportFrame`!) or update the Blender hair mesh / Kit crown so the top of the head is cleanly covered by hair.
+   - Make sure the face, eyes, and forehead are NEVER obstructed in front view or UI ViewportFrame cards.
+3. Capture before/after screenshots showing BOTH top-down gameplay view AND the lobby UI hero cards (`ViewportFrame`) to verify zero bald spots and zero visual artifacts.
+4. Sync `Studio == src` and save place (NEVER publish, NEVER git commit/push).

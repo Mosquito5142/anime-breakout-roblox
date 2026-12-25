@@ -400,7 +400,7 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 		local blades = {}
 		for i = 1, 6 do
-			blades[i] = prop(c, i % 3 == 0 and "Katana_White" or i % 3 == 1 and "Katana_Red" or "Katana_Green")
+			blades[i] = prop(c, i % 3 == 0 and "Sword_BladeM" or i % 3 == 1 and "Sword_BladeR" or "Sword_BladeL")
 		end
 		-- the six extra swords stand in a ring around `cf`, points along its front
 		local function fan(cf: CFrame, r: number, size: number, tilt: number)

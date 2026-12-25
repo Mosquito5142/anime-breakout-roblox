@@ -73,6 +73,8 @@ type BlockObj = {
 	destroyed: boolean,
 	brittleUntil: number?,
 	bigBang: any?,
+	ward: boolean?, -- takes one hit for the block (LV3)
+	onBreak: (() -> ())?,
 }
 
 type BallObj = {
@@ -509,6 +511,59 @@ function BreakoutEngine:FindObstacleSpot(halfW: number, halfD: number): (number?
 	return nil, nil
 end
 
+-- Props a boss calls in stand between the boss and the open middle, where cars, ice and gates go.
+local PROP_MIN_Z, PROP_MAX_Z, PROP_GAP, PROP_LANE = -20, 7, 1.1, 9
+function BreakoutEngine:PropFits(x: number, z: number, size: Vector3): boolean
+	for _, b in self.blocks do
+		if not b.destroyed and math.abs(b.x - x) < b.halfW + size.X / 2 + PROP_GAP and math.abs(b.z - z) < b.halfD + size.Z / 2 + PROP_GAP then
+			return false
+		end
+	end
+	for _, g in (self :: any).portals or {} do
+		if math.abs(g.x - x) < 5 + size.X / 2 and math.abs(g.z - z) < 5 + size.Z / 2 then
+			return false
+		end
+	end
+	return true
+end
+
+-- Free spots for these block types, { type, x, z }; fewer when there is no room. One lane from the players to the
+-- boss is never built over: the one with the least in it, so once a lane is open one always stays open.
+function BreakoutEngine:FindPropSpots(types: { string }): { { any } }
+	local lane, least = 0, math.huge
+	for _ = 1, 16 do
+		local x = math.random(-25, 25)
+		local n = 0
+		for _, b in self.blocks do
+			if not b.destroyed and math.abs(b.x - x) < b.halfW + PROP_LANE / 2 then
+				n += 1
+			end
+		end
+		if n < least then
+			lane, least = x, n
+		end
+	end
+	local spots: { { any } } = {}
+	for _, id in types do
+		local size: Vector3 = GameConfig.BlockTypes[id].Size
+		for _ = 1, 30 do
+			local reach = self.halfWidth - size.X / 2 - 0.6
+			local x = math.random() * reach * 2 - reach
+			local z = math.random() * (PROP_MAX_Z - PROP_MIN_Z) + PROP_MIN_Z
+			local free = math.abs(x - lane) >= (PROP_LANE + size.X) / 2 and self:PropFits(x, z, size)
+			for _, s in spots do
+				local other: Vector3 = GameConfig.BlockTypes[s[1]].Size
+				free = free and (math.abs(s[2] - x) >= (size.X + other.X) / 2 + PROP_GAP or math.abs(s[3] - z) >= (size.Z + other.Z) / 2 + PROP_GAP)
+			end
+			if free then
+				table.insert(spots, { id, x, z })
+				break
+			end
+		end
+	end
+	return spots
+end
+
 -- A thrown car has landed: from now on it is an obstacle like any other block.
 function BreakoutEngine:LandCar(x: number, z: number, mesh: string, yaw: number)
 	self:Drop("Car", x, z, mesh, yaw)
@@ -722,14 +777,27 @@ function BreakoutEngine:AddTeamGauge(amount: number)
 	self.teamGauge = math.clamp(self.teamGauge + amount * self.rules.GaugeMult, 0, GameConfig.TEAM_SYNC_MAX)
 end
 
+-- A ward takes one hit, whatever its strength, and is gone. The client draws it from the attribute.
+function BreakoutEngine:SetWard(block: BlockObj, on: boolean)
+	block.ward = on or nil
+	block.part:SetAttribute("Ward", block.ward)
+end
+
 function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: Player?, fromBomb: boolean?)
 	if block.destroyed then
+		return
+	end
+	local cfg = GameConfig.BlockTypes[block.typeId] or GameConfig.BlockTypes.Normal
+	local kind = cfg.Kind or block.typeId
+	if block.ward and not self._antiMagicHit then
+		self:SetWard(block, false)
+		self:AddEnergy(attacker, cfg.HitEnergy or 0)
 		return
 	end
 
 	-- แรงกดดันราชา (Crimson Hair Captain Q): บล็อกทั้งสนามรับดาเมจ x2 และบล็อก Armored แตกในครั้งเดียว
 	if self.powers._conquerorUntil and self.clock:Now() < self.powers._conquerorUntil then
-		if block.typeId == "Armored" then
+		if kind == "Armored" then
 			damage = math.max(damage * 2, block.hp)
 		else
 			damage *= 2
@@ -737,7 +805,7 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 	end
 
 	-- พลังต้านเวท (Shouting Anti-Magic Boy Q/R): ทำลายบล็อก Armored ทันทีไม่สน HP ที่เหลือ
-	if self._antiMagicHit and block.typeId == "Armored" then
+	if self._antiMagicHit and kind == "Armored" then
 		damage = math.max(damage, block.hp)
 	end
 
@@ -748,7 +816,6 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 
 	block.hp -= damage
 	local worldPos = Vector3.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z)
-	local cfg = GameConfig.BlockTypes[block.typeId] or GameConfig.BlockTypes.Normal
 
 	if block.hp <= 0 then
 		block.destroyed = true
@@ -760,12 +827,15 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 		if not self.running then
 			return
 		end
+		if block.onBreak then
+			block.onBreak()
+		end
 		self.combo += 1
 		if attacker and self.callbacks.onCount then
 			self.callbacks.onCount(attacker, "blocks")
 		end
 		-- บล็อก Energy ที่ถูกมีดของ Golden Night Lord ปักไว้จะไม่ให้พลังงานเพิ่ม
-		local energyAward = (block.typeId == "Energy") and (block.pinned and 0 or ENERGY_BLOCK_GAIN) or (cfg.EnergyGain or 4)
+		local energyAward = (kind == "Energy") and (block.pinned and 0 or ENERGY_BLOCK_GAIN) or (cfg.EnergyGain or 4)
 		self:AddEnergy(attacker, energyAward)
 		self:AddTeamGauge(cfg.TeamSyncGain or 2)
 
@@ -774,7 +844,7 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 			Position = worldPos,
 			Color = cfg.Color,
 			Damage = damage,
-			BlockType = block.typeId,
+			BlockType = kind,
 			IsBomb = block.typeId == "Bomb",
 			Sliced = self.slicing == true,
 		})
@@ -805,6 +875,7 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 			end
 		end
 	else
+		self:AddEnergy(attacker, cfg.HitEnergy or 0)
 		self:UpdateBlockCFrame(block)
 		if cfg.Actor then
 			block.part:SetAttribute("HP", block.hp)
@@ -963,8 +1034,19 @@ function BreakoutEngine:StepCasts(now: number)
 end
 
 -- Holds the match for the skill's cutscene; it lands at HitAt. `chain`: how many techniques in a row this makes.
-function BreakoutEngine:PlayScene(player: Player, skill: any, primaryBall: BallObj, chain: number)
-	local hero = self.playerStates[player].hero
+-- A technique the Haunted Ring Swordsman copied, staged just as `source` casts it. False in a team raid, where a
+-- Q or E has no scene.
+function BreakoutEngine:PlayCopied(player: Player, skill: any, source: any, ball: BallObj): boolean
+	if self.rules.Team or not source or not self.playerStates[player] then
+		return false
+	end
+	self:PlayScene(player, skill, ball, 1, source)
+	return true
+end
+
+-- `source`: the hero a copied technique belongs to
+function BreakoutEngine:PlayScene(player: Player, skill: any, primaryBall: BallObj, chain: number, source: any?)
+	local hero = source or self.playerStates[player].hero
 	if chain > 1 then
 		local bonus = UltimateQueue.Bonus(chain)
 		skill = table.clone(skill)
@@ -1008,6 +1090,7 @@ function BreakoutEngine:PlayScene(player: Player, skill: any, primaryBall: BallO
 		PlayerName = player.Name,
 		UserId = player.UserId,
 		Chain = chain,
+		Mimic = source ~= nil or nil,
 	})
 
 	self.clock:After(hitAt, function()
@@ -1364,10 +1447,10 @@ function BreakoutEngine:Step(dt: number)
 				end
 			end
 
-			-- ภูตลมช่วย (WindProdigy E): บอลหลักที่วิ่งลงผ่านเส้น Z = 30 ถูกพัดกลับขึ้นไปหาบอสหนึ่งครั้ง
-			if not ball.isClone and ball.vz > 0 and ball.z >= 30 and ball.z <= GameConfig.LOSE_Z then
+			-- ภูตลมช่วย (WindProdigy E): บอลหลักที่หลุดหลังแป้น (Z >= 37) ก่อนเส้นแพ้ ถูกพัดกลับขึ้นไปหาบอสหนึ่งครั้ง
+			if not ball.isClone and ball.vz > 0 and ball.z >= 37 and ball.z <= GameConfig.LOSE_Z then
 				if HeroPowers.CheckSylphSave and HeroPowers.CheckSylphSave(self, ball) then
-					ball.z = math.min(ball.z, 29.5)
+					ball.z = math.min(ball.z, 36.5)
 					self:SnapBallTowardBoss(ball, 1.1)
 					break
 				end

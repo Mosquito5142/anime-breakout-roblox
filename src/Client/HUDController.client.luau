@@ -80,6 +80,7 @@ local isRollingGacha: boolean = false
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local shownCoins: number? = nil
 local Thumb = require(script.Parent:WaitForChild("Thumb"))
+local SkillArt = require(script.Parent:WaitForChild("SkillArt"))
 local COMIC = Font.new("rbxasset://fonts/families/Bangers.json")
 
 local function addCorner(parent: Instance, radius: number)
@@ -823,35 +824,23 @@ stunnedBadge.Parent = matchContainer
 addCorner(stunnedBadge, 10)
 addStroke(stunnedBadge, COLORS.Crimson, 2, 0.05)
 
-local combatDock = Instance.new("Frame")
-combatDock.Name = "CombatDock"
-combatDock.AnchorPoint = Vector2.new(0.5, 1)
-combatDock.Position = UDim2.new(0.5, 0, 1, -14)
-combatDock.Size = UDim2.new(0, 600, 0, 122)
-combatDock.BackgroundColor3 = COLORS.BgDark
-combatDock.BackgroundTransparency = 0.14
-combatDock.Parent = matchContainer
-if not game:GetService("UserInputService").TouchEnabled then
-	local dockScale = Instance.new("UIScale") -- full size only where cards are tapped
-	dockScale.Scale = 0.86
-	dockScale.Parent = combatDock
-end
-addCorner(combatDock, 16)
-addStroke(combatDock, COLORS.StrokeSubtle, 2, 0.25)
-
+-- Bottom-edge ultra-slim Energy & Team Sync rail (leaves center arena & paddle 100% open!)
 local barsRow = Instance.new("Frame")
+barsRow.Name = "BottomGaugeRail"
 barsRow.BackgroundTransparency = 1
-barsRow.Position = UDim2.new(0, 14, 0, 10)
-barsRow.Size = UDim2.new(1, -28, 0, 22)
-barsRow.Parent = combatDock
+barsRow.AnchorPoint = Vector2.new(0.5, 1)
+barsRow.Position = UDim2.new(0.5, 0, 1, -4)
+barsRow.Size = UDim2.new(1, -16, 0, 18)
+barsRow.Parent = matchContainer
 
 local energyBarBg = Instance.new("Frame")
 energyBarBg.Position = UDim2.fromScale(0, 0)
-energyBarBg.Size = UDim2.new(0.58, -6, 1, 0)
-energyBarBg.BackgroundColor3 = Color3.fromRGB(16, 30, 46)
+energyBarBg.Size = UDim2.new(0.5, -4, 1, 0)
+energyBarBg.BackgroundColor3 = Color3.fromRGB(16, 26, 40)
+energyBarBg.BackgroundTransparency = 0.12
 energyBarBg.Parent = barsRow
 addCorner(energyBarBg, 6)
-addStroke(energyBarBg, COLORS.Cyan, 1, 0.4)
+addStroke(energyBarBg, COLORS.Ink, 2, 0)
 
 local energyBarFill = Instance.new("Frame")
 energyBarFill.Size = UDim2.fromScale(0, 1)
@@ -865,18 +854,20 @@ energyText.Size = UDim2.fromScale(1, 1)
 energyText.Font = Enum.Font.GothamBlack
 energyText.Text = "พลังงาน 0"
 energyText.TextColor3 = COLORS.TextMain
-energyText.TextSize = 16
-energyText.TextStrokeTransparency = 0.4
+energyText.TextSize = 13
+energyText.TextStrokeColor3 = COLORS.Ink
+energyText.TextStrokeTransparency = 0.15
 energyText.ZIndex = 3
 energyText.Parent = energyBarBg
 
 local syncBarBg = Instance.new("Frame")
-syncBarBg.Position = UDim2.new(0.58, 6, 0, 0)
-syncBarBg.Size = UDim2.new(0.42, -6, 1, 0)
-syncBarBg.BackgroundColor3 = Color3.fromRGB(40, 34, 16)
+syncBarBg.Position = UDim2.new(0.5, 4, 0, 0)
+syncBarBg.Size = UDim2.new(0.5, -4, 1, 0)
+syncBarBg.BackgroundColor3 = Color3.fromRGB(36, 30, 16)
+syncBarBg.BackgroundTransparency = 0.12
 syncBarBg.Parent = barsRow
 addCorner(syncBarBg, 6)
-addStroke(syncBarBg, COLORS.Gold, 1, 0.4)
+addStroke(syncBarBg, COLORS.Ink, 2, 0)
 
 local syncBarFill = Instance.new("Frame")
 syncBarFill.Size = UDim2.fromScale(0, 1)
@@ -890,118 +881,168 @@ syncText.Size = UDim2.fromScale(1, 1)
 syncText.Font = Enum.Font.GothamBlack
 syncText.Text = "ท่ารวม 0%"
 syncText.TextColor3 = COLORS.TextMain
-syncText.TextSize = 15
-syncText.TextStrokeTransparency = 0.4
+syncText.TextSize = 13
+syncText.TextStrokeColor3 = COLORS.Ink
+syncText.TextStrokeTransparency = 0.15
 syncText.ZIndex = 3
 syncText.Parent = syncBarBg
 
-local skillsRow = Instance.new("Frame")
-skillsRow.BackgroundTransparency = 1
-skillsRow.Position = UDim2.new(0, 14, 0, 40)
-skillsRow.Size = UDim2.new(1, -28, 0, 72)
-skillsRow.Parent = combatDock
+-- Floating circular skill cluster in the bottom-right corner (no modal box; Dash is the biggest prime corner orb!)
+local isTouchDevice = game:GetService("UserInputService").TouchEnabled
+local skillCluster = Instance.new("Frame")
+skillCluster.Name = "SkillCluster"
+skillCluster.BackgroundTransparency = 1
+skillCluster.AnchorPoint = Vector2.new(1, 1)
+skillCluster.Position = UDim2.new(1, -18, 1, -30)
+skillCluster.Size = UDim2.fromOffset(200, 270)
+skillCluster.Parent = matchContainer
+lobbyScale(skillCluster, 1050, 0.96)
 
-local skillsLayout = Instance.new("UIListLayout")
-skillsLayout.FillDirection = Enum.FillDirection.Horizontal
-skillsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-skillsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-skillsLayout.Padding = UDim.new(0, 8)
-skillsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 local SKILL_BLURB: { [string]: string } = {}
 for _, h in GameConfig.Heroes do
 	for _, sk in h.Skills do
 		SKILL_BLURB[sk.Behavior] = sk.Blurb
 	end
 end
-local SKILL_ORDER = { Dash = 1, Q = 2, E = 3, R = 4, TeamSync = 5 }
-skillsLayout.Parent = skillsRow
+
+-- Positions anchored from bottom-right corner of skillCluster: Dash (SPC) is the largest primary orb!
+local ORB_LAYOUT: { [string]: { Size: number, X: number, Y: number } } = {
+	Dash     = { Size = 88, X = 0,    Y = 0 },
+	Q        = { Size = 68, X = -104, Y = -6 },
+	E        = { Size = 68, X = -96,  Y = -90 },
+	R        = { Size = 72, X = -4,   Y = -104 },
+	TeamSync = { Size = 62, X = -6,   Y = -190 },
+}
 
 type SkillCardRef = {
 	Button: TextButton,
 	Stroke: UIStroke,
 	KeyBadge: TextLabel,
-	NameLabel: TextLabel,
+	KeyStroke: UIStroke,
+	IconHolder: Frame,
+	CostPill: Frame,
+	CostStroke: UIStroke,
 	CostLabel: TextLabel,
 	Cost: number,
 	UsesTeamGauge: boolean,
 	Accent: Color3,
+	SkillId: string,
+	LastReady: boolean?,
 }
 
 local skillCards: { [string]: SkillCardRef } = {}
 
-local function createSkillCard(id: string, keyText: string, title: string, cost: number, accent: Color3, usesTeam: boolean, onClick: () -> ())
+local function createSkillOrb(id: string, keyText: string, skillId: string, cost: number, accent: Color3, usesTeam: boolean, onClick: () -> ())
+	local spec = ORB_LAYOUT[id] or { Size = 68, X = 0, Y = 0 }
+	local sz = spec.Size
+
 	local btn = Instance.new("TextButton")
-	btn.Name = id .. "Card"
-	btn.LayoutOrder = SKILL_ORDER[id] or 9
-	btn.Size = UDim2.new(0, 108, 0, 68)
-	btn.BackgroundColor3 = COLORS.BgCard
-	btn.AutoButtonColor = true
+	btn.Name = id .. "Orb"
+	btn.AnchorPoint = Vector2.new(1, 1)
+	btn.Position = UDim2.new(1, spec.X, 1, spec.Y)
+	btn.Size = UDim2.fromOffset(sz, sz)
+	btn.BackgroundColor3 = COLORS.BgDark
+	btn.BackgroundTransparency = 0.08
+	btn.AutoButtonColor = false
 	btn.Text = ""
-	btn.Parent = skillsRow
-	addCorner(btn, 10)
-	local stroke = addStroke(btn, COLORS.StrokeSubtle, 2, 0.35)
+	btn.ZIndex = 4
+	btn.Parent = skillCluster
+	addCorner(btn, sz)
+	local stroke = addStroke(btn, accent, 3.5, 0)
+	LobbyShow.Juice(btn)
+
+	-- Inner dark backing ring for crisp ink contrast
+	local inner = Instance.new("Frame")
+	inner.Name = "Inner"
+	inner.AnchorPoint = Vector2.new(0.5, 0.5)
+	inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.Size = UDim2.new(1, -6, 1, -6)
+	inner.BackgroundTransparency = 1
+	inner.ZIndex = 4
+	inner.Parent = btn
+	addCorner(inner, sz)
+	addStroke(inner, COLORS.Ink, 2, 0.25)
+
+	local iconHolder = Instance.new("Frame")
+	iconHolder.Name = "Icon"
+	iconHolder.BackgroundTransparency = 1
+	iconHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+	iconHolder.Position = UDim2.fromScale(0.5, 0.48)
+	iconHolder.Size = UDim2.fromScale(0.76, 0.76)
+	iconHolder.ZIndex = 5
+	iconHolder.Parent = btn
 
 	local keyBadge = Instance.new("TextLabel")
-	keyBadge.Position = UDim2.new(0, 6, 0, 5)
-	keyBadge.Size = UDim2.new(0, 32, 0, 18)
-	keyBadge.BackgroundColor3 = accent
+	keyBadge.Name = "KeyBadge"
+	keyBadge.AnchorPoint = Vector2.new(0.5, 0.5)
+	keyBadge.Position = UDim2.new(0.14, 0, 0.14, 0)
+	keyBadge.Size = UDim2.fromOffset(if #keyText >= 3 then 34 else 24, 18)
+	keyBadge.BackgroundColor3 = COLORS.BgDark
 	keyBadge.Font = Enum.Font.GothamBlack
 	keyBadge.Text = keyText
-	keyBadge.TextColor3 = COLORS.BgDark
-	keyBadge.TextSize = 14
+	keyBadge.TextColor3 = COLORS.TextMain
+	keyBadge.TextSize = 11
+	keyBadge.ZIndex = 8
+	keyBadge.Visible = not isTouchDevice
 	keyBadge.Parent = btn
-	addCorner(keyBadge, 5)
+	addCorner(keyBadge, 6)
+	local keyStroke = addStroke(keyBadge, accent, 2, 0)
+
+	local costPill = Instance.new("Frame")
+	costPill.Name = "CostPill"
+	costPill.AnchorPoint = Vector2.new(0.5, 0.5)
+	costPill.Position = UDim2.new(0.5, 0, 0.96, 0)
+	costPill.Size = UDim2.fromOffset(44, 18)
+	costPill.BackgroundColor3 = COLORS.BgDark
+	costPill.ZIndex = 8
+	costPill.Parent = btn
+	addCorner(costPill, 9)
+	local costStroke = addStroke(costPill, accent, 2, 0)
 
 	local costLbl = Instance.new("TextLabel")
-	costLbl.AnchorPoint = Vector2.new(1, 0)
-	costLbl.Position = UDim2.new(1, -6, 0, 5)
-	costLbl.Size = UDim2.new(0, 66, 0, 18)
 	costLbl.BackgroundTransparency = 1
-	costLbl.Font = Enum.Font.GothamBold
-	costLbl.Text = if cost > 0 then (if usesTeam then "รอเกจเต็ม" else tostring(cost) .. " พลัง") else "พร้อม"
-	costLbl.TextColor3 = COLORS.TextMuted
-	costLbl.TextSize = 14
-	costLbl.TextXAlignment = Enum.TextXAlignment.Right
-	costLbl.Parent = btn
+	costLbl.Size = UDim2.fromScale(1, 1)
+	costLbl.Font = Enum.Font.GothamBlack
+	costLbl.Text = if cost > 0 then (if usesTeam then "100%" else tostring(cost)) else "พร้อม"
+	costLbl.TextColor3 = COLORS.TextMain
+	costLbl.TextSize = 11
+	costLbl.ZIndex = 9
+	costLbl.Parent = costPill
 
-	local nameLbl = Instance.new("TextLabel")
-	nameLbl.BackgroundTransparency = 1
-	nameLbl.Position = UDim2.new(0, 5, 0, 26)
-	nameLbl.Size = UDim2.new(1, -10, 0, 38)
-	nameLbl.Font = Enum.Font.GothamBlack
-	nameLbl.Text = title
-	nameLbl.TextColor3 = COLORS.TextMain
-	nameLbl.TextSize = 14
-	nameLbl.TextWrapped = true
-	nameLbl.Parent = btn
+	btn.Activated:Connect(onClick)
 
-	btn.MouseButton1Click:Connect(onClick)
+	SkillArt.Draw(iconHolder, skillId, accent, false)
 
 	skillCards[id] = {
 		Button = btn,
 		Stroke = stroke,
 		KeyBadge = keyBadge,
-		NameLabel = nameLbl,
+		KeyStroke = keyStroke,
+		IconHolder = iconHolder,
+		CostPill = costPill,
+		CostStroke = costStroke,
 		CostLabel = costLbl,
 		Cost = cost,
 		UsesTeamGauge = usesTeam,
 		Accent = accent,
+		SkillId = skillId,
+		LastReady = nil,
 	}
 end
 
-createSkillCard("Q", "Q", "Bandana Triple Slash", 35, COLORS.Emerald, false, function()
+createSkillOrb("Q", "Q", "BandanaDashSlash", 35, COLORS.Emerald, false, function()
 	TriggerUltimate:FireServer("Q")
 end)
-createSkillCard("E", "E", "Blade Cyclone", 55, COLORS.Cyan, false, function()
+createSkillOrb("E", "E", "SwordTornado", 55, COLORS.Cyan, false, function()
 	TriggerUltimate:FireServer("E")
 end)
-createSkillCard("R", "R", "Phantom Nine-Blade", 75, COLORS.Purple, false, function()
+createSkillOrb("R", "R", "NineSwordFist", 80, COLORS.Purple, false, function()
 	TriggerUltimate:FireServer("R")
 end)
-createSkillCard("TeamSync", "F", "ท่ารวม", GameConfig.Ultimates.TeamSync.Cost, COLORS.Gold, true, function()
+createSkillOrb("TeamSync", "F", "TeamSync", GameConfig.Ultimates.TeamSync.Cost, COLORS.Gold, true, function()
 	TriggerTeamSync:FireServer()
 end)
-createSkillCard("Dash", "SPC", "พุ่งหลบ", 0, COLORS.Emerald, false, function()
+createSkillOrb("Dash", "SPC", "Dash", 0, COLORS.Emerald, false, function()
 	TriggerDash:FireServer(0)
 end)
 
@@ -1014,11 +1055,11 @@ local function refreshHeroSkillDock()
 		local skill = hero.Skills[key]
 		local card = skillCards[key]
 		if skill and card then
-			card.NameLabel.Text = skill.Name
 			card.Cost = skill.Cost
 			card.Accent = skill.Color
-			card.KeyBadge.BackgroundColor3 = skill.Color
-			card.CostLabel.Text = tostring(skill.Cost) .. " พลัง"
+			card.SkillId = skill.Id or skill.Behavior or key
+			card.CostLabel.Text = tostring(skill.Cost)
+			card.LastReady = nil -- force icon redraw with new hero theme
 		end
 	end
 end
@@ -1612,6 +1653,10 @@ end)
 --------------------------------------------------------------------------------
 -- GAME STATE UPDATE LISTENER
 --------------------------------------------------------------------------------
+local GREY_RING = Color3.fromRGB(96, 100, 112)
+local GREY_BG = Color3.fromRGB(36, 38, 46)
+local GREY_TXT = Color3.fromRGB(142, 146, 158)
+
 local function updateSkillCardGlow(energy: number, teamGauge: number, dashCooldown: number)
 	for id, card in pairs(skillCards) do
 		local ready = false
@@ -1620,21 +1665,36 @@ local function updateSkillCardGlow(energy: number, teamGauge: number, dashCooldo
 			card.CostLabel.Text = if ready then "พร้อม" else string.format("%.1fs", dashCooldown)
 		elseif card.UsesTeamGauge then
 			ready = teamGauge >= card.Cost
-			card.CostLabel.Text = if ready then "พร้อม" else "รอเกจเต็ม"
+			card.CostLabel.Text = if ready then "100%" else string.format("%d%%", math.floor(teamGauge))
 		else
 			ready = energy >= card.Cost
+			card.CostLabel.Text = tostring(card.Cost)
+		end
+
+		if card.LastReady ~= ready then
+			card.LastReady = ready
+			SkillArt.Draw(card.IconHolder, card.SkillId, card.Accent, ready)
 		end
 
 		if ready then
 			card.Stroke.Color = card.Accent
 			card.Stroke.Transparency = 0
-			card.Button.BackgroundTransparency = 0
-			card.CostLabel.TextColor3 = card.Accent
+			card.Button.BackgroundColor3 = COLORS.BgDark:Lerp(card.Accent, 0.16)
+			card.Button.BackgroundTransparency = 0.06
+			card.KeyStroke.Color = card.Accent
+			card.KeyBadge.TextColor3 = COLORS.TextMain
+			card.CostStroke.Color = card.Accent
+			card.CostLabel.TextColor3 = COLORS.TextMain
 		else
-			card.Stroke.Color = COLORS.StrokeSubtle
-			card.Stroke.Transparency = 0.45
-			card.Button.BackgroundTransparency = 0.25
-			card.CostLabel.TextColor3 = COLORS.TextMuted
+			-- Crisp greyscale when unavailable so player never has to stare at the energy bar
+			card.Stroke.Color = GREY_RING
+			card.Stroke.Transparency = 0.25
+			card.Button.BackgroundColor3 = GREY_BG
+			card.Button.BackgroundTransparency = 0.22
+			card.KeyStroke.Color = GREY_RING
+			card.KeyBadge.TextColor3 = GREY_TXT
+			card.CostStroke.Color = GREY_RING
+			card.CostLabel.TextColor3 = GREY_TXT
 		end
 	end
 end

@@ -27,6 +27,7 @@ type C = { e: any, pl: Player, sk: any, color: Color3, x: number, z: number, x0:
 local function fx(c: C, kind: string, x: number, z: number, more: { [string]: any }?)
 	local d: { [string]: any } = more or {}
 	d.Kind, d.Color = kind, d.Color or c.color
+	d.Mimic = (c :: any).mimic -- a copied technique: PowerFX tints it
 	d.Position = Vector3.new(c.e.arenaOrigin.X + x, c.e.arenaOrigin.Y, c.e.arenaOrigin.Z + z)
 	emit(c.e, "Power", d)
 end
@@ -52,13 +53,14 @@ end
 local function ult(c: C, share: number?)
 	boss(c, c.sk.BossDamage * (share or 1))
 end
--- Techniques are aimed at the boss, so they only wreck the way there: blocks further than LANE from the
--- line between the cast point and the boss stay standing, whatever the technique.
-local LANE = 11
+-- Techniques are aimed at the boss; widen the lane so wide/street skills break the blocks they visibly hit,
+-- and anchor the lane start at mid-street when cast close to the boss so it matches the cutscene staging.
+local LANE = 22
 local function inLane(c: C, b: any): boolean
-	local dx, dz = BOSS.X - c.e.arenaOrigin.X - c.x0, BOSS.Z - c.e.arenaOrigin.Z - c.z0
-	local k = math.clamp(((b.x - c.x0) * dx + (b.z - c.z0) * dz) / max(0.01, dx * dx + dz * dz), 0, 1)
-	return (b.x - c.x0 - dx * k) ^ 2 + (b.z - c.z0 - dz * k) ^ 2 <= LANE * LANE
+	local az = max(c.z0, 8)
+	local dx, dz = BOSS.X - c.e.arenaOrigin.X - c.x0, BOSS.Z - c.e.arenaOrigin.Z - az
+	local k = math.clamp(((b.x - c.x0) * dx + (b.z - az) * dz) / max(0.01, dx * dx + dz * dz), 0, 1)
+	return (b.x - c.x0 - dx * k) ^ 2 + (b.z - az - dz * k) ^ 2 <= LANE * LANE
 end
 local function hurt(c: C, b: any, dmg: number)
 	if c.e.running and not b.destroyed and inLane(c, b) then
@@ -1147,16 +1149,6 @@ local function densestRowZ(e: any): number?
 	return nil
 end
 
--- รายชื่อท่า Q ที่ HauntedSwordsman Copy สุ่มใช้ได้ (ไม่รวมตัวเองและทุกท่าพร้อมใช้งานแล้ว)
-local COPY_Q_POOL = {
-	"StretchPunchChain", "BandanaTripleSlash", "CrimsonBurst", "BlazingHeelCrush", "BlazingFist",
-	"MirrorCloneRush", "ChainLightningArc", "LightningBladeDash", "Fireball", "InvisibleCrossCut",
-	"DelayedEchoPunch", "TwinShadowWolves", "FullPowerGalePunch", "StunGrenade", "SkywardIceSpikes",
-	"CableHookLaunch", "LightningGiantForm", "FistGameRock", "AssassinsClaw", "ShadowStep",
-	"SwordDance", "CrimsonPowerSurge", "KingsPressure", "PositionSwap", "ThreeSectionStaff",
-	"PhantomRushPunches", "KnifeThrow",
-}
-
 ------------------------------------------------------------------ Orb Seekers: Orange Gi Martial Artist
 function cast.CrimsonPowerSurge(c)
 	-- เร่งพลังสีแดง: แปลงบอลเป็นสีแดง 5 วิ ความเร็ว x1.6 ดาเมจ x1.5 (ไม่ทะลุ)
@@ -1263,7 +1255,7 @@ function cast.PositionSwap(c)
 	if target then
 		local oldBallX, oldBallZ = c.ball.x, c.ball.z
 		local oldBlkX, oldBlkZ = target.x, target.z
-		fx(c, "warp", oldBallX, oldBallZ, { To = world(c, oldBlkX, oldBlkZ), Color = Color3.fromHex("8FD3FF") })
+		fx(c, "warp", oldBallX, oldBallZ, { To = world(c, oldBlkX, oldBlkZ), Color = Color3.fromHex("B9A6F0") })
 		local destX = math.clamp(oldBallX, -c.e.halfWidth + 3, c.e.halfWidth - 3)
 		local destZ = math.clamp(oldBallZ, -c.e.halfDepth + 12, GameConfig.PADDLE_Z - 12)
 		for _, other in c.e.blocks do
@@ -1281,7 +1273,7 @@ function cast.PositionSwap(c)
 		end
 	else
 		local ax, az = HeroPowers.Aim(c.e)
-		fx(c, "warp", c.ball.x, c.ball.z, { To = world(c, ax, az), Color = Color3.fromHex("8FD3FF") })
+		fx(c, "warp", c.ball.x, c.ball.z, { To = world(c, ax, az), Color = Color3.fromHex("B9A6F0") })
 		c.ball.x, c.ball.z = ax, az
 		aimBallToward(c.ball, bx, bz, 1.0)
 	end
@@ -1292,85 +1284,20 @@ function cast.PiercingZone(c)
 	local rx = 0
 	local rz = (GameConfig.PADDLE_Z + (BOSS.Z - c.e.arenaOrigin.Z)) * 0.5
 	lasting(c, "piercezone", 6.0, { x = rx, z = rz, r = 16 })
-	fx(c, "piercezone", rx, rz, { Radius = 16, Duration = 6.0, Color = Color3.fromHex("A6DCFF") })
+	fx(c, "piercezone", rx, rz, { Radius = 16, Duration = 6.0, Color = Color3.fromHex("C9BAF5") })
 end
 
 function cast.LevitatingSlashZone(c)
 	-- Levitating Slash Zone: โดมคลุมทั้งสนาม บล็อกทุกก้อนลอยแล้วถูกฟันพร้อมกัน ดาเมจ 4 + BossDamage เต็ม
 	local midZ = (GameConfig.PADDLE_Z + (BOSS.Z - c.e.arenaOrigin.Z)) * 0.5
-	fx(c, "piercezone", 0, midZ, { Radius = 36, Duration = 1.6, Color = Color3.fromHex("6FC4FF") })
+	fx(c, "piercezone", 0, midZ, { Radius = 36, Duration = 1.6, Color = Color3.fromHex("9F88E6") })
 	later(c, 0.2, function()
-		fx(c, "cut", -c.e.halfWidth, midZ, { To = world(c, c.e.halfWidth, midZ - 14), Width = 6, Color = Color3.fromHex("6FC4FF") })
+		fx(c, "cut", -c.e.halfWidth, midZ, { To = world(c, c.e.halfWidth, midZ - 14), Width = 6, Color = Color3.fromHex("9F88E6") })
 		c.e:DamageWhere(c.pl, 4, function(_b)
 			return true
 		end)
 		ult(c)
 	end)
-end
-
------------------------------------------------------------------- Curse Wardens: Haunted Ring Swordsman
-function cast.MimicCopy(c)
-	-- คัดลอก: สุ่มใช้ Q ของฮีโร่ตัวอื่น ไม่ซ้ำตัวเองและไม่ซ้ำสองครั้งติด ใช้ pow ของ HauntedSwordsman (Common 1.0)
-	local lastKey = "_yutaLast" .. c.pl.UserId
-	local lastId = c.e.powers[lastKey]
-	local choices = {}
-	for _, id in COPY_Q_POOL do
-		if id ~= "MimicCopy" and id ~= lastId and cast[id] then
-			table.insert(choices, id)
-		end
-	end
-	local picked = choices[rng:NextInteger(1, #choices)]
-	c.e.powers[lastKey] = picked
-	fx(c, "ring", c.ball.x, c.ball.z, { Radius = 7, Color = Color3.fromHex("CFE8FF") })
-	local subSk = table.clone(c.sk)
-	subSk.Id = picked
-	subSk.Behavior = picked
-	subSk.Power = c.pow
-	local subC: C = {
-		e = c.e, pl = c.pl, sk = subSk, color = c.color,
-		x = c.x, z = c.z, x0 = c.x0, z0 = c.z0,
-		ball = c.ball, pow = c.pow, cast = c.cast,
-	}
-	cast[picked](subC)
-end
-
-function cast.SummonGuardianSpirit(c)
-	-- วิญญาณผู้พิทักษ์ช่วย: โผล่ข้างบอส 6 วิ ทุก 0.8 วิ ตบบล็อกที่ใกล้บอสที่สุด (ดาเมจ 2) หรือบอส 10*pow
-	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
-	local side = c.ball.x >= 0 and 1 or -1
-	local rx, rz = bx + side * 12, bz + 8
-	fx(c, "guardian", rx, rz, { Duration = 6.0, Color = Color3.fromHex("D8D6CF") })
-	for i = 1, 7 do
-		later(c, 0.35 + (i - 1) * 0.8, function()
-			local nb = nearestBlock(c.e, bx, bz)
-			if nb and (nb.x - bx) ^ 2 + (nb.z - bz) ^ 2 <= 12 * 12 then
-				fx(c, "boom", nb.x, nb.z, { Radius = 4.2, Color = Color3.fromHex("CFE8FF") })
-				c.e:DamageBlock(nb, 2, c.pl, true)
-			elseif nb then
-				fx(c, "boom", nb.x, nb.z, { Radius = 4.0, Color = Color3.fromHex("CFE8FF") })
-				c.e:DamageBlock(nb, 2, c.pl, true)
-				boss(c, 10 * c.pow)
-			else
-				fx(c, "boom", bx, bz + 4, { Radius = 5.0, Color = Color3.fromHex("CFE8FF") })
-				boss(c, 10 * c.pow)
-			end
-		end)
-	end
-end
-
-function cast.GuardianSpiritRampage(c)
-	-- วิญญาณผู้พิทักษ์เต็มตัว: ทุบพื้นเป็นทางตรงไปหาบอส 6 ครั้ง รัศมี 6 ดาเมจ 4 + แบ่ง BossDamage 6 ส่วน
-	fx(c, "guardian", c.x0, c.z0 + 4, { Duration = 2.0, Full = true, Color = Color3.fromHex("B9D8F0") })
-	for i = 1, 6 do
-		later(c, (i - 1) * 0.24, function()
-			local px, pz = along(c, i / 6)
-			fx(c, "stomp", px, pz, { Radius = 6, Color = Color3.fromHex("B9D8F0") })
-			c.e:DamageWhere(c.pl, 4, function(b)
-				return (b.x - px) ^ 2 + (b.z - pz) ^ 2 <= 6 * 6
-			end)
-			ult(c, 1 / 6)
-		end)
-	end
 end
 
 ------------------------------------------------------------------ Curse Wardens: Spectacles Polearm Fighter
@@ -1418,13 +1345,13 @@ function cast.PhantomRushPunches(c)
 			local x, z = c.ball.x, c.ball.z
 			local nb = nearestBlock(c.e, x, z)
 			if nb and (nb.x - x) ^ 2 + (nb.z - z) ^ 2 <= 8 * 8 then
-				fx(c, "rushPunch", nb.x, nb.z, { Radius = 3.2, Color = Color3.fromHex("8E74D8") })
+				fx(c, "rushPunch", nb.x, nb.z, { Radius = 3.2, Color = Color3.fromHex("55B3AC") })
 				c.e:DamageBlock(nb, 2, c.pl, true)
 			elseif (bx - x) ^ 2 + (bz - z) ^ 2 <= 20 * 20 then
-				fx(c, "rushPunch", bx, bz + 4, { Radius = 4.2, Color = Color3.fromHex("8E74D8") })
+				fx(c, "rushPunch", bx, bz + 4, { Radius = 4.2, Color = Color3.fromHex("55B3AC") })
 				boss(c, 8 * c.pow)
 			else
-				fx(c, "rushPunch", x, z - 4, { Radius = 3.0, Color = Color3.fromHex("8E74D8") })
+				fx(c, "rushPunch", x, z - 4, { Radius = 3.0, Color = Color3.fromHex("55B3AC") })
 			end
 		end)
 	end
@@ -1433,7 +1360,7 @@ end
 function cast.PiercingFingerShot(c)
 	-- Piercing Finger Shot: เส้นตรงจากบอลถึงบอส กว้าง 1.8 ทะลุบล็อกดาเมจ 4 + บอส 85*pow
 	local bx, bz = along(c, 1.0)
-	fx(c, "beam", c.x0, c.z0, { To = world(c, bx, bz), Width = 1.8, Color = Color3.fromHex("B7A6F0") })
+	fx(c, "beam", c.x0, c.z0, { To = world(c, bx, bz), Width = 1.8, Color = Color3.fromHex("9ED9D3") })
 	damageSegment(c.e, c.pl, c.x0, c.z0, bx, bz, 0.9, 4)
 	boss(c, 85 * c.pow)
 end
@@ -1445,7 +1372,7 @@ function cast.FrozenMoment(c)
 	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
 	for i = 1, 6 do
 		later(c, i * 0.38, function()
-			fx(c, "rushPunch", bx + rng:NextNumber(-4, 4), bz + 4 + rng:NextNumber(-2, 2), { Radius = 5.0, Color = Color3.fromHex("6A4BB5") })
+			fx(c, "rushPunch", bx + rng:NextNumber(-4, 4), bz + 4 + rng:NextNumber(-2, 2), { Radius = 5.0, Color = Color3.fromHex("2F8F8A") })
 			ult(c, 1 / 6)
 		end)
 	end
@@ -1499,15 +1426,15 @@ function cast.PhantomBarrage(c)
 		later(c, (i - 1) * 0.1, function()
 			local b = targets[i]
 			if b and not b.destroyed then
-				fx(c, "rushPunch", b.x, b.z, { Radius = 3.8, Color = Color3.fromHex("D9B43A") })
+				fx(c, "rushPunch", b.x, b.z, { Radius = 3.8, Color = Color3.fromHex("7A66B4") })
 				c.e:DamageBlock(b, 3, c.pl, true)
 			else
-				fx(c, "rushPunch", bx + rng:NextNumber(-5, 5), bz + 6, { Radius = 3.8, Color = Color3.fromHex("D9B43A") })
+				fx(c, "rushPunch", bx + rng:NextNumber(-5, 5), bz + 6, { Radius = 3.8, Color = Color3.fromHex("7A66B4") })
 			end
 		end)
 	end
 	later(c, 0.65, function()
-		fx(c, "boom", bx, bz + 4, { Radius = 7, Color = Color3.fromHex("D9B43A") })
+		fx(c, "boom", bx, bz + 4, { Radius = 7, Color = Color3.fromHex("7A66B4") })
 		boss(c, 70 * c.pow)
 	end)
 end
@@ -1914,14 +1841,14 @@ function cast.ToweringTornado(c)
 end
 
 function cast.TailwindRescue(c)
-	-- E: 8 วิ ครั้งแรกที่บอลหลักของผู้ร่ายหรือเพื่อนวิ่งลงผ่าน Z = 30 ภูตลมจะพัดกลับขึ้นหาบอส (1 ครั้งต่อการร่าย)
+	-- E: 20 วิ ครั้งแรกที่บอลหลักของผู้ร่ายหรือเพื่อนหลุดหลังแป้น (Z >= 37) ภูตลมจะพัดกลับขึ้นหาบอส (1 ครั้งต่อการร่าย)
 	c.e.powers._sylphSaves = c.e.powers._sylphSaves or {}
 	table.insert(c.e.powers._sylphSaves, {
-		untilT = untilT(c, 8),
+		untilT = untilT(c, 20),
 		used = false,
 		c = c,
 	})
-	fx(c, "tailwind", c.x0, 30, { Radius = 6, Color = Color3.fromHex("A8E0B0") })
+	fx(c, "tailwind", 0, 37.5, { Radius = c.e.halfWidth, Duration = 20, Color = Color3.fromHex("A8E0B0") })
 end
 
 function cast.GaleArrowDive(c)
@@ -1937,11 +1864,288 @@ function cast.GaleArrowDive(c)
 	end
 end
 
+------------------------------------------------------------------ Curse Wardens: Haunted Ring Swordsman (premium)
+-- Q copies one Q or E of any other hero, E lays a domain of spectral swords that each hold such a copy,
+-- R is the guardian spirit's beam. The pool is read from the roster, so a new hero joins it on its own.
+local COPY_WINDUP, SWORD_WINDUP = 0.35, 0.18 -- the overlay, then the copied technique
+local COPY_GAP, COPY_QUEUE = 0.6, 3 -- casts out of swords: seconds between two, and how many may wait
+local DOMAIN_TIME, DOMAIN_FIRST, DOMAIN_CAP, DOMAIN_EXTRA, DOMAIN_MAX = 20, 6, 8, 2, 12
+local DOMAIN_X, DOMAIN_Z, DOMAIN_R = 0, -4, 28
+local SWORD_REACH = 1.6
+local CURSE = Color3.fromHex("8A5BD6")
+local AREA_SKILLS: { [string]: boolean } = { PiercingZone = true } -- opens a zone of its own: never out of a sword (or set Area = true in Roster)
+local broken: { [string]: boolean } = {} -- a technique that has thrown an error is not copied again
+local sourceOf: { [string]: any } = {} -- technique -> the hero it is copied from
+local copyPool: { any }?, swordPool: { any }? = nil, nil
+
+local function copyPools(): ({ any }, { any })
+	if not copyPool or not swordPool then
+		local all, plain = {}, {}
+		for _, h in GameConfig.Heroes do
+			if h.Skills.Q and h.Skills.Q.Id ~= "MimicCopy" then
+				for _, key in { "Q", "E" } do
+					local sk = h.Skills[key]
+					if sk and type(cast[sk.Id]) == "function" then
+						table.insert(all, sk)
+						sourceOf[sk.Id] = h
+						if not AREA_SKILLS[sk.Id] and not sk.Area then
+							table.insert(plain, sk)
+						end
+					end
+				end
+			end
+		end
+		copyPool, swordPool = all, plain
+	end
+	return copyPool :: { any }, swordPool :: { any }
+end
+HeroPowers.CopyPools = copyPools
+
+-- one per player: the last copy, and the copies the swords still owe them
+local function mimicOf(e: any, pl: Player): any
+	local q = e.powers.mimicQueue
+	if not q then
+		q = { untilT = 0, of = {} }
+		e.powers.mimicQueue = q
+	end
+	local s = q.of[pl]
+	if not s then
+		s = { last = nil, pending = 0, nextAt = 0, dropAt = 0, pow = 1 }
+		q.of[pl] = s
+	end
+	return s
+end
+local function mainBall(e: any, pl: Player): any
+	for _, b in e.balls do
+		if not b.isClone and b.owner == pl and b.part and b.part.Parent then
+			return b
+		end
+	end
+	return nil
+end
+local function pickCopy(s: any, pool: { any }): any
+	local choices = {}
+	for _, sk in pool do
+		if sk.Id ~= s.last and not broken[sk.Id] then
+			table.insert(choices, sk)
+		end
+	end
+	local sk = choices[rng:NextInteger(1, #choices)]
+	s.last = sk.Id
+	return sk
+end
+-- shows what is coming, then runs it on the caster's own ball. `after` follows the technique
+local function copyCast(c: any, pool: { any }, wait: number, after: (() -> ())?)
+	local s = mimicOf(c.e, c.pl)
+	local sk = table.clone(pickCopy(s, pool))
+	sk.Power, sk.BossDamage, sk.Mimic = c.pow, sk.BossDamage or 0, true
+	fx(c, "copycast", c.ball.x, c.ball.z, { SkillId = sk.Id, SkillKey = sk.Key, Name = sk.Name, Kanji = sk.Kanji, SkillColor = sk.Color, Sword = c.sword, UserId = c.pl.UserId, Color = CURSE })
+	later(c, wait, function()
+		local ball = c.ball
+		if not ball.part or not ball.part.Parent then
+			return
+		end
+		local e = c.e
+		if c.sword and (e.clock:IsFrozen() or ball.strike or ball.heldUntil) then -- something else began meanwhile: back in the line
+			s.pending = min(COPY_QUEUE, s.pending + 1)
+			s.nextAt = max(s.nextAt, e.clock:Now() + 0.1)
+			return
+		end
+		s.nextAt = max(s.nextAt, e.clock:Now() + COPY_GAP - (c.sword and wait or 0))
+		ball.wire, ball.orbitLoop = nil, nil -- the last copy lets go of the ball
+		-- the whole technique as its own hero does it: scene, title, effects, landing and flight at the boss
+		if e.PlayCopied and e:PlayCopied(c.pl, sk, sourceOf[sk.Id], ball) then
+			ball.strikeHold = nil
+			return
+		end
+		-- a team raid has no scenes for Q and E, whoever casts them
+		local ax, az = HeroPowers.Aim(c.e)
+		local ok, err = pcall(cast[sk.Id], {
+			e = c.e, pl = c.pl, sk = sk, color = sk.Color, x = ax, z = az, x0 = ball.x, z0 = ball.z,
+			ball = ball, pow = c.pow, cast = c.cast, mimic = true,
+		} :: any)
+		if not ok then
+			broken[sk.Id] = true
+			warn("[Mimic] " .. sk.Id .. ": " .. tostring(err))
+		end
+		if after and c.e.running then
+			after()
+		end
+	end)
+end
+
+function cast.MimicCopy(c)
+	-- the strike waits for the copy, just as it follows every other technique
+	c.ball.strikeHold = c.e.clock:Now() + max(0, COPY_WINDUP - c.e.clock.frozen) + 0.05
+	copyCast(c, (copyPools()), COPY_WINDUP, function()
+		HeroPowers.EndStrike(c.ball)
+		c.ball.strikeHold = nil
+		HeroPowers.BeginStrike(c.e, c.ball, c.pl, c.sk, c.color)
+	end)
+end
+
+------------------------------------------------------------------ E: the sword domain
+local function domainCap(e: any, d: any): number
+	local n = 0
+	for pl in d.casters do
+		if not e.playerStates or e.playerStates[pl] then
+			n += 1
+		end
+	end
+	return min(DOMAIN_MAX, DOMAIN_CAP + DOMAIN_EXTRA * max(0, n - 1))
+end
+-- an open spot among the blocks, clear of the other swords and of the balls
+local function swordSpot(e: any, d: any): (number, number)
+	local x, z = 0, 0
+	for try = 1, 60 do
+		x = rng:NextNumber(-e.halfWidth + 6, e.halfWidth - 6)
+		z = try <= 45 and rng:NextNumber(-22, 12) or rng:NextNumber(4, 18)
+		local free = true
+		for _, b in e.blocks do
+			if not b.destroyed and abs(b.x - x) < b.halfW + 1 and abs(b.z - z) < b.halfD + 1 then
+				free = false
+				break
+			end
+		end
+		for _, s in d.swords do
+			free = free and (s.x - x) ^ 2 + (s.z - z) ^ 2 >= 6.5 ^ 2
+		end
+		for _, b in e.balls do
+			free = free and (b.x - x) ^ 2 + (b.z - z) ^ 2 >= 7 ^ 2
+		end
+		if free then
+			break
+		end
+	end
+	return x, z
+end
+local function dropSwords(c: C, d: any, n: number): { any }
+	local shown = {}
+	for _ = 1, n do
+		local x, z = swordSpot(c.e, d)
+		d.nextId += 1
+		table.insert(d.swords, { id = d.nextId, x = x, z = z, readyAt = c.e.clock:Now() + 0.4 })
+		table.insert(shown, { Id = d.nextId, At = world(c, x, z) })
+	end
+	return shown
+end
+function cast.SwordDomain(c)
+	local e = c.e
+	local d = e.powers.swordDomain
+	local op = "refresh"
+	if not d or e.clock:Now() >= d.untilT then
+		op = "open"
+		d = { swords = {}, casters = {}, nextId = 0 }
+		e.powers.swordDomain = d
+	end
+	-- one domain for everybody: a second caster joins it, a recast winds it up again
+	d.c, d.casters[c.pl], d.untilT = c, c, untilT(c, DOMAIN_TIME)
+	local want = op == "open" and DOMAIN_FIRST or domainCap(e, d)
+	local fresh = dropSwords(c, d, max(0, want - #d.swords))
+	fx(c, "sworddomain", DOMAIN_X, DOMAIN_Z, { Op = op, Radius = DOMAIN_R, Duration = DOMAIN_TIME, Swords = fresh, Alive = #d.swords })
+end
+
+-- the player's power on this hero, or nil if they play somebody else
+local function hauntedPow(e: any, d: any, pl: Player): number?
+	if d.casters[pl] then
+		return d.casters[pl].pow
+	end
+	local st = e.playerStates and e.playerStates[pl]
+	local sk = st and st.hero and st.hero.Skills.E
+	return sk and sk.Id == "SwordDomain" and sk.Power or nil
+end
+local function stepDomain(e: any, now: number)
+	local d = e.powers.swordDomain
+	if d and now >= d.untilT then
+		e.powers.swordDomain = nil
+		fx(d.c, "sworddomain", DOMAIN_X, DOMAIN_Z, { Op = "close" })
+	elseif d then
+		for _, ball in e.balls do
+			local pow = ball.owner and hauntedPow(e, d, ball.owner)
+			if pow then
+				for i = #d.swords, 1, -1 do
+					local s = d.swords[i]
+					if now >= s.readyAt and (s.x - ball.x) ^ 2 + (s.z - ball.z) ^ 2 <= (ball.radius + SWORD_REACH) ^ 2 then
+						table.remove(d.swords, i)
+						local m = mimicOf(e, ball.owner)
+						local full = m.pending >= COPY_QUEUE -- the sword still breaks, it just owes nothing
+						if not full then
+							m.pending += 1
+							m.pow = pow
+						end
+						m.dropAt = now + 6
+						fx(d.c, "swordbreak", s.x, s.z, { Id = s.id, Full = full, Pending = m.pending, Alive = #d.swords })
+					end
+				end
+			end
+		end
+	end
+	local q = e.powers.mimicQueue
+	if not q then
+		return
+	end
+	for pl, m in q.of do
+		if m.pending > 0 and now >= m.nextAt then
+			local ball = mainBall(e, pl)
+			if ball and not ball.strike and not ball.heldUntil then
+				m.pending -= 1
+				m.nextAt = now + COPY_GAP
+				local _, plain = copyPools()
+				copyCast({ e = e, pl = pl, color = CURSE, ball = ball, pow = m.pow, cast = 0, sword = true }, plain, SWORD_WINDUP)
+			elseif not ball and now >= m.dropAt then
+				m.pending = 0
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------ R: the ring vow
+function cast.GuardianSpiritRampage(c)
+	-- a beam 12 wide from the ball to the boss; then the spirit stays 4 s and slaps every 0.8 s
+	local tx, tz = along(c, 1)
+	fx(c, "cursebeam", c.x0, c.z0, { To = world(c, tx, tz), Width = 12 })
+	stripBlocks(c, c.x0, c.z0, tx, tz, 6, 99)
+	later(c, 0.5, function()
+		ult(c)
+	end)
+	local stay: C = table.clone(c)
+	stay.cast = 0 -- counts play time only: it starts when the scene lets go
+	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
+	local side = c.x0 >= 0 and 1 or -1
+	later(stay, 0.02, function()
+		fx(stay, "guardian", bx + side * 14, bz + 7, { Duration = 4.3, UserId = c.pl.UserId })
+	end)
+	for i = 1, 5 do
+		later(stay, i * 0.8, function()
+			local nb = nearestBlock(c.e, bx, bz)
+			fx(stay, "guardslap", nb and nb.x or bx, nb and nb.z or bz + 5, { UserId = c.pl.UserId })
+			local far = not nb or (nb.x - bx) ^ 2 + (nb.z - bz) ^ 2 > 12 * 12
+			if nb then
+				c.e:DamageBlock(nb, 2, c.pl, true)
+			end
+			if far then
+				boss(stay, 10 * c.pow)
+			end
+		end)
+	end
+end
+
 ------------------------------------------------------------------ engine hooks
 HeroPowers.Cast = cast
 
 function HeroPowers.Land(e: any, player: Player, skill: any, color: Color3, aimX: number, aimZ: number, ball: any, castId: number)
-	cast[skill.Id]({ e = e, pl = player, sk = table.clone(skill), color = color, x = aimX, z = aimZ, x0 = ball.x, z0 = ball.z, ball = ball, pow = skill.Power, cast = castId })
+	-- When cast right next to the boss, anchor z0 at mid-street (matching cutscene stand()) so beams/waves sweep the blocks & boss cleanly
+	local castZ0 = max(ball.z, 4)
+	local c: any = { e = e, pl = player, sk = table.clone(skill), color = color, x = aimX, z = aimZ, x0 = ball.x, z0 = castZ0, ball = ball, pow = skill.Power, cast = castId, mimic = skill.Mimic }
+	if skill.Mimic then
+		local ok, err = pcall(cast[skill.Id], c)
+		if not ok then
+			broken[skill.Id] = true
+			warn("[Mimic] " .. skill.Id .. ": " .. tostring(err))
+		end
+		return
+	end
+	cast[skill.Id](c)
 end
 
 ------------------------------------------------------------------ the strike
@@ -1958,7 +2162,7 @@ function HeroPowers.BeginStrike(e: any, ball: any, player: Player, skill: any, c
 	ball.strike = {
 		player = player, color = color, skill = skill.Id,
 		damage = 40 * (skill.Power or 1),
-		from = e.clock:Now(),
+		from = max(e.clock:Now(), ball.strikeHold or 0),
 	}
 	if ball.transformUntil and ball.transformUntil > 0 then
 		ball.transformUntil += 1 -- the flight does not eat into a lasting form
@@ -2079,6 +2283,7 @@ function HeroPowers.CheckSylphSave(e: any, ball: any): boolean
 end
 
 function HeroPowers.Step(e: any, now: number, dt: number)
+	stepDomain(e, now)
 	-- ล้างสีแรงกดดันราชาเมื่อครบ 5 วิ
 	if e.powers._conquerorTinted and (not e.powers._conquerorUntil or now >= e.powers._conquerorUntil) then
 		e.powers._conquerorTinted = false
@@ -2174,6 +2379,10 @@ function HeroPowers.Step(e: any, now: number, dt: number)
 		local f8 = ball.figure8
 		if f8 then
 			if now >= f8.untilT then
+				if not f8.bossHitFirst then
+					f8.bossHitFirst = true
+					ult(f8.c, 1.0)
+				end
 				ball.figure8 = nil
 			else
 				local elapsed = now - f8.startT
@@ -2209,6 +2418,8 @@ function HeroPowers.Step(e: any, now: number, dt: number)
 				ball.thunderVertical = nil
 			else
 				ball.vx = 0
+				local bossX = BOSS.X - e.arenaOrigin.X
+				ball.x += (bossX - ball.x) * min(1, 5 * dt) -- pull onto boss lane so edge casts visibly strike the boss
 				local dir = ball.vz >= 0 and 1 or -1
 				ball.vz = dir * max(ball.speed, 24) * 1.8
 				local minZ = -e.halfDepth + ball.radius + 2

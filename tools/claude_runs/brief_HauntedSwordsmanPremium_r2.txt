@@ -1,0 +1,48 @@
+Revision round 2 for HauntedSwordsmanPremium — boss feedback & added requirements.
+Studio is the source of truth (place "ทดสอบ", placeId 135855008121793). Mirror every Studio script edit to src/ and save_place when done. Never publish, never commit. Keep Zero-Neon cel style and 0 script errors.
+
+Boss's new requirements (implement ALL of these):
+
+1. E - Sword Domain: planted swords & longer duration (~20s)
+- Make the domain last 20 seconds (DOMAIN_TIME = 20, up from 8s).
+- Recasting E while active still refreshes duration to 20s and tops up swords to cap, with NO second stacked domain.
+- Make the spectral swords look genuinely PLANTED / STUCK UPRIGHT into the arena floor:
+  - Blade tip embedded into the floor, guard & hilt standing upright (with slight natural tilt variation e.g. 5-12 degrees so it feels like a field of planted blades), plus a subtle cel-shaded ground crack/ring around each entry point (Zero-Neon, SmoothPlastic).
+  - Swords stay planted in the ground until a ball collects them or the 20s domain ends.
+- Keep the caps of 6 initial swords, up to 8 max (co-op shared cap 8 + 2 per extra caster, max 12), and the 0.6s queue spacing with max 3 pending casts.
+
+2. Copied skills (from BOTH Q and E swords) must play the source hero's FULL presentation
+- Not just the gameplay effect + PowerFX! When HauntedSwordsman copies a Q or E skill (via Q MimicCopy OR via picking up a sword in E Sword Domain), it must play the source hero's FULL skill presentation:
+  - The same skill animation/pose,
+  - The same VFX,
+  - AND the same skill cutscene / scene / title-card that the original hero gets when casting that skill (whatever SkillShow / AnimeScenes* modules / PowerFX play for that skill id).
+- Examples from the boss:
+  - Copying the black-flash style punch skill must show the punch animation/scene just like the original hero.
+  - Copying SleepyThunder's dash skill must dash the same way with the same scene.
+- Implementation approach:
+  - Route copied casts through the SAME client presentation/event path the original hero uses (same SkillId -> same SkillShow / AnimeScenes* / PowerFX handler), played on HauntedSwordsman's ball-hero (or on a brief spectral copy of the source hero's model if a scene requires source-specific kit parts, ensuring zero leftover parts and clean restoration).
+  - Keep a thin purple "mimic" tint and the cursed ring overlay so the player can tell it is HauntedSwordsman copying the move.
+  - If a copied Q/E scene is long, allow it to play out cleanly while keeping gameplay timing fair (no stuck camera, no broken ball state, and if sword-queue casts happen back-to-back, ensure scenes don't collide or lock the camera).
+
+3. Copy pool rules stay intact
+- Still NO R skills in the copy pool. Only other heroes' Q and E skills.
+- Never HauntedSwordsman's own skills, never the same pick twice in a row.
+- Pool remains auto-built from Roster/HeroPowers.
+
+4. Verification & Captures (save to tools/claude_runs/frames_HauntedSwordsman_r2/)
+- Playtest solo (in-memory temporary unlock only, never save to player DataStore).
+- Verify E Sword Domain:
+  - Duration is 20s, swords stand upright planted in the floor and remain until collected or domain expires.
+  - Recast refreshes to 20s without stacking; queue spacing >= 0.6s and max 3 pending still hold.
+  - Capture E_domain_planted.jpg showing the planted upright swords in the arena floor.
+- Verify Q and sword copies with AT LEAST 3 DIFFERENT copied skills that have distinct animations/scenes (specifically include a black-flash/punch style skill and SleepyThunder's dash skill, plus a third distinct hero's Q or E):
+  - Confirm each copied skill actually triggers and plays the original hero's animation/scene (not just a silent gameplay cast).
+  - Capture one frame of each copied skill mid-animation/scene:
+    - copy_1_<SkillId>.jpg
+    - copy_2_<SkillId>.jpg
+    - copy_3_<SkillId>.jpg
+  - Also capture Q_overlay.jpg (mimic ring/banner overlay) and R_shot4.jpg (confirm R cutscene/beam still works cleanly).
+- Confirm 0 console errors across Q, E, copied scenes, and R.
+- Mirror all changes to src/, verify Studio == src/, and save_place.
+
+Finish with a short report: what changed for E and copied-skill presentation, which 3+ copied skills were verified with frames, console error count, files changed, and the saved place version.

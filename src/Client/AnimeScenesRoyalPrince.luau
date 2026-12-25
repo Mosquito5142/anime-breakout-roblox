@@ -21,7 +21,7 @@ local WHITE = Color3.new(1, 1, 1)
 local VIOLET, ORCHID, GRAPE, LILAC = hex("9B4DFF"), hex("B06CFF"), hex("4B1F8C"), hex("E3CCFF")
 local GOLD, AMBER, CREAM = hex("FFD23A"), hex("F0A81E"), hex("FFF8CC")
 local VIOLET_INK, GOLD_INK = hex("1A0A36"), hex("3A2206")
-local GLOVE, NAVY, DUST, ROAD = hex("F2F2F2"), hex("1E2A5A"), hex("E6DCC4"), hex("4A4650")
+local GLOVE, SUIT, DUST, ROAD = hex("F2F2F2"), hex("1C1C22"), hex("E6DCC4"), hex("4A4650")
 local AWAY = CFrame.new(0, -120, 0)
 local rng = FX.Rng
 
@@ -148,7 +148,7 @@ return function(kit: any): { [string]: (any) -> () }
 		local self = { bendR = Vector3.zero, bendL = Vector3.zero, palmR = false, palmL = false }
 		local arms: { [string]: any } = {}
 		for _, s in { "R", "L" } do
-			local e: any = { top = solid(rig.model, "tube", NAVY), low = solid(rig.model, "tube", NAVY), joint = solid(rig.model, "ball", NAVY), palm = {} }
+			local e: any = { top = solid(rig.model, "tube", SUIT), low = solid(rig.model, "tube", SUIT), joint = solid(rig.model, "ball", SUIT), palm = {} }
 			local side = s == "R" and 1 or -1
 			local function add(size: Vector3, at: CFrame)
 				table.insert(e.palm, { p = solid(rig.model, "ball", GLOVE), size = size, at = at })
@@ -657,19 +657,19 @@ return function(kit: any): { [string]: (any) -> () }
 		end)
 	end
 
-	------------------------------------------------------------------ R: the whole road, in gold
-	-- a faceted barrel of light: sixteen flat plates round a throat that opens from white through cream to gold,
-	-- a pale and a white band painted down whichever side faces the lens, rings running along it, arcs crawling on it
+	------------------------------------------------------------------ R: the whole road, in gold with a violet rim
+	-- a faceted barrel of light: sixteen flat plates round a throat that opens in violet,
+	-- a golden, a pale and a white band painted down whichever side faces the lens, rings running along it, arcs crawling on it
 	local function cannon(c: any): (Vector3?, number?, number?, number?, number?) -> ()
 		local N = 16
-		local hull, band, heart = inked(c, "PrinceCannon", GOLD_INK, GOLD, 0.35), inked(c, "PrinceCannonMid", nil, CREAM, 0.12), inked(c, "PrinceCannonCore", nil, WHITE, 0)
+		local hull, band, heart = inked(c, "PrinceCannon", VIOLET_INK, VIOLET, 0.35), inked(c, "PrinceCannonMid", nil, CREAM, 0.12), inked(c, "PrinceCannonCore", nil, WHITE, 0)
 		local orbit, bolts = inked(c, "PrinceCannonRings", GOLD_INK, CREAM, 0.3), inked(c, "PrinceCannonArcs", GOLD_INK, CREAM, 0.1)
 		local plates, throat = {}, {}
 		for i = 1, N do
-			plates[i] = solid(hull, "box", i % 2 == 0 and GOLD or AMBER)
-			throat[i] = { solid(hull, "box", i % 2 == 0 and GOLD or AMBER), solid(hull, "box", i % 2 == 0 and AMBER or GOLD), solid(hull, "box", i % 2 == 0 and GOLD or AMBER) }
+			plates[i] = solid(hull, "box", i % 2 == 0 and VIOLET or ORCHID)
+			throat[i] = { solid(hull, "box", i % 2 == 0 and VIOLET or ORCHID), solid(hull, "box", i % 2 == 0 and ORCHID or VIOLET), solid(hull, "box", i % 2 == 0 and VIOLET or ORCHID) }
 		end
-		local nose, stern = solid(hull, "ball", GOLD), solid(heart, "ball", WHITE)
+		local nose, stern = solid(hull, "ball", VIOLET), solid(heart, "ball", WHITE)
 		-- how wide it is at a point along the way: opens like a horn, runs straight, closes at the nose
 		local tail0, open0, head0 = 0, 1, 1
 		local function flare(s: number): number
@@ -677,10 +677,11 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 		local function lineAt(u: number): number return lerp(tail0, head0, u) end
 		local function painted(u: number): number return flare(lineAt(u)) * math.min(1, (1 - u) * 6 + 0.05) end
+		local gold = ribbon(inked(c, "PrinceCannonGold", nil, GOLD, 0.2), 44, { { GOLD, 1 } }, painted) -- the golden core inside the violet rim
 		local pale, white = ribbon(band, 44, { { CREAM, 1 } }, painted), ribbon(heart, 44, { { WHITE, 1 } }, painted)
 		local rings, arcs = {}, {}
 		for i = 1, 4 do
-			local r = solid(orbit, "ring", i % 2 == 0 and CREAM or GOLD)
+			local r = solid(orbit, "ring", i % 2 == 0 and LILAC or GOLD)
 			rings[i] = { p = r, base = r.Size }
 		end
 		for i = 1, 5 do arcs[i] = ribbon(bolts, 9, SHOCKS) end
@@ -690,7 +691,7 @@ return function(kit: any): { [string]: (any) -> () }
 					plates[i].CFrame = AWAY
 					for _, q in throat[i] do q.CFrame = AWAY end
 				end
-				nose.CFrame, stern.CFrame = AWAY, AWAY; pale(); white()
+				nose.CFrame, stern.CFrame = AWAY, AWAY; gold(); pale(); white()
 				for _, q in rings do q.p.CFrame = AWAY end
 				for _, draw in arcs do draw() end
 				return
@@ -724,7 +725,7 @@ return function(kit: any): { [string]: (any) -> () }
 					return o + see * (beat * flare(s) + lift + 0.9 * (1 - clamp((s - tail0) / open0, 0, 1))) * (s > s1 and math.sqrt(math.max(0.05, 1 - ((s - s1) / (beat * 0.85)) ^ 2)) or 1)
 				end
 			end
-			pale(skin(0.25), 0, 1, beat * 1.0); white(skin(0.6), 0, 1, beat * 0.5)
+			gold(skin(0.05), 0, 1, beat * 1.45); pale(skin(0.35), 0, 1, beat * 0.95); white(skin(0.7), 0, 1, beat * 0.5)
 			local len = s1 - s0
 			for i, q in rings do
 				local s = (t * 62 + i / #rings * len) % math.max(len, 1)

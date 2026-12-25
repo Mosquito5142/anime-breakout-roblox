@@ -165,6 +165,20 @@ GameConfig.Boss = {
 		RageKanji = "鬼王解放", -- the title card when he lets go at half health
 		RageName = "ราชาอสูรปลดปล่อยพลัง",
 		RageColor = Color3.fromRGB(255, 60, 90),
+		-- Street props he calls in with a snap of his fingers; they stay as blocks. By phase where there are two.
+		Summon = {
+			First = 6, -- seconds until the first one may come
+			Every = { 8, 6 }, -- seconds between two calls
+			Count = { 3, 4 },
+			Low = 14, -- fewer live blocks than this: as many as bring them back to LowTo, but at most Most, and
+			-- only Rush seconds after the last call
+			LowTo = { 16, 18 },
+			Most = 10,
+			Rush = 3,
+			Max = 28, -- never more live blocks than this after a call
+			Warning = 1.3,
+			Deck = { "PaperLantern", "Stall", "StoneLantern", "PaperLantern", "Cart", "SpiritLantern", "PaperLantern", "Stall", "StoneLantern", "Cart" },
+		},
 	},
 	Verdan = {
 		Id = "Verdan",
@@ -209,6 +223,19 @@ GameConfig.Boss = {
 		RageKanji = "森羅覚醒",
 		RageName = "ผืนป่าตื่นจากหลับใหล",
 		RageColor = Color3.fromRGB(92, 255, 158),
+		Summon = { -- what he lets grow out of the floor, see Shirogane.Summon
+			First = 6,
+			Every = { 8, 6 },
+			Count = { 3, 4 },
+			Low = 14,
+			LowTo = { 16, 18 },
+			Most = 10,
+			Rush = 3,
+			Max = 28,
+			Warning = 1.3,
+			Deck = { "CursedCrystal", "VinePillar", "RuneStone", "CursedCrystal", "VinePillar", "ManaCrystal", "CursedCrystal", "RuneStone", "VinePillar" },
+			RuneCut = 0.2, -- share of the rune shield that goes with a broken rune stone
+		},
 		GhostSpeed = 26,
 		GhostDrain = 12,
 	},
@@ -282,6 +309,53 @@ GameConfig.BlockTypes = {
 		Actor = true,
 		Obstacle = true,
 		Size = Vector3.new(5, 9, 3.6),
+	},
+	-- What the bosses of LV2 and LV3 call in (Boss.Summon), drawn by Client/StageProps.
+	-- Kind: the plain block it behaves like. HitEnergy: for a hit that does not break it yet.
+	PaperLantern = {
+		Id = "PaperLantern", Actor = true, MaxHP = 1, Score = 10, EnergyGain = 4, TeamSyncGain = 2,
+		Color = Color3.fromRGB(226, 84, 58), AccentColor = Color3.fromRGB(255, 200, 130),
+		Size = Vector3.new(4, 4.2, 3.4),
+	},
+	SpiritLantern = {
+		Id = "SpiritLantern", Kind = "Energy", Actor = true, MaxHP = 1, Score = 20, EnergyGain = 18, TeamSyncGain = 8,
+		Color = Color3.fromRGB(45, 215, 255), AccentColor = Color3.fromRGB(185, 250, 255),
+		Size = Vector3.new(4, 4.2, 3.4),
+	},
+	Stall = {
+		Id = "Stall", Actor = true, MaxHP = 3, Score = 20, EnergyGain = 4, HitEnergy = 2, TeamSyncGain = 3,
+		Color = Color3.fromRGB(150, 96, 58), AccentColor = Color3.fromRGB(240, 214, 170),
+		Size = Vector3.new(6.4, 4.8, 3.4),
+	},
+	Cart = {
+		Id = "Cart", Actor = true, MaxHP = 3, Score = 20, EnergyGain = 4, HitEnergy = 2, TeamSyncGain = 3,
+		Color = Color3.fromRGB(140, 88, 52), AccentColor = Color3.fromRGB(240, 214, 170),
+		Size = Vector3.new(6.4, 3.6, 3.2),
+	},
+	StoneLantern = {
+		Id = "StoneLantern", Kind = "Armored", Actor = true, MaxHP = 4, Score = 30, EnergyGain = 8, HitEnergy = 2, TeamSyncGain = 4,
+		Color = Color3.fromRGB(150, 152, 166), AccentColor = Color3.fromRGB(255, 214, 140),
+		Size = Vector3.new(4, 5.2, 3.6),
+	},
+	CursedCrystal = {
+		Id = "CursedCrystal", Actor = true, MaxHP = 1, Score = 10, EnergyGain = 4, TeamSyncGain = 2,
+		Color = Color3.fromRGB(70, 200, 120), AccentColor = Color3.fromRGB(190, 255, 210),
+		Size = Vector3.new(4.2, 4.6, 3.4),
+	},
+	ManaCrystal = {
+		Id = "ManaCrystal", Kind = "Energy", Actor = true, MaxHP = 1, Score = 20, EnergyGain = 18, TeamSyncGain = 8,
+		Color = Color3.fromRGB(45, 215, 255), AccentColor = Color3.fromRGB(185, 250, 255),
+		Size = Vector3.new(4.2, 4.6, 3.4),
+	},
+	VinePillar = {
+		Id = "VinePillar", Actor = true, MaxHP = 3, Score = 20, EnergyGain = 4, HitEnergy = 2, TeamSyncGain = 3,
+		Color = Color3.fromRGB(128, 138, 130), AccentColor = Color3.fromRGB(140, 220, 110),
+		Size = Vector3.new(4.4, 5.2, 4),
+	},
+	RuneStone = { -- while his rune shield stands, a ward takes the first hit
+		Id = "RuneStone", Kind = "Armored", Actor = true, MaxHP = 3, Score = 30, EnergyGain = 8, HitEnergy = 2, TeamSyncGain = 4,
+		Color = Color3.fromRGB(92, 108, 104), AccentColor = Color3.fromRGB(120, 255, 170),
+		Size = Vector3.new(5.2, 5, 3),
 	},
 	Energy = {
 		Id = "Energy",

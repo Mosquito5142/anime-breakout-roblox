@@ -789,8 +789,20 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 	s.step = nil
 	skipRequested = false
 
+	local previewStage: any = nil
+	local function closePreviewStage()
+		if previewStage then
+			local st = previewStage
+			previewStage = nil
+			s.data.direct = nil
+			pcall(st.Close)
+		end
+	end
+	table.insert(s.undo, closePreviewStage)
+
 	local revealed = false
 	local function reveal()
+		closePreviewStage()
 		revealed = true
 		local tier = RARITY[idx]
 		coin.Transparency = 1
@@ -985,6 +997,36 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 				look(SHOW + M:VectorToWorldSpace(V(0.6, 0.4, -7.2 + i * 0.35)), SHOW, 46 - i * 1.6, 8)
 			end)
 		end
+		-- Legendary / Mythic / Prism hero pull: tease their R Ultimate cutscene BEFORE revealing who it is!
+		if prize and idx >= 4 and not skipRequested and session == s then
+			local tier = RARITY[idx]
+			FX.Flash(tier.color:Lerp(WHITE, 0.55), 0.35, 0.4)
+			FX.Sound("boom", 1.15, 0.95)
+			pcall(function()
+				player:RequestStreamAroundAsync(GameConfig.ARENA_ORIGIN, 2)
+			end)
+			if session == s and not skipRequested then
+				local st = SkillPreview.Open(prize.Id)
+				if st then
+					previewStage = st
+					s.data.direct = st.InCutscene
+					local origin = GameConfig.ARENA_ORIGIN
+					s.step = function(_, t)
+						if not st.InCutscene() then
+							look(origin + V(sin(t * 0.3) * 2, 42, 45), origin + V(0, 0, 1), 58, 7)
+						end
+					end
+					st.Cast("R")
+					local rSkill = prize.Skills and prize.Skills.R
+					local waitDur = (rSkill and rSkill.CastTime or 4.5) + 0.45
+					local tStart = os.clock()
+					while session == s and not skipRequested and os.clock() - tStart < waitDur do
+						task.wait(0.05)
+					end
+					closePreviewStage()
+				end
+			end
+		end
 		reveal()
 	end)
 	table.insert(s.threads, intro)
@@ -997,6 +1039,7 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 		local ty = input.UserInputType
 		if os.clock() > armed and (ty == Enum.UserInputType.MouseButton1 or ty == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.Space) then
 			if session == s and not revealed then
+				skipRequested = true
 				pcall(task.cancel, intro)
 				cut()
 				reveal()

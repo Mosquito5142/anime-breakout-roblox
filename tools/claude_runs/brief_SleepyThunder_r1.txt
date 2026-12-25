@@ -1,0 +1,55 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **SleepyThunder** (Display Name: Sleepy Thunder Blade, Crew: Blade Corps, Rarity: Rare).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesSleepyThunder` (mirrored to `src\Client\AnimeScenesSleepyThunder.luau`) following the exact same pattern as `AnimeScenesGoldenNightLord`, `AnimeScenesAntiMagicBoy`, `AnimeScenesCheckeredBlade`, etc.
+- Move `LightningLineDash`, `SixfoldLightningDash`, and `ThunderWyrmZigzag` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesSleepyThunder.luau`, and require/merge `AnimeScenesSleepyThunder` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for stylized golden-yellow lightning bolts, crisp comic speed streaks, and the sculpted Thunder Wyrm!
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest SleepyThunder's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("SleepyThunder")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `SleepyThunder` (BladeCorps, Rare)
+- Palette: Golden-yellow short parted hair `#F2C230` tipped warm orange `#E8872B`, Fair skin `#F3CDAA`, Thick brows & eyes closed/asleep in serious stance, Dark charcoal uniform `#1F2326`, Yellow haori `#F4C542` with crisp white triangle pattern `#F7F7F2`, White leg wraps & sandals, Yellow-edged lightning katana `#E8C33A`.
+- Lightning VFX palette: Bright comic lightning gold `#FFE45C`, rich amber rim `#F29A1F`, crisp white inner flash `#FFFCE0`, dark ink outlines `#1A1410`.
+- Inspect `ReplicatedStorage.Kit` for all `SleepyThunder_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check haori sleeves/blade placement, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper props in `AnimeScenesSleepyThunder.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Sculpted Thunder Wyrm (16 studs long, NOT scaled hero!):** Articulated cel-shaded golden-lightning dragon (`#FFE45C` body segments rimmed `#F29A1F` with jagged comic lightning-bolt fins, horned dragon head with fierce glowing-white cel eyes, whiskered snout, and sparking jaw) that coils and rips up the street in R!
+- **Jagged Comic Lightning Bolts & Dash Streaks:** Sharp zigzag `SmoothPlastic` thunder ribbons + golden afterimage rings that hang cleanly for 0.25s then shatter into sparks for Q, E, and R.
+- **Lightning Katana & Scabbard:** Yellow-trimmed blade `#E8C33A` with lightning pattern and crisp sheath spark glint at the hilt.
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `LightningLineDash` (雷光直線 · Cast 1.5s, Hit 1.15s, Color `#FFE45C`)
+- **Motion:**
+  1. Wind-Up (0.0–0.4s): Drops ultra-low onto one knee, back hunched forward, right hand gripping the hilt at his left hip as golden lightning crackles around his boots and scabbard.
+  2. Lightning Flash Dash (0.4–1.15s Hit): Explodes forward parallel to the asphalt in a single blinding straight golden thunder-streak, leaving a jagged comic lightning trail straight up the lane (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.15–1.5s): Snaps upright at the end of the line, flicking the blade cleanly down at his side as sparks dissipate and camera returns smoothly.
+
+### 2. E — `SixfoldLightningDash` (雷光六連 · Cast 1.8s, Hit 1.4s, Color `#FFD23A`)
+- **Motion:**
+  1. Wind-Up (0.0–0.35s): Low one-knee iaijutsu crouch, eyes shut, six golden lightning rings charging around him.
+  2. Sixfold Zigzag Blitz (0.35–1.4s Hit): Fires 6 rapid alternating left-right straight lightning dashes up the street, leaving crisscrossing jagged golden thunder-lines and solid cel-shaded afterimages at each corner (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.4–1.8s): Lands sharply sheathing the blade as the crisscrossing bolts shatter into sparks and camera returns smoothly.
+
+### 3. R — `ThunderWyrmZigzag` (雷龍稲妻 · Cast 4.6s, Hit 3.4s, Color `#F29A1F`)
+Rebuild the R cutscene shot by shot in `AnimeScenesSleepyThunder.luau`:
+- **Shot 1 (0.0–1.0s):** Slow-motion dramatic framing — SleepyThunder kneels on both knees (seated on his heels), eyes shut, right hand calmly resting on the katana hilt as the surrounding night street dims dramatically + kanji/title beat.
+- **Shot 2 (1.0–1.6s):** A sharp golden spark snaps at the katana guard! He leans forward, head tilted low, and his eyes snap open in fierce white cel focus as crackling golden arcs erupt off his shoulders!
+- **Shot 3 (1.6–2.6s):** He launches forward at blinding speed — legs extended, right arm whipping the blade back — vanishing into a roaring golden lightning streak while the dynamic tracking camera races alongside the bolt!
+- **Shot 4 (2.6–3.4s Hit):** The sculpted 16-stud Thunder Wyrm erupts out of the streak and cleaves the entire street from bottom to top straight into the boss (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.4–4.6s):** Camera pulls smoothly back to top-down arena view as the lightning-wyrm-charged ball zips vertically up and down the street leaving crisp zigzag thunder bolts before clearing cleanly with zero leftover parts.
+- Also check `PowerFX.client.luau` for SleepyThunder's Q/E/R VFX so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesSleepyThunder.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest SleepyThunder's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

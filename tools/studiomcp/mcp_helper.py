@@ -1,6 +1,8 @@
 import sys, json, subprocess, threading, queue, time, os
 
-EXE = r"C:\Users\mos\AppData\Local\Roblox\Versions\version-f4c79f07a7ec40d0\StudioMCP.exe"
+import glob as _glob, os as _os2
+_c = sorted(_glob.glob(_os2.path.join(_os2.environ["LOCALAPPDATA"], "Roblox", "Versions", "*", "StudioMCP.exe")), key=_os2.path.getmtime)
+EXE = _c[-1] if _c else ""  # newest StudioMCP on this PC
 LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mcp_stderr.log")
 
 class MCP:
@@ -54,7 +56,19 @@ class MCP:
         self.send(msg)
 
     def tool(self, name, args=None, timeout=600):
-        return self.call("tools/call", {"name": name, "arguments": args or {}}, timeout)
+        a = dict(args or {})
+        if name != "list_roblox_studios" and "studio_id" not in a:
+            if not getattr(self, "_sid", None):
+                try:
+                    sr = self.call("tools/call", {"name": "list_roblox_studios", "arguments": {}}, 30)
+                    st = json.loads(text_of(sr)).get("studios", [])
+                    pick = next((s["id"] for s in st if s.get("placeId") == 135855008121793), None) or next((s["id"] for s in st if s.get("mode") != "Unavailable"), None)
+                    self._sid = pick
+                except Exception:
+                    self._sid = None
+            if getattr(self, "_sid", None):
+                a["studio_id"] = self._sid
+        return self.call("tools/call", {"name": name, "arguments": a}, timeout)
 
     def init(self):
         r = self.call("initialize", {"protocolVersion": "2024-11-05", "capabilities": {},

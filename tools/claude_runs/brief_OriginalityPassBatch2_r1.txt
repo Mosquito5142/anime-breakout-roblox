@@ -1,0 +1,75 @@
+ORIGINALITY PASS — BATCH 2 (Round 1) — High-Risk 6 Heroes
+============================================================
+Heroes in this batch (6):
+1. **RoyalPrince** (Proud Royal Prince)
+2. **CheckeredBlade** (Checkered Scar Swordsman)
+3. **CrimsonCaptain** (Crimson Hair Captain)
+4. **SpottedSurgeon** (Spotted Hat Surgeon)
+5. **StarDelinquent** (Star Cap Delinquent)
+6. **GoldenNightLord** (Golden Night Lord)
+
+Design Direction (APPROVED BY BOSS — Clear Round 1 Level!)
+----------------------------------------------------------
+Boss explicitly approved the **Batch 1 Round 1** level of redesign (clear, unmistakable original colors/patterns/details while keeping the recognizable archetype and silhouette — NOT minimal subtle tweaks!).
+Read `docs/COPYRIGHT_SAFE_PLAN.md` Section 4 for all 6 heroes above and apply EVERY feasible change clearly!
+
+Hard Rules
+----------
+- Work in Roblox Studio via `Roblox_Studio` MCP (place "ทดสอบ", placeId 135855008121793). Studio is the source of truth.
+- FIRST back up ALL untouched `ReplicatedStorage.Kit` parts for these 6 heroes into `ServerStorage.Backup_2026-12-25_OriginalityBatch2` (never overwrite or delete existing `Backup_2026-12-25_OriginalityBatch1`!).
+- Mirror EVERY script you change in Studio to `src/` so Studio == `src/` byte-for-byte.
+- **Zero-Neon Cel-Shaded Style:** NEVER add `Enum.Material.Neon`. Use `SmoothPlastic` (and translucent `Glass`/`SmoothPlastic` for domes/wings).
+- Keep ALL skill mechanics, damage numbers, cooldowns, energies, cast/hit timings, rigs, joints, and cutscene choreography/camera timing completely unchanged.
+- Use ONLY original hero names from `docs/ROSTER.md` in code, comments, logs, and reports.
+- Do NOT publish, do NOT git commit or push, do NOT start Batch 3!
+
+Per-Hero Changes (from `docs/COPYRIGHT_SAFE_PLAN.md` Section 4)
+---------------------------------------------------------------
+All 6 heroes use MeshParts with baked color textures (`TextureID`). Edit each hero's own texture cleanly (recolor regions, replace distinctive emblems/patterns/scars, upload as new texture via Open Cloud keeping the same `MeshId`), update `Client/OrbHero.luau` `FORMS` limb/fire colors, and update the matching prop/VFX colors in each hero's `AnimeScenes<HeroId>.luau` & `PowerFX.client.luau` where specified:
+
+1. **RoyalPrince** (`RoyalPrince_*`):
+   - Hair: black flame hair → **silver-gray `#C9CED8`**.
+   - Armor: white curved shoulder armor → **bronze-copper `#B87333`**; gold abdomen → **deep crimson `#8E1B2C`**.
+   - Bodysuit: dark blue `#1E2A5A` → **jet black `#1C1C22`** (update `OrbHero.luau` `arm`/`leg`).
+   - R beam (`AnimeScenesRoyalPrince.luau` / `PowerFX`): keep golden core, add strong **violet `#9B4DFF` outer rim**.
+
+2. **CheckeredBlade** (`CheckeredBlade_*`):
+   - Haori: green-black checkerboard → **diagonal stripes or wave pattern in sea-teal `#1F6F78` alternating with warm cream `#E8E1CF`** (update `OrbHero.luau` `arm`).
+   - Forehead scar: remove scar (or replace with a crisp red headband strip).
+   - Earrings: remove rectangular checkered earrings (or recolor/replace with small silver hoops).
+   - Hair: dark burgundy `#5A1E1E` → **deep charcoal-auburn `#3A2226`**.
+   - Katana blade: black blade → **gleaming silver steel with blue edge**.
+
+3. **CrimsonCaptain** (`CrimsonCaptain_*`):
+   - Hair: keep crimson red as the archetype cue (slight tone shift ok).
+   - Triple eye scar: replace with a **single clean brow nick or black single-eye patch**.
+   - Cloak: black cloak → **deep navy `#1F2A4A` with crimson lining**.
+   - Shirt & trousers: white open shirt → **light warm gray `#D6D3CC` with vest accent**; legs `#2B2B30` → **`#2A2540`** (update `OrbHero.luau`).
+
+4. **SpottedSurgeon** (`SpottedSurgeon_*`):
+   - Hat (`SpottedSurgeon_Gear`): white black-spotted fur hat → **slate-blue `#8FA6B8` knit/striped cap with white bands** (or clean white cap with small cross trim, NO black spots!).
+   - Hoodie: yellow `#E3B72A` → **olive green `#7C8A3A`** (keep yellow only on scarf/collar accent; update `OrbHero.luau` `arm`).
+   - Chest smiley emblem → **simple clean medical cross emblem**; remove finger letter tattoos (make fingerless black gloves).
+   - Surgical Dome (`AnimeScenesSpottedSurgeon.luau` & `PowerFX`): pale cyan `#8FD3FF` → **soft lavender-violet `#B9A6F0`** with concentric ring styling instead of grid.
+
+5. **StarDelinquent** (`StarDelinquent_*`):
+   - Cap: dark navy cap → **deep crimson-burgundy `#7A1F2B`**; replace gold palm emblem with a **silver star/compass emblem**; remove or darken gold side chain to dark leather strap.
+   - Coat & trousers: navy `#232C4A` → **charcoal slate gray `#3A3D45`** (update `OrbHero.luau` `arm`/`leg`).
+   - Phantom Fighter (`AnimeScenesStarDelinquent.luau` & `PowerFX`): purple `#6A4BB5` → **sea-teal `#2F8F8A`** with **silver headband** instead of gold.
+
+6. **GoldenNightLord** (`GoldenNightLord_*`):
+   - Hair: golden `#E8C24A` → **silvery white `#E3E6EE`**.
+   - Headband & chest straps: remove heart motifs → **crown/thorn trim** in gold.
+   - Vest & trousers: yellow-orange `#E0A030` → **jet black `#232027` with gold trim**; orange pants → **deep wine crimson `#6E2230`** (update `OrbHero.luau` `arm`/`leg`).
+   - Golden Phantom Guardian (`AnimeScenesGoldenNightLord.luau` & `PowerFX`): yellow-gold → **deep royal violet `#4B3A78`** with silver-steel back cylinders.
+   - Road Roller in R: yellow → **dark forest green `#245A38`** with dark steel drum!
+
+Verification & Deliverables
+---------------------------
+1. Capture **BEFORE** frames (idle turntable) and **AFTER** frames (idle turntable + R cutscene) for all 6 heroes in `tools/claude_runs/originality_batch2/`:
+   - `_sheet_before.jpg` and `_sheet_after.jpg` (3x2 or 2x3 contact sheets like Batch 1!)
+   - `<HeroId>_before.jpg`, `<HeroId>_after.jpg`, `<HeroId>_after_R.jpg`
+2. Playtest Q, E, and R on all 6 heroes in Studio — verify **0 script errors**, identical cast/hit timings, zero leftover parts, and `Studio == src`!
+3. Call `save_place` (do NOT publish, do NOT commit/push).
+4. Append a summary line to `tools/claude_runs/progress.md` marked `WAITING FOR BOSS REVIEW`.
+5. Return a concise report listing per hero: changes applied, new texture asset IDs, any skipped items & why, playtest error count (0), frame folder path, and saved place version.

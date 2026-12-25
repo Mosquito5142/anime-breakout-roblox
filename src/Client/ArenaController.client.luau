@@ -88,13 +88,41 @@ local function getCharacterParts(): (Model?, BasePart?, Humanoid?)
 	return char, nil, hum
 end
 
+-- Native Roblox mobile thumbstick (ControlModule) so mobile players steer with their familiar joystick
+local controlModule: any = nil
+task.spawn(function()
+	local ok, pm = pcall(function()
+		return require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
+	end)
+	if ok and pm and pm.GetControls then
+		controlModule = pm:GetControls()
+	end
+end)
+
+local function setTouchJumpVisible(visible: boolean)
+	local pg = localPlayer:FindFirstChildOfClass("PlayerGui")
+	local tg = pg and pg:FindFirstChild("TouchGui")
+	local frame = tg and tg:FindFirstChild("TouchControlFrame")
+	local jb = frame and frame:FindFirstChild("JumpButton")
+	if jb and jb:IsA("GuiObject") then
+		jb.Visible = visible
+	end
+end
+
 -- What the player is steering towards, -1, 0 or 1.
 local function steering(): number
 	local dir = 0
-	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or stickX < -0.25 then
+	local touchX = 0
+	if controlModule and controlModule.GetMoveVector then
+		local mv = controlModule:GetMoveVector()
+		if typeof(mv) == "Vector3" then
+			touchX = mv.X
+		end
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or stickX < -0.25 or touchX < -0.22 then
 		dir -= 1
 	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or stickX > 0.25 then
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or stickX > 0.25 or touchX > 0.22 then
 		dir += 1
 	end
 	return mirrored and -dir or dir
@@ -234,6 +262,7 @@ local function enterArenaMode()
 	slowMultiplier = 1.0
 	smoothedLean = 0
 	applyArenaCharacterLock()
+	setTouchJumpVisible(false)
 
 	local camera = Workspace.CurrentCamera
 	if camera then
@@ -251,6 +280,7 @@ local function exitArenaMode()
 	isStunned = false
 	cutsceneActive = false
 	restoreLobbyState()
+	setTouchJumpVisible(true)
 end
 
 local function performDash()
@@ -374,8 +404,10 @@ localPlayer.CharacterAdded:Connect(function()
 	task.defer(function()
 		if isInArena then
 			applyArenaCharacterLock()
+	setTouchJumpVisible(false)
 		else
 			restoreLobbyState()
+	setTouchJumpVisible(true)
 		end
 	end)
 end)

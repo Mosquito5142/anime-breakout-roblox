@@ -19,9 +19,9 @@ local rad, sin, cos, pi, clamp, abs, floor = math.rad, math.sin, math.cos, math.
 local hex = Color3.fromHex
 local WHITE = Color3.new(1, 1, 1)
 local SURGE, CORAL, DEEP, EMBER = hex("E0312B"), hex("FF6B57"), hex("7A1014"), hex("FFC9A6")
-local ICE, SKY, AZURE = hex("BFEFFF"), hex("8FE0F7"), hex("4FB9E6")
-local RED_INK, BLUE_INK = hex("2A0608"), hex("0E2038")
-local SKIN, GI, DUST, ROAD = hex("F2C39A"), hex("F07C1E"), hex("DCE4EA"), hex("4A4650")
+local ICE, SKY, AZURE = hex("FFF3B8"), hex("F5D66B"), hex("E0AC34")
+local RED_INK, BLUE_INK = hex("2A0608"), hex("2C2008")
+local SKIN, GI, DUST, ROAD = hex("F2C39A"), hex("24345C"), hex("DCE4EA"), hex("4A4650")
 local AWAY = CFrame.new(0, -120, 0)
 local rng = FX.Rng
 

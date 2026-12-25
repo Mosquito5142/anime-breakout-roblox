@@ -206,7 +206,7 @@ function Engine:Busy(): boolean -- something of the last skill is still going on
 		return true
 	end
 	for _, s in self.powers do
-		if now < s.untilT then
+		if type(s) == "table" and s.untilT and now < s.untilT then -- powers also holds plain numbers and lists
 			return true
 		end
 	end
@@ -344,6 +344,33 @@ function SkillPreview.Open(heroId: string): any
 		e:Step(dt)
 	end)
 
+	local function perform(skill: any, hero: any, mimic: boolean)
+		e:ClearBallTransform(ball)
+		HeroPowers.EndStrike(ball)
+		ball.curl = nil
+		local ax, az = HeroPowers.Aim(e)
+		local castId = e.clock:Freeze(skill.CastTime)
+		e.settledAt = e.clock:Now() + 0.6
+		current = {
+			HeroId = hero.Id, HeroName = hero.Name, SkillKey = skill.Key, SkillId = skill.Id, Behavior = skill.Behavior, Name = skill.Name, Kanji = skill.Kanji,
+			Duration = skill.CastTime, HitAt = skill.HitAt, BallId = BALL_ID, BallPosition = ball.part.Position,
+			AimPosition = V(e.arenaOrigin.X + ax, e.arenaOrigin.Y, e.arenaOrigin.Z + az), BossPosition = GameConfig.Boss.ShadowShogun.Position,
+			Color = skill.Color, SecondaryColor = hero.SecondaryColor, PlayerName = "", UserId = 0, Mimic = mimic or nil,
+		}
+		local mine = current
+		task.spawn((FX :: any).PlayCutscene, mine)
+		e.clock:After(skill.HitAt, function()
+			if e.running and current == mine then
+				HeroPowers.Land(e, Players.LocalPlayer, skill, skill.Color, ax, az, ball, castId)
+				HeroPowers.BeginStrike(e, ball, Players.LocalPlayer, skill, skill.Color)
+			end
+		end, castId)
+	end
+	function e.PlayCopied(_, _, skill: any, source: any, _): boolean -- see BreakoutEngine: a copied technique, staged as its own hero does it
+		perform(skill, source, true)
+		return true
+	end
+
 	local handle: any = { Engine = e }
 	function handle.Cast(key: string): boolean
 		if SkillShow.Active or e.clock:IsFrozen() or not e.running then
@@ -358,26 +385,7 @@ function SkillPreview.Open(heroId: string): any
 		if e:Standing() < 14 then -- the last few skills cleared the street: set it up again for this one
 			e:Layout()
 		end
-		e:ClearBallTransform(ball)
-		HeroPowers.EndStrike(ball)
-		ball.curl = nil
-		local ax, az = HeroPowers.Aim(e)
-		local castId = e.clock:Freeze(skill.CastTime)
-		e.settledAt = e.clock:Now() + 0.6
-		current = {
-			HeroId = heroId, HeroName = hero.Name, SkillKey = key, SkillId = skill.Id, Behavior = skill.Behavior, Name = skill.Name, Kanji = skill.Kanji,
-			Duration = skill.CastTime, HitAt = skill.HitAt, BallId = BALL_ID, BallPosition = ball.part.Position,
-			AimPosition = V(e.arenaOrigin.X + ax, e.arenaOrigin.Y, e.arenaOrigin.Z + az), BossPosition = GameConfig.Boss.ShadowShogun.Position,
-			Color = skill.Color, SecondaryColor = hero.SecondaryColor, PlayerName = "", UserId = 0,
-		}
-		local mine = current
-		task.spawn((FX :: any).PlayCutscene, mine)
-		e.clock:After(skill.HitAt, function()
-			if e.running and current == mine then
-				HeroPowers.Land(e, Players.LocalPlayer, skill, skill.Color, ax, az, ball, castId)
-				HeroPowers.BeginStrike(e, ball, Players.LocalPlayer, skill, skill.Color)
-			end
-		end, castId)
+		perform(skill, hero, false)
 		return true
 	end
 	function handle.InCutscene(): boolean

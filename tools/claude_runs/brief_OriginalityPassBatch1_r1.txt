@@ -1,0 +1,55 @@
+ORIGINALITY PASS — BATCH 1 ONLY (6 high-risk heroes)
+=====================================================
+
+IMPORTANT SCOPE LIMIT:
+Do ONLY Batch 1 (the 6 heroes listed below) and STOP immediately after saving.
+Do NOT start Round 2 or touch any other hero. The boss wants to review before/after images for Batch 1 before approving further batches.
+
+Batch 1 heroes (high risk):
+1. RubberCaptain
+2. TriplePirate
+3. FoxRascal
+4. BlindfoldMage
+5. CurseTyrant
+6. OrangeFighter
+
+Read docs/COPYRIGHT_SAFE_PLAN.md (especially section 4 for these 6 heroes) and tools/claude_runs/brief_OriginalityPass_r1.txt before touching anything, and follow the per-hero plan strictly.
+
+Hard rules:
+- Roblox Studio (place "ทดสอบ", placeId 135855008121793) is the source of truth. Use the Roblox_Studio MCP tools.
+- Mirror every script change into src/ so Studio and src/ stay identical.
+- After completing the 6 heroes: save_place. NEVER publish. NEVER commit or push.
+- Use only original hero names from docs/ROSTER.md in code comments, logs, and reports.
+- Do not delete anything in ServerStorage backup folders.
+- Keep Zero-Neon cel style (SmoothPlastic, no Enum.Material.Neon).
+- Keep legacy save migration intact.
+
+What MAY change (ONLY these):
+- Colors and materials of Kit parts (ReplicatedStorage.Kit) and FORMS limb/fire colors in Client/OrbHero.luau.
+- Small parts (hats, headbands, scarves, emblems, blindfolds, capes, accessories): recolor, hide, or swap for a simple replacement attached to the same joint without altering rig posing.
+- Texture art on a hero's OWN texture (for textured MeshParts like RubberCaptain, TriplePirate, BlindfoldMage, OrangeFighter): edit the hero's texture image to recolor/replace patterns/emblems and upload as a NEW asset (keeping the exact same MeshId so animations stay intact). If a Studio upload directory permission prompt blocks uploading, note the exact blocker message and stop/report it clearly.
+- For UnionOperation heroes (FoxRascal, CurseTyrant): recolor untextured hair MeshParts and small accessories directly; for UnionOperation bodies with UsePartColor=false, test tinting carefully and report if it flattens the look rather than rebuilding the rig.
+- Text (title cards, kanji, blurbs) ONLY if leftover source-specific words remain.
+
+What MUST NOT change:
+- Skill mechanics, damage, energy costs, durations, cooldowns, hitboxes.
+- Animation code, pose timings, cutscene shot timings, camera paths.
+- Rig structure, part names used by code, joints, attachments.
+- Gacha rates, save data, hero IDs.
+
+Per-hero workflow (for each of the 6 heroes):
+1. Capture a clear BEFORE frame (front-facing idle/lobby or in-match hero view) and save to:
+   tools/claude_runs/originality_batch1/<HeroId>_before.jpg
+2. Apply only the changes from docs/COPYRIGHT_SAFE_PLAN.md for that hero. If a listed change cannot be done without breaking the rig/animation or hits an upload permission blocker, skip it and record the exact reason.
+3. Mirror any script edits to src/.
+4. Playtest the hero (in-memory temporary unlock only, never save to DataStore): test Q, E, and R, confirm 0 script errors in get_console_output, and confirm the R cutscene still plays with the same timing.
+5. Capture a matching AFTER frame (same framing/angle as BEFORE) and an R frame:
+   tools/claude_runs/originality_batch1/<HeroId>_after.jpg
+   tools/claude_runs/originality_batch1/<HeroId>_after_R.jpg
+6. Confirm the hero looks like an original hero while still evoking its archetype, with no detached parts, wrong facing, or missing textures.
+
+End of Batch 1:
+- Confirm Studio == src/.
+- Run save_place (NEVER publish, NEVER commit).
+- Append a concise Batch 1 entry to tools/claude_runs/progress.md.
+- Report per hero: changes applied, changes skipped & why, console error count (must be 0), before/after frame paths, any upload permission or other blockers, and the saved place version.

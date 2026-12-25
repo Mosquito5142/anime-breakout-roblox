@@ -1,11 +1,12 @@
+import os as _os; REPO_ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..'))  # repo root, works on any PC
 
 import os, sys, json, time, subprocess, pathlib, difflib
-sys.path.insert(0, r"C:\Users\mos\Documents\GitHub\anime-breakout-roblox\tools\studiomcp")
+sys.path.insert(0, REPO_ROOT + r"\tools\studiomcp")
 import mcp_helper
 
 HERO = sys.argv[1]
 TAG = sys.argv[2]
-REPO = r"C:\Users\mos\Documents\GitHub\anime-breakout-roblox"
+REPO = REPO_ROOT
 OUT_DIR = os.path.join(REPO, "tools", "claude_runs", f"frames_{HERO}_{TAG}")
 os.makedirs(OUT_DIR, exist_ok=True)
 

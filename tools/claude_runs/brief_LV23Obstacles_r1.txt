@@ -1,0 +1,21 @@
+Task: fix a pacing problem in stages LV2 and LV3 of this Roblox game (Anime Breakout, an Arkanoid-style co-op raid where the player is the paddle). Studio place "ทดสอบ" (placeId 135855008121793) is open, and you have the Roblox_Studio MCP. Studio is the source of truth. After editing a script in Studio, write the same content to the matching file under src\. Then save_place. Never publish. Never commit.
+
+Problem: in LV2 (boss Shirogane, a Taishō-era night street) and LV3 (boss Verdan, a ruined castle hall lit by green fire), the boss never summons obstacles or blocks. Once the starting blocks are gone, the ball has almost nothing to hit except during skills. Energy only fills when the ball hits blocks, so players stay starved, the fight drags, and it isn't fun. LV1 doesn't have this problem: src\Server\BossAI.luau has Yomigura throw cars that stay on the field as blocks:
+  self:ThrowCars((self.phase == 2 or self.engine:GetActiveBlockCount() < 14) and 2 or 1)
+Read how ThrowCars and the block system work, and reuse the same mechanism.
+
+Build:
+1. LV2 Shirogane: on a telegraphed finger-snap or an enlarged-arm sweep, street props drop or slide in and stay as breakable blocks: paper lanterns, wooden stalls or carts, and stone lanterns. Mix in a few armored blocks and a few energy blocks.
+2. LV3 Verdan: rune stones, cursed crystals, or vine-wrapped pillars rise from the floor and stay as breakable blocks. Mix in a few shielded ones tied to the rune shield.
+3. Cadence: summon on a regular timer. Summon more when the live block count is low (a threshold like LV1's < 14). Add more pressure in phase 2. Keep the live block count roughly between 10 and 30, never flood the field, and always leave a playable lane.
+4. These blocks give energy on hit and on break, the same as normal blocks.
+5. Follow the fairness rules in docs\superpowers\specs\2026-12-24-three-stages-design.md: every attack is telegraphed, a dodge path exists that doesn't need Dash, and paddle debuffs never stack.
+6. Style: Zero-Neon cel-shaded. Don't use Enum.Material.Neon. Build the props from parts, or reuse Kit pieces in each stage's style.
+7. Don't change heroes, skills, LV1, or gacha.
+
+Verify: playtest LV2 and LV3 solo. Confirm 0 console errors. Log and report:
+- how many summons happen
+- the range of live block counts over time
+- how fast energy rises
+- the time to kill the boss, before and after the change, if you can measure it
+Take 2 screen_captures per stage showing a summon. Finish with a short report: what each boss summons, the cadence and thresholds, the metrics, the files changed, and the saved place version.

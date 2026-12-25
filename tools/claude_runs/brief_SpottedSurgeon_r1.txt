@@ -1,0 +1,55 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **SpottedSurgeon** (Display Name: Spotted Hat Surgeon, Crew: Sea Rovers, Rarity: Common).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesSpottedSurgeon` (mirrored to `src\Client\AnimeScenesSpottedSurgeon.luau`) following the exact same pattern as `AnimeScenesSleepyThunder`, `AnimeScenesGoldenNightLord`, `AnimeScenesAntiMagicBoy`, etc.
+- Move `PositionSwap`, `PiercingZone`, and `LevitatingSlashZone` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesSpottedSurgeon.luau`, and require/merge `AnimeScenesSpottedSurgeon` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic` (and translucent `Glass`/`SmoothPlastic` for the surgical dome), crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for stylized pale-cyan surgical zone domes, grid rings, and long-blade slash arcs!
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest SpottedSurgeon's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("SpottedSurgeon")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `SpottedSurgeon` (SeaRovers, Common)
+- Palette: White fluffy spotted hat `#EFEFEA` with dark spots `#1A1A1A`, Black hair peeking underneath, Light tan skin `#D9A97E` with small goatee & calm sharp eyes, Yellow long-sleeve hoodie `#E3B72A` with dark emblem, Dark navy spotted trousers `#26304A`, Black boots, Extra-long nodachi sword with fuzzy white-purple guard/sheath resting across his shoulder.
+- Surgical Zone VFX palette: Crisp translucent pale sky-blue `#8FD3FF` / `#A6DCFF` / `#6FC4FF` with clean geometric white-cyan grid rings `#EAF8FF` and crisp metallic silver blade streaks `#DCE4EC`.
+- Inspect `ReplicatedStorage.Kit` for all `SpottedSurgeon_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check cuffs/sleeves/hat/sword placement, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper props in `AnimeScenesSpottedSurgeon.luau` (using `SmoothPlastic` / translucent `Glass` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Extra-Long Nodachi Blade:** Sleek cel-shaded long curved sword (much longer than a standard katana) with white-violet cross-wrapped scabbard and fuzzy white guard.
+- **Translucent Surgical Dome & Grid Rings (60-stud dome in R, 16-stud ring in E):** Layered translucent `SmoothPlastic`/`Glass` hemisphere `#8FD3FF` (Transparency ~0.55–0.65) accented with crisp circular latitude/longitude cel-shaded grid hoops (`SmoothPlastic`, Zero-Neon!) that expand dramatically from his palm!
+- **Levitating Street Debris / Block Shards:** Stylized floating cel-shaded street blocks that rise cleanly inside the dome during R and split cleanly in half on the single horizontal slash!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `PositionSwap` (位置入替 · Cast 1.6s, Hit 1.2s, Color `#8FD3FF`)
+- **Motion:**
+  1. Wind-Up (0.0–0.55s): Lowers the long nodachi slightly, raises his left hand to chest height with two fingers pointing upward as a crisp pale-cyan target ring spins around his fingertips.
+  2. Wrist-Flick Swap (0.55–1.2s Hit): Snaps his left wrist sharply! Twin expanding pale-cyan geometric swap rings flash at his spot and down the street with crisp spatial-ripple lines (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.2–1.6s): Rests the blade back on his shoulder coolly as rings fade and camera returns smoothly.
+
+### 2. E — `PiercingZone` (貫通領域 · Cast 1.8s, Hit 1.3s, Color `#A6DCFF`)
+- **Motion:**
+  1. Wind-Up (0.0–0.45s): Extends his left palm flat forward, fingers spread wide as a compact pale-cyan surgical sphere forms right above his palm.
+  2. Palm-Up Dome Expansion (0.45–1.3s Hit): Rotates his wrist palm-upward — the translucent pale-cyan surgical dome with crisp grid rings expands swiftly across the middle of the street (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.3–1.8s): Steps back calmly as the grid ring settles onto the arena floor and camera returns smoothly.
+
+### 3. R — `LevitatingSlashZone` (浮遊斬域 · Cast 4.8s, Hit 3.6s, Color `#6FC4FF`)
+Rebuild the R cutscene shot by shot in `AnimeScenesSpottedSurgeon.luau`:
+- **Shot 1 (0.0–1.0s):** SpottedSurgeon stands calm with the long nodachi resting on his right shoulder, then lifts his left hand overhead with fingers spread wide as a glowing-pale-cyan surgical orb appears above his palm + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** The giant translucent 60-stud surgical dome with crisp geometric grid hoops rapidly expands from his hand to swallow the entire street while the camera pulls back wide!
+- **Shot 3 (2.2–3.0s):** He clenches his left fist and lifts it upward — levitating blocks and street debris float eerily up into the air inside the blue dome with pale-cyan upward rings!
+- **Shot 4 (3.0–3.6s Hit):** With one razor-clean horizontal draw-slash of the extra-long nodachi from right to left, a massive gleaming silver-cyan slash plane slices straight across the entire dome, splitting every floating block cleanly in two (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.6–4.8s):** Sliced fragments tumble downward as the surgical dome collapses into cyan motes and the camera returns smoothly to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for SpottedSurgeon's Q/E/R VFX so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesSpottedSurgeon.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest SpottedSurgeon's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

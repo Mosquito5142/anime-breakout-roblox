@@ -1,6 +1,7 @@
+import os as _os; REPO_ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..'))  # repo root, works on any PC
 
 import os, sys, json
-sys.path.insert(0, r"C:\Users\mos\Documents\GitHub\anime-breakout-roblox\tools\studiomcp")
+sys.path.insert(0, REPO_ROOT + r"\tools\studiomcp")
 import mcp_helper
 
 m = mcp_helper.MCP()

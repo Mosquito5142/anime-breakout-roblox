@@ -1,6 +1,7 @@
+import os as _os; REPO_ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..'))  # repo root, works on any PC
 
 import os, sys, json, time, base64
-sys.path.insert(0, r"C:\Users\mos\Documents\GitHub\anime-breakout-roblox\tools\studiomcp")
+sys.path.insert(0, REPO_ROOT + r"\tools\studiomcp")
 import mcp_helper
 
 m = mcp_helper.MCP()
@@ -16,7 +17,7 @@ sc = m.tool("screen_capture", {"datamodel_type": "Client", "capture_id": "DiagCl
 for c in sc.get("result", {}).get("content", []):
     if c.get("type") == "image":
         raw = base64.b64decode(c["data"])
-        p = r"C:\Users\mos\Documents\GitHub\anime-breakout-roblox\tools\claude_runs\diag_client.jpg"
+        p = REPO_ROOT + r"\tools\claude_runs\diag_client.jpg"
         open(p, "wb").write(raw)
         print("Saved client capture:", p, len(raw), "bytes")
     elif c.get("type") == "text":

@@ -13,7 +13,7 @@ local function still(parts: { Instance }): Model
 	for _, p in parts do
 		if p:IsA("BasePart") and p.Transparency < 1 then
 			for _, c in p:GetChildren() do
-				if not c:IsA("SurfaceAppearance") then
+				if not c:IsA("SurfaceAppearance") and not c:IsA("DataModelMesh") then
 					c:Destroy()
 				end
 			end

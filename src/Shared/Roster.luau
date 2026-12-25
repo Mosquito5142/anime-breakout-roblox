@@ -40,7 +40,7 @@ local function hero(id: string, crew: string, rarity: string, name: string, kanj
 	for key, sk in skills do
 		sk.Key = key
 		sk.Behavior = sk.Behavior or sk.Id
-		sk.Cost = COST[key]
+		sk.Cost = sk.Cost or COST[key]
 		sk.CastTime, sk.HitAt = sk.Cast, sk.Hit
 		sk.Color = hex(sk.Color)
 		sk.Power = power.Mult
@@ -54,6 +54,12 @@ local function hero(id: string, crew: string, rarity: string, name: string, kanj
 		Color = hex(c1), SecondaryColor = hex(c2),
 		Skills = skills,
 	}
+end
+
+-- Marked for the premium shop. Still in the normal gacha pools for now.
+local function premium(h: any): any
+	h.Premium = true
+	return h
 end
 
 local HEROES = {
@@ -181,46 +187,46 @@ local HEROES = {
 		R = { Id = "GatheredWishesOrb", Name = "Gathered Wishes Orb", Kanji = "橙衣武道家", Cast = 5.2, Hit = 3.9, Color = "8FE0F7", Blurb = "ลูกพลังยักษ์กลิ้งขึ้นไปบดทั้งแถบ ยิ่งมีเพื่อนยิ่งแรง" },
 	}),
 	------------------------------------------------------------------ Sea Rovers (เพิ่มชุดที่ 2)
-	hero("CrimsonCaptain", "SeaRovers", "Legendary", "Crimson Hair Captain", "紅髪船長", "แค่ปล่อยพลังข่ม ทุกอย่างก็เงียบ", "B5292A", "1C1C1F", {
+	hero("CrimsonCaptain", "SeaRovers", "Legendary", "Crimson Hair Captain", "紅髪船長", "แค่ปล่อยพลังข่ม ทุกอย่างก็เงียบ", "B5292A", "1F2A4A", {
 		Q = { Id = "KingsPressure", Name = "King's Pressure", Kanji = "王者の威圧", Cast = 1.7, Hit = 1.3, Color = "7A0F14", Blurb = "บล็อกทั้งสนามรับดาเมจสองเท่าชั่วขณะ" },
 		E = { Id = "TwinCrescentSlash", Name = "Twin Crescent Slash", Kanji = "双月牙斬", Cast = 1.8, Hit = 1.4, Color = "F1EEE6", Blurb = "คลื่นดาบโค้งสองเส้นไปบรรจบหน้าบอส" },
 		R = { Id = "SkySplittingDiagonal", Name = "Sky-Splitting Diagonal", Kanji = "裂天斜斬", Cast = 5.0, Hit = 3.8, Color = "C4202A", Blurb = "ฟันครั้งเดียวเป็นแนวทแยงกว้างทั้งสนาม" },
 	}),
-	hero("SpottedSurgeon", "SeaRovers", "Common", "Spotted Hat Surgeon", "手術空間", "ในวงนี้ ฉันคือกฎ", "E3B72A", "8FD3FF", {
-		Q = { Id = "PositionSwap", Name = "Position Swap", Kanji = "位置入替", Cast = 1.6, Hit = 1.2, Color = "8FD3FF", Blurb = "สลับที่บอลกับบล็อกที่ใกล้บอสที่สุด" },
-		E = { Id = "PiercingZone", Name = "手術空間", Kanji = "貫通領域", Cast = 1.8, Hit = 1.3, Color = "A6DCFF", Blurb = "บอลในวงวิ่งตรง ทะลุแทนการเด้ง" },
-		R = { Id = "LevitatingSlashZone", Name = "浮遊斬域", Kanji = "浮遊斬域", Cast = 4.8, Hit = 3.6, Color = "6FC4FF", Blurb = "บล็อกทั้งสนามลอยขึ้น แล้วถูกฟันพร้อมกัน" },
+	hero("SpottedSurgeon", "SeaRovers", "Common", "Spotted Hat Surgeon", "手術空間", "ในวงนี้ ฉันคือกฎ", "7C8A3A", "B9A6F0", {
+		Q = { Id = "PositionSwap", Name = "Position Swap", Kanji = "位置入替", Cast = 1.6, Hit = 1.2, Color = "B9A6F0", Blurb = "สลับที่บอลกับบล็อกที่ใกล้บอสที่สุด" },
+		E = { Id = "PiercingZone", Name = "手術空間", Kanji = "貫通領域", Cast = 1.8, Hit = 1.3, Color = "C9BAF5", Blurb = "บอลในวงวิ่งตรง ทะลุแทนการเด้ง" },
+		R = { Id = "LevitatingSlashZone", Name = "浮遊斬域", Kanji = "浮遊斬域", Cast = 4.8, Hit = 3.6, Color = "9F88E6", Blurb = "บล็อกทั้งสนามลอยขึ้น แล้วถูกฟันพร้อมกัน" },
 	}),
 	------------------------------------------------------------------ Curse Wardens (เพิ่มชุดที่ 2)
-	hero("HauntedSwordsman", "CurseWardens", "Common", "Haunted Ring Swordsman", "憑霊指輪", "ช่วยฉันหน่อย วิญญาณผู้พิทักษ์", "E8E6E0", "CFE8FF", {
-		Q = { Id = "MimicCopy", Name = "Copy", Kanji = "憑霊指輪", Cast = 1.7, Hit = 1.3, Color = "CFE8FF", Blurb = "สุ่มใช้ท่า Q ของฮีโร่ตัวอื่นหนึ่งครั้ง" },
-		E = { Id = "SummonGuardianSpirit", Name = "Summon the Guardian Spirit", Kanji = "守護霊召喚", Cast = 1.9, Hit = 1.4, Color = "D8D6CF", Blurb = "วิญญาณผู้พิทักษ์โผล่ข้างบอส คอยตบบล็อกที่ใกล้บอสที่สุด" },
-		R = { Id = "GuardianSpiritRampage", Name = "Guardian Spirit Rampage", Kanji = "守護霊暴走", Cast = 4.8, Hit = 3.6, Color = "B9D8F0", Blurb = "วิญญาณผู้พิทักษ์ร่างเต็มทุบพื้นเป็นทางไปหาบอส" },
-	}),
+	premium(hero("HauntedSwordsman", "CurseWardens", "Mythic", "Haunted Ring Swordsman", "憑霊指輪", "ช่วยฉันหน่อย วิญญาณผู้พิทักษ์", "E8E6E0", "CFE8FF", {
+		Q = { Id = "MimicCopy", Name = "Mimic", Kanji = "模倣", Cast = 0.75, Hit = 0.35, Color = "CFE8FF", Blurb = "สุ่มใช้ท่า Q หรือ E ของฮีโร่ตัวอื่น" },
+		E = { Id = "SwordDomain", Name = "Sword Domain", Kanji = "憑剣領域", Cast = 1.6, Hit = 0.8, Color = "B9A2EC", Blurb = "กางเขตดาบ บอลโดนดาบแล้วได้ใช้ท่าที่คัดลอก" },
+		R = { Id = "GuardianSpiritRampage", Name = "Ring Vow: Guardian Spirit Rampage", Kanji = "守護霊暴走", Cast = 2.5, Hit = 1.5, Color = "B9D8F0", Blurb = "สวมแหวน เรียกวิญญาณยิงลำแสงใส่บอส" },
+	})),
 	hero("PolearmFighter", "CurseWardens", "Common", "Spectacles Polearm Fighter", "眼鏡武闘", "ไม่ต้องมีพลังคำสาป ก็แข็งแกร่งได้", "2E4A3A", "2A2F45", {
 		Q = { Id = "ThreeSectionStaff", Name = "Three-Section Staff", Kanji = "三節棍", Cast = 1.6, Hit = 1.2, Color = "C8D0C0", Blurb = "ตีบอลให้พุ่งไปทางที่บล็อกเหลือมากที่สุด" },
 		E = { Id = "SoulCleavingBlade", Name = "Soul-Cleaving Blade", Kanji = "眼鏡武闘", Cast = 1.8, Hit = 1.4, Color = "E6E6EA", Blurb = "ฟันแนวนอนทั้งแถวที่บล็อกเหลือมากที่สุด" },
 		R = { Id = "RicochetBladeDance", Name = "Ricochet Blade Dance", Kanji = "跳刃乱舞", Cast = 4.6, Hit = 3.5, Color = "A8746A", Blurb = "ใบมีดหมุน ดีดหาบล็อกที่ใกล้ที่สุด" },
 	}),
 	------------------------------------------------------------------ Phantom Brawlers
-	hero("StarDelinquent", "PhantomBrawlers", "Legendary", "Star Cap Delinquent", "星帽不良", "น่าเบื่อชะมัด", "232C4A", "6A4BB5", {
-		Q = { Id = "PhantomRushPunches", Name = "Phantom Rush Punches", Kanji = "幻影連打", Cast = 1.7, Hit = 1.3, Color = "8E74D8", Blurb = "นักสู้เงาต่อยรัวใส่บล็อกรอบบอล" },
-		E = { Id = "PiercingFingerShot", Name = "Piercing Finger Shot", Kanji = "貫通指弾", Cast = 1.7, Hit = 1.3, Color = "B7A6F0", Blurb = "นิ้วยืดเป็นเส้นตรงทะลุไปหาบอส" },
-		R = { Id = "FrozenMoment", Name = "Frozen Moment", Kanji = "停止の刻", Cast = 5.0, Hit = 3.8, Color = "6A4BB5", Blurb = "หยุดเวลา บอสหยุดนิ่ง บอลทะลุทุกอย่าง" },
+	hero("StarDelinquent", "PhantomBrawlers", "Legendary", "Star Cap Delinquent", "星帽不良", "น่าเบื่อชะมัด", "3A3D45", "2F8F8A", {
+		Q = { Id = "PhantomRushPunches", Name = "Phantom Rush Punches", Kanji = "幻影連打", Cast = 1.7, Hit = 1.3, Color = "55B3AC", Blurb = "นักสู้เงาต่อยรัวใส่บล็อกรอบบอล" },
+		E = { Id = "PiercingFingerShot", Name = "Piercing Finger Shot", Kanji = "貫通指弾", Cast = 1.7, Hit = 1.3, Color = "9ED9D3", Blurb = "นิ้วยืดเป็นเส้นตรงทะลุไปหาบอส" },
+		R = { Id = "FrozenMoment", Name = "Frozen Moment", Kanji = "停止の刻", Cast = 5.0, Hit = 3.8, Color = "2F8F8A", Blurb = "หยุดเวลา บอสหยุดนิ่ง บอลทะลุทุกอย่าง" },
 	}),
-	hero("GoldenNightLord", "PhantomBrawlers", "Rare", "Golden Night Lord", "黄金夜帝", "เจ้าก็แค่ปุถุชน", "E0A030", "D9B43A", {
+	hero("GoldenNightLord", "PhantomBrawlers", "Rare", "Golden Night Lord", "黄金夜帝", "เจ้าก็แค่ปุถุชน", "6E2230", "7A66B4", {
 		Q = { Id = "KnifeThrow", Name = "Knife Throw", Kanji = "ナイフ", Cast = 1.6, Hit = 1.2, Color = "C9CED6", Blurb = "มีดห้าเล่มพุ่งเป็นพัด ปักบล็อกแรกที่โดน" },
-		E = { Id = "PhantomBarrage", Name = "Phantom Barrage", Kanji = "幻影乱打", Cast = 1.8, Hit = 1.4, Color = "D9B43A", Blurb = "นักสู้เงาต่อยรัวใส่บล็อกที่ขวางทาง" },
+		E = { Id = "PhantomBarrage", Name = "Phantom Barrage", Kanji = "幻影乱打", Cast = 1.8, Hit = 1.4, Color = "7A66B4", Blurb = "นักสู้เงาต่อยรัวใส่บล็อกที่ขวางทาง" },
 		R = { Id = "StoppedTimeRoadRoller", Name = "Stopped-Time Road Roller", Kanji = "黄金夜帝", Cast = 5.0, Hit = 3.8, Color = "E8C24A", Blurb = "หยุดเวลา โปรยมีด แล้วทิ้งรถบดถนนใส่บอส" },
 	}),
 	------------------------------------------------------------------ Orb Seekers (ต่อ)
-	hero("RoyalPrince", "OrbSeekers", "Rare", "Proud Royal Prince", "傲慢王子", "เจ้าชายไม่ยอมแพ้ใคร", "1E2A5A", "9B4DFF", {
+	hero("RoyalPrince", "OrbSeekers", "Rare", "Proud Royal Prince", "傲慢王子", "เจ้าชายไม่ยอมแพ้ใคร", "B87333", "9B4DFF", {
 		Q = { Id = "VioletCrossBeam", Name = "Violet Cross Beam", Kanji = "紫十字光線", Cast = 1.6, Hit = 1.25, Color = "9B4DFF", Blurb = "ลำแสงม่วงสองเส้นไขว้กันกลางถนน" },
 		E = { Id = "PlantedEnergyMine", Name = "Planted Energy Mine", Kanji = "設置気弾", Cast = 1.8, Hit = 1.4, Color = "B06CFF", Blurb = "ลูกพลังติดบนบล็อก ระเบิดเมื่อบอลชน" },
 		R = { Id = "GoldenWideBeam", Name = "Golden Wide Beam", Kanji = "黄金広域光線", Cast = 4.9, Hit = 3.8, Color = "FFD23A", Blurb = "ลำแสงทองกว้างเต็มถนน" },
 	}),
 	------------------------------------------------------------------ Blade Corps
-	hero("CheckeredBlade", "BladeCorps", "Epic", "Checkered Scar Swordsman", "市松流水", "ใจที่นิ่งเหมือนน้ำ ไฟที่ลุกเหมือนตะวัน", "1E6B4F", "FF7A2A", {
+	hero("CheckeredBlade", "BladeCorps", "Epic", "Checkered Scar Swordsman", "市松流水", "ใจที่นิ่งเหมือนน้ำ ไฟที่ลุกเหมือนตะวัน", "1F6F78", "FF7A2A", {
 		Q = { Id = "RipplingWaterSlash", Name = "Rippling Water Slash", Kanji = "波紋水斬", Cast = 1.7, Hit = 1.3, Color = "3FA9F5", Blurb = "บอลวิ่งเป็นคลื่นน้ำ เฉี่ยวบล็อกข้างทางได้กว้างขึ้น" },
 		E = { Id = "SunfireCircleDance", Name = "Sunfire Circle Dance", Kanji = "陽炎円舞", Cast = 1.8, Hit = 1.4, Color = "FF7A2A", Blurb = "ทุกครั้งที่บอลชน จะทิ้งวงไฟไว้บนถนน" },
 		R = { Id = "FigureEightFlameWyrm", Name = "Figure-Eight Flame Wyrm", Kanji = "八字炎龍", Cast = 4.8, Hit = 3.6, Color = "FFC04A", Blurb = "มังกรไฟพาบอลบินเป็นเลขแปดทะลุทุกอย่าง" },
@@ -249,7 +255,7 @@ local HEROES = {
 	}),
 	hero("WindProdigy", "GrimoireKnights", "Common", "Wind Spirit Prodigy", "風精霊", "ฉันจะเป็นจักรพรรดิเวท", "EDEAE2", "A8E0B0", {
 		Q = { Id = "ToweringTornado", Name = "Towering Tornado", Kanji = "昇塔竜巻", Cast = 1.7, Hit = 1.3, Color = "DFF5E1", Blurb = "ลมหมุนพาบอลโค้งเป็นวง แล้วเหวี่ยงขึ้นไปหาบอส" },
-		E = { Id = "TailwindRescue", Name = "Tailwind Rescue", Kanji = "追い風救助", Cast = 1.7, Hit = 1.2, Color = "A8E0B0", Blurb = "ลมช่วยพาบอลที่กำลังจะหลุด กลับขึ้นไปหนึ่งครั้ง" },
+		E = { Id = "TailwindRescue", Name = "Tailwind Rescue", Kanji = "追い風救助", Cost = 75, Cast = 1.7, Hit = 1.2, Color = "A8E0B0", Blurb = "กางม่านลม 20 วิ ช่วยพัดบอลที่กำลังจะหลุดกลับขึ้นไป 1 ครั้ง" },
 		R = { Id = "GaleArrowDive", Name = "Gale Arrow Dive", Kanji = "烈風矢", Cast = 4.7, Hit = 3.5, Color = "7FBF8A", Blurb = "ธนูลมเส้นตรง บอลตามไปทะลุบล็อก" },
 	}),
 }

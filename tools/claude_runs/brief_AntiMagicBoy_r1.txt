@@ -1,0 +1,56 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **AntiMagicBoy** (Display Name: Shouting Anti-Magic Boy, Crew: Grimoire Knights, Rarity: Epic).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesAntiMagicBoy` (mirrored to `src\Client\AnimeScenesAntiMagicBoy.luau`) following the exact same pattern as `AnimeScenesCheckeredBlade`, `AnimeScenesOrangeReaper`, `AnimeScenesCrimsonCaptain`, etc.
+- Move `ArmorBreakingBlackBlade`, `ReturnStrikeBlackBlade`, and `GiantBlackBladeCharge` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesAntiMagicBoy.luau`, and require/merge `AnimeScenesAntiMagicBoy` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for stylized dark-ink anti-magic aura, crimson-edged crackles, and sculpted weapons/wing/horn.
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest AntiMagicBoy's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("AntiMagicBoy")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `AntiMagicBoy` (GrimoireKnights, Epic)
+- Palette: Ash-gray spiky short hair `#9A9A96`, Black headband `#1A1A1A` with gold crest `#D4AF37`, Fair skin `#E9BE96`, Bright emerald eyes `#4E8A4A`, Black tank top & short black mantle `#1E1E22` with gold trim, Black pants & boots.
+- Anti-Magic VFX palette: Pitch-black ink core `#141016` with jagged deep-crimson rim `#8E1B1B` / `#C4252B` and sharp ink-splatter crackle lines (`SmoothPlastic` + ink `Highlight`).
+- Inspect `ReplicatedStorage.Kit` for all `AntiMagicBoy_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check mantle/sleeves/headband/blade placement, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper props in `AnimeScenesAntiMagicBoy.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Broad Black Greatsword (Armor-Breaking Black Blade):** Thick weathered charcoal-black slab blade `#232326` with gray bevel spine `#686A70`, notched guard, and wrapped hilt for Q and R.
+- **Slender Dark Parrying Blade (Return-Strike Black Blade):** Narrower dark blade `#28242E` with crimson fuller accent `#8E1B1B` for E.
+- **Awakened Half-Dark Form Parts (NOT scaled hero!):** Sculpted articulated single right-side jagged black wing (`#16121A` feathers rimmed `#8E1B1B`), single curved black horn on the right forehead, and dark-crimson crackle markings wrapping the right arm for R.
+- **Colossal Giant Black Blade (18 studs long):** Massive cel-shaded obsidian-black greatsword with jagged crimson anti-magic energy ribs along the edges that charges straight down the street in R!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `ArmorBreakingBlackBlade` (砕鎧黒剣 · Cast 1.6s, Hit 1.2s, Color `#2B2B30`)
+- **Motion:**
+  1. Wind-Up (0.0–0.5s): Rests the broad black greatsword on his right shoulder, then heaves it high overhead with both hands as dark ink-and-crimson anti-magic wisps spiral up the blade.
+  2. Heavy Overhead Cleave (0.5–1.2s Hit): Drops into a crouched slam, cleaving straight down in front of him with a heavy black-crimson shockwave arc and jagged ink shatter lines (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.2–1.6s): Holds the crouched follow-through as shattered dark sparks disperse and camera returns smoothly.
+
+### 2. E — `ReturnStrikeBlackBlade` (返撃黒剣 · Cast 1.8s, Hit 1.4s, Color `#8E1B1B`)
+- **Motion:**
+  1. Wind-Up (0.0–0.5s): Swaps to the slender dark parrying blade, holding it diagonally across his chest in a tight defensive counter stance with crimson edge rings pulsing around him.
+  2. Counter Deflect Sweep (0.5–1.4s Hit): Whips the blade outward in a sharp horizontal parry sweep, blasting a crimson-black crescent counter-wave down the street (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.4–1.8s): Settles into a ready guard as counter-sparks fade and camera returns smoothly.
+
+### 3. R — `GiantBlackBladeCharge` (巨大黒剣突進 · Cast 4.9s, Hit 3.7s, Color `#3A0F12`)
+Rebuild the R cutscene shot by shot in `AnimeScenesAntiMagicBoy.luau`:
+- **Shot 1 (0.0–1.0s):** Hero plants his feet wide, grips his greatsword, and lets out a fierce battle shout (open mouth, clenched fist) while the camera pushes in dynamically with kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Pitch-black anti-magic aura erupts vertically around him! The sculpted single jagged black wing unfurls from his right back, the single curved horn sprouts on his right brow, and crimson-black ink lightning crackles as the camera orbits around his awakened silhouette!
+- **Shot 3 (2.2–3.2s):** He raises the greatsword straight overhead with both hands as dark anti-magic surges upward, forging the colossal 18-stud Giant Black Blade above him.
+- **Shot 4 (3.2–3.7s Hit):** Drops onto one knee and slams the colossal blade straight down into the asphalt! A roaring black-and-crimson ink wave rips forward down the street, transforming the ball into the Giant Black Blade (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.7–4.9s):** Camera pulls smoothly back to top-down arena view as the Giant Black Blade rockets down the lane toward the boss with dark ink shock-rings and crimson crackles before clearing cleanly with zero leftover parts.
+- Also check `PowerFX.client.luau` for AntiMagicBoy's Q/E/R VFX so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesAntiMagicBoy.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest AntiMagicBoy's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

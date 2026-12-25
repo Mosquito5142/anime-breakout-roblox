@@ -1,0 +1,55 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **SnowMaiden** (Display Name: Snow Dance Soul Maiden, Crew: Soul Wardens, Rarity: Common).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesSnowMaiden` (mirrored to `src\Client\AnimeScenesSnowMaiden.luau`) following the exact same pattern as `AnimeScenesWindProdigy`, `AnimeScenesPolearmFighter`, `AnimeScenesHauntedSwordsman`, etc.
+- Move `FrostRingDance`, `GlacierWaveDance`, and `AbsoluteZeroField` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesSnowMaiden.luau`, and require/merge `AnimeScenesSnowMaiden` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic` (and crisp faceted `Glass`/`SmoothPlastic` for ice crystals), crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for geometric frost rings, faceted glacial pillars, snow-petal mist, and the pure-white Ribbon Snow Katana!
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest SnowMaiden's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("SnowMaiden")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `SnowMaiden` (SoulWardens, Common)
+- Palette: Short pointed dark-black hair `#1A1A20`, Fair porcelain skin `#F3DCCB`, Violet eyes `#7A5AA8`, Dark warden kimono/robe with long pale scarf (transforms into pristine snow-white kimono robe `#F4FAFF` during R!), Pure-white katana with trailing white silk ribbon at the pommel.
+- Frost VFX palette: Crisp snow-white ice `#EEF9FF` / `#DDF4FF`, cool glacial rim `#8FBED6` / `#C4ECFF`, faceted hexagonal frost crystals, delicate drifting snow mist, and dark-navy-ice ink outlines `#1E3044`.
+- Inspect `ReplicatedStorage.Kit` for all `SnowMaiden_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check sleeves/cuffs/scarf/katana placement, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper props in `AnimeScenesSnowMaiden.luau` (using `SmoothPlastic` / translucent `Glass` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Pure-White Ribbon Katana:** Elegant all-white blade, circular snow-flower guard, white hilt, and an articulated fluttering white silk ribbon trailing from the pommel!
+- **Geometric Frost Ring Seal & Faceted Ice Pillars:** Crisp concentric hexagonal cel-shaded frost rings on the asphalt (`#DDF4FF` rimmed `#8FBED6`) plus sharp faceted ice spires/pillars that erupt from the ground and shatter into crisp crystalline shards!
+- **Pure-White Frost-Veil Robe Overlay (for R):** Sculpted cel-shaded snow-white kimono mantle & frosted hair sheen that spreads smoothly over her as frost climbs up from the planted sword in R!
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `FrostRingDance` (霜輪の舞 · Cast 1.7s, Hit 1.3s, Color `#DDF4FF`)
+- **Motion:**
+  1. Wind-Up (0.0–0.5s): Raises the pure-white katana straight upright pointing skyward, white pommel ribbon fluttering gracefully as cold white mist coils around the blade.
+  2. Blade-Plant Frost Circle (0.5–1.3s Hit): Drives the sword point cleanly down into the asphalt in front of her, blooming a crisp hexagonal white-blue frost ring outward with erupting ice spikes (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.3–1.7s): Draws the blade smoothly back into a poised guard as frost mist settles and camera returns smoothly.
+
+### 2. E — `GlacierWaveDance` (氷河波の舞 · Cast 1.8s, Hit 1.4s, Color `#C4ECFF`)
+- **Motion:**
+  1. Wind-Up (0.0–0.45s): Holds the white katana horizontally low above the asphalt on her left side, frost crystals forming along the blade edge.
+  2. Semicircular Glacier Sweep (0.45–1.4s Hit): Sweeps the blade in a crisp wide semicircle from left to right along the ground, launching a surging ridge of faceted ice pillars and snow mist straight up the lane toward the boss (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.4–1.8s): Finishes gracefully with the trailing white ribbon curving through the air as camera returns smoothly.
+
+### 3. R — `AbsoluteZeroField` (絶対零度域 · Cast 4.8s, Hit 3.6s, Color `#EEF9FF`)
+Rebuild the R cutscene shot by shot in `AnimeScenesSnowMaiden.luau`:
+- **Shot 1 (0.0–1.0s):** Poised close-up as SnowMaiden plants her pure-white ribbon katana straight down into the asphalt and turns it smoothly in a serene circle + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** Crystalline frost climbs rapidly up the blade onto her hands and body! Her outfit shifts into a pristine snow-white frost kimono while faceted ice petals bloom around her feet!
+- **Shot 3 (2.2–3.0s):** She stands tall and lifts the white blade calmly — the lighting chills to a breathtaking pale-ice twilight as dense white frost mist blankets the entire street!
+- **Shot 4 (3.0–3.6s Hit):** A colossal pillar of faceted snow-white ice erupts skyward and a blinding flash of crystalline frost locks the entire arena in absolute zero, encasing the street in jagged ice crystals (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.6–4.8s):** All ice crystals shatter simultaneously into sparkling cel snow powder as the camera pulls smoothly back to top-down arena view with zero leftover parts.
+- Also check `PowerFX.client.luau` for SnowMaiden's Q/E/R VFX so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesSnowMaiden.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest SnowMaiden's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

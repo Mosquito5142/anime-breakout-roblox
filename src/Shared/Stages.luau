@@ -18,10 +18,10 @@ export type Stage = {
 local Stages = {}
 
 Stages.List = {
-	{ Id = 1, Name = "Yomigura", Boss = "ShadowShogun", HP = 2500, BallMax = GameConfig.BALL_MAX_SPEED, Score = 2500, Coins = 50, Ready = true },
-	{ Id = 2, Name = "Shirogane", Boss = "Shirogane", HP = 5000, BallMax = 68, Score = 5000, Coins = 80, Ready = true },
+	{ Id = 1, Name = "Yomigura", Boss = "ShadowShogun", HP = 2500, BallMax = GameConfig.BALL_MAX_SPEED, Score = 2500, Coins = 20, Ready = true },
+	{ Id = 2, Name = "Shirogane", Boss = "Shirogane", HP = 5000, BallMax = 68, Score = 5000, Coins = 35, Ready = true },
 	-- no end: it goes on until the hearts are gone, and the score is the damage dealt.
-	{ Id = 3, Name = "Verdan", Boss = "Verdan", HP = math.huge, BallMax = 80, Score = 0, Coins = 30, Ready = true, Step = 2500 },
+	{ Id = 3, Name = "Verdan", Boss = "Verdan", HP = math.huge, BallMax = 80, Score = 0, Coins = 15, Ready = true, Step = 2500 },
 } :: { Stage }
 
 -- "Open", "Soon" (not built yet) or "Locked" (the one before it has not been beaten).

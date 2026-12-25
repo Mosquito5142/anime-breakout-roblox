@@ -13,6 +13,7 @@ local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
+local MimicLook = require(script.Parent:WaitForChild("MimicLook"))
 
 local FLOOR = GameConfig.ARENA_ORIGIN.Y
 local arena = Workspace:WaitForChild("World"):WaitForChild("Arena")
@@ -350,6 +351,13 @@ local function playCutscene(data: any)
 	local rig, part = rigNear(data.BallId, data.BallPosition)
 	if rig then
 		data.BallPart = part
+		if data.Mimic then
+			-- a copied technique: he performs it himself, or as a ghost of its hero where the scene needs that hero's gear
+			local look = MimicLook.Start(rig, data)
+			SkillShow.Play(data, rig)
+			look()
+			return
+		end
 		if data.HeroId and rig.heroId ~= data.HeroId then
 			rig.heroId = data.HeroId
 			rig:SetForm(data.HeroId)

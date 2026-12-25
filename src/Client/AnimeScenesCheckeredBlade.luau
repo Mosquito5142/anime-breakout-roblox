@@ -20,7 +20,7 @@ local hex = Color3.fromHex
 local WHITE = Color3.new(1, 1, 1)
 local WATER, DEEP, FOAM, NAVY = hex("3FA9F5"), hex("1F5F99"), hex("F4F8FF"), hex("0E2A47")
 local ORANGE, GOLD, CREAM, BLOOD = hex("FF7A2A"), hex("FFC04A"), hex("FFF1B0"), hex("8A1C14")
-local HAORI, INK = hex("1E6B4F"), hex("141414")
+local HAORI, STRIPE, INK = hex("1F6F78"), hex("E8E1CF"), hex("141414")
 local MIST, DUST, SMOKE = hex("BFE0FA"), hex("CDBDB4"), hex("C9A595")
 local AWAY = CFrame.new(0, -120, 0)
 local rng = FX.Rng
@@ -528,7 +528,7 @@ return function(kit: any): { [string]: (any) -> () }
 	end
 
 	-- what the ball rig does not have on its own: haori sleeves over bent arms, eyes that narrow or fly open,
-	-- and water or fire along the black blade
+	-- and water or fire along the silver blade
 	local function gear(c: any, m: { Instance }, element: string): any
 		local rig, p0 = c.rig, c.pose
 		local self = { bendR = Vector3.zero, bendL = Vector3.zero, squint = 0.2, stern = true, power = 0, tip = V(0, -120, 0), root = V(0, -120, 0) }
@@ -536,7 +536,7 @@ return function(kit: any): { [string]: (any) -> () }
 			return keep(c, solid(rig.model, shape, color))
 		end
 		local arms: { any } = {}
-		for i = 1, 2 do arms[i] = { up = part("tube", HAORI), fore = part("tube", HAORI), joint = part("ball", INK), band = part("tube", INK), now = Vector3.zero } end
+		for i = 1, 2 do arms[i] = { up = part("tube", HAORI), fore = part("tube", HAORI), joint = part("ball", HAORI), band = part("tube", STRIPE), now = Vector3.zero } end
 		local wet = element == "water"
 		local coils = { ribbon(m, 16, wet and STREAM or SUN, tapered), ribbon(m, 16, wet and STREAM or SUN, tapered) }
 		local licks: { any } = {}

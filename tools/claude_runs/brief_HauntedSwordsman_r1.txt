@@ -1,0 +1,55 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **HauntedSwordsman** (Display Name: Haunted Ring Swordsman, Crew: Curse Wardens, Rarity: Common).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesHauntedSwordsman` (mirrored to `src\Client\AnimeScenesHauntedSwordsman.luau`) following the exact same pattern as `AnimeScenesSpottedSurgeon`, `AnimeScenesSleepyThunder`, `AnimeScenesGoldenNightLord`, etc.
+- Move `MimicCopy`, `SummonGuardianSpirit`, and `GuardianSpiritRampage` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesHauntedSwordsman.luau`, and require/merge `AnimeScenesHauntedSwordsman` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for stylized pale-blue cursed aura, silver ring glint, and the sculpted towering Guardian Spirit!
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest HauntedSwordsman's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("HauntedSwordsman")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `HauntedSwordsman` (CurseWardens, Common)
+- Palette: Messy dark-black hair `#1A1A1E` over forehead, Pale skin `#E8D3C0` with faint violet-gray under-eye shadows `#6B6070`, High-collar white uniform jacket `#E8E6E0`, Deep navy trousers `#23283A`, Black sneakers, Straight katana with black scabbard slung across back, Silver ring worn on finger/chest.
+- Cursed Energy VFX palette: Ghostly pale ice-white-blue `#CFE8FF` / `#B9D8F0` with deep indigo-charcoal ink rim `#1A1A28`, cracked ground impact rings, and swirling dust clouds.
+- Inspect `ReplicatedStorage.Kit` for all `HauntedSwordsman_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check sleeves/cuffs/katana placement, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper props in `AnimeScenesHauntedSwordsman.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Sculpted Towering Guardian Spirit (14 studs tall, NOT scaled hero!):** Articulated pale-gray-white spectral curse entity (`#D8D6CF` shell with dark-ink joints `#23222C`) featuring a large rounded spectral head, wide toothy grin/jaw, single eerie glowing-white cel eye slit, long clawed articulated arms, and a sweeping tapered phantom tail that rises from the shadow behind HauntedSwordsman and slams the asphalt with both fists!
+- **Silver Ring & Pale-Blue Cursed Seal:** Gleaming cel-shaded silver ring glint + concentric pale-blue `#CFE8FF` summoning rings on the street floor.
+- **Straight Katana:** Crisp cel-shaded straight silver blade with dark wrapped hilt and pale-blue cursed edge sheen.
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `MimicCopy` (憑霊指輪 · Cast 1.7s, Hit 1.3s, Color `#CFE8FF`)
+- **Motion:**
+  1. Wind-Up (0.0–0.5s): Draws the straight katana from his back with his right hand, holding the blade vertically in front of his face as pale-blue cursed rings spiral around the steel and a silver ring glint flashes.
+  2. Vertical Mimic Cleave (0.5–1.3s Hit): Slices cleanly straight down in front of him, releasing a crisp pale-blue-and-white cursed slash wave down the lane (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.3–1.7s): Holds low follow-through as ghostly blue wisps disperse and camera returns smoothly.
+
+### 2. E — `SummonGuardianSpirit` (守護霊召喚 · Cast 1.9s, Hit 1.4s, Color `#D8D6CF`)
+- **Motion:**
+  1. Wind-Up (0.0–0.55s): Raises his left hand forward with fingers spread wide, mouth open calling out, as a dark-rimmed pale-blue shadow ring expands beside the boss.
+  2. Guardian Spirit Emergence & Slam (0.55–1.4s Hit): The sculpted Guardian Spirit rises swiftly out of the shadow ring near the boss and brings a huge clawed hand crashing down with cracked-asphalt rings and dust puffs (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.4–1.9s): HauntedSwordsman lowers his hand calmly as dust settles and camera returns smoothly.
+
+### 3. R — `GuardianSpiritRampage` (守護霊暴走 · Cast 4.8s, Hit 3.6s, Color `#B9D8F0`)
+Rebuild the R cutscene shot by shot in `AnimeScenesHauntedSwordsman.luau`:
+- **Shot 1 (0.0–1.0s):** Close-up of HauntedSwordsman clutching the silver ring with both hands at his chest, eyes shut in quiet focus as pale-blue cursed wisps curl upward + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** The shadow puddle behind him widens rapidly! The towering 14-stud sculpted Guardian Spirit rises up behind him as the camera tilts dramatically upward along its massive pale silhouette, clawed arms, and sweeping tail!
+- **Shot 3 (2.2–3.0s):** HauntedSwordsman spreads his arms and points his katana forward — the Guardian Spirit rears back and raises both massive clawed fists high overhead, gathering pale-blue cursed shock-rings!
+- **Shot 4 (3.0–3.6s Hit):** The Guardian Spirit smashes both fists straight into the street! A massive shockwave ring, cracked-road fissures, and billowing cel dust clouds blast forward down the lane (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.6–4.8s):** Camera pulls smoothly back to top-down arena view as rapid consecutive ground-slam shockwaves march straight up the street into the boss before clearing cleanly with zero leftover parts.
+- Also check `PowerFX.client.luau` for HauntedSwordsman's Q/E/R VFX so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesHauntedSwordsman.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest HauntedSwordsman's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

@@ -20,7 +20,7 @@ local hex = Color3.fromHex
 local WHITE = Color3.new(1, 1, 1)
 local CRIMSON, BLOOD, INK, BONE = hex("C4202A"), hex("7A0F14"), hex("1A0A0C"), hex("F1EEE6")
 local ROSE, STEEL = hex("FF9A8C"), hex("DDE3EA")
-local SKIN, CAPE, FOLD = hex("EBBB92"), hex("1C1C1F"), hex("3B3B47")
+local SKIN, CAPE, FOLD, SHIRT = hex("EBBB92"), hex("1F2A4A"), hex("31406B"), hex("D6D3CC")
 local DUST, ROAD = hex("CDBDB4"), hex("4A4650")
 local AWAY = CFrame.new(0, -120, 0)
 local rng = FX.Rng
@@ -292,13 +292,13 @@ return function(kit: any): { [string]: (any) -> () }
 			table.insert(mine, q)
 			return q
 		end
-		local sleeve, cuff, fore, joint = part("tube", BONE), part("tube", BONE:Lerp(INK, 0.14)), part("tube", SKIN), part("ball", BONE)
+		local sleeve, cuff, fore, joint = part("tube", SHIRT), part("tube", SHIRT:Lerp(INK, 0.14)), part("tube", SKIN), part("ball", SHIRT)
 		local steel = part("box", STEEL)
 		local COLS, ROWS = 8, 6
 		local cloth: { { any } } = {}
 		for i = 1, COLS do
 			cloth[i] = {}
-			for j = 1, ROWS do cloth[i][j] = part("box", i % 2 == 0 and CAPE or FOLD) end
+			for j = 1, ROWS do cloth[i][j] = part("box", j == ROWS and CRIMSON or i % 2 == 0 and CAPE or FOLD) end
 		end
 		local rim, heart = inked(c, "CaptainEdge", INK, CRIMSON, 0.3), inked(c, "CaptainEdgeHeart", nil, BONE, 0.1)
 		local halo = { flat = solid(rim, "box", CRIMSON), tip = solid(rim, "spike", CRIMSON), core = solid(heart, "box", BONE) }

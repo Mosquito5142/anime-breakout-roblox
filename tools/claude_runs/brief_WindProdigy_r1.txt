@@ -1,0 +1,56 @@
+You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **WindProdigy** (Display Name: Wind Spirit Prodigy, Crew: Grimoire Knights, Rarity: Common).
+
+## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
+- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesWindProdigy` (mirrored to `src\Client\AnimeScenesWindProdigy.luau`) following the exact same pattern as `AnimeScenesPolearmFighter`, `AnimeScenesHauntedSwordsman`, `AnimeScenesSpottedSurgeon`, etc.
+- Move `ToweringTornado`, `TailwindRescue`, and `GaleArrowDive` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesWindProdigy.luau`, and require/merge `AnimeScenesWindProdigy` inside `AnimeScenes.luau`.
+
+## Important Rules
+- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
+- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic` (and translucent `SmoothPlastic`/`Glass` for wind ribbons and spirit wings), crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for mint-green gale spirals, swirling leaves, the miniature Wind Spirit companion, and the giant sculpted Gale Bow & Arrow!
+- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
+- Before finishing, playtest WindProdigy's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("WindProdigy")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+
+## Hero Details & Kit Parts
+- HeroId: `WindProdigy` (GrimoireKnights, Common)
+- Palette: Sleek dark-black side-swept hair `#1C1C20`, Fair calm face `#F0CBA8` with golden eyes `#D4A93A`, White mantle `#EDEAE2` with gold trim `#C9A44A` over black tunic/trousers and dark boots.
+- Wind Spirit VFX palette: Crisp mint-white wind ribbons `#DFF5E1`, emerald-sage outer edge `#7FBF8A` / `#A8E0B0`, swirling cel-shaded green leaves, and clean white wind-draft rings.
+- Inspect `ReplicatedStorage.Kit` for all `WindProdigy_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check mantle/sleeves/cuffs, and cel shading).
+
+## Build Proper Cel-Shaded Props & Effects (NO Neon!)
+Build dedicated helper props in `AnimeScenesWindProdigy.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
+- **Miniature Wind Spirit Companion (1.5 studs tall, NOT scaled hero!):** Cute articulated mint-green fairy spirit (`#A8E0B0` hair, white dress `#F4F8F4`, delicate translucent cel wings) hovering near his left shoulder and orbiting gracefully!
+- **Spirit-Merged Form Parts:** Pair of sculpted feathered pale-green wind wings (`#A8E0B0` / `#DFF5E1`) and a sleek emerald half-crown horn that form when the Wind Spirit merges with him in R!
+- **Sculpted Gale Bow & Giant Wind Arrow (14 studs long):** Ornate emerald-and-white cel-shaded wind longbow with spiraling air-ribbon fletching and razor-sharp gale arrow shaft!
+- **Spiraling Mint-Green Tornado Cone:** Layered cel-shaded spiral wind bands + fluttering leaf particles for Q and E.
+
+## What to Polish (Read the current code first, then upgrade!)
+
+### 1. Q — `ToweringTornado` (昇塔竜巻 · Cast 1.7s, Hit 1.3s, Color `#DFF5E1`)
+- **Motion:**
+  1. Wind-Up (0.0–0.5s): Raises his right arm smoothly upward and twirls it in a crisp circle overhead as mint-green wind ribbons and leaves coil around him.
+  2. Spiraling Gale Vortex (0.5–1.3s Hit): Sweeps his arm forward, unleashing a towering spiraling mint-white tornado vortex looping around the lane ahead before flinging upward toward the boss (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.3–1.7s): Lowers his arm serenely as drifting green leaves settle and camera returns smoothly.
+
+### 2. E — `TailwindRescue` (追い風救助 · Cast 1.7s, Hit 1.2s, Color `#A8E0B0`)
+- **Motion:**
+  1. Wind-Up (0.0–0.45s): Extends his left palm upward gracefully as the miniature sculpted Wind Spirit flutters off his shoulder into his hand.
+  2. Protective Tailwind Surge (0.45–1.2s Hit): The Wind Spirit darts across the back line leaving a sweeping mint-white updraft barrier ribbon and floating wind rings (hit-stop + comic impact frame + camera shake at Hit!).
+  3. Recovery (1.2–1.7s): Calm composed stance as gentle breeze spirals fade and camera returns smoothly.
+
+### 3. R — `GaleArrowDive` (烈風矢 · Cast 4.7s, Hit 3.5s, Color `#7FBF8A`)
+Rebuild the R cutscene shot by shot in `AnimeScenesWindProdigy.luau`:
+- **Shot 1 (0.0–1.0s):** WindProdigy raises his hand calmly while the sculpted miniature Wind Spirit orbits swiftly around him leaving mint-green wind trails and fluttering leaves + kanji/title beat.
+- **Shot 2 (1.0–2.2s):** He spreads both arms wide — the Wind Spirit dives into his chest in a burst of mint-white wind rings! Sculpted pale-green wind wings unfurl behind him and a sleek emerald crown forms as the camera orbits smoothly around his awakened silhouette!
+- **Shot 3 (2.2–3.0s):** He raises the sculpted Gale Bow in his left hand, aiming dead-straight at the boss while his right hand draws the glowing-mint wind arrow string all the way back to his cheek as swirling air compresses around the arrowhead!
+- **Shot 4 (3.0–3.5s Hit):** Release! The giant 14-stud Gale Arrow rockets straight down the street while the dynamic tracking camera races alongside its spiraling wind rings straight toward the boss (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
+- **Shot 5 (3.5–4.7s):** Camera pulls smoothly back to top-down arena view as the wind-charged ball streaks behind the gale arrow trail with mint shock-rings before clearing cleanly with zero leftover parts.
+- Also check `PowerFX.client.luau` for WindProdigy's Q/E/R VFX so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
+
+## Finish Checklist
+1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesWindProdigy.luau` is wired in both Studio and `src\Client\`.
+2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
+3. Playtest WindProdigy's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
+4. Call `save_place` (do NOT publish).
+5. Summarize every file/function changed, playtest results, and saved place version.

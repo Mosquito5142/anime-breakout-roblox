@@ -12,20 +12,20 @@ OrbHero.__index = OrbHero
 
 local hex = Color3.fromHex
 local FORMS: { [string]: any } = {
-	TriplePirate = { body = "Sword", hand = "Tan", foot = "Boot", arm = hex("D79A6B"), leg = hex("24382B"), extra = { "Hair" }, mouth = "Sword" },
-	BlindfoldMage = { body = "Void", hand = "Pale", foot = "Shoe", arm = hex("1E2233"), leg = hex("1E2233"), extra = { "Hair", "Blindfold" }, mouth = "Void" },
-	RubberCaptain = { body = "Sun", hand = "Fair", foot = "Sandal", arm = hex("F0BE94"), leg = hex("F0BE94"), extra = { "Hair", "Hat" }, mouth = "Sun" },
+	TriplePirate = { body = "Sword", hand = "Tan", foot = "Boot", arm = hex("D79A6B"), leg = hex("26304E"), extra = { "Hair" }, mouth = "Sword" },
+	BlindfoldMage = { body = "Void", hand = "Pale", foot = "Shoe", arm = hex("ECEAE4"), leg = hex("ECEAE4"), extra = { "Hair", "Blindfold" }, mouth = "Void" },
+	RubberCaptain = { body = "Sun", hand = "Fair", foot = "Boot", arm = hex("F0BE94"), leg = hex("F0BE94"), extra = { "Hair", "Hat" }, mouth = "Sun" },
 	RubberAwakened = { body = "Sun5", hand = "Fair", foot = "Sandal", arm = hex("FFF4EA"), leg = hex("FFF4EA"), extra = { "Hair", "Cloud" }, mouth = "Sun" },
 	-- the anime roster. wear = things tied to a joint: { kit part, joint, offset in body radii, scale, colour? }
 	FlameChef = { body = "FlameChef", eyes = "Orbit", hand = "Fair", foot = "Shoe", arm = hex("1D1E28"), leg = hex("14151D"), extra = { "Hair" }, mouth = "Sun", fire = { hex("2F7BFF"), hex("5CC4FF"), hex("E6FAFF") } },
 	BlazingBrother = { body = "BlazingBrother", eyes = "Sun", hand = "Tan", foot = "Boot", arm = hex("F2BE92"), leg = hex("23232B"), extra = { "Hair", "Hat" }, mouth = "Sun", fire = { hex("FF4E12"), hex("FF9A2A"), hex("FFE27A") } },
-	FoxRascal = { body = "FoxRascal", eyes = "Puff", hand = "Fair", foot = "Sandal", arm = hex("FF8A1F"), leg = hex("FF8A1F"), extra = { "Hair" }, mouth = "Sun", fire = { hex("FF8A1F"), hex("FFC93A"), hex("FFF3B0") } },
+	FoxRascal = { body = "FoxRascal", eyes = "Puff", hand = "Fair", foot = "Sandal", arm = hex("2D5BBE"), leg = hex("2D5BBE"), extra = { "Hair" }, mouth = "Sun", fire = { hex("FF8A1F"), hex("FFC93A"), hex("FFF3B0") } },
 	CrimsonAvenger = { body = "CrimsonAvenger", eyes = "Crane", hand = "Pale", foot = "Sandal", arm = hex("D9DCE6"), leg = hex("2B3357"), extra = { "Hair" }, mouth = "Sun", fire = { hex("3B6BFF"), hex("7FC4FF"), hex("F0FAFF") },
 		wear = { { "Katana_White", "body", CFrame.new(0.95, 0.75, 1.15) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-38), 0), 0.8 } } },
 	MaskedNinja = { body = "MaskedNinja", eyes = "Sun", hand = "Fair", foot = "Sandal", arm = hex("26304E"), leg = hex("26304E"), extra = { "Hair" }, mouth = "Sun", masked = true, fire = { hex("3FA8FF"), hex("9ADFFF"), hex("FFFFFF") } },
 	CrimsonMoon = { body = "CrimsonMoon", eyes = "Lantern", hand = "Pale", foot = "Sandal", arm = hex("262B45"), leg = hex("262B45"), extra = { "Hair" }, mouth = "Sun", fire = { hex("FF3B1E"), hex("FF8A2A"), hex("FFE27A") },
 		wear = { { "CrimsonMoon_Gunbai", "body", CFrame.new(0.95, 0.15, 1.3) * CFrame.Angles(0, 0, math.rad(-28)) * CFrame.Angles(math.rad(-90), 0, 0), 2.6 } } },
-	CurseTyrant = { body = "CurseTyrant", eyes = "Crane", hand = "Fair", foot = "Tabi", arm = hex("F4EFE6"), leg = hex("E4DDD0"), extra = { "Hair" }, mouth = "Sun", fire = { hex("FF3B1E"), hex("FF7A2A"), hex("FFE27A") } },
+	CurseTyrant = { body = "CurseTyrant", eyes = "Crane", hand = "Fair", foot = "Tabi", arm = hex("232027"), leg = hex("232027"), extra = { "Hair", "HairL" }, mouth = "Sun", fire = { hex("FF3B1E"), hex("FF7A2A"), hex("FFE27A") } },
 	PinkBrawler = { body = "PinkBrawler", eyes = "Sun", hand = "Fair", foot = "Shoe", arm = hex("23273F"), leg = hex("191C2E"), extra = { "Hair" }, mouth = "Sun", fire = { hex("2A7CFF"), hex("6FB8FF"), hex("E8F6FF") } },
 	ShadowSummoner = { body = "ShadowSummoner", eyes = "Kite", hand = "Pale", foot = "Shoe", arm = hex("20253C"), leg = hex("171A2B"), extra = { "Hair" }, mouth = "Sun", fire = { hex("10131F"), hex("2B3357"), hex("6E86C8") } },
 	GreenHeir = { body = "GreenHeir", eyes = "Bronze", hand = "White", handColor = hex("E9ECEF"), foot = "Boot", footColor = hex("D8342C"), arm = hex("1F8F6A"), leg = hex("177356"), extra = { "Hair" }, mouth = "Sun", mouthAt = Vector3.new(0, 0.15, -0.085), fire = { hex("16C98A"), hex("6FFFC4"), hex("F0FFF8") } },
@@ -38,28 +38,28 @@ local FORMS: { [string]: any } = {
 	-- onearm = the left sleeve is modelled empty: no arm and no hand in it
 	-- cuffs = the sleeves were modelled over the fingers: turn them round to the wrist
 	-- ฮีโร่ชุดใหม่ 6 ตัวแรก (รองรับชิ้นส่วน Sleeve, Foot, Gear, Stow, Blade)
-	SpinningCaptain = { body = "SpinningCaptain", eyes = "SpinningCaptain", hand = "Pale", foot = "Boot", arm = hex("A68A5B"), leg = hex("E8E6DF"), extra = { "Hair", "Gear" }, mouth = "Sun", blade = "SpinningCaptain_Blade", dual = true, straight = true, fire = { hex("9FB0BC"), hex("DDE3E8"), hex("FFFFFF") } },
+	SpinningCaptain = { body = "SpinningCaptain", eyes = "SpinningCaptain", hand = "Pale", foot = "Boot", arm = hex("A68A5B"), leg = hex("E8E6DF"), extra = { "Hair", "Gear" }, mouth = "Sun", blade = "SpinningCaptain_Blade", dual = true, straight = true, cap = hex("262022"), fire = { hex("9FB0BC"), hex("DDE3E8"), hex("FFFFFF") } },
 	WallBreaker = { body = "WallBreaker", eyes = "WallBreaker", hand = "Fair", foot = "Boot", arm = hex("A68A5B"), leg = hex("332E2B"), extra = { "Hair" }, mouth = "Sun", straight = true, cuffs = true, cap = hex("4A3226"), fire = { hex("E0B020"), hex("F5D64A"), hex("FFF8CC") } },
 	SpikyAngler = { body = "SpikyAngler", eyes = "SpikyAngler", hand = "Fair", foot = "Boot", arm = hex("3E8E41"), leg = hex("2F6E32"), extra = { "Hair", "Stow" }, mouth = "Sun", blade = "SpikyAngler_Blade", straight = true, fire = { hex("FF8C1A"), hex("FFB02E"), hex("FFF0B8") } },
 	SilverAssassin = { body = "SilverAssassin", eyes = "SilverAssassin", hand = "Pale", foot = "Shoe", arm = hex("3B2A5C"), leg = hex("2B233D"), extra = { "Hair" }, mouth = "Sun", blade = "SilverAssassin_Blade", dual = true, straight = true, cuffs = true, cel = true, fire = { hex("3F7FD6"), hex("BFE6FF"), hex("FFFFFF") } },
-	ShadowSovereign = { body = "ShadowSovereign", eyes = "ShadowSovereign", hand = "Pale", foot = "Boot", arm = hex("1A1A1F"), leg = hex("141418"), extra = { "Hair" }, mouth = "Sun", blade = "ShadowSovereign_Blade", dual = true, straight = true, cuffs = true, fire = { hex("3B2566"), hex("8E5CFF"), hex("DCC9FF") } },
+	ShadowSovereign = { body = "ShadowSovereign", eyes = "ShadowSovereign", hand = "Pale", foot = "Boot", arm = hex("1A1A1F"), leg = hex("141418"), extra = { "Hair" }, mouth = "Sun", blade = "ShadowSovereign_Blade", dual = true, straight = true, cuffs = true, cap = hex("1E1824"), fire = { hex("3B2566"), hex("8E5CFF"), hex("DCC9FF") } },
 	GoldenDancer = { body = "GoldenDancer", eyes = "GoldenDancer", hand = "Fair", foot = "Boot", arm = hex("ECEAE4"), leg = hex("D8D2C6"), extra = { "Hair", "Stow" }, mouth = "Sun", blade = "GoldenDancer_Blade", straight = true, cuffs = true, cel = true, fire = { hex("D9A23A"), hex("FFE9A8"), hex("FFFFFF") } },
 	-- ฮีโร่ชุดที่ 2 (7 ตัว: OrangeFighter, Crimson Hair Captain, SpottedSurgeon, HauntedSwordsman, PolearmFighter, StarDelinquent, Golden Night Lord)
-	OrangeFighter = { body = "OrangeFighter", eyes = "OrangeFighter", hand = "Fair", foot = "Boot", arm = hex("F07C1E"), leg = hex("F07C1E"), extra = { "Hair" }, mouth = "Sun", straight = true, cuffs = true, cel = true, fire = { hex("3FB8E6"), hex("8FE0F7"), hex("FFFFFF") } },
-	CrimsonCaptain = { body = "CrimsonCaptain", eyes = "CrimsonCaptain", hand = "Fair", foot = "Boot", arm = hex("EBBB92"), leg = hex("2B2B30"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "CrimsonCaptain_Blade", straight = true, cel = true, onearm = true, fire = { hex("7A0F14"), hex("C4202A"), hex("F1EEE6") } },
-	SpottedSurgeon = { body = "SpottedSurgeon", eyes = "SpottedSurgeon", hand = "Fair", foot = "Boot", arm = hex("E3B72A"), leg = hex("242A3D"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "SpottedSurgeon_Blade", fire = { hex("6FC4FF"), hex("8FD3FF"), hex("FFFFFF") } },
-	HauntedSwordsman = { body = "HauntedSwordsman", eyes = "HauntedSwordsman", hand = "Pale", foot = "Shoe", arm = hex("E8E6E0"), leg = hex("1E2028"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "HauntedSwordsman_Blade", fire = { hex("B9D8F0"), hex("CFE8FF"), hex("FFFFFF") } },
-	PolearmFighter = { body = "PolearmFighter", eyes = "PolearmFighter", hand = "Fair", foot = "Shoe", arm = hex("2A2F45"), leg = hex("222638"), extra = { "Hair", "Stow" }, mouth = "Sun", blade = "PolearmFighter_Blade", fire = { hex("A8746A"), hex("E6E6EA"), hex("FFFFFF") } },
-	StarDelinquent = { body = "StarDelinquent", eyes = "StarDelinquent", hand = "Fair", foot = "Shoe", arm = hex("232C4A"), leg = hex("1D243C"), extra = { "Hair" }, mouth = "Sun", straight = true, cuffs = true, fire = { hex("6A4BB5"), hex("8E74D8"), hex("E5DCFF") } },
-	GoldenNightLord = { body = "GoldenNightLord", eyes = "GoldenNightLord", hand = "Pale", foot = "Shoe", arm = hex("E0A030"), leg = hex("D9B43A"), extra = { "Hair" }, mouth = "Sun", blade = "GoldenNightLord_Blade", fire = { hex("D9B43A"), hex("E8C24A"), hex("FFF4B8") } },
+	OrangeFighter = { body = "OrangeFighter", eyes = "OrangeFighter", hand = "Fair", foot = "Boot", arm = hex("24345C"), leg = hex("24345C"), extra = { "Hair" }, mouth = "Sun", straight = true, cuffs = true, cel = true, fire = { hex("E0AC34"), hex("F5D66B"), hex("FFF8CC") } },
+	CrimsonCaptain = { body = "CrimsonCaptain", eyes = "CrimsonCaptain", hand = "Fair", foot = "Boot", arm = hex("EBBB92"), leg = hex("2A2540"), extra = { "Hair", "Gear", "Stow", "Trim" }, mouth = "Sun", blade = "CrimsonCaptain_Blade", straight = true, cel = true, onearm = true, fire = { hex("7A0F14"), hex("C4202A"), hex("F1EEE6") } },
+	SpottedSurgeon = { body = "SpottedSurgeon", eyes = "SpottedSurgeon", hand = "Glove", foot = "Boot", arm = hex("7C8A3A"), leg = hex("26304A"), extra = { "Hair", "Gear", "Stow", "Hat", "Trim" }, mouth = "Sun", blade = "SpottedSurgeon_Blade", straight = true, cuffs = true, cel = true, fire = { hex("9F88E6"), hex("B9A6F0"), hex("FFFFFF") } },
+	HauntedSwordsman = { body = "HauntedSwordsman", eyes = "HauntedSwordsman", hand = "Pale", foot = "Shoe", arm = hex("E8E6E0"), leg = hex("1E2028"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "HauntedSwordsman_Blade", straight = true, cuffs = true, cel = true, cap = hex("241E22"), fire = { hex("B9D8F0"), hex("CFE8FF"), hex("FFFFFF") } },
+	PolearmFighter = { body = "PolearmFighter", eyes = "PolearmFighter", hand = "Fair", foot = "Shoe", arm = hex("2A2F45"), leg = hex("222638"), extra = { "Hair", "Stow" }, mouth = "Sun", blade = "PolearmFighter_Blade", straight = true, cuffs = true, cel = true, cap = hex("263D2F"), fire = { hex("A8746A"), hex("E6E6EA"), hex("FFFFFF") } },
+	StarDelinquent = { body = "StarDelinquent", eyes = "StarDelinquent", hand = "Fair", foot = "Shoe", arm = hex("3A3D45"), leg = hex("2E3138"), extra = { "Hair", "Hat" }, mouth = "Sun", straight = true, cuffs = true, fire = { hex("2F8F8A"), hex("55B3AC"), hex("E0F5F2") } },
+	GoldenNightLord = { body = "GoldenNightLord", eyes = "GoldenNightLord", hand = "Pale", foot = "Shoe", arm = hex("232027"), leg = hex("6E2230"), extra = { "Hair", "Hat", "Trim" }, mouth = "Sun", blade = "GoldenNightLord_Blade", straight = true, cuffs = true, cel = true, fire = { hex("4B3A78"), hex("7A66B4"), hex("E4DCF7") } },
 	-- ฮีโร่ชุดที่ 3 (7 ตัวสุดท้าย: Proud Royal Prince, CheckeredBlade, SleepyThunder, OrangeReaper, SnowMaiden, Shouting Anti-Magic Boy, WindProdigy)
-	RoyalPrince = { body = "RoyalPrince", eyes = "RoyalPrince", hand = "White", handColor = hex("F2F2F2"), foot = "Boot", arm = hex("1E2A5A"), leg = hex("1E2A5A"), extra = { "Hair" }, mouth = "Sun", straight = true, cuffs = true, cel = true, fire = { hex("9B4DFF"), hex("FFD23A"), hex("FFF8CC") } },
-	CheckeredBlade = { body = "CheckeredBlade", eyes = "CheckeredBlade", hand = "Fair", foot = "Sandal", arm = hex("1E6B4F"), leg = hex("1F2A2A"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "CheckeredBlade_Blade", straight = true, cuffs = true, cel = true, fire = { hex("FF4E12"), hex("FF7A2A"), hex("FFC04A") } },
-	SleepyThunder = { body = "SleepyThunder", eyes = "SleepyThunder", hand = "Fair", foot = "Sandal", arm = hex("F4C542"), leg = hex("1F2326"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "SleepyThunder_Blade", fire = { hex("F29A1F"), hex("FFE45C"), hex("FFF8CC") } },
-	OrangeReaper = { body = "OrangeReaper", eyes = "OrangeReaper", hand = "Fair", foot = "Sandal", arm = hex("1B1B1F"), leg = hex("1B1B1F"), extra = { "Hair", "Stow" }, mouth = "Sun", blade = "OrangeReaper_Blade", straight = true, cuffs = true, cel = true, fire = { hex("1A0A0C"), hex("B01E2A"), hex("FF4B5C") } },
-	SnowMaiden = { body = "SnowMaiden", eyes = "SnowMaiden", hand = "Pale", foot = "Sandal", arm = hex("1B1B1F"), leg = hex("1B1B1F"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "SnowMaiden_Blade", fire = { hex("8FBED6"), hex("DDF4FF"), hex("FFFFFF") } },
-	AntiMagicBoy = { body = "AntiMagicBoy", eyes = "AntiMagicBoy", hand = "Fair", foot = "Boot", arm = hex("1E1E22"), leg = hex("1E1E22"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "AntiMagicBoy_Blade", fire = { hex("1A0A0C"), hex("8E1B1B"), hex("FF3A3A") } },
-	WindProdigy = { body = "WindProdigy", eyes = "WindProdigy", hand = "Pale", foot = "Boot", arm = hex("1E242E"), leg = hex("1E242E"), extra = { "Hair", "Gear" }, mouth = "Sun", fire = { hex("7FBF8A"), hex("A8E0B0"), hex("DFF5E1") } },
+	RoyalPrince = { body = "RoyalPrince", eyes = "RoyalPrince", hand = "White", handColor = hex("F2F2F2"), foot = "Boot", arm = hex("1C1C22"), leg = hex("1C1C22"), extra = { "Hair" }, mouth = "Sun", straight = true, cuffs = true, cel = true, fire = { hex("9B4DFF"), hex("FFD23A"), hex("FFF8CC") } },
+	CheckeredBlade = { body = "CheckeredBlade", eyes = "CheckeredBlade", hand = "Fair", foot = "Sandal", arm = hex("1F6F78"), leg = hex("1F2A2A"), extra = { "Hair", "Gear", "Stow", "Hat", "Trim" }, mouth = "Sun", blade = "CheckeredBlade_Blade", straight = true, cuffs = true, cel = true, cap = hex("3E201C"), fire = { hex("FF4E12"), hex("FF7A2A"), hex("FFC04A") } },
+	SleepyThunder = { body = "SleepyThunder", eyes = "SleepyThunder", hand = "Fair", foot = "Sandal", arm = hex("F4C542"), leg = hex("1F2326"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "SleepyThunder_Blade", straight = true, cuffs = true, cel = true, fire = { hex("F29A1F"), hex("FFE45C"), hex("FFF8CC") } },
+	OrangeReaper = { body = "OrangeReaper", eyes = "OrangeReaper", hand = "Fair", foot = "Sandal", arm = hex("1B1B1F"), leg = hex("1B1B1F"), extra = { "Hair", "Stow" }, mouth = "Sun", blade = "OrangeReaper_Blade", straight = true, cuffs = true, cel = true, cap = hex("B96E2E"), fire = { hex("1A0A0C"), hex("B01E2A"), hex("FF4B5C") } },
+	SnowMaiden = { body = "SnowMaiden", eyes = "SnowMaiden", hand = "Pale", foot = "Sandal", arm = hex("1B1B1F"), leg = hex("1B1B1F"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "SnowMaiden_Blade", straight = true, cuffs = true, cel = true, cap = hex("1B1A22"), fire = { hex("8FBED6"), hex("DDF4FF"), hex("FFFFFF") } },
+	AntiMagicBoy = { body = "AntiMagicBoy", eyes = "AntiMagicBoy", hand = "Fair", foot = "Boot", arm = hex("E9BE96"), leg = hex("1E1E22"), extra = { "Hair", "Gear", "Stow" }, mouth = "Sun", blade = "AntiMagicBoy_Blade", straight = true, cuffs = true, cel = true, cap = hex("8A8482"), fire = { hex("1A0A0C"), hex("8E1B1B"), hex("FF3A3A") } },
+	WindProdigy = { body = "WindProdigy", eyes = "WindProdigy", hand = "Pale", foot = "Boot", arm = hex("EDEAE2"), leg = hex("1E242E"), extra = { "Hair", "Gear" }, mouth = "Sun", straight = true, cuffs = true, cel = true, cap = hex("231D22"), fire = { hex("7FBF8A"), hex("A8E0B0"), hex("DFF5E1") } },
 }
 -- roster skills borrow the closest existing body language
 local MODE_ALIAS: { [string]: string } = {
@@ -199,14 +199,11 @@ function OrbHero:SetForm(formId: string)
 	for _, x in form.extra do
 		self:_add(x, form.body .. "_" .. x)
 	end
-	if form.cap then -- hair-coloured skullcap under the locks, over the pale seams at the crown of the hair texture
+	if form.cap then -- hair-coloured skullcap under the locks, over the pale seams at the crown and upper hairline
 		self:_limb("Cap", form.cap)
 		local e = self.parts.Cap
-		e.part.Shape = Enum.PartType.Block
-		local dome = Instance.new("SpecialMesh")
-		dome.MeshType = Enum.MeshType.Sphere
-		dome.Parent = e.part
-		e.size, e.c = Vector3.one * 1.88, Vector3.new(0, 0.19, 0.04)
+		e.part.Shape = Enum.PartType.Ball
+		e.size, e.c = Vector3.one * 1.78, Vector3.new(0, 0.27, 0.00)
 	end
 	if form.body == "Sword" then
 		self:_add("Bandana", "Sword_Bandana")
@@ -261,9 +258,9 @@ function OrbHero:SetForm(formId: string)
 		self.worn[i] = w
 	end
 	if form.body == "Sword" then
-		self:_add("BladeR", "Katana_Red")
-		self:_add("BladeL", "Katana_Green")
-		self:_add("BladeM", "Katana_White")
+		self:_add("BladeR", "Sword_BladeR")
+		self:_add("BladeL", "Sword_BladeL")
+		self:_add("BladeM", "Sword_BladeM")
 	elseif form.blade then
 		self:_add("BladeR", form.blade)
 		if form.dual then
@@ -338,6 +335,7 @@ function OrbHero:Render(shown: Pose?)
 		onBody(k, 0, true)
 	end
 	onBody("Bandana")
+	onBody("Trim") -- small details sewn to the body: they do not sway
 	onBody("Blindfold", p.fold * 0.52)
 	self:_show("Bandana", self.bandana)
 	for _, k in { "EyesOpen", "EyesShut", "EyesHappy" } do

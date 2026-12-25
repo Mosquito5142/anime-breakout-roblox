@@ -5,6 +5,8 @@
 -- He throws bolts, fans them over the whole line, closes a cage of roots with one way out, lets thorns burst out of
 -- a lane (that one takes a heart) and opens two gates that swap balls.
 -- His witches: Carmine mirrors left and right, Mauve drains energy and sends false balls, Fern ties shields down.
+-- What he lets grow out of the floor (Summon) includes rune stones: his shield wards them, and each one broken
+-- takes a piece of it along.
 -- Their visits, landing times and curses work as in Shirogane, which this builds on.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +20,7 @@ local Shirogane = require(script.Parent:WaitForChild("Shirogane"))
 local Verdan: any = setmetatable({}, { __index = Shirogane })
 Verdan.__index = Verdan
 Verdan.Cast = { "Carmine", "Mauve", "Fern" }
+Verdan.SweepsProps = false
 
 local ORIGIN = GameConfig.ARENA_ORIGIN
 local WALL = GameConfig.ARENA_WIDTH / 2
@@ -66,6 +69,7 @@ function Verdan:Absorb(amount: number): number
 	s.HP -= took
 	if s.HP <= 0 then
 		self.shield = nil
+		self:WardStones(false)
 		self.nextAttackTimer = math.max(self.nextAttackTimer, 2) -- a moment to enjoy it
 		show("RuneBreak", {})
 	else
@@ -87,9 +91,32 @@ function Verdan:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 		local hp = math.floor(self.config.RuneHP * self.engine.rules.Step / self.engine.rules.Stage.Step + 0.5)
 		self.shield = { HP = hp, Max = hp }
 		show("RuneShield", { Level = level })
+		self:WardStones(true)
 		if level >= 2 and self.phase == 1 then
 			self.phase = 2
 			self:OnPhase2()
+		end
+	end
+end
+
+function Verdan:WardStones(on: boolean)
+	for _, b in self.engine.blocks do
+		if b.typeId == "RuneStone" and not b.destroyed then
+			self.engine:SetWard(b, on)
+		end
+	end
+end
+
+function Verdan:PropLanded(block: any)
+	if not block or block.typeId ~= "RuneStone" then
+		return
+	end
+	if self.shield then
+		self.engine:SetWard(block, true)
+	end
+	block.onBreak = function()
+		if self.shield then
+			self:Absorb(math.ceil(self.shield.Max * self.config.Summon.RuneCut))
 		end
 	end
 end
@@ -143,7 +170,7 @@ end
 function Verdan:Gates(): number?
 	local cfg = self.config
 	local r = cfg.GateRadius
-	if self.engine.portals or self.gatesComing then
+	if self.engine.portals or self.gatesComing or self.propsComing > 0 then
 		return self:Bolts()
 	end
 	local spots: { { x: number, z: number } } = {}
