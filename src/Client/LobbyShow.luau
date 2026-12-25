@@ -54,6 +54,7 @@ local LobbyShow = {
 	Changed = Instance.new("BindableEvent"), -- fires whenever a scene starts or ends
 	InMatch = false,
 	Busy = false, -- a preview is being set up
+	SkipGachaCutscene = false, -- user toggle on gacha modal to skip Legendary+ R teasers
 }
 
 ------------------------------------------------------------------ small maths
@@ -997,16 +998,38 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 				look(SHOW + M:VectorToWorldSpace(V(0.6, 0.4, -7.2 + i * 0.35)), SHOW, 46 - i * 1.6, 8)
 			end)
 		end
-		-- Legendary / Mythic / Prism hero pull: tease their R Ultimate cutscene BEFORE revealing who it is!
-		if prize and idx >= 4 and not skipRequested and session == s then
-			local tier = RARITY[idx]
-			FX.Flash(tier.color:Lerp(WHITE, 0.55), 0.35, 0.4)
-			FX.Sound("boom", 1.15, 0.95)
+		-- Legendary / Mythic / Prism hero pull: tease each unique Legendary+ hero's R Ultimate cutscene BEFORE revealing!
+		local teasers: { any } = {}
+		if not LobbyShow.SkipGachaCutscene then
+			local seen: { [string]: boolean } = {}
+			if res.Rolls then
+				for _, r in res.Rolls do
+					local h = r.HeroId and GameConfig.HeroById[r.HeroId]
+					if h and rarityIndex(h.Rarity) >= 4 and not seen[h.Id] then
+						seen[h.Id] = true
+						table.insert(teasers, h)
+					end
+				end
+				-- Sort ascending by rarity so the rarest hero plays LAST as the grand finale!
+				table.sort(teasers, function(a, b)
+					return rarityIndex(a.Rarity) < rarityIndex(b.Rarity)
+				end)
+			elseif prize and idx >= 4 then
+				table.insert(teasers, prize)
+			end
+		end
+		if #teasers > 0 and not skipRequested and session == s then
 			pcall(function()
 				player:RequestStreamAroundAsync(GameConfig.ARENA_ORIGIN, 2)
 			end)
-			if session == s and not skipRequested then
-				local st = SkillPreview.Open(prize.Id)
+			for _, h in ipairs(teasers) do
+				if session ~= s or skipRequested then
+					break
+				end
+				local tier = RARITY[rarityIndex(h.Rarity)]
+				FX.Flash(tier.color:Lerp(WHITE, 0.55), 0.35, 0.4)
+				FX.Sound("boom", 1.15, 0.95)
+				local st = SkillPreview.Open(h.Id)
 				if st then
 					previewStage = st
 					s.data.direct = st.InCutscene
@@ -1017,7 +1040,7 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 						end
 					end
 					st.Cast("R")
-					local rSkill = prize.Skills and prize.Skills.R
+					local rSkill = h.Skills and h.Skills.R
 					local waitDur = (rSkill and rSkill.CastTime or 4.5) + 0.45
 					local tStart = os.clock()
 					while session == s and not skipRequested and os.clock() - tStart < waitDur do

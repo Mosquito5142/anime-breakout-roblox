@@ -600,16 +600,70 @@ end
 
 local gachaResultBanner = Instance.new("TextLabel")
 gachaResultBanner.Name = "ResultBanner"
-gachaResultBanner.AnchorPoint = Vector2.new(0.5, 0)
-gachaResultBanner.Position = UDim2.new(0.5, 0, 0, 322)
-gachaResultBanner.Size = UDim2.new(1, -36, 0, 36)
+gachaResultBanner.AnchorPoint = Vector2.new(0, 0)
+gachaResultBanner.Position = UDim2.new(0, 18, 0, 322)
+gachaResultBanner.Size = UDim2.new(1, -162, 0, 36)
 gachaResultBanner.BackgroundTransparency = 1
 gachaResultBanner.Font = Enum.Font.GothamBold
 gachaResultBanner.Text = "ใช้เหรียญสุ่มพลังบอลใหม่"
 gachaResultBanner.TextColor3 = COLORS.TextMuted
 gachaResultBanner.TextSize = 14
+gachaResultBanner.TextXAlignment = Enum.TextXAlignment.Left
+gachaResultBanner.TextTruncate = Enum.TextTruncate.AtEnd
 gachaResultBanner.Parent = gachaModal
 addCorner(gachaResultBanner, 8)
+
+-- Checkbox toggle for players who prefer to skip Legendary+ summon cutscenes
+local skipCutBtn = Instance.new("TextButton")
+skipCutBtn.Name = "SkipCutsceneToggle"
+skipCutBtn.AnchorPoint = Vector2.new(1, 0)
+skipCutBtn.Position = UDim2.new(1, -18, 0, 326)
+skipCutBtn.Size = UDim2.fromOffset(122, 28)
+skipCutBtn.BackgroundColor3 = COLORS.BgCard
+skipCutBtn.AutoButtonColor = false
+skipCutBtn.Text = ""
+skipCutBtn.Parent = gachaModal
+addCorner(skipCutBtn, 8)
+local skipCutStroke = addStroke(skipCutBtn, COLORS.StrokeSubtle, 1.5, 0.3)
+
+local skipBox = Instance.new("TextLabel")
+skipBox.AnchorPoint = Vector2.new(0, 0.5)
+skipBox.Position = UDim2.new(0, 7, 0.5, 0)
+skipBox.Size = UDim2.fromOffset(16, 16)
+skipBox.BackgroundColor3 = COLORS.BgDark
+skipBox.Font = Enum.Font.GothamBlack
+skipBox.Text = ""
+skipBox.TextColor3 = COLORS.Ink
+skipBox.TextSize = 12
+skipBox.Parent = skipCutBtn
+addCorner(skipBox, 4)
+local skipBoxStroke = addStroke(skipBox, COLORS.StrokeSubtle, 1.5, 0)
+
+local skipTxt = Instance.new("TextLabel")
+skipTxt.BackgroundTransparency = 1
+skipTxt.Position = UDim2.new(0, 28, 0, 0)
+skipTxt.Size = UDim2.new(1, -32, 1, 0)
+skipTxt.Font = Enum.Font.GothamBold
+skipTxt.Text = "ข้ามคัตซีน"
+skipTxt.TextColor3 = COLORS.TextMuted
+skipTxt.TextSize = 13
+skipTxt.TextXAlignment = Enum.TextXAlignment.Left
+skipTxt.Parent = skipCutBtn
+
+local function refreshSkipCutToggle()
+	local on = LobbyShow.SkipGachaCutscene
+	skipBox.Text = on and "✓" or ""
+	skipBox.BackgroundColor3 = on and COLORS.Gold or COLORS.BgDark
+	skipBoxStroke.Color = on and COLORS.Gold or COLORS.StrokeSubtle
+	skipCutStroke.Color = on and COLORS.Gold or COLORS.StrokeSubtle
+	skipTxt.TextColor3 = on and COLORS.Gold or COLORS.TextMuted
+end
+skipCutBtn.MouseButton1Click:Connect(function()
+	LobbyShow.SkipGachaCutscene = not LobbyShow.SkipGachaCutscene
+	refreshSkipCutToggle()
+end)
+LobbyShow.Juice(skipCutBtn)
+refreshSkipCutToggle()
 
 local rollGachaBtn = makeButton({
 	Name = "RollBtn",
