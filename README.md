@@ -3,6 +3,7 @@
 A stylized cel-shaded Brick Breaker / Arkanoid Co-op Boss Raid game built for **Roblox Studio** using **Luau**, **Roblox Studio MCP**, and **Blender 5.3.1** 3D assets.
 
 > Current state and how to continue on another computer: see the top of `PROJECT_MEMORY.md` (Thai).
+> Maintainer guide / แผนที่โค้ด (ปรับสกิล แก้คัตซีน ขั้นตอนซิงก์และ Publish): [`docs/GAME_GUIDE.md`](docs/GAME_GUIDE.md)
 
 ## Features
 - **Three stages**: LV1 Yomigura, LV2 Shirogane, LV3 Verdan (endless health, score = damage), solo or teams of 1-4
