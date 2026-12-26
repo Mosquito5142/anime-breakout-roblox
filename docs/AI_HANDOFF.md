@@ -214,3 +214,33 @@ Claude Code (รุ่น `claude-opus-5-6`) ทำอนิเมชันก�
    - ทำหลังเวฟท่า Fusion ครบ และ **ทำหลังบอสอนุมัติแบบร่างเท่านั้น**
    - ทยอยทำเป็นเวฟตามข้อ 11 ของเอกสาร: เวฟ 1 = ระบบ + UI + 6 ตัว จากนั้นเวฟละ 7–8 ตัว หลังทุกเวฟเพลย์เทสต์แล้ว `save_place` ให้บอสตรวจ
    - เรื่องที่ยังรอบอสตัดสินใจอยู่ในข้อ 13 ของเอกสาร
+
+
+## 9. อัปเดต 26 ธ.ค. 2026 เช้า (07:55 น. · เพลสเวอร์ชัน `v282` · ส่งต่อไปเครื่องที่ทำงาน)
+> อ่าน `tools/claude_runs/progress.md` บรรทัดล่าสุดควบคู่ทุกครั้ง · ล่าสุด `Studio == src/` ตรงกันครบ **87 / 87 ไฟล์**
+
+### เสร็จสมบูรณ์แล้วทั้งหมดในรอบคืนนี้ (v242 → v282)
+- **LV3 Heart Rule (`v242`)**: `GameConfig.Boss.Verdan.HeartOnHeavy = false` — ท่าหนาม Verdan ไม่หักหัวใจ (เหลือสตั้น 0.6 วิ + ดูดพลังงาน −15), เสียหัวใจเฉพาะบอลหลักตก
+- **เกลาอนิเมชัน 20 ตัวใหม่ครบ 20/20**: `SnowMaiden` (`v244`), `PolearmFighter` Q ท่าตีเบสบอล (`v246`), และ `SkillDeliveryFix` แก้จังหวะพุ่ง/การชิ่งรอบบอสของ `PolearmFighter` Q/R + audit ทั้งหมด
+- **ปรับดีไซน์เลี่ยงลิขสิทธิ์ครบ 36/36 ตัว**: Batch 3–6 (`v255`, `v258`, `v260`, `v263`) พร้อมล้างคอมเมนต์ "Shibuya" และ `_jotaroStopUntil` + ยกทรงผมและใส่หมวกคลุมหัว `Cap` ครบ 36/36 ตัวใน `src/Client/OrbHero.luau` (`v266`)
+- **Ball Styles 19 แบบ 6 ระดับ (`v251`)**: ขยายจาก 5 → 19 แบบ (Common–Prism) พร้อม 3D mesh Zero-Neon ใน `StyleOrb.luau` และ ScrollingFrame ใน `HUDController.client.luau`
+- **SpottedSurgeon รีเวิร์คซัพพอร์ตเต็มตัว + อัปเป็น Prism + เกลาคัตซีนระดับ Prism (`v267`, `v269`, `v271`)**:
+  - Q กดได้แม้โดนสตั้น (`CastWhileStunned = true`) ล้างดีบัฟทั้งทีม + วาร์ปบอลหลักที่ใกล้ตก 1 ลูกขึ้นอัดบอส
+  - E กางโดมครอบบอส `(0, -26)` 8.5 วิ เด้งรัวรอบบอส + เปิดเกจฮีลหัวใจ +1 (ไม่จำกัดเวลา)
+  - คัตซีน Q/E/R + โดมครอบบอสอัปเกรดระดับ Prism เรียบร้อย (`v271`, 0 Neon)
+- **ปรับระดับพีระมิด 36 ตัว (`9 / 8 / 7 / 6 / 4 / 2`) + กาชา + สมดุลด่าน LV2 Shirogane (`v268`, `v269`)**:
+  - `9 Common / 8 Rare / 7 Epic / 6 Legendary / 4 Mythic / 2 Prism` (มีเฉพาะ `HauntedSwordsman` กับ `SpottedSurgeon` ในระดับ Prism; ตั้ง `EVENT_HERO = "SpottedSurgeon"` · ทั้ง 2 ตู้รวมโอกาส 100.0000%, Standard Pity 70 Leg+, Event Pity 120)
+  - ผลซิม LV2 Shirogane (`tools/BalanceSim.luau`, 5 รอบ/ตัว): Common 79.2s → Rare 66.5s → Epic 55.0s → Legendary 49.0s → Mythic 40.8s → Prism 29.8s (`HauntedSwordsman` 28.4s, `SpottedSurgeon` 31.3s)
+- **ระบบผสานท่าคู่ Fusion ครบ 30/30 คู่ (ครอบคลุม 36/36 ฮีโร่, `Fusion.WAVE = 6`, `v248`–`v282`)**:
+  - `FusionCodex.luau` ไม่มีปุ่มดูตัวอย่างคัตซีนตามคำสั่งบอส (**ห้ามใส่ปุ่มนี้กลับเข้าไป**)
+  - คัตซีนแยกไฟล์ `FusionShowW2..W6.luau` และเอฟเฟกต์ในสนามอยู่ใน `FusionStreet.luau` (**ข้อควรระวัง:** `PowerFX.client.luau` ใกล้เต็มลิมิต 200,000 ตัวอักษรของ Studio แล้ว ห้ามยัดเอฟเฟกต์ใหม่ลง `PowerFX` ให้แยกไฟล์เช่น `AwakeningFX.luau`)
+
+### งานถัดไปที่พร้อมรันทันที (Claude Code รีเซ็ตโควต้า **08:20 น.**)
+1. **`AwakeningWave1` → `AwakeningWave5` (ครบระบบปลุกพลัง + 36/36 ตัว)** — เขียนบรีฟและอัปเดตระดับพีระมิดใหม่ครบทุกไฟล์แล้ว:
+   - `tools/claude_runs/brief_AwakeningWave1_r1.txt` (ระบบกลาง + PlayerData + AwakeningUI + 6 ตัวแรก; แยก VFX A6 ไป `Client/AwakeningFX.luau`)
+   - `tools/claude_runs/brief_AwakeningWave2_r1.txt` (7 ตัว)
+   - `tools/claude_runs/brief_AwakeningWave3_r1.txt` (7 ตัว)
+   - `tools/claude_runs/brief_AwakeningWave4_r1.txt` (8 ตัว)
+   - `tools/claude_runs/brief_AwakeningWave5_r1.txt` (8 ตัว — ครบ 36/36 ตัว)
+2. หลังจบ Awakening ครบ 5 เวฟ → ตรวจ `Studio == src`, Zero-Neon, 0 script errors, `save_place`
+3. งานก่อนเปิดขายจริง (ข้อ 8–11 ด้านบน): Game Pass `HauntedSwordsman`, ปิด `TEST_MODE`, สำรอง `.rbxl`
