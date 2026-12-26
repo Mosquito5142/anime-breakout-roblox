@@ -1,0 +1,62 @@
+{
+  "HauntedSwordsman": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\HauntedSwordsman_QER.mp4",
+    "rally_s": 3.2,
+    "tq": 3.3,
+    "te": 5.78,
+    "tr": 8.67,
+    "duration": 14.12
+  },
+  "SpottedSurgeon": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\SpottedSurgeon_QER.mp4",
+    "rally_s": 0.7,
+    "tq": 0.7,
+    "te": 3.38,
+    "tr": 6.27,
+    "duration": 13.31
+  },
+  "SleepyThunder": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\SleepyThunder_QER.mp4",
+    "rally_s": 0.7,
+    "tq": 0.7,
+    "te": 3.28,
+    "tr": 6.17,
+    "duration": 12.99
+  },
+  "ShadowSovereign": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\ShadowSovereign_QER.mp4",
+    "rally_s": 0.7,
+    "tq": 0.7,
+    "te": 3.39,
+    "tr": 6.27,
+    "duration": 13.49
+  },
+  "AntiMagicBoy": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\AntiMagicBoy_QER.mp4",
+    "rally_s": 0.7,
+    "tq": 0.7,
+    "te": 3.38,
+    "tr": 6.27,
+    "duration": 13.29
+  },
+  "HauntedSwordsman_R": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\HauntedSwordsman_R.mp4",
+    "tr": 0.35,
+    "te": 5.43
+  },
+  "SleepyThunder_R": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\SleepyThunder_R.mp4",
+    "tr": 0.35,
+    "te": null
+  },
+  "ShadowSovereign_R": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\ShadowSovereign_R.mp4",
+    "tr": 0.35,
+    "te": null
+  },
+  "AntiMagicBoy_R": {
+    "video": "c:\\Users\\mos\\Documents\\GitHub\\anime-breakout-roblox\\assets\\promo\\raw\\AntiMagicBoy_R.mp4",
+    "tr": 0.35,
+    "te": null
+  }
+}

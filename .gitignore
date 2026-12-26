@@ -28,3 +28,6 @@ tools/claude_runs/*.json
 # Promo raw video captures (re-record at native 1080p locally)
 assets/promo/raw_clips/
 assets/promo/*.mp4
+
+# Promo raw captures and finished videos (large mp4, kept locally only)
+assets/promo/**/*.mp4

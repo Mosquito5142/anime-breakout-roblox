@@ -1,6 +1,6 @@
-# Anime Breakout: Ninja Valley (Roblox + Blender 3D)
+# Hero Brick Breaker (Roblox + Blender 3D)
 
-A stylized anime-themed Breakout / Arkanoid Boss Raid game built for **Roblox Studio** using **Luau**, **Roblox Studio MCP**, and **Blender 5.3.1** 3D assets.
+A stylized cel-shaded Brick Breaker / Arkanoid Co-op Boss Raid game built for **Roblox Studio** using **Luau**, **Roblox Studio MCP**, and **Blender 5.3.1** 3D assets.
 
 > Current state and how to continue on another computer: see the top of `PROJECT_MEMORY.md` (Thai).
 

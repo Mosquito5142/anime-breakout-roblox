@@ -1,5 +1,5 @@
 --!strict
--- Server entry point for Anime Breakout
+-- Server entry point for Hero Brick Breaker
 -- Assumes this Script lives under ServerScriptService.Server alongside the server modules,
 -- and Shared modules live under ReplicatedStorage.Shared.
 

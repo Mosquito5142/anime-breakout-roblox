@@ -1,7 +1,8 @@
 --!strict
--- Shared game configuration for Anime Breakout
+-- Shared game configuration for Hero Brick Breaker
 
 local GameConfig = {}
+GameConfig.GAME_TITLE = "Hero Brick Breaker"
 
 -- The testing phase: everybody may pick every hero and every ball power, and fill their energy at will.
 -- Saves do not record any of it as owned. Set to false before the game opens to the public.
