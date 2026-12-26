@@ -63,7 +63,11 @@ function MatchClock.Advance(self: any, dt: number)
 		return a.left < b.left -- the most overdue first
 	end)
 	for _, t in due do
-		t.fn()
+		-- one that breaks, say because somebody left mid-scene, must not take the others of this moment with it
+		local ok, err = xpcall(t.fn, debug.traceback)
+		if not ok then
+			warn("[MatchClock] " .. tostring(err))
+		end
 	end
 end
 

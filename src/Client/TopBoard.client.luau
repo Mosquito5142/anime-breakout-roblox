@@ -18,11 +18,18 @@ local COUNT, HEAD, LINE = 10, 78, 43
 local scores = ReplicatedStorage:WaitForChild("TopScores")
 local boards = Workspace:WaitForChild("World"):WaitForChild("Lobby"):WaitForChild("TopBoards")
 
-local function label(parent: Instance, x: number, w: number, size: number, align: Enum.TextXAlignment): TextLabel
+local function label(parent: Instance, x: number, w: number, size: number, align: Enum.TextXAlignment, scaleToFit: boolean?): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.new(x, 0, 0, 0), UDim2.fromScale(w, 1)
 	l.Font, l.TextSize, l.TextColor3, l.TextXAlignment = Enum.Font.GothamBold, size, TEXT, align
 	l.TextTruncate, l.Text = Enum.TextTruncate.AtEnd, ""
+	if scaleToFit then
+		l.TextScaled = true
+		local constraint = Instance.new("UITextSizeConstraint")
+		constraint.MaxTextSize = size
+		constraint.MinTextSize = 14
+		constraint.Parent = l
+	end
 	l.Parent = parent
 	return l
 end
@@ -45,26 +52,30 @@ for kind, title in TITLES do
 	back.BackgroundColor3, back.BorderSizePixel, back.Size = INK, 0, UDim2.fromScale(1, 1)
 	back.Parent = gui
 	local head = bar(back, 0, HEAD, hex(title[2]))
-	local big = label(head, 0, 1, 50, Enum.TextXAlignment.Center)
+	local big = label(head, 0.03, 0.94, 50, Enum.TextXAlignment.Center, true)
 	big.Font, big.TextColor3, big.Text = Enum.Font.GothamBlack, INK, title[1]
 	local lines = {}
 	for i = 1, COUNT do
 		local f = bar(back, HEAD + (i - 1) * LINE, LINE, i % 2 == 1 and ROW or ROW2)
-		lines[i] = { place = label(f, 0.02, 0.1, 30, Enum.TextXAlignment.Center), name = label(f, 0.15, 0.55, 28, Enum.TextXAlignment.Left), score = label(f, 0.7, 0.27, 30, Enum.TextXAlignment.Right) }
+		lines[i] = {
+			place = label(f, 0.02, 0.1, 30, Enum.TextXAlignment.Center),
+			name = label(f, 0.13, 0.54, 28, Enum.TextXAlignment.Left),
+			score = label(f, 0.69, 0.28, 30, Enum.TextXAlignment.Right, true),
+		}
 		lines[i].place.Font, lines[i].score.Font = Enum.Font.GothamBlack, Enum.Font.GothamBlack
 	end
 	local foot = bar(back, HEAD + COUNT * LINE, 42, INK)
-	local mine = label(foot, 0.04, 0.92, 24, Enum.TextXAlignment.Center)
+	local mine = label(foot, 0.04, 0.92, 24, Enum.TextXAlignment.Center, true)
 
 	local function draw()
-		local ok, list = pcall(function()
+		local ok, decoded = pcall(function()
 			return HttpService:JSONDecode(scores:GetAttribute(kind) :: any or "[]")
 		end)
-		list = ok and list or {}
+		local list = (ok and type(decoded) == "table") and decoded or {}
 		local at: number? = nil
 		for i, l in lines do
 			local r = list[i]
-			local own = r ~= nil and table.find(r.Ids, player.UserId) ~= nil
+			local own = r ~= nil and type(r.Ids) == "table" and table.find(r.Ids, player.UserId) ~= nil
 			at = at or own and i or nil
 			l.place.Text, l.name.Text, l.score.Text = tostring(i), r and r.Name or "—", r and Stages.Points(r.Score) or ""
 			l.place.TextColor3 = MEDAL[i] or MUTED

@@ -57,7 +57,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		FX.Puffs(at, 6, r * 1.5, r * 0.36, hex("5B4640"), 0.7, 3)
 		FX.Ring(V(at.X, FLOOR + 0.4, at.Z), 1, r * 1.7, color, 0.4)
 		FX.Sound("blast", 0.8 + rng:NextNumber(0, 0.3), 1.2)
-		FX.Shake(1.1)
+		FX.Shake(math.min(1.1, r * 0.12)) -- a small one in a row of many only trembles
 	end
 	-- a painted band that follows a line; draw(line, head, tail, width), without a line it is put away
 	local function ribbon(c: any, color: Color3, n: number): (((number) -> Vector3)?, number?, number?, number?) -> ()
@@ -193,7 +193,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 12) then
 				local a = rng:NextNumber(0, 6.28)
 				FX.Puffs(st + V(cos(a) * 9, 0.4, 3 + sin(a) * 4), 1, 2, 1.1, hex("DDE8E0"), 0.5, 3)
-				FX.Shake(0.2 + k * 0.7)
+				FX.Shake(0.2 + k * 0.3)
 			end
 			cam(st + V(-9.5 + k * 1.5, 2.6, -10.5 + k * 2), st + V(0.6, 3.8, 0), 56, -8 + k * 4)
 		end)
@@ -209,7 +209,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		FX.ImpactFrame(GREEN)
 		FX.Sound("boom", 0.6, 1.8)
 		FX.Sound("wind", 0.6, 1.6, 1.2)
-		FX.Shake(2.2)
+		FX.Shake(1.3)
 		run(c, c.data.HitAt, function(k, dt, t) -- one punch of air; it lights every fuse it passes
 			local go = out(k * 6)
 			gp.cf = body(st + V(-1, 0, -2.4 * go), 0.95 - 1.2 * go, gp.scale, 0, rad(9 - 32 * go))
@@ -363,7 +363,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				local h = hot.rig:HandWorld(floor(t * 9) % 2 == 0).Position
 				FX.Star(CFrame.new(h + V(0, 0.6, 1.2)), 2.4 + k * 2, HOT, 0.2)
 				FX.Sound("blast", 1.7 - k * 0.4, 0.6)
-				FX.Shake(0.3 + k * 0.6)
+				FX.Shake(0.3 + k * 0.3)
 			end
 			cam(high + V(side * (4 - k * 3), -2.4, 12.5 - k * 3.4), high + V(0, 0.6, 0), 54, side * (-7 + k * 5))
 		end)
@@ -391,7 +391,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.ImpactFrame(FROST)
 				FX.Sound("ice", 0.55, 2)
 				FX.Sound("boom", 0.6, 1.7)
-				FX.Shake(2.4)
+				FX.Shake(1.25)
 			end
 			ripple[1](shock > 0.1 and CFrame.new(target.X, FLOOR + 0.6, target.Z) or nil, shock)
 			ripple[2](shock > 0.1 and CFrame.new(target.X, FLOOR + 1.4, target.Z) or nil, shock * 0.86)
@@ -550,7 +550,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Star(CFrame.new(FIELD + V(0, 5, 3)), 7, WHITE, 0.35)
 				wave(FIELD, 16, FROST)
 				FX.Sound("ice", 0.6, 1.6)
-				FX.Shake(1.4)
+				FX.Shake(1)
 			end
 			cam(V(sin(k * 3 - 1.5) * 8, FLOOR + 22 - k * 3, 21 - k * 3), V(0, FLOOR + 1, -8), 64, 5 - k * 10)
 		end)
@@ -560,7 +560,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		FX.ImpactFrame(ICE)
 		FX.Sound("ice", 0.5, 1.8)
 		FX.Sound("lunge", 0.55, 1.7)
-		FX.Shake(1.8)
+		FX.Shake(1.2)
 		local axis = CFrame.lookAt(FIELD + V(0, 9, 6), FRONT)
 		local len = (FRONT - axis.Position).Magnitude
 		run(c, c.data.HitAt, function(k, dt, t) -- it lets go behind them, they are already on their way
@@ -582,7 +582,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				bands[i](helix, go, math.max(0, go - 0.45), 1.3)
 			end
 			if every(t, dt, 14) then
-				FX.Shake(0.4 + go)
+				FX.Shake(0.4 + go * 0.2)
 				FX.Puffs(FIELD + V(rng:NextNumber(-18, 18), 0.5, rng:NextNumber(-8, 8)), 2, 4, 1.4, floor(t * 14) % 2 == 0 and WHITE or hex("F0C8A0"), 0.6, 5)
 			end
 			cam(V(-14 + k * 7, FLOOR + 10, 15 - go * 11), axis * V(0, 0, -len * lerp(0.1, 0.9, go)), 64, -6 + k * 8)
@@ -720,7 +720,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.ImpactFrame(GOLD)
 				FX.Sound("tick", 1.8, 1.4)
 				FX.Sound("thunder", 1.3, 1.1)
-				FX.Shake(1.4)
+				FX.Shake(1)
 			end
 			if awake and every(t, dt, 20) then
 				kit.crackle(spotZ + V(0, 3.4, 1.5), 4, floor(t * 20) % 2 == 0 and GOLD or FLASH, 2, 0.4)
@@ -766,7 +766,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		FX.Sound("water", 0.55, 1.8)
 		FX.Sound("thunder", 0.7, 1.4)
 		FX.Mood(hex("88B8D0"), -0.28, 0.2, -0.05)
-		FX.Shake(1.8)
+		FX.Shake(1.2)
 		local back = st - V(0, 0, 6.5)
 		local function coil(side: number): (number) -> Vector3 -- two strands of one rope, standing up out of the road
 			return function(s)
@@ -793,7 +793,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Sound("thunder", 0.5, 1.8)
 				FX.ImpactFrame(WATER)
 				FX.SpeedLines(0.5, FOAM)
-				FX.Shake(2)
+				FX.Shake(1.25)
 			end
 			if every(t, dt, 11) then
 				FX.Puffs(back + V(rng:NextNumber(-6, 6), 0.6, 2), 2, 4, 1.2, FOAM, 0.5, 5)
@@ -850,7 +850,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Bolt(at + V(rng:NextNumber(-2, 2), 6, 0), at + V(rng:NextNumber(-13, 13), 0.6, rng:NextNumber(-5, 5)), floor(t * 15) % 2 == 0 and GOLD or FLASH, 0.22, 2, 0.7)
 				FX.Puffs(at + V(0, 0.8, 1), 3, 6, 1.5, FOAM, 0.5, 4)
 				FX.Sound("zap", 1 + k * 0.4, 0.8)
-				FX.Shake(0.5 + k)
+				FX.Shake(0.5 + k * 0.2)
 			end
 			local nose = strand(1)(go + 1.5)
 			if k < 0.5 then -- ahead of them, eye to eye; then from behind, into him

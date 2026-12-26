@@ -1,0 +1,50 @@
+# Job: Fusion Cutscene Director Polish (Round 1)
+
+Read `tools/claude_runs/fusion_review.md` and `docs/FUSION_DESIGN.md` first!
+You are polishing the **Fusion cutscenes** across `src/Client/FusionShow.luau` and `src/Client/FusionShowW2.luau`..`FusionShowW6.luau` in Roblox Studio (place "ทดสอบ", placeId 135855008121793) and mirroring every edited file byte-for-byte to `src/`.
+
+## Hard Rules
+- **DO NOT change gameplay numbers** (damage, cooldowns, Team Sync cost, special effect values, or hit timing in `Fusion.luau` / `FusionSpecials.luau` / `TeamFusion.luau`). This is purely a visual/camera/timing/Zero-Neon polish pass!
+- **Strict Zero-Neon Cel-Shaded Style:** NO `Enum.Material.Neon` anywhere in any Fusion scene.
+- **Do NOT touch `PowerFX.client.luau`** (it is near the 200KB limit).
+- **Do NOT publish, do NOT commit or push.** Keep `TEST_MODE` as is.
+
+## Exact Fixes Required
+
+### 1. `src/Client/FusionShow.luau` (Wave 1 — 4 Signature Pairs + Solo/Duo/Team)
+- Add the same `painted(scene)` Zero-Neon wrapper used in `FusionShowW2..W6.luau` and wrap `NineSwordFist`, `FoxSpiritArrow`, `DomainClash`, `DoubleSmash` (and `Solo`, `Duo`, `Team`) so zero Neon parts glow in any Wave 1 fusion.
+- **`NineSwordFist`:**
+  - Improve buildup lighting/framing so RubberCaptain & TriplePirate faces are clearly lit and readable.
+  - Tighten mid & climax framing so TriplePirate isn't tiny in the corner and RubberCaptain isn't cropped off the bottom-right edge.
+  - Make RubberCaptain's stretched arm cel-shaded (painted + wind-spiral rings) instead of a stark glowing white rod.
+  - Replace the pale-mint full-screen whiteout on impact with a crisp `CameraRig.Hit(1.0)` + emerald/gold cross-slash & concentric shockwave rings so the boss remains readable.
+  - Cap all `Shake()` <= 1.3.
+- **`FoxSpiritArrow`:**
+  - Fix buildup camera: move from behind their dark backs to a dramatic 3/4 hero front-side angle showing both heroes' faces + the boss down the street.
+  - Frame the golden fox head & crescent bow cleanly inside the viewport during climax (no half-cropping off the right edge), and orient the arrow/aim clearly down-street toward the boss!
+  - Fix the stray translucent sphere clipping the left edge of the camera lens during impact.
+  - Add crisp anticipation + `CameraRig.Hit(1.0)` + orange/violet impact burst, and reduce max shake from 2.6 -> <= 1.25.
+- **`DomainClash`:**
+  - Keep the awesome split-screen Void Sun vs Crimson Shrine mid shot!
+  - Raise buildup camera slightly above the foreground blocks so both heroes are unobstructed and well-lit.
+  - Upgrade climax & impact: add layered cel-shaded rings + crackling space-rift arcs around the two spheres, a crisp `FX.ImpactFrame` + `CameraRig.Hit(1.0)` on collision, and a dramatic concentric domain-shatter burst that reveals the boss instead of hiding it behind two plain balls.
+  - Cap all `Shake()` <= 1.3.
+- **`DoubleSmash`:**
+  - Brighten buildup key light on GreenHeir's face/hair; `painted()` removes the neon floor rings.
+  - Add a clear anticipation pullback + slight FOV tighten before the twin lunge.
+  - Replace the blinding impact whiteout with `CameraRig.Hit(1.1)` + crisp twin emerald/gold shockwave rings, and reduce max shake from 2.4 -> <= 1.3.
+
+### 2. `src/Client/FusionShowW2.luau` .. `FusionShowW6.luau` (Waves 2–6 — 26 Pairs)
+- **Tame excessive camera shake across ALL 5 files:** Every `Shake(x)` > 1.35 MUST be reduced to cinematic readable values (buildup rumble 0.3–0.6, major impact 0.9–1.35 max). Specifically fix:
+  - `TwinLegend` (3.0 -> 1.35)
+  - `BlackBladeGale` (2.8 -> 1.3)
+  - `TwinCaptains` (2.4 -> 1.25), `FlashFreeze` (2.4 -> 1.25)
+  - `CrimsonMoonfall` (consolidate 7 shakes -> 3–4 purposeful beats, max 1.25)
+  - `ColossusSpin` (consolidate 6 shakes -> 3–4 beats, max 1.25)
+  - `RedDiagnosis`, `PerfectLesson`, `GaleBlast`, `WishBeam`, `BlueFlameFeast`, `RingCovenant`, `RicochetCross`, `ThunderWaterWyrm` (cap all <= 1.35).
+- **Add crisp impact punch where missing:** For `GoldenPressure`, `CrimsonMoonfall`, `ShadowLegion`, `GoldenEclipse`, `FlameWheel`, `ShadowLightDuet`, add `CameraRig.Hit(0.95..1.1)` and a clean cel-shaded impact ring/brief `FX.ImpactFrame` at the climax hit beat so every fusion feels impactful without whiteout.
+
+### 3. Verification & Save
+- Mirror all 6 files to both Studio and `src/Client/`, verify byte-for-byte sync.
+- Run a Playtest preview of at least the 4 signature pairs + `TwinLegend` and `CrimsonMoonfall`, confirm 0 console errors, 0 Neon parts, and clean camera/timing.
+- Run `save_place` and report the new place version and summary of changes.

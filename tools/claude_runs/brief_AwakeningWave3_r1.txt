@@ -11,5 +11,9 @@ Awakening Waves 1–2 (`Awakening.WAVE = 2`) are deployed and verified. Now bump
 7. **GoldenChampion** (Epic): A1 +5% & Q wind width 6→7; A2 E post-cross blast 8→10; A3 +11% & E slash width 2.4→2.8; A4 R shockwave 14→17; A5 +16% & R wind width 12→14; A6 **รอยยิ้มสุดท้าย**: R grants +15 energy to all teammates + golden smile aura.
 
 ## Rules & Verification
-- Studio == `src/` byte-for-byte, Zero-Neon, keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
-- Test all 7 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest with 0 script errors & 0 leftover parts; capture A6 showcase frames in `tools/claude_runs/awakening_wave3/`, call `save_place`, log to `progress.md`.
+- **Awakening r2 rules (mandatory):**
+  - Keep zero coin costs, Common=24 / Rare=20, and HauntedSwordsman Developer Product untouched.
+  - Add all 7 Wave-3 heroes to the data-driven **`Client/AwakeningFX.luau`** progressive A1–A6 visual spectacle table (`LOOKS` + any A6 signature VFX) so every tier A1→A6 visibly escalates in cel-shaded Zero-Neon style!
+  - **DO NOT bloat `PowerFX.client.luau`** (already ~194KB / 200KB Studio limit) — put ALL new Wave-3 VFX in `Client/AwakeningFX.luau`!
+- Studio == `src/` byte-for-byte, Zero-Neon (ZERO `Enum.Material.Neon`), keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
+- Test all 7 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest with 0 script errors & 0 leftover parts; capture A6 showcase + A0|A3|A6 progression frames (<=1280px JPEG) in `tools/claude_runs/awakening_wave3/`, call `save_place`, log to `progress.md`.

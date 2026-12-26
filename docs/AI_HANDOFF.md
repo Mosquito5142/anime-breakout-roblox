@@ -244,3 +244,53 @@ Claude Code (รุ่น `claude-opus-5-6`) ทำอนิเมชันก�
    - `tools/claude_runs/brief_AwakeningWave5_r1.txt` (8 ตัว — ครบ 36/36 ตัว)
 2. หลังจบ Awakening ครบ 5 เวฟ → ตรวจ `Studio == src`, Zero-Neon, 0 script errors, `save_place`
 3. งานก่อนเปิดขายจริง (ข้อ 8–11 ด้านบน): Game Pass `HauntedSwordsman`, ปิด `TEST_MODE`, สำรอง `.rbxl`
+
+
+## 10. อัปเดต 26 ธ.ค. 2026 สาย (10:55 น. · เพลสเวอร์ชัน `v301` · ส่งต่อให้ AI ตัวถัดไป)
+> อ่าน `tools/claude_runs/progress.md` ควบคู่ทุกครั้ง · ยืนยันแล้ว `Studio == src/` ตรงกันครบ **90 / 90 ไฟล์** · ยังไม่ Publish, ยังไม่ commit/push, `TEST_MODE` คงเดิม
+
+### สรุปงานที่เสร็จแล้วในรอบนี้ (v282 → v301)
+1. **แก้บัคคัตซีน/VFX หลุดเข้าล็อบบี้ (`v287`) — เสร็จสมบูรณ์:**
+   - ฝั่งเซิร์ฟเวอร์เปลี่ยนทุกจุดจาก `FireAllClients` เป็น `BreakoutEngine:FireMatch` ส่งเฉพาะ `activePlayers` (รวม `Shared/HeroPowers.luau` ด้วย — เหลือ `FireAllClients` 0 จุดใน `src/`)
+   - ฝั่งไคลเอนต์ทั้ง 11 สคริปต์เช็ก `LobbyShow.InMatch` และล้าง tint/flash/shake/camera ตอนกลับล็อบบี้ (`FX.Settle`, `SkillShow.Stop`)
+   - ทดสอบจริงแบบ 2 ไคลเอนต์ (`tools/claude_runs/lobbyleak_two.py`): คนเล่น `HauntedSwordsman` Q/E/R ในด่าน 1–3 ปกติ, เพื่อนในล็อบบี้ได้ 0 อีเวนต์ 0 tint 0 แฟลช 0 กล้องขยับ
+2. **เกลาท่าผสาน FusionPolish (`v294`) — แก้โค้ดและ sync ครบแล้ว · รอตรวจภาพหลังแก้:**
+   - แก้ครบทั้ง 6 ไฟล์ (`FusionShow.luau`, `FusionShowW2..W6.luau`): เพิ่ม `painted()` Zero-Neon ให้ 4 คู่แรก, ลด `Shake` เกิน 1.35 ลงทั้งหมด, เพิ่ม `CameraRig.Hit` / impact ring, ปรับมุมกล้อง/เฟรม `NineSwordFist`, `FoxSpiritArrow`, `DomainClash`, `DoubleSmash`
+   - **สิ่งที่ยังค้าง:** ถ่ายภาพหลังแก้และทำภาพเทียบก่อน/หลังตามรายการใน `tools/claude_runs/fusion_review.md` (ภาพก่อนแก้อยู่ที่ `tools/claude_runs/fusion_frames_before/`)
+3. **ระบบปลุกพลัง Awakening Wave 1 — r1 เสร็จ (`v298`) + r2 ลงโค้ดครบและ Save ที่ `v301`:**
+   - ฮีโร่เวฟ 1 ครบ 6 ตัว: `FlameChef`, `PinkBrawler`, `BlazingBrother`, `GreenHeir`, `MaskedNinja`, `HauntedSwordsman`
+   - ไฟล์ใหม่: `src/Shared/Awakening.luau`, `src/Client/AwakeningUI.luau`, `src/Client/AwakeningFX.luau` (ไม่ยัดลง `PowerFX.client.luau` ซึ่งอยู่ที่ 194,221 ไบต์ ใกล้ลิมิต 200KB)
+
+### การตัดสินใจล่าสุดของบอสเรื่อง Awakening (บังคับใช้แล้วใน r2 · `v301`)
+- **ใช้เฉพาะสำเนาตัวซ้ำเท่านั้น ห้ามมีค่าเหรียญ/เงินตอนกดปลุก:** ลบ `PREMIUM_ITEM_COST`, `BuyPremiumAwakenItem` และปุ่มซื้อไอเทม 400 เหรียญออกแล้ว (เศษปลุกพลังมาจากสำเนาของตัวที่ A6 แล้วเท่านั้น)
+- **Common และ Rare ใช้สำเนาเพิ่มเป็น 2 เท่า:**
+  - `Common = { 2, 2, 4, 4, 6, 6 }` (รวม 24 ชิ้น) · `Rare = { 2, 2, 2, 4, 4, 6 }` (รวม 20 ชิ้น)
+  - Epic 9 / Legendary 8 / Mythic 7 / Prism 6 คงเดิม
+- **HauntedSwordsman (พรีเมียม) ปลุกด้วยสำเนาจากการซื้อ Developer Product ซ้ำได้:**
+  - `Awakening.HAUNTED_COPY_PRODUCT_ID = 0` (placeholder — **บอสต้องสร้าง Developer Product ใน Roblox Creator Dashboard แล้วนำ Product ID มาใส่ที่นี่**)
+  - `PlayerDataManager.ProcessReceipt` เพิ่ม `Dupes.HauntedSwordsman += 1` แบบ idempotent ตาม `PurchaseId`
+  - ใน `AwakeningUI` มีปุ่ม **`"ซื้อเพิ่ม"`** เฉพาะ `HauntedSwordsman`
+- **ทุกขั้น A1–A6 ต้องเพิ่มความอลังการของสกิล ไม่ใช่แค่ตัวเลข (Zero-Neon):**
+  - ทำตาราง data-driven `AwakeningFX.Tiers` + `LOOKS` ใน `src/Client/AwakeningFX.luau` ให้เวฟถัดไปต่อยอดง่าย
+  - A1–A5 เพิ่มเลเยอร์วงแหวน/อนุภาค/ออร่าบนลูกบอล/impact frame ตามลำดับ และ A6 เปลี่ยนโทนสี+ออร่า+ท่าจบ R อลังการ (มีภาพเทียบ `FlameChef R` A0/A3/A6 แล้วที่ `tools/claude_runs/awakening_wave1/awaken_vfx_progression.jpg`)
+
+### สถานะ r2 ที่ยังค้างเล็กน้อย (ใช้เวลาทำต่อสั้นมาก)
+- อัปเดตเอกสาร `docs/AWAKENING_DESIGN.md` ให้ตรงกับกติกาใหม่ (Common 24 / Rare 20 + ตารางจำนวนวัน, ลบไอเทม 400 เหรียญ, ใส่ Developer Product `HAUNTED_COPY_PRODUCT_ID`, เพิ่มหัวข้อ `AwakenFX` A1–A6)
+- ถ่ายภาพ `awaken_page_mobile.jpg` ใหม่ให้เห็นปุ่ม `"ซื้อเพิ่ม"` (ภาพเดสก์ท็อป `awaken_page_desktop.jpg` อัปเดตแล้ว) และรัน regression test หลัง r2
+
+### ลำดับคิวงานถัดไป
+1. **ปิดงาน Awakening Wave 1 r2:** อัปเดต `docs/AWAKENING_DESIGN.md`, ตรวจภาพ A0/A3/A6 ครบทุกตัวในเวฟ 1 + ถ่าย `awaken_page_mobile.jpg` ใหม่ + รัน `regression.py`
+2. **ตรวจภาพ FusionPolish หลังแก้:** ถ่ายภาพหลังแก้และทำแผ่นเทียบก่อน/หลังตาม `tools/claude_runs/fusion_review.md` (แก้รอบ 2 เฉพาะคู่ที่ยังต้องเกลา)
+3. **Awakening Wave 2 → Wave 5** (`brief_AwakeningWave2..5_r1.txt` — ปรับบรีฟให้ใช้ตาราง `AwakeningFX` และกติกา Common×2/Rare×2 ไม่มีค่าเหรียญด้วย)
+4. **งานก่อนเปิดขายจริง:** ใส่ `HAUNTED_COPY_PRODUCT_ID` จริง + Game Pass `HauntedSwordsman`, ปิด `TEST_MODE`, ย้อนเทสต์ทุกตัว, สำรอง `.rbxl`
+
+
+## 11. อัปเดต 26 ธ.ค. 2026 · Awakening Wave 2 เสร็จ (เพลสเวอร์ชัน `v306`)
+- `Awakening.WAVE = 2` · เพิ่ม 7 ตัว: `RubberCaptain`, `TriplePirate`, `SpottedSurgeon`, `CrimsonCaptain`, `CrimsonAvenger`, `FoxRascal`, `CrimsonMoon` (รวม 13/36 ตัว) · `Studio == src/` 90/90 · ยังไม่ Publish ยังไม่ commit
+- ค่าอัปเกรดอยู่ใน `Shared/Awakening.luau`, ผลของท่าอยู่ใน `Shared/HeroPowers.luau` + `BreakoutEngine` + `MatchManager`, ภาพทั้งหมดอยู่ใน `Client/AwakeningFX.luau` (ไม่ได้แตะ `PowerFX.client.luau`)
+- **R ของ `CrimsonCaptain` แรงขึ้นตั้งแต่ A0:** โบนัสบอส ×1.2 เดิมไม่เคยทำงาน (แนวฟันห่างบอส 18.4 แต่ระยะตรวจ 17) แก้แล้ว ดาเมจบอส A0 497 → 596
+- คลื่นดาบข้างของ `CrimsonCaptain` E ต้องคง `Width = 2.6` เพราะ `PowerFX` ใช้ค่านี้จำแนกท่า
+- เนตรเพลิงดำของ `CrimsonAvenger` แทบไม่มีผลต่อบล็อกใน LV1 เพราะบล็อกส่วนใหญ่แตกตั้งแต่โดนท่าแรก
+- ยังไม่ได้เทสต์: co-op หลายคนจริง, มือถือ/จอย, แมตช์จริง LV2/LV3, หน้าปลุกพลังของ 7 ตัวใหม่
+- เทสต์: `aw1_unit.py <Hero...>`, `aw3_match.py <Hero> QER`, `aw_sync_all.py` (เทียบทุกไฟล์ อ่านอย่างเดียว) · ไฟล์ `aw3_patch*.py` / `aw3_fix*.py` เป็นแพตช์ครั้งเดียว ห้ามรันซ้ำ
+- ภาพ: `tools/claude_runs/awakening_wave2/` · งานถัดไป: `brief_AwakeningWave3_r1.txt`

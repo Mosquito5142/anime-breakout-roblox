@@ -9,6 +9,8 @@ local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow")) :: any
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 
 local INK, CARD, EDGE = Color3.fromRGB(18, 13, 28), Color3.fromRGB(44, 36, 64), Color3.fromRGB(94, 82, 124)
@@ -39,21 +41,9 @@ local function button(parent: Instance, name: string, text: string, size: UDim2,
 	return b
 end
 
-local open = button(gui, "Open", "", UDim2.fromOffset(44, 44), UDim2.new(1, -20, 0, 16), Vector2.new(1, 0))
-open.BackgroundColor3, open.BackgroundTransparency = INK, 0.1
-round(open, 22)
-edge(open, EDGE, 2)
-local openScale = Instance.new("UIScale")
-openScale.Parent = open
-local waves: { Frame } = {} -- a small speaker with bars: it goes grey when everything is off
-for i, h in { 10, 20, 14, 7 } do
-	local bar = Instance.new("Frame")
-	bar.BorderSizePixel, bar.BackgroundColor3 = 0, SIGN
-	bar.AnchorPoint, bar.Position, bar.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, (i - 2.5) * 6, 0.5, 0), UDim2.fromOffset(3, h)
-	bar.Parent = open
-	round(bar, 2)
-	waves[i] = bar
-end
+local openHolder, open = HudIcons.Button(gui, "Open", Color3.fromHex("6A4C93"), "เสียง") -- in the row along the top right, see HudIcons
+local setSpeaker = HudIcons.Speaker(open)
+LobbyShow.Juice(open)
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
@@ -151,10 +141,7 @@ for i, r in ROWS do
 	end)
 end
 table.insert(draws, function()
-	local on = levels.Master > 0 and (levels.Music > 0 or levels.Effects > 0)
-	for _, b in waves do
-		b.BackgroundColor3 = on and SIGN or EDGE
-	end
+	setSpeaker(levels.Master > 0 and (levels.Music > 0 or levels.Effects > 0))
 end)
 
 UserInputService.InputChanged:Connect(function(input)
@@ -177,27 +164,31 @@ close.Activated:Connect(function()
 end)
 
 local inMatch = false
+local function layer() -- under the pages of the lobby (bag, shop, summon), over everything while its own panel is open
+	gui.DisplayOrder = (panel.Visible or inMatch) and 20 or -1
+end
+panel:GetPropertyChangedSignal("Visible"):Connect(layer)
+layer()
 local function fit()
 	local vp = (Workspace.CurrentCamera :: Camera).ViewportSize
-	local s = math.clamp(math.min(vp.X * 0.9 / 700, vp.Y / 620), 0.5, 1.25) -- the same rule as the coin counter beside it
-	openScale.Scale = math.max(s, 0.75)
-	open.Position = UDim2.new(1, inMatch and -20 or -math.ceil(32 + 150 * s), 0, 16)
+	HudIcons.PlaceTop(openHolder, "Audio", inMatch)
 	panelScale.Scale = math.clamp(math.min(vp.X * 0.94 / 400, vp.Y * 0.9 / 268), 0.6, 1.15)
 end
-(Workspace.CurrentCamera :: Camera):GetPropertyChangedSignal("ViewportSize"):Connect(fit)
-fit()
+HudIcons.OnResize(fit)
+draws[#draws]()
 
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
 	local now = p.State == "Playing" or p.State == "Victory" or p.State == "Defeat"
 	if now ~= inMatch then
 		inMatch = now
+		layer()
 		fit()
 	end
 	Audio.Music(now and "Match" or "Lobby")
 end)
 
 RunService.Heartbeat:Connect(function()
-	open.Visible = not SkillShow.Active
+	openHolder.Visible = not SkillShow.Active
 	if saveAt and os.clock() > saveAt and not dragging then
 		saveAt = nil
 		;(Remotes.SetAudio :: RemoteEvent):FireServer(table.clone(levels))

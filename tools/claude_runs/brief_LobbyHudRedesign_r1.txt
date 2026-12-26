@@ -1,0 +1,43 @@
+# Lobby HUD Redesign — Kid-Friendly Icon Layout & Compact Circular Bottom Dock
+
+Boss sent 2 screenshots showing Lobby UI issues that MUST be fixed cleanly (Zero-Neon cel-shaded anime style, kid-friendly icons so players who cannot read Thai/English still immediately understand every button):
+
+## Issue 0 — Set Event Banner Hero to `CurseTyrant` & Standard Pity = 40 (`docs/MONETIZATION_PLAN.md` §11.2 & §11.5)
+- In `src/Shared/GameConfig.luau`:
+  1. Change `local EVENT_HERO = "SpottedSurgeon"` to `local EVENT_HERO = "CurseTyrant"`.
+  2. Change the `"Standard"` banner `Pity = 70` to **`Pity = 40`** (guarantee Legendary+ every 40 rolls per `MONETIZATION_PLAN.md` §11.2, and update any odds/details copy referencing 70 -> 40).
+- Verify that:
+  - `CurseTyrant` is the Featured hero of the `"Event"` banner (`0.4%`, Pity `120`) and is **strictly excluded** from the `"Standard"` banner odds AND cannot be selected in the Standard Target Selector!
+  - `SpottedSurgeon` is back in the `"Standard"` Prism pool (alongside `HauntedSwordsman`), and BOTH Event & Standard banner odds sum to `100.0000%` exact.
+- Also for Roblox PolicyService safety: when `PaidRandomRestricted == true`, VIP grants only the `[VIP]` tag (skip VIP daily 100 coins & +10% coin bonus) and `ShopUI` notes this clearly on the VIP card.
+
+## Issue 1 — Top-Right Bar Overlap & Icon Upgrade
+- Currently in Lobby top-right: the circular Audio toggle button overlaps right on top of `OpenShopBtn` ("ร้านค้า"), and `OpenInventoryBtn` ("กระเป๋า") + `OpenShopBtn` ("ร้านค้า") are wide text-only pills.
+- **Fix:**
+  1. Audit the exact top-right positions across `HUDController.client.luau` (CoinPill + Audio button), `ShopUI.client.luau` (`OpenShopBtn`), and `InventoryUI.client.luau` (`OpenInventoryBtn`).
+  2. Replace wide text-only pills with **crisp, kid-friendly circular/squircle icon buttons (52x52px)** with clear cel-shaded vector/geometric icons + tiny optional micro-label below (readable at a glance even without reading text):
+     - **Bag / Inventory (`InventoryUI.client.luau`)**: backpack/bag icon in cyan-blue (`#35D0FF`)
+     - **Shop (`ShopUI.client.luau`)**: shop awning / coin-bag icon in gold (`#FFD042`)
+     - **Audio (`HUDController.client.luau` or `AudioUI`)**: soundwave/speaker icon in dark plum
+     - **CoinPill (`HUDController.client.luau`)**: compact gold coin icon + balance + `+` shortcut
+  3. Space them cleanly right-to-left with guaranteed **>= 10px gap and ZERO overlap** at all viewport sizes (desktop 16:9, mobile landscape, narrow Studio viewport).
+
+## Issue 2 — Replace Bulky Bottom Lobby Cards with Compact Circular Icon Dock
+- Currently at the bottom of the Lobby (`HUDController.client.luau`), there are 4 huge boxy modal-like cards (`ตัวละคร`, `พลังบอล`, `สุ่มตัวใหม่`, and huge `สู้เลย!` + `LV1/LV2/LV3`) covering the lower 25% of the screen and blocking the player's character.
+- **Fix:**
+  1. Remove the bulky boxy bottom cards and replace them with a **sleek, unobtrusive circular icon dock** along the bottom-left/bottom-center (or compact bottom edge) that leaves the player's character and Lobby street wide open:
+     - **Hero Circle (~64x64px)**: circular frame with 3D `Thumb.Face` of equipped hero + tiny caption underneath (`ฮีโร่`).
+     - **Ball Style Circle (~64x64px)**: circular frame with 3D `Thumb.Orb` of equipped ball style + tiny caption (`พลังบอล`).
+     - **Gacha Circle (~64x64px)**: vibrant purple-gold capsule/star gacha icon + tiny caption (`สุ่ม`).
+     - (Keep any existing Fusion Codex / Awakening / Quest triggers neatly aligned and non-overlapping!)
+  2. **Compact Play (`สู้เลย!`) + Stage Selector (`LV1 / LV2 / LV3`)** at bottom-right:
+     - Sleek circular/capsule **Play button** (play-triangle icon + bold `สู้เลย!`, golden cel-shaded) with compact rounded stage pills (`LV1` / `LV2` / `LV3`) tucked neatly right above or beside it — much smaller footprint than the old giant yellow box!
+  3. Preserve ALL existing functionality (equip hero/ball, open gacha, select stage, quick start solo, auto-hide during `State == "Playing"`).
+
+## Verification
+- Zero-Neon (`Enum.Material.Neon` = 0), strict Luau, `Studio == src` byte-for-byte across all scripts.
+- Play Solo in Studio -> capture full Lobby screenshots (normal + narrow viewport) in `tools/claude_runs/lobby_hud_redesign/` verifying:
+  - **0 overlap** in top-right (Bag icon, Shop icon, Audio icon, CoinPill all cleanly separated).
+  - **Clean, open Lobby center** with compact circular bottom icons + Play/Stage selector.
+  - Clicking every circular icon opens its exact modal (Hero, Ball Style, Gacha, Bag, Shop, Audio, Play) with **0 console errors**.
+- Stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push), and log 1 line to `tools/claude_runs/progress.md`.

@@ -375,20 +375,39 @@ local impact = Instance.new("ColorCorrectionEffect")
 impact.Name, impact.Enabled = "ImpactFrame", false
 impact.Parent = Lighting
 local impactNext = 0
-function FX.ImpactFrame(tint: Color3?)
+-- `sharp`: 0 to 1, a harder one for an awakened hero
+function FX.ImpactFrame(tint: Color3?, sharp: number?)
 	-- one soft two-tone beat, never a strobe
+	local k = sharp or 0
 	local now = os.clock()
 	if now < impactNext or GuiService.ReducedMotionEnabled then
 		return
 	end
 	impactNext = now + 0.6
-	CameraRig.Hit()
+	CameraRig.Hit(1 + 0.9 * k)
 	impact.Enabled = true
-	impact.Saturation, impact.Contrast, impact.Brightness = -1, 1.6, 0.02
+	impact.Saturation, impact.Contrast, impact.Brightness = -1, 1.6 + 0.7 * k, 0.02
 	impact.TintColor = (tint or Color3.fromRGB(255, 90, 110)):Lerp(Color3.new(1, 1, 1), 0.45)
-	task.delay(0.09, function()
+	task.delay(0.09 + 0.05 * k, function()
 		impact.Enabled = false
 	end)
+end
+
+-- Puts the picture back at once: no tint, flash, speed lines, shake or lens of a match or a practice street is left.
+local TINTS = { "PhantomTimeStop", "TimeStopFX", "TimeStopScene", "NightTimeStop", "SnowChill" } -- PowerFX and the scenes make these
+function FX.Settle()
+	FX.Mood(nil, 0, 0)
+	impact.Enabled = false
+	for _, name in TINTS do
+		local tint = Lighting:FindFirstChild(name)
+		if tint then
+			tint:Destroy()
+		end
+	end
+	linesUntil = 0
+	FX.Tween(flash, 0, { BackgroundTransparency = 1 })
+	CameraRig.Release()
+	CameraRig.Trauma = 0
 end
 
 FX.Sound = Audio.Play

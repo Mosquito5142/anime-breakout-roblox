@@ -13,7 +13,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
-local Remotes = require(Shared:WaitForChild("Remotes"))
 local BossAI = require(script.Parent:WaitForChild("BossAI"))
 local Shirogane = require(script.Parent:WaitForChild("Shirogane"))
 local FusionSpecials = require(script.Parent:WaitForChild("FusionSpecials"))
@@ -43,13 +42,6 @@ function Verdan.new(engine: any, playerStates: { [Player]: any }, callbacks: Bos
 	return self
 end
 
-local function warn(d: any)
-	(Remotes.BossAttackWarning :: RemoteEvent):FireAllClients(d)
-end
-local function show(kind: string, d: any)
-	(Remotes.VFXEvent :: RemoteEvent):FireAllClients(kind, d)
-end
-
 function Verdan:ClearProjectiles()
 	Shirogane.ClearProjectiles(self)
 	for _, g in self.ghosts do
@@ -72,9 +64,9 @@ function Verdan:Absorb(amount: number): number
 		self.shield = nil
 		self:WardStones(false)
 		self.nextAttackTimer = math.max(self.nextAttackTimer, 2) -- a moment to enjoy it
-		show("RuneBreak", {})
+		self:Show("RuneBreak", {})
 	else
-		show("RuneHit", { Share = s.HP / s.Max })
+		self:Show("RuneHit", { Share = s.HP / s.Max })
 	end
 	return amount - took
 end
@@ -85,13 +77,13 @@ function Verdan:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 	end
 	amount = math.floor(amount)
 	self.dealt += amount
-	show("BossHit", { Position = hitPos or self.config.Position, Damage = amount })
+	self:Show("BossHit", { Position = hitPos or self.config.Position, Damage = amount })
 	local level = self.dealt // self.engine.rules.Step
 	if level > self.level then
 		self.level = level
 		local hp = math.floor(self.config.RuneHP * self.engine.rules.Step / self.engine.rules.Stage.Step + 0.5)
 		self.shield = { HP = hp, Max = hp }
-		show("RuneShield", { Level = level })
+		self:Show("RuneShield", { Level = level })
 		self:WardStones(true)
 		if level >= 2 and self.phase == 1 then
 			self.phase = 2
@@ -144,7 +136,7 @@ function Verdan:Bolts(): number?
 	end
 	local n = cfg.Bolts + self.phase - 1 + self.engine.rules.ExtraMeteors
 	local spots = BossAI.Volley(self:GetActivePlayerXs(), n, cfg.BoltWidth / 2, self.engine.rules.ReachX)
-	warn({ Type = "Bolts", Spots = spots, Width = cfg.BoltWidth, Duration = cfg.BoltWarning + flight, Charge = cfg.BoltWarning })
+	self:Warn({ Type = "Bolts", Spots = spots, Width = cfg.BoltWidth, Duration = cfg.BoltWarning + flight, Charge = cfg.BoltWarning })
 	self:Later(cfg.BoltWarning, function()
 		local met = {} -- one volley hits nobody twice
 		for _, x in spots do
@@ -189,7 +181,7 @@ function Verdan:Gates(): number?
 		return self:Bolts() -- no room
 	end
 	self.gatesComing = true
-	warn({ Type = "Gates", Spots = spots, Radius = r, Duration = cfg.GateWarning, Time = cfg.GateTime })
+	self:Warn({ Type = "Gates", Spots = spots, Radius = r, Duration = cfg.GateWarning, Time = cfg.GateTime })
 	self:Later(cfg.GateWarning, function()
 		self.gatesComing = false
 		self.engine.portals = spots
@@ -220,15 +212,15 @@ function Verdan:Spell(h: any, act: string, delay: number, more: number, curse: n
 	end)
 end
 
-local function tell(kind: string, player: Player, pState: any, duration: number)
-	show(kind, { UserId = player.UserId, Position = Vector3.new(ORIGIN.X + pState.x, ORIGIN.Y + 2.5, ORIGIN.Z + PADDLE_Z), Duration = duration })
+local function tell(self: any, kind: string, player: Player, pState: any, duration: number)
+	self:Show(kind, { UserId = player.UserId, Position = Vector3.new(ORIGIN.X + pState.x, ORIGIN.Y + 2.5, ORIGIN.Z + PADDLE_Z), Duration = duration })
 end
 
 function Verdan:Carmine(h: any): number
 	local cfg = self.config
 	return self:Spell(h, "mirror", 0, 2, cfg.MirrorTime, function(player, pState)
 		pState.mirrorUntil = self:Now() + cfg.MirrorTime
-		tell("Mirrored", player, pState, cfg.MirrorTime)
+		tell(self, "Mirrored", player, pState, cfg.MirrorTime)
 	end)
 end
 
@@ -237,7 +229,7 @@ function Verdan:Fern(h: any): number
 	return self:Spell(h, "vines", 0, 2, cfg.VineTime, function(player, pState)
 		pState.vineUntil = self:Now() + cfg.VineTime
 		pState.slowUntil = pState.vineUntil
-		tell("Tied", player, pState, cfg.VineTime)
+		tell(self, "Tied", player, pState, cfg.VineTime)
 	end)
 end
 
@@ -247,7 +239,7 @@ function Verdan:TearVines(player: Player, pState: any): boolean
 		return false
 	end
 	pState.vineUntil, pState.slowUntil = nil, 0
-	tell("VinesTorn", player, pState, 0)
+	tell(self, "VinesTorn", player, pState, 0)
 	return true
 end
 
@@ -267,7 +259,7 @@ end
 
 function Verdan:Drain(player: Player, pState: any, amount: number, ghost: boolean?)
 	pState.energy = math.max(0, pState.energy - amount)
-	show("Drained", { UserId = player.UserId, Amount = amount, Ghost = ghost, Position = Vector3.new(ORIGIN.X + pState.x, ORIGIN.Y + 2.5, ORIGIN.Z + PADDLE_Z) })
+	self:Show("Drained", { UserId = player.UserId, Amount = amount, Ghost = ghost, Position = Vector3.new(ORIGIN.X + pState.x, ORIGIN.Y + 2.5, ORIGIN.Z + PADDLE_Z) })
 end
 
 -- A false ball: see-through and violet. Letting it pass is right and costs nothing; catching it costs energy.

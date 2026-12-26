@@ -46,9 +46,9 @@ function Engine.emit(kind: string, d: any)
 	end
 end
 
-local function newEngine(arena: any, heroId: string): any
+local function newEngine(arena: any, heroId: string, awakenLevel: number?): any
 	local self: any = setmetatable({}, Engine)
-	self.arena, self.heroId = arena, heroId
+	self.arena, self.heroId, self.awakenLevel = arena, heroId, awakenLevel or 0
 	self.arenaOrigin = GameConfig.ARENA_ORIGIN
 	self.halfWidth, self.halfDepth = GameConfig.ARENA_WIDTH * 0.5, GameConfig.ARENA_DEPTH * 0.5
 	self.blockY = self.arenaOrigin.Y + 1.3
@@ -58,6 +58,7 @@ local function newEngine(arena: any, heroId: string): any
 	self.broken, self.bossDamage = 0, 0
 	self.callbacks = {
 		onBossDamaged = function(amount: number, _, at: Vector3)
+			amount = math.floor(amount * HeroPowers.BossTakes(self) + 0.5)
 			self.bossDamage += amount
 			Engine.emit("BossHit", { Damage = amount, Position = at })
 		end,
@@ -113,6 +114,9 @@ function Engine:CreateBall(x: number, z: number, vx: number, vz: number, isClone
 	part:SetAttribute("Practice", true)
 	part:SetAttribute("Hero", self.heroId)
 	part:SetAttribute("Mode", "")
+	if not isClone then
+		part:SetAttribute("Awaken", self.awakenLevel)
+	end
 	self.nextId += 1
 	local ball = {
 		id = part:GetAttribute("BallId"), owner = Players.LocalPlayer, x = x, z = z, vx = vx / m * speed, vz = vz / m * speed, speed = speed, radius = r, baseRadius = r,
@@ -146,6 +150,7 @@ function Engine:DamageBlock(b: any, dmg: number, who: any, fromBomb: boolean?)
 	end
 	local cfg = GameConfig.BlockTypes[b.typeId]
 	local at = V(self.arenaOrigin.X + b.x, self.blockY, self.arenaOrigin.Z + b.z)
+	dmg = HeroPowers.MarkedHit(self, b, dmg)
 	b.hp -= dmg
 	if b.hp > 0 then
 		self:UpdateBlockCFrame(b)
@@ -172,16 +177,19 @@ function Engine:DamageWhere(who: any, dmg: number, test: (any) -> boolean): bool
 	end
 	return self.running
 end
-function Engine:TriggerBalloonShockwave(ball: any)
-	Engine.emit("InflatedGiantForm", { Position = ball.part.Position, Radius = ball.transformRadius })
-	self:DamageWhere(ball.owner, 2, function(b)
-		return (b.x - ball.x) ^ 2 + (b.z - ball.z) ^ 2 <= ball.transformRadius ^ 2
+function Engine:TriggerBalloonShockwave(ball: any, at: any?)
+	local cx, cz = at and at.x or ball.x, at and at.z or ball.z
+	Engine.emit("InflatedGiantForm", { Position = V(self.arenaOrigin.X + cx, ball.part.Position.Y, self.arenaOrigin.Z + cz), Radius = ball.transformRadius })
+	self:DamageWhere(ball.owner, HeroPowers.Share(2, ball.skillMult or 1), function(b)
+		return (b.x - cx) ^ 2 + (b.z - cz) ^ 2 <= ball.transformRadius ^ 2
 	end)
+	HeroPowers.ShockPush(self, ball, ball.transformRadius)
 end
 function Engine:ClearBallTransform(ball: any)
 	ball.radius = ball.baseRadius
 	ball.part.Size = Vector3.one * ball.radius * 2
 	ball.transformBehavior, ball.transformUntil, ball.bladeDance = nil, 0, nil
+	ball.skillMult, ball.awWarp, ball.awPush, ball.awLaugh, ball.awShock = nil, nil, nil, nil, nil
 	ball.transformSpeedMult, ball.transformDamageMult, ball.piercing = 1, 1, false
 	ball.part:SetAttribute("Mode", "")
 end
@@ -242,7 +250,7 @@ function Engine:Step(dt: number)
 					self:UpdateBlockCFrame(b)
 				end
 				if crush and d <= 3.6 then
-					self:DamageBlock(b, 2, s.owner, true)
+					self:DamageBlock(b, HeroPowers.Share(2, s.mult or 1), s.owner, true)
 				end
 			end
 		end
@@ -251,16 +259,17 @@ function Engine:Step(dt: number)
 	for i = #self.balls, 1, -1 do
 		local ball = self.balls[i]
 		if ball.expiresAt and now > ball.expiresAt then
+			HeroPowers.CloneExpired(self, ball)
 			ball.part:Destroy()
 			table.remove(self.balls, i)
 			continue
 		end
 		if ball.transformBehavior and now > ball.transformUntil then
-			self:ClearBallTransform(ball)
+			HeroPowers.EndForm(self, ball)
 		end
 		if ball.transformBehavior == "SwordTornado" and now >= ball.hitAt and not ball.strike then
 			ball.hitAt = now + 0.16
-			self:DamageWhere(ball.owner, 1, function(b)
+			self:DamageWhere(ball.owner, HeroPowers.Share(1, ball.skillMult or 1), function(b)
 				return (b.x - ball.x) ^ 2 + (b.z - ball.z) ^ 2 <= (ball.transformRadius + 2.2) ^ 2
 			end)
 		end
@@ -275,6 +284,9 @@ function Engine:Step(dt: number)
 		if math.abs(ball.x) + ball.radius > self.halfWidth then
 			ball.x = math.clamp(ball.x, -self.halfWidth + ball.radius, self.halfWidth - ball.radius)
 			ball.vx = -math.sign(ball.x) * math.abs(ball.vx)
+			if ball.bladeDance then
+				HeroPowers.WallBounce(self, ball)
+			end
 		end
 		if ball.z - ball.radius < -self.halfDepth + 6 then
 			ball.z, ball.vz = -self.halfDepth + 6 + ball.radius, math.abs(ball.vz)
@@ -294,10 +306,10 @@ function Engine:Step(dt: number)
 					else
 						ball.vz = (ball.z < b.z and -1 or 1) * math.abs(ball.vz)
 					end
-					self:DamageBlock(b, ball.transformDamageMult >= 1.5 and 2 or 1, Players.LocalPlayer)
+					self:DamageBlock(b, (ball.transformDamageMult >= 1.5 and 2 or 1) * HeroPowers.BallHitMult(self, ball), Players.LocalPlayer)
 					HeroPowers.BlockHit(self, ball, b)
 					if ball.transformBehavior == "InflatedGiantForm" then
-						self:TriggerBalloonShockwave(ball)
+						self:TriggerBalloonShockwave(ball, ball.awLaugh and b or nil)
 					elseif ball.transformBehavior == "StretchPunchChain" then -- from block to block
 						local next = self:FindNearestBlock(ball.x, ball.z, b.id)
 						if next then
@@ -314,15 +326,15 @@ end
 
 local SkillPreview = {}
 
--- Opens the practice street for one hero, or for the two of a fusion. Returns nil when the arena is not there to be used.
-function SkillPreview.Open(heroId: string, partnerId: string?): any
+-- Opens the practice street for one hero as awakened as the player's own, or for the two of a fusion. Returns nil when the arena is not there to be used.
+function SkillPreview.Open(heroId: string, partnerId: string?, awakenLevel: number?): any
 	local world = Workspace:FindFirstChild("World")
 	local arena = world and world:FindFirstChild("Arena") :: any
 	if not arena or not arena:FindFirstChild("Blocks") or not arena:FindFirstChild("Balls") or not arena:FindFirstChild("Effects") or CameraRig.Preview then
 		return nil
 	end
 	CameraRig.Preview = true
-	local e = newEngine(arena, heroId)
+	local e = newEngine(arena, heroId, awakenLevel)
 	e:Layout()
 	local ball = e:CreateBall(5, 16, 0.3, -1, false, nil, nil, nil)
 	if partnerId then
@@ -364,6 +376,7 @@ function SkillPreview.Open(heroId: string, partnerId: string?): any
 			AimPosition = V(e.arenaOrigin.X + ax, e.arenaOrigin.Y, e.arenaOrigin.Z + az), BossPosition = GameConfig.Boss.ShadowShogun.Position,
 			Color = skill.Color, SecondaryColor = hero.SecondaryColor, PlayerName = "", UserId = 0, Mimic = mimic or nil,
 		}
+		HeroPowers.Mark(e, nil, current)
 		local mine = current
 		task.spawn((FX :: any).PlayCutscene, mine)
 		e.clock:After(skill.HitAt, function()
@@ -437,8 +450,8 @@ function SkillPreview.Open(heroId: string, partnerId: string?): any
 		for _, b in e.balls do
 			b.part:Destroy()
 		end
-		CameraRig.Release()
 		CameraRig.Preview = false
+		FX.Settle()
 	end
 	return handle
 end

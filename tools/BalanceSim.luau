@@ -22,6 +22,7 @@ req = function(m)
 end
 local Cfg = req(RS.Shared.GameConfig)
 local Engine, Rules, Stages = req(SS.BreakoutEngine), req(RS.Shared.TeamRules), req(RS.Shared.Stages)
+function Engine:FireMatch(remote, ...) remote:FireAllClients(...) end -- bots are no Players: count what would be sent
 local AI = { ShadowShogun = req(SS.BossAI), Shirogane = req(SS.Shirogane) }
 if SS:FindFirstChild("Verdan") then AI.Verdan = req(SS.Verdan) end
 local M = { counts = counts, Cfg = Cfg }

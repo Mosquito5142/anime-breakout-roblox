@@ -1,0 +1,59 @@
+# Awakening Wave 1 — Round 2 Revision (Boss Decisions)
+
+Great job on Round 1! The Awakening desktop/mobile UI and A2/A6 celebration animations look awesome.
+Now apply these **4 mandatory Boss decisions** cleanly in Roblox Studio AND mirror byte-for-byte to `src/`, plus update `docs/AWAKENING_DESIGN.md`.
+
+## 1. Remove ALL Coin / Currency Costs from Awakening
+- Players awaken **ONLY by spending stored duplicates (`Dupes[heroId]`)** and shards (which come only from duplicates of heroes already at A6). There is **NO coin, Robux, or currency cost** to awaken!
+- Remove `Awakening.PREMIUM_ITEM_COST`, remove the `BuyPremiumAwakenItem` remote/handler, and remove the `ไอเทมปลุก` stat card and `"ซื้อไอเทมปลุก (400)"` button from `AwakeningUI.luau`. (Tolerate legacy `PremiumAwakenItems` field harmlessly in old saves if present, but do not use or display it.)
+
+## 2. HauntedSwordsman (Premium) — Roblox Developer Product (`"ซื้อเพิ่ม"`)
+- Players can buy extra copies of `HauntedSwordsman`; each purchase adds `+1` to `Dupes.HauntedSwordsman`, so it awakens the exact same way as every other hero (spending duplicates).
+- Add a clear config constant in `src/Shared/Awakening.luau`:
+  ```luau
+  -- TODO (บอส): สร้าง Developer Product ใน Roblox Creator Dashboard ("สำเนา Haunted Ring Swordsman +1") แล้วใส่ Product ID ที่นี่
+  Awakening.HAUNTED_COPY_PRODUCT_ID = 0
+  ```
+- Implement a server-side `MarketplaceService.ProcessReceipt` handler (in `PlayerDataManager.luau` or wired cleanly in `Main.server.luau`):
+  - When `receiptInfo.ProductId == Awakening.HAUNTED_COPY_PRODUCT_ID` (and `> 0`), grant `+1` to `Dupes.HauntedSwordsman`.
+  - **Idempotent per `PurchaseId`**: record processed `receiptInfo.PurchaseId` in the player's profile (e.g., bounded list/map of recent 100 receipt IDs) and save before returning `Enum.ProductPurchaseDecision.PurchaseGranted`. If the same `PurchaseId` arrives again, return `PurchaseGranted` WITHOUT granting another duplicate!
+  - If the player's profile is not loaded yet, return `Enum.ProductPurchaseDecision.NotProcessedYet`.
+- In `AwakeningUI.luau`:
+  - Show a **`"ซื้อเพิ่ม"`** button ONLY when viewing `HauntedSwordsman` (in place of the removed 400-coin button).
+  - Clicking `"ซื้อเพิ่ม"` calls `MarketplaceService:PromptProductPurchase(localPlayer, Awakening.HAUNTED_COPY_PRODUCT_ID)` when `HAUNTED_COPY_PRODUCT_ID > 0`, or shows a clean Thai notice if still `0` (placeholder).
+  - In Studio testing, test via a server test grant helper (and unit-test `ProcessReceipt` idempotency directly with mock receipt tables — NOT a real purchase).
+
+## 3. Common & Rare Cost DOUBLE
+- Update `Awakening.Costs` in `src/Shared/Awakening.luau`:
+  - `Common = { 2, 2, 4, 4, 6, 6 }` (24 total, was 12)
+  - `Rare = { 2, 2, 2, 4, 4, 6 }` (20 total, was 10)
+  - `Epic = { 1, 1, 1, 2, 2, 2 }` (9 total — unchanged)
+  - `Legendary = { 1, 1, 1, 1, 2, 2 }` (8 total — unchanged)
+  - `Mythic = { 1, 1, 1, 1, 1, 2 }` (7 total — unchanged)
+  - `Prism = { 1, 1, 1, 1, 1, 1 }` (6 total — unchanged)
+- Update UI counters and server tests to match Common=24 and Rare=20.
+
+## 4. Awakening Makes Skills Look COOLER — Data-Driven `AwakenFX` Visual Progression (A1–A6)
+- Every awakening level must add **visible spectacle** to that hero's skills, not just higher numbers!
+- Create a **data-driven `AwakenFX` table per hero** (in `src/Client/AwakeningFX.luau` or `src/Shared/Awakening.luau`) defining visual tier specs for the 6 Wave-1 heroes (`FlameChef`, `PinkBrawler`, `BlazingBrother`, `GreenHeir`, `MaskedNinja`, `HauntedSwordsman`), structured so Waves 2–5 heroes can be added cleanly later!
+- **Strict Zero-Neon Cel-Shaded Style** (NO `Enum.Material.Neon` anywhere!):
+  - **A0:** baseline hero skill & ball visuals.
+  - **A1–A2:** subtle cel-shaded aura ring on ball-hero + richer trail color + 1 extra painted shockwave ring layer on Q/E/R hits.
+  - **A3–A4:** multi-layer cel VFX rings + radial painted sparks/shards on Q/E/R + sharper impact frame (`FX.ImpactFrame` / `CameraRig.Hit`) + stronger dual-ring aura on ball-hero.
+  - **A5:** dense cel-shaded particles/trails + enhanced camera punch on skill impact.
+  - **A6:** **majestic visual transformation** — signature A6 color scheme & layered cel aura/orbiting accents on the ball-hero + **upgraded grand R cutscene accent** (extra dramatic camera punch / cel-shaded aura burst & impact frame at R climax, keeping total R duration synced with server!).
+- Pass `Awaken` level in `CutsceneEvent` / `VFXEvent` / `SkillPreview` so BOTH live matches AND practice street reflect A0 → A3 → A6 visual progression!
+- Remember: do NOT bloat `PowerFX.client.luau` (near 200KB limit) — keep all new VFX logic in `AwakeningFX.luau`!
+
+## 5. Update `docs/AWAKENING_DESIGN.md`
+- Update the cost table (Common 24, Rare 20) and days-to-A6 table (Common & Rare days doubled).
+- Remove all coin-cost / 400-coin item references; document the HauntedSwordsman Developer Product (`HAUNTED_COPY_PRODUCT_ID`, `ProcessReceipt`, `"ซื้อเพิ่ม"` button).
+- Add a concise section documenting the progressive A1–A6 `AwakenFX` visual spectacle tiers.
+
+## 6. Verification, Evidence Screenshots & Save
+- Run server unit tests: Common=24, Rare=20, zero coin cost, `ProcessReceipt` idempotency (duplicate `PurchaseId` grants once; new `PurchaseId` grants again), A0–A6 skill upgrades.
+- Capture/update JPEG screenshots (<= 1280px wide) in `tools/claude_runs/awakening_wave1/`:
+  - `awaken_page_desktop.jpg` (HauntedSwordsman with `"ซื้อเพิ่ม"` button, NO 400-coin item!)
+  - `awaken_page_mobile.jpg` (updated mobile UI, NO 400-coin item!)
+  - `awaken_vfx_progression.jpg` — **3-panel side-by-side comparison** of the SAME Wave-1 hero skill (e.g. `FlameChef` R or `HauntedSwordsman` E/R) at **A0 | A3 | A6** clearly showing the progressive visual upgrade!
+- Verify 0 console errors, 0 Neon, `Studio == src` byte-for-byte, run `save_place` (NEVER publish, NEVER commit/push), and log in `progress.md`.

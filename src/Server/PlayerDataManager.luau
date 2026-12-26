@@ -7,13 +7,18 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Awakening = require(Shared:WaitForChild("Awakening"))
+local BannerTarget = require(Shared:WaitForChild("BannerTarget"))
 local Daily = require(Shared:WaitForChild("Daily"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local PlayerDataManager = {}
@@ -29,16 +34,53 @@ export type PlayerProfile = {
 	Best: { Solo: number, Team: number }, -- highest score of a single match
 	Cleared: number, -- highest stage won
 	Daily: { Day: number, Earned: number, Progress: { [string]: number } }, -- Earned: from matches, on that day
+	Awaken: { [string]: number }, -- hero id to level, 1 to 6; not listed = 0
+	Dupes: { [string]: number }, -- hero id to copies not yet spent
+	Shards: number, -- from copies nobody needed; one stands in for a copy
+	ShardTier: number, -- the highest rarity rank they ever came from: they work for that rank and below
+	Receipts: { string }, -- the last purchases already handed out, oldest first
+	StarterPackBought: boolean, -- one-time purchase guard persisted across sessions
+	FirstCoinBonusUsed: boolean, -- the first coin pack of the account was doubled
+	PaidCoins: number, -- how many of the Coins were bought: those may not be gambled where paid random items are restricted
+	VipDay: string, -- UTC day of the last daily coins, "" = never
+	HeroTickets: number, -- each is one free hero summon
+	HeroTicketDay: string, -- UTC day of the last ticket
+	BannerTarget: { [string]: string }, -- rarity to the hero aimed for on the Standard banner
+	TargetGuaranteed: { [string]: boolean }, -- rarity to: missed the target last time. Outlives a change of target
+	AwakenVersion: number,
 }
 
-local DATASTORE_NAME = "AnimeBreakout_PlayerData_v1"
-local STARTING_COINS = if GameConfig.TEST_MODE then 99999 else 250
+-- Saves of the testing phase (99999 coins, everything unlocked) stay in their own store: launch starts clean.
+local DATASTORE_NAME = if GameConfig.TEST_MODE == true then "AnimeBreakout_PlayerData_v1" else "AnimeBreakout_PlayerData_Live1"
+local STARTING_COINS = if GameConfig.TEST_MODE == true then 99999 else 250
 local MANY = 10 -- summons in the big button
 local AUDIO_KEYS = { "Master", "Music", "Effects" }
+local AUDIO_KEY_SET: { [string]: boolean } = { Master = true, Music = true, Effects = true }
+local MAX_ID_LEN = 64
+local MAX_SAFE_COUNT = 1e12
 local LOCK_STALE = 240 -- seconds without a sign of life before another server's lock is ignored
 local AUTOSAVE = 90
+local SAVE_GAP = 8 -- seconds between two saves of one player: pressing buttons quickly must not use up the server's share
 local LOAD_TRIES = 5
+local AWAKEN_VERSION = 1
+local AWAKEN_PAUSE = 0.4 -- seconds between two awakenings or conversions of one player
+local RECEIPTS_KEPT = 100
 local sessionId = HttpService:GenerateGUID(false)
+
+type RateConfig = { burst: number, rate: number }
+type RateBucket = { tokens: number, last: number }
+
+local RATE_LIMITS: { [string]: RateConfig } = {
+	GetProfile = { burst = 40, rate = 5 }, -- only reads; the screens ask a dozen times between them while they start
+	RollGacha = { burst = 2, rate = 2.5 },
+	RollHero = { burst = 2, rate = 2.5 },
+	EquipBallStyle = { burst = 6, rate = 3 },
+	EquipHero = { burst = 6, rate = 3 },
+	AwakenHero = { burst = 3, rate = 2.5 },
+	ConvertDupeToShards = { burst = 3, rate = 2.5 },
+	SetBannerTarget = { burst = 6, rate = 3 },
+	SetAudio = { burst = 6, rate = 2 },
+}
 
 local playerStore: DataStore? = nil
 do
@@ -56,8 +98,58 @@ local profiles: { [number]: PlayerProfile } = {}
 local dirtyFlags: { [number]: boolean } = {}
 local loading: { [number]: boolean } = {}
 local readOnly: { [number]: boolean } = {} -- could not be read: play on, but never write
+local releasing: { [number]: any } = {} -- being handed over right now
 local released: { [number]: boolean } = {} -- handed over to the next server
+local leavingNow: { [number]: boolean } = {} -- left, and their last save is still on its way
+local lastSave: { [number]: number } = {}
+local saveDue: { [number]: any } = {}
+local perks: { [number]: { [string]: boolean } } = {} -- passes and subscription as Roblox confirmed them; attributes only show them
+local restricted: { [number]: boolean } = {} -- may not take part in paid random items, says PolicyService; nil = not known yet
+local gifts: { [number]: { string } } = {} -- daily gifts not yet announced: both perks answer within a moment, one toast tells of both
+local awakenBusy: { [number]: number } = {} -- no awakening before this moment
+local inFlight: { [number]: boolean } = {} -- per-player mutex on mutating economy remotes
+local rateBuckets: { [number]: { [string]: RateBucket } } = {}
 local initialized = false
+
+local function isFiniteNumber(v: any): boolean
+	return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge
+end
+
+local function isValidId(v: any): boolean
+	return type(v) == "string" and #v > 0 and #v <= MAX_ID_LEN
+end
+
+local function isExactRollCount(v: any): boolean
+	return type(v) == "number" and (v == 1 or v == MANY)
+end
+
+local function allowRate(userId: number, action: string): boolean
+	local cfg = RATE_LIMITS[action]
+	if not cfg then
+		return true
+	end
+	local now = os.clock()
+	local userBuckets = rateBuckets[userId]
+	if not userBuckets then
+		userBuckets = {}
+		rateBuckets[userId] = userBuckets
+	end
+	local b = userBuckets[action]
+	if not b then
+		userBuckets[action] = { tokens = cfg.burst - 1, last = now }
+		return true
+	end
+	local elapsed = math.max(0, now - b.last)
+	local tokens = math.min(cfg.burst, b.tokens + elapsed * cfg.rate)
+	if tokens < 1 then
+		b.tokens = tokens
+		b.last = now
+		return false
+	end
+	b.tokens = tokens - 1
+	b.last = now
+	return true
+end
 
 local function createDefaultProfile(): PlayerProfile
 	return {
@@ -65,12 +157,26 @@ local function createDefaultProfile(): PlayerProfile
 		UnlockedStyles = { GameConfig.GachaPool.StarterId },
 		EquippedStyle = GameConfig.GachaPool.StarterId,
 		UnlockedHeroes = {},
-		EquippedHero = GameConfig.TEST_MODE and GameConfig.STARTER_HERO or "",
+		EquippedHero = if GameConfig.TEST_MODE == true then GameConfig.STARTER_HERO else "",
 		Pity = {},
 		Audio = {},
 		Best = { Solo = 0, Team = 0 },
 		Cleared = 0,
 		Daily = { Day = Daily.Today(os.time()), Earned = 0, Progress = {} },
+		Awaken = {},
+		Dupes = {},
+		Shards = 0,
+		ShardTier = 0,
+		Receipts = {},
+		StarterPackBought = false,
+		FirstCoinBonusUsed = false,
+		PaidCoins = 0,
+		VipDay = "",
+		HeroTickets = 0,
+		HeroTicketDay = "",
+		BannerTarget = {},
+		TargetGuaranteed = {},
+		AwakenVersion = AWAKEN_VERSION,
 	}
 end
 
@@ -79,7 +185,7 @@ local function readAudio(raw: any): { [string]: number }
 	if type(raw) == "table" then
 		for _, k in AUDIO_KEYS do
 			local v = raw[k]
-			if type(v) == "number" and v == v then
+			if isFiniteNumber(v) then
 				audio[k] = math.clamp(v, 0, 1)
 			end
 		end
@@ -87,8 +193,31 @@ local function readAudio(raw: any): { [string]: number }
 	return audio
 end
 
+-- Strict validator for client SetAudio RemoteEvent payloads: rejects unknown keys, giant tables, NaN/Inf, and bad types.
+local function parseAudioEvent(raw: any): { [string]: number }?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local audio: { [string]: number } = {}
+	local count = 0
+	for k, v in raw do
+		count += 1
+		if count > #AUDIO_KEYS or type(k) ~= "string" or not AUDIO_KEY_SET[k] then
+			return nil
+		end
+		if type(v) == "boolean" then
+			audio[k] = if v then 1 else 0
+		elseif isFiniteNumber(v) then
+			audio[k] = math.clamp(v, 0, 1)
+		else
+			return nil
+		end
+	end
+	return audio
+end
+
 local function readCount(v: any): number
-	return type(v) == "number" and v == v and v > 0 and v < 1e12 and math.floor(v) or 0
+	return isFiniteNumber(v) and v > 0 and v < MAX_SAFE_COUNT and math.floor(v) or 0
 end
 
 -- Legacy save migration: maps retired save keys to current IDs via 32-bit FNV-1a hash
@@ -165,19 +294,23 @@ local function migrateStyleId(id: any): string?
 	return nil
 end
 
+local function readDay(v: any): string
+	return type(v) == "string" and string.match(v, "^%d%d%d%d%-%d%d%-%d%d$") or ""
+end
+
 local function sanitizeProfile(raw: any): PlayerProfile
 	local profile = createDefaultProfile()
 	if type(raw) ~= "table" then
 		return profile
 	end
 
-	if type(raw.Coins) == "number" and raw.Coins >= 0 then
+	if isFiniteNumber(raw.Coins) and raw.Coins >= 0 and raw.Coins < MAX_SAFE_COUNT then
 		profile.Coins = math.floor(raw.Coins)
 	end
 	if type(raw.Pity) == "table" then
 		for _, b in ipairs(GameConfig.Banners) do
 			local n = raw.Pity[b.Id]
-			if type(n) == "number" and n == n then
+			if isFiniteNumber(n) then
 				profile.Pity[b.Id] = math.clamp(math.floor(n), 0, b.Pity - 1)
 			end
 		end
@@ -216,7 +349,7 @@ local function sanitizeProfile(raw: any): PlayerProfile
 	profile.UnlockedStyles = unlocked
 
 	local eqStyle = migrateStyleId(raw.EquippedStyle)
-	if eqStyle and (seen[eqStyle] or GameConfig.TEST_MODE and GameConfig.GachaPool.ById[eqStyle]) then
+	if eqStyle and (seen[eqStyle] or (GameConfig.TEST_MODE == true and GameConfig.GachaPool.ById[eqStyle])) then
 		profile.EquippedStyle = eqStyle
 	else
 		profile.EquippedStyle = starterId
@@ -237,8 +370,51 @@ local function sanitizeProfile(raw: any): PlayerProfile
 	end
 	profile.UnlockedHeroes = unlockedHeroes
 
+	-- Awakening. Ids go through the same migration; should an old and a new name both be there, nothing is lost
+	if type(raw.Awaken) == "table" then
+		for rawHeroId, level in raw.Awaken do
+			local heroId = migrateHeroId(rawHeroId)
+			local n = math.min(readCount(level), Awakening.MAX_LEVEL)
+			if heroId and n > 0 then
+				profile.Awaken[heroId] = math.max(profile.Awaken[heroId] or 0, n)
+			end
+		end
+	end
+	if type(raw.Dupes) == "table" then
+		for rawHeroId, count in raw.Dupes do
+			local heroId = migrateHeroId(rawHeroId)
+			local n = readCount(count)
+			if heroId and n > 0 then
+				profile.Dupes[heroId] = (profile.Dupes[heroId] or 0) + n
+			end
+		end
+	end
+	profile.Shards = readCount(raw.Shards)
+	profile.ShardTier = math.min(readCount(raw.ShardTier), #GameConfig.Rarities)
+	if type(raw.Receipts) == "table" then
+		for _, id in ipairs(raw.Receipts) do
+			if type(id) == "string" and #id <= 128 and #profile.Receipts < RECEIPTS_KEPT then
+				table.insert(profile.Receipts, id)
+			end
+		end
+	end
+	profile.StarterPackBought = raw.StarterPackBought == true
+	profile.FirstCoinBonusUsed = raw.FirstCoinBonusUsed == true
+	profile.PaidCoins = math.min(readCount(raw.PaidCoins), profile.Coins)
+	profile.VipDay, profile.HeroTicketDay = readDay(raw.VipDay), readDay(raw.HeroTicketDay)
+	profile.HeroTickets = readCount(raw.HeroTickets)
+	for _, rarity in BannerTarget.RARITIES do
+		local want = type(raw.BannerTarget) == "table" and migrateHeroId(raw.BannerTarget[rarity])
+		if want and BannerTarget.IsValid(rarity, want) then -- not when they left the banner, say for the event
+			profile.BannerTarget[rarity] = want
+		end
+		if type(raw.TargetGuaranteed) == "table" and raw.TargetGuaranteed[rarity] == true then
+			profile.TargetGuaranteed[rarity] = true
+		end
+	end
+
 	local eqHero = migrateHeroId(raw.EquippedHero)
-	if eqHero and (seenHero[eqHero] or GameConfig.TEST_MODE and GameConfig.HeroById[eqHero]) then
+	if eqHero and (seenHero[eqHero] or (GameConfig.TEST_MODE == true and GameConfig.HeroById[eqHero])) then
 		profile.EquippedHero = eqHero
 	elseif unlockedHeroes[1] then
 		profile.EquippedHero = unlockedHeroes[1]
@@ -259,12 +435,26 @@ local function cloneProfile(profile: PlayerProfile): PlayerProfile
 		Best = table.clone(profile.Best),
 		Cleared = profile.Cleared,
 		Daily = { Day = profile.Daily.Day, Earned = profile.Daily.Earned, Progress = table.clone(profile.Daily.Progress) },
+		Awaken = table.clone(profile.Awaken),
+		Dupes = table.clone(profile.Dupes),
+		Shards = profile.Shards,
+		ShardTier = profile.ShardTier,
+		Receipts = table.clone(profile.Receipts),
+		StarterPackBought = profile.StarterPackBought,
+		FirstCoinBonusUsed = profile.FirstCoinBonusUsed,
+		PaidCoins = profile.PaidCoins,
+		VipDay = profile.VipDay,
+		HeroTickets = profile.HeroTickets,
+		HeroTicketDay = profile.HeroTicketDay,
+		BannerTarget = table.clone(profile.BannerTarget),
+		TargetGuaranteed = table.clone(profile.TargetGuaranteed),
+		AwakenVersion = profile.AwakenVersion,
 	}
 end
 
 -- May they use it? While testing, everything that exists; `owned` itself stays what they really have.
 local function mayUse(owned: { string }, id: string, all: { [string]: any }): boolean
-	return table.find(owned, id) ~= nil or (GameConfig.TEST_MODE and all[id] ~= nil)
+	return table.find(owned, id) ~= nil or (GameConfig.TEST_MODE == true and all[id] ~= nil)
 end
 
 -- The player's day, begun afresh when midnight has passed.
@@ -276,12 +466,25 @@ local function today(profile: PlayerProfile): any
 	return profile.Daily
 end
 
+-- The orb styles the first starter pack can still bring, all equally likely.
+local function starterStyles(profile: PlayerProfile): { string }
+	local list = {}
+	for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
+		if ShopConfig.STARTER_BONUS_RARITIES[style.Rarity] and not table.find(profile.UnlockedStyles, style.Id) then
+			table.insert(list, style.Id)
+		end
+	end
+	return list
+end
+
 -- What the player's screen is told. Never written to a save.
 local function playerView(profile: PlayerProfile): any
 	today(profile)
 	local view: any = cloneProfile(profile)
+	view.Receipts = nil -- the server's own business
 	view.FirstFree = #profile.UnlockedHeroes == 0
-	if GameConfig.TEST_MODE then
+	view.StarterStyles = starterStyles(profile) -- the shop prints their odds
+	if GameConfig.TEST_MODE == true then
 		table.clear(view.UnlockedHeroes)
 		table.clear(view.UnlockedStyles)
 		for _, h in GameConfig.Heroes do
@@ -307,6 +510,7 @@ local function claim(userId: number): (boolean, any)
 					return nil
 				end
 				data.Lock = { Id = sessionId, At = os.time() }
+				data.Owner = sessionId -- stays when the lock is let go: whoever had it before may not write any more
 				return data
 			end)
 		end)
@@ -324,24 +528,44 @@ local function claim(userId: number): (boolean, any)
 	return false, nil
 end
 
--- Returns whether everything the player has is safely stored. `release`: they are leaving this server.
-local function saveProfile(userId: number, release: boolean?): boolean
+-- Returns whether everything the player has is safely stored, and whether this call really wrote it. `release`: they are
+-- leaving this server.
+local function saveProfile(userId: number, release: boolean?): (boolean, boolean)
 	local profile = profiles[userId]
 	if not profile or not playerStore or readOnly[userId] or released[userId] then
-		return true -- nothing here that may be written
+		return true, false -- nothing here that may be written
 	end
 
-	local payload: any = cloneProfile(profile)
-	payload.Lock = not release and { Id = sessionId, At = os.time() } or nil
+	if not release and (releasing[userId] or leavingNow[userId]) then
+		return true, false -- the save that hands them over takes everything along; this one would lock them in again
+	end
+
+	local token = nil :: any
+	if release then
+		token = releasing[userId] or {}
+		releasing[userId] = token
+	end
 	dirtyFlags[userId] = false
-	local lost = false
+	lastSave[userId] = os.clock()
+	local lost, late = false, false
 	local ok, err = pcall(function()
 		(playerStore :: DataStore):UpdateAsync("Player_" .. userId, function(old: any)
+			late = not release and (releasing[userId] ~= nil or released[userId] == true or leavingNow[userId] == true)
+			if late then
+				return nil
+			end
+			-- Without a lock it may still be another server's: they played there and left again. Its save is the newer one.
 			local lock = type(old) == "table" and old.Lock
-			lost = type(lock) == "table" and lock.Id ~= sessionId
+			local owner = type(old) == "table" and old.Owner
+			lost = type(lock) == "table" and lock.Id ~= sessionId or type(owner) == "string" and owner ~= sessionId
 			if lost then
 				return nil
 			end
+			-- read only now: of two saves on their way, the later one never brings back an older state
+			local payload: any = cloneProfile(profile)
+			payload.Owner = sessionId
+			local letGo = release and (releasing[userId] == token or released[userId] == true or leavingNow[userId] == true)
+			payload.Lock = not letGo and { Id = sessionId, At = os.time() } or nil
 			return payload
 		end)
 	end)
@@ -350,23 +574,49 @@ local function saveProfile(userId: number, release: boolean?): boolean
 			dirtyFlags[userId] = true
 		end
 		warn(string.format("[PlayerDataManager] could not save %d: %s", userId, tostring(err)))
-		return false
+		return false, false
 	end
 	if lost then
 		readOnly[userId] = true -- they are playing on another server now; that one has the newer save
-	elseif release and profiles[userId] == profile then
-		released[userId] = true
+		releasing[userId] = nil
+	elseif release and profiles[userId] == profile and releasing[userId] == token then
+		released[userId], releasing[userId] = true, nil
 	end
-	return true
+	return true, not lost and not late
+end
+
+-- For everything that happens at the press of a button: the first save goes out at once, the ones after it together.
+local function requestSave(userId: number)
+	dirtyFlags[userId] = true
+	if saveDue[userId] then
+		return
+	end
+	local due = {}
+	saveDue[userId] = due
+	task.delay(math.max(0, SAVE_GAP - (os.clock() - (lastSave[userId] or -SAVE_GAP))), function()
+		if saveDue[userId] == due then
+			saveDue[userId] = nil
+			saveProfile(userId)
+		end
+	end)
+end
+
+-- Their save is on its way to another server. What they did here now would be lost, or kept only if they liked it.
+local function away(userId: number): boolean
+	return releasing[userId] ~= nil or released[userId] == true or leavingNow[userId] == true
 end
 
 local function forget(userId: number)
 	profiles[userId], dirtyFlags[userId], readOnly[userId], released[userId] = nil, nil, nil, nil
+	releasing[userId], leavingNow[userId], lastSave[userId], saveDue[userId], perks[userId] = nil, nil, nil, nil, nil
+	awakenBusy[userId], restricted[userId], gifts[userId] = nil, nil, nil
+	inFlight[userId] = nil
+	rateBuckets[userId] = nil
 end
 
 local function loadProfile(player: Player): PlayerProfile
 	local userId = player.UserId
-	while loading[userId] do
+	while loading[userId] or leavingNow[userId] do -- back at once: the old visit is put away first
 		task.wait(0.05)
 	end
 	if profiles[userId] then
@@ -378,18 +628,28 @@ local function loadProfile(player: Player): PlayerProfile
 	if playerStore then
 		safe, data = claim(userId)
 	end
-	local profile = sanitizeProfile(data)
+	local readable, profile = pcall(sanitizeProfile, data)
+	if not readable then -- never leave them waiting, and never write over what could not be understood
+		warn(string.format("[PlayerDataManager] could not understand the save of %d: %s", userId, tostring(profile)))
+		profile, safe = createDefaultProfile(), false
+	end
 	profiles[userId] = profile
 	dirtyFlags[userId] = false
 	readOnly[userId] = not safe or nil
-	loading[userId] = nil
 	if player.Parent ~= Players then -- gone before it arrived
 		saveProfile(userId, true)
 		forget(userId)
-	elseif not safe and not RunService:IsStudio() then
+	end
+	loading[userId] = nil
+	if player.Parent == Players and not safe and not RunService:IsStudio() then
 		(Remotes.Notice :: RemoteEvent):FireClient(player, "โหลดข้อมูลไม่สำเร็จ เกมรอบนี้จะไม่ถูกบันทึก ของเดิมยังอยู่ครบ ลองเข้าเกมใหม่")
 	end
 	return profile
+end
+
+local function profileOf(player: Player): PlayerProfile
+	local userId = player.UserId
+	return not leavingNow[userId] and not loading[userId] and profiles[userId] or loadProfile(player)
 end
 
 -- Everyone in the plaza sees each other's hero, orb style and best score, so publish them on the Player.
@@ -399,6 +659,59 @@ local function publish(player: Player, profile: PlayerProfile)
 	player:SetAttribute("Best", math.max(profile.Best.Solo, profile.Best.Team))
 	player:SetAttribute("BestSolo", profile.Best.Solo)
 	player:SetAttribute("BestTeam", profile.Best.Team)
+	if profile.StarterPackBought then
+		player:SetAttribute("StarterPackBought", true)
+	end
+	player:SetAttribute("FirstCoinBonusUsed", profile.FirstCoinBonusUsed)
+end
+
+-- Per-player mutex + rate limiter for mutating economy actions (prevents double-spend / dupe races).
+local function withMutationLock(player: Player, action: string, fn: (PlayerProfile) -> { [string]: any }): { [string]: any }
+	local userId = player.UserId
+	if not allowRate(userId, action) then
+		return { Success = false, Busy = true, Message = "ช้าลงหน่อย รอสักครู่" }
+	end
+	if inFlight[userId] then
+		return { Success = false, Busy = true, Message = "รอสักครู่" }
+	end
+	inFlight[userId] = true
+	local ok, result = pcall(function()
+		local profile = profileOf(player)
+		if away(userId) or player.Parent ~= Players then
+			return { Success = false, Busy = true, Message = "กำลังย้ายสนาม รอสักครู่" }
+		end
+		return fn(profile)
+	end)
+	inFlight[userId] = nil
+	if not ok then
+		warn(string.format("[PlayerDataManager] %s failed for %d: %s", action, userId, tostring(result)))
+		return { Success = false, Message = "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง" }
+	end
+	return result
+end
+
+-- Takes the price of a summon. Returns the answer for the player when they cannot pay it. Bought coins go first, except
+-- where paid random items are restricted (or while that is not known yet): there only earned coins count.
+local function pay(player: Player, profile: PlayerProfile, cost: number): { [string]: any }?
+	local free = restricted[player.UserId] == false
+	if profile.Coins < cost then
+		return { Success = false, Message = string.format("ต้องมี %d เหรียญ", cost), Coins = profile.Coins, Profile = playerView(profile) }
+	elseif not free and profile.Coins - profile.PaidCoins < cost then
+		return { Success = false, Region = true, Message = "ภูมิภาคของคุณสุ่มด้วยของที่ซื้อไม่ได้ ใช้เหรียญจากการเล่นได้ตามปกติ", Coins = profile.Coins, Profile = playerView(profile) }
+	end
+	profile.Coins -= cost
+	if free then
+		profile.PaidCoins = math.max(0, profile.PaidCoins - cost)
+	end
+	return nil
+end
+
+-- The automatic summon belongs to its pass. The client only repeats single summons, so this is all there is to check.
+local function autoRefused(player: Player, profile: PlayerProfile, auto: any): { [string]: any }?
+	if auto == true and not (perks[player.UserId] or {}).AutoSummon then
+		return { Success = false, NeedPass = true, Message = "ต้องมีพาส 'สุ่มไว / อัตโนมัติ' ก่อน", Coins = profile.Coins, Profile = playerView(profile) }
+	end
+	return nil
 end
 
 local function rollWeightedStyle(): any
@@ -426,7 +739,7 @@ local function rollWeightedStyle(): any
 end
 
 function PlayerDataManager.IsLoaded(player: Player): boolean
-	return profiles[player.UserId] ~= nil
+	return profiles[player.UserId] ~= nil and not leavingNow[player.UserId]
 end
 
 -- Before a move to another server: store everything and let go of the save. False: do not move them yet.
@@ -434,30 +747,25 @@ function PlayerDataManager.Release(player: Player): boolean
 	while loading[player.UserId] do
 		task.wait(0.05)
 	end
-	return saveProfile(player.UserId, true)
+	return (saveProfile(player.UserId, true))
 end
 
 -- The move did not happen: this server looks after the save again.
 function PlayerDataManager.Reclaim(player: Player)
-	if released[player.UserId] then
-		released[player.UserId] = nil
-		saveProfile(player.UserId)
+	local userId = player.UserId
+	if (released[userId] or releasing[userId]) and not leavingNow[userId] then
+		released[userId], releasing[userId] = nil, nil -- also when the hand-over is still on its way: it keeps the lock then
+		saveProfile(userId)
 	end
 end
 
 function PlayerDataManager.GetProfile(player: Player): PlayerProfile
-	local profile = profiles[player.UserId]
-	if not profile then
-		profile = loadProfile(player)
-	end
+	local profile = profileOf(player)
 	return playerView(profile)
 end
 
 function PlayerDataManager.GetEquippedStyle(player: Player): any
-	local profile = profiles[player.UserId]
-	if not profile then
-		profile = loadProfile(player)
-	end
+	local profile = profileOf(player)
 	local style = GameConfig.GachaPool.ById[profile.EquippedStyle]
 	if not style then
 		style = GameConfig.GachaPool.ById[GameConfig.GachaPool.StarterId]
@@ -467,20 +775,25 @@ end
 
 -- nil while they have not summoned anybody yet: such a player cannot fight.
 function PlayerDataManager.GetEquippedHero(player: Player): any
-	local profile = profiles[player.UserId]
-	if not profile then
-		profile = loadProfile(player)
-	end
+	local profile = profileOf(player)
 	return GameConfig.HeroById[profile.EquippedHero]
 end
 
 function PlayerDataManager.Cleared(player: Player): number
-	return (profiles[player.UserId] or loadProfile(player)).Cleared
+	return profileOf(player).Cleared
 end
 
 -- A match that counts is over. Returns whether the score beats their best of that kind (alone or in a team).
 function PlayerDataManager.RecordScore(player: Player, score: number, team: boolean, cleared: number): boolean
-	local profile = profiles[player.UserId] or loadProfile(player)
+	if not isFiniteNumber(score) or score < 0 or score >= MAX_SAFE_COUNT then
+		return false
+	end
+	if not isFiniteNumber(cleared) or cleared < 0 or cleared >= MAX_SAFE_COUNT then
+		cleared = 0
+	end
+	score = math.floor(score)
+	cleared = math.floor(cleared)
+	local profile = profileOf(player)
 	local kind = team and "Team" or "Solo"
 	local better = score > profile.Best[kind]
 	if better then
@@ -489,15 +802,19 @@ function PlayerDataManager.RecordScore(player: Player, score: number, team: bool
 	if better or cleared > profile.Cleared then
 		profile.Cleared = math.max(profile.Cleared, cleared)
 		publish(player, profile)
-		dirtyFlags[player.UserId] = true
-		task.spawn(saveProfile, player.UserId)
+		requestSave(player.UserId)
 	end
 	return better
 end
 
 -- Pays for a match that counted: its own coins up to the daily cap, and every quest it finished.
 function PlayerDataManager.FinishMatch(player: Player, coins: number, deeds: Daily.Deeds): { Coins: number, Capped: boolean, Quests: number, QuestCoins: number }
-	local profile = profiles[player.UserId] or loadProfile(player)
+	if not isFiniteNumber(coins) or coins < 0 then
+		coins = 0
+	else
+		coins = math.min(math.floor(coins), MAX_SAFE_COUNT)
+	end
+	local profile = profileOf(player)
 	local day = today(profile)
 	local paid = math.clamp(coins, 0, math.max(0, Daily.MATCH_CAP - day.Earned))
 	day.Earned += paid
@@ -518,21 +835,41 @@ function PlayerDataManager.FinishMatch(player: Player, coins: number, deeds: Dai
 		questCoins += Daily.BONUS
 	end
 
+	local capped = paid < coins
+	local mult = 1.0
+	local has = perks[player.UserId] or {}
+	if has.DoubleCoins then
+		mult *= 2.0
+	end
+	if has.VIP and restricted[player.UserId] == false then -- where paid random items are restricted VIP is only the tag
+		mult *= 1.10
+	end
+	if has.MonthlyHeroPass then
+		mult *= 1.25
+	end
+	if mult > 1.0 then
+		paid = math.floor(paid * mult + 0.5)
+		questCoins = math.floor(questCoins * mult + 0.5)
+	end
+
 	profile.Coins += paid + questCoins
 	dirtyFlags[player.UserId] = true
 	if quests > 0 then
-		task.spawn(saveProfile, player.UserId)
+		requestSave(player.UserId)
 	end
-	return { Coins = paid, Capped = paid < coins, Quests = quests, QuestCoins = questCoins }
+	return { Coins = paid, Capped = capped, Quests = quests, QuestCoins = questCoins }
 end
 
 -- Draws `n` times. The answer describes the best of them, and lists all of them when there are several.
 local function draw(n: number, once: () -> any): any
 	local all, best, refund = {}, nil :: any, 0
+	local copies, shards = 0, 0 -- heroes only
 	for i = 1, n do
 		local r = once()
 		all[i] = r
 		refund += r.Refund
+		copies += r.DupeAdded or 0
+		shards += r.ShardsAdded or 0
 		local rank, top = GameConfig.RarityRank[r.Rarity] or 0, best and GameConfig.RarityRank[best.Rarity] or -1
 		if rank > top or rank == top and best.IsDuplicate and not r.IsDuplicate then
 			best = r
@@ -542,48 +879,47 @@ local function draw(n: number, once: () -> any): any
 	res.Success = true
 	if n > 1 then
 		res.Rolls, res.Refund = all, refund
-	end
-	return res
-end
-
-function PlayerDataManager.RollGacha(player: Player, count: any): { [string]: any }
-	local profile = profiles[player.UserId] or loadProfile(player)
-	local n = count == MANY and MANY or 1
-	local cost = GameConfig.GachaPool.ROLL_COST * n
-
-	if profile.Coins < cost then
-		return {
-			Success = false,
-			Message = string.format("ต้องมี %d เหรียญ", cost),
-			Coins = profile.Coins,
-			Profile = playerView(profile),
-		}
-	end
-
-	profile.Coins -= cost
-	local res = draw(n, function()
-		local style = rollWeightedStyle()
-		local isDuplicate = table.find(profile.UnlockedStyles, style.Id) ~= nil
-		if not isDuplicate then
-			table.insert(profile.UnlockedStyles, style.Id)
+		if res.HeroId then
+			res.DupeAdded, res.ShardsAdded, res.CoinRefund = copies, shards, refund
 		end
-		return { StyleId = style.Id, Rarity = style.Rarity, IsDuplicate = isDuplicate, Refund = isDuplicate and GameConfig.GachaPool.DUPLICATE_REFUND or 0 }
-	end)
-	profile.Coins += res.Refund
-	dirtyFlags[player.UserId] = true
-	task.spawn(saveProfile, player.UserId)
-
-	res.Coins, res.Profile = profile.Coins, playerView(profile)
+	end
 	return res
 end
 
--- What the banner's guarantee promises: the featured hero, or anything of PityRank and up.
-local function meetsPity(banner: any, hero: any): boolean
-	if banner.Featured then
-		return hero.Id == banner.Featured
-	end
-	return GameConfig.RarityRank[hero.Rarity] >= banner.PityRank
+function PlayerDataManager.RollGacha(player: Player, count: any, auto: any): { [string]: any }
+	return withMutationLock(player, "RollGacha", function(profile)
+		if not isExactRollCount(count) then
+			return {
+				Success = false,
+				Message = "จำนวนสุ่มไม่ถูกต้อง",
+				Coins = profile.Coins,
+				Profile = playerView(profile),
+			}
+		end
+
+		local n = count :: number
+		local problem = autoRefused(player, profile, auto) or pay(player, profile, GameConfig.GachaPool.ROLL_COST * n)
+		if problem then
+			return problem
+		end
+
+		local res = draw(n, function()
+			local style = rollWeightedStyle()
+			local isDuplicate = table.find(profile.UnlockedStyles, style.Id) ~= nil
+			if not isDuplicate then
+				table.insert(profile.UnlockedStyles, style.Id)
+			end
+			return { StyleId = style.Id, Rarity = style.Rarity, IsDuplicate = isDuplicate, Refund = isDuplicate and GameConfig.GachaPool.DUPLICATE_REFUND or 0 }
+		end)
+		profile.Coins += res.Refund
+		requestSave(player.UserId)
+
+		res.Coins, res.Profile = profile.Coins, playerView(profile)
+		return res
+	end)
 end
+
+local meetsPity = BannerTarget.MeetsPity
 local function rollWeightedHero(banner: any, forced: boolean): any
 	local total = 0
 	for _, o in ipairs(banner.Odds) do
@@ -605,51 +941,127 @@ local function rollWeightedHero(banner: any, forced: boolean): any
 	return last
 end
 PlayerDataManager._Roll = rollWeightedHero -- odds test hook
+
+-- One pull of a hero: a new one joins, a known one leaves a copy, and a copy of a finished one breaks into shards.
+local function receiveHero(profile: PlayerProfile, hero: any): any
+	local r = { HeroId = hero.Id, Rarity = hero.Rarity, IsDuplicate = false, IsDupe = false, DupeAdded = 0, ShardsAdded = 0, CoinRefund = 0, Refund = 0 }
+	if not table.find(profile.UnlockedHeroes, hero.Id) then
+		table.insert(profile.UnlockedHeroes, hero.Id)
+		return r
+	end
+	r.IsDuplicate, r.IsDupe = true, true
+	if (profile.Awaken[hero.Id] or 0) < Awakening.MAX_LEVEL then
+		profile.Dupes[hero.Id] = (profile.Dupes[hero.Id] or 0) + 1
+		r.DupeAdded = 1
+		return r
+	end
+	local rank = GameConfig.RarityRank[hero.Rarity]
+	r.ShardsAdded = Awakening.ShardValue[hero.Rarity]
+	profile.Shards += r.ShardsAdded
+	profile.ShardTier = math.max(profile.ShardTier, rank)
+	for _, id in profile.UnlockedHeroes do
+		if GameConfig.RarityRank[GameConfig.HeroById[id].Rarity] <= rank and (profile.Awaken[id] or 0) < Awakening.MAX_LEVEL then
+			return r -- somebody can still use the shards
+		end
+	end
+	r.CoinRefund, r.Refund = Awakening.MAXED_COIN_REFUND, Awakening.MAXED_COIN_REFUND
+	return r
+end
+PlayerDataManager._ReceiveHero = receiveHero -- summon test hook
 PlayerDataManager._SanitizeProfile = sanitizeProfile -- migration test hook
 
-function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any): { [string]: any }
-	local pool = type(bannerId) == "string" and GameConfig.BannerById[bannerId] or GameConfig.BannerById.Standard
-	local profile = profiles[player.UserId] or loadProfile(player)
-	local banner = GameConfig.HeroBanner
-	local free = #profile.UnlockedHeroes == 0 -- the first hero, and that one comes alone
-	local n = count == MANY and not free and MANY or 1
-	local cost = free and 0 or banner.ROLL_COST * n
-	if profile.Coins < cost then
-		return {
-			Success = false,
-			Message = string.format("ต้องมี %d เหรียญ", cost),
-			Coins = profile.Coins,
-			Profile = playerView(profile),
-		}
+-- One summon on a banner: the draw, the player's target, the guarantee.
+local function summon(profile: PlayerProfile, pool: any, random: () -> number): any
+	local since = (profile.Pity[pool.Id] or 0) + 1
+	local hero = rollWeightedHero(pool, since >= pool.Pity)
+	if pool.Id == BannerTarget.BANNER then
+		hero = BannerTarget.Resolve(hero, profile.BannerTarget, profile.TargetGuaranteed, random) -- same rarity: the guarantee below sees no difference
 	end
+	profile.Pity[pool.Id] = meetsPity(pool, hero) and 0 or math.min(since, pool.Pity - 1)
+	return hero
+end
+PlayerDataManager._Summon = summon -- target test hook
 
-	profile.Coins -= cost
-	local res = draw(n, function()
-		local since = (profile.Pity[pool.Id] or 0) + 1
-		local hero = rollWeightedHero(pool, since >= pool.Pity)
-		profile.Pity[pool.Id] = meetsPity(pool, hero) and 0 or math.min(since, pool.Pity - 1)
-		local isDuplicate = table.find(profile.UnlockedHeroes, hero.Id) ~= nil
-		if not isDuplicate then
-			table.insert(profile.UnlockedHeroes, hero.Id)
+function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any, auto: any): { [string]: any }
+	return withMutationLock(player, "RollHero", function(profile)
+		if not isValidId(bannerId) then
+			return {
+				Success = false,
+				Message = "ไม่พบตู้สุ่มนี้",
+				Coins = profile.Coins,
+				Profile = playerView(profile),
+			}
 		end
-		return { HeroId = hero.Id, Rarity = hero.Rarity, IsDuplicate = isDuplicate, Refund = isDuplicate and banner.DUPLICATE_REFUND or 0 }
-	end)
-	profile.Coins += res.Refund
-	if profile.EquippedHero == "" then
-		profile.EquippedHero = res.HeroId
-		publish(player, profile)
-	end
-	dirtyFlags[player.UserId] = true
-	task.spawn(saveProfile, player.UserId)
+		local pool = GameConfig.BannerById[bannerId :: string]
+		if not pool then
+			return {
+				Success = false,
+				Message = "ไม่พบตู้สุ่มนี้",
+				Coins = profile.Coins,
+				Profile = playerView(profile),
+			}
+		end
+		if not isExactRollCount(count) then
+			return {
+				Success = false,
+				Message = "จำนวนสุ่มไม่ถูกต้อง",
+				Coins = profile.Coins,
+				Profile = playerView(profile),
+			}
+		end
 
-	res.Coins, res.Profile = profile.Coins, playerView(profile)
-	return res
+		local banner = GameConfig.HeroBanner
+		local n = count :: number
+		local free = #profile.UnlockedHeroes == 0 and n == 1 -- the first hero, and that one comes alone
+		-- a ticket is bought with the subscription, so it counts as a paid random item too
+		local ticket = not free and n == 1 and profile.HeroTickets > 0 and restricted[player.UserId] == false
+		local problem = autoRefused(player, profile, auto) or pay(player, profile, if free or ticket then 0 else banner.ROLL_COST * n)
+		if problem then
+			return problem
+		end
+		if ticket then
+			profile.HeroTickets -= 1
+		end
+		local res = draw(n, function()
+			return receiveHero(profile, summon(profile, pool, math.random))
+		end)
+		res.UsedTicket = ticket
+		profile.Coins += res.Refund
+		if profile.EquippedHero == "" then
+			profile.EquippedHero = res.HeroId
+			publish(player, profile)
+		end
+		requestSave(player.UserId)
+
+		res.Coins, res.Profile = profile.Coins, playerView(profile)
+		return res
+	end)
+end
+
+-- Whom to aim for on the Standard banner. Neither the guarantee counter nor a missed 50/50 is touched: both carry over.
+function PlayerDataManager.SetBannerTarget(player: Player, rarity: any, heroId: any): { [string]: any }
+	return withMutationLock(player, "SetBannerTarget", function(profile)
+		if not isValidId(rarity) or not isValidId(heroId) or not BannerTarget.IsValid(rarity, heroId) then
+			return { Success = false, Message = "เลือกตัวนี้เป็นเป้าหมายไม่ได้", Profile = playerView(profile) }
+		end
+		if profile.BannerTarget[rarity] ~= heroId then
+			profile.BannerTarget[rarity] = heroId
+			requestSave(player.UserId)
+		end
+		return { Success = true, Profile = playerView(profile) }
+	end)
 end
 
 function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [string]: any }
-	local profile = profiles[player.UserId] or loadProfile(player)
+	if not allowRate(player.UserId, "EquipBallStyle") then
+		return { Success = false, Busy = true, Message = "ช้าลงหน่อย รอสักครู่" }
+	end
+	local profile = profileOf(player)
+	if away(player.UserId) then
+		return { Success = false, Busy = true, Message = "กำลังย้ายสนาม รอสักครู่" }
+	end
 
-	if type(styleId) ~= "string" then
+	if not isValidId(styleId) then
 		return {
 			Success = false,
 			Message = "ไม่พบพลังบอลนี้",
@@ -657,7 +1069,8 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 		}
 	end
 
-	local styleCfg = GameConfig.GachaPool.ById[styleId]
+	local id = styleId :: string
+	local styleCfg = GameConfig.GachaPool.ById[id]
 	if not styleCfg then
 		return {
 			Success = false,
@@ -666,7 +1079,7 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 		}
 	end
 
-	if not mayUse(profile.UnlockedStyles, styleId, GameConfig.GachaPool.ById) then
+	if not mayUse(profile.UnlockedStyles, id, GameConfig.GachaPool.ById) then
 		return {
 			Success = false,
 			Message = "ยังไม่มีพลังบอลนี้",
@@ -674,22 +1087,27 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 		}
 	end
 
-	profile.EquippedStyle = styleId
+	profile.EquippedStyle = id
 	publish(player, profile)
-	dirtyFlags[player.UserId] = true
-	task.spawn(saveProfile, player.UserId)
+	requestSave(player.UserId)
 
 	return {
 		Success = true,
-		EquippedStyle = styleId,
+		EquippedStyle = id,
 		Profile = playerView(profile),
 	}
 end
 
 function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: any }
-	local profile = profiles[player.UserId] or loadProfile(player)
+	if not allowRate(player.UserId, "EquipHero") then
+		return { Success = false, Busy = true, Message = "ช้าลงหน่อย รอสักครู่" }
+	end
+	local profile = profileOf(player)
+	if away(player.UserId) then
+		return { Success = false, Busy = true, Message = "กำลังย้ายสนาม รอสักครู่" }
+	end
 
-	if type(heroId) ~= "string" then
+	if not isValidId(heroId) then
 		return {
 			Success = false,
 			Message = "ไม่พบตัวละครนี้",
@@ -697,7 +1115,8 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 		}
 	end
 
-	local heroCfg = GameConfig.HeroById[heroId]
+	local id = heroId :: string
+	local heroCfg = GameConfig.HeroById[id]
 	if not heroCfg then
 		return {
 			Success = false,
@@ -706,7 +1125,7 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 		}
 	end
 
-	if not mayUse(profile.UnlockedHeroes, heroId, GameConfig.HeroById) then
+	if not mayUse(profile.UnlockedHeroes, id, GameConfig.HeroById) then
 		return {
 			Success = false,
 			Message = "ยังไม่มีตัวละครนี้",
@@ -714,17 +1133,338 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 		}
 	end
 
-	profile.EquippedHero = heroId
+	profile.EquippedHero = id
 	publish(player, profile)
-	dirtyFlags[player.UserId] = true
-	task.spawn(saveProfile, player.UserId)
+	requestSave(player.UserId)
 
 	return {
 		Success = true,
-		EquippedHero = heroId,
+		EquippedHero = id,
 		Hero = heroCfg,
 		Profile = playerView(profile),
 	}
+end
+
+------------------------------------------------------------------ awakening
+function PlayerDataManager.GetAwakenLevel(player: Player, heroId: string): number
+	local profile = profileOf(player)
+	return Awakening.IsReleased(heroId) and profile.Awaken[heroId] or 0
+end
+
+-- One at a time for each player, and not faster than the button can sensibly be pressed.
+local function awakening(player: Player, action: string, change: (PlayerProfile) -> (string?, { [string]: any }?)): { [string]: any }
+	return withMutationLock(player, action, function(profile)
+		local now = os.clock()
+		if now < (awakenBusy[player.UserId] or 0) then
+			return { Success = false, Busy = true, Message = "รอสักครู่", Profile = playerView(profile) }
+		end
+		awakenBusy[player.UserId] = now + AWAKEN_PAUSE
+		local problem, res = change(profile) -- never yields: nothing else can touch the profile in between
+		if problem then
+			return { Success = false, Message = problem, Profile = playerView(profile) }
+		end
+		requestSave(player.UserId)
+		local answer: { [string]: any } = res or {}
+		answer.Success, answer.Profile = true, playerView(profile)
+		return answer
+	end)
+end
+
+function PlayerDataManager.AwakenHero(player: Player, heroId: any): { [string]: any }
+	return awakening(player, "AwakenHero", function(profile)
+		if not isValidId(heroId) then
+			return "ไม่พบตัวละครนี้"
+		end
+		local id = heroId :: string
+		local hero = GameConfig.HeroById[id]
+		if not hero then
+			return "ไม่พบตัวละครนี้"
+		elseif not Awakening.IsReleased(id) then
+			return "ตัวละครนี้ยังปลุกพลังไม่ได้"
+		elseif not mayUse(profile.UnlockedHeroes, id, GameConfig.HeroById) then
+			return "ยังไม่มีตัวละครนี้"
+		end
+		local level = profile.Awaken[id] or 0
+		local cost = Awakening.CostForNext(hero.Rarity, level)
+		if level >= Awakening.MAX_LEVEL or not cost or cost <= 0 then
+			return "ปลุกพลังเต็มแล้ว"
+		end
+		-- copies first, then shards. Nothing else pays for it
+		local have = math.max(0, profile.Dupes[id] or 0)
+		local copies = math.min(have, cost)
+		local shards = cost - copies
+		if shards > 0 and (not Awakening.CanUseShards(profile.ShardTier, hero.Rarity) or profile.Shards < shards) then
+			local usable = Awakening.CanUseShards(profile.ShardTier, hero.Rarity) and profile.Shards or 0
+			return string.format("ขาดอีก %d ชิ้น", shards - usable)
+		end
+		local remainingDupes = have - copies
+		profile.Dupes[id] = if remainingDupes > 0 then remainingDupes else nil
+		profile.Shards = math.max(0, profile.Shards - shards)
+		profile.Awaken[id] = level + 1
+		return nil, { HeroId = id, Level = level + 1, UsedDupes = copies, UsedShards = shards }
+	end)
+end
+
+function PlayerDataManager.ConvertDupeToShards(player: Player, heroId: any, count: any): { [string]: any }
+	return awakening(player, "ConvertDupeToShards", function(profile)
+		if not isValidId(heroId) then
+			return "ไม่พบตัวละครนี้"
+		end
+		local id = heroId :: string
+		local hero = GameConfig.HeroById[id]
+		if not hero then
+			return "ไม่พบตัวละครนี้"
+		end
+		if not isFiniteNumber(count) or count < 1 or count > 1e9 or count ~= math.floor(count) then
+			return "จำนวนไม่ถูกต้อง"
+		end
+		local n = count :: number
+		if not Awakening.IsReleased(id) then
+			return "ตัวละครนี้ยังปลุกพลังไม่ได้"
+		elseif (profile.Awaken[id] or 0) < Awakening.MAX_LEVEL then
+			return "ปลุกถึง A6 ก่อน ถึงจะแลกสำเนาเป็นเศษได้"
+		end
+		local have = math.max(0, profile.Dupes[id] or 0)
+		if n > have then
+			return "สำเนาไม่พอ"
+		end
+		local shardVal = Awakening.ShardValue[hero.Rarity]
+		if type(shardVal) ~= "number" or shardVal <= 0 then
+			return "จำนวนไม่ถูกต้อง"
+		end
+		local shards = n * shardVal
+		if profile.Shards + shards >= MAX_SAFE_COUNT then
+			return "เศษชิ้นส่วนเต็มแล้ว"
+		end
+		local remainingDupes = have - n
+		profile.Dupes[id] = if remainingDupes > 0 then remainingDupes else nil
+		profile.Shards += shards
+		profile.ShardTier = math.max(profile.ShardTier, GameConfig.RarityRank[hero.Rarity])
+		return nil, { HeroId = id, ShardsAdded = shards }
+	end)
+end
+
+------------------------------------------------------------------ monetization (game passes, subscriptions, developer products)
+local NOT_YET, GRANTED = Enum.ProductPurchaseDecision.NotProcessedYet, Enum.ProductPurchaseDecision.PurchaseGranted
+
+local function grantPerk(player: Player, id: string, on: boolean)
+	local mine = perks[player.UserId] or {}
+	perks[player.UserId] = mine
+	mine[id] = on or nil
+end
+
+-- Tells an open screen to fetch the profile again.
+local function refresh(player: Player)
+	player:SetAttribute("CopiesBought", (player:GetAttribute("CopiesBought") or 0) + 1)
+end
+
+local function say(player: Player, message: string)
+	(Remotes.Notice :: RemoteEvent):FireClient(player, message)
+end
+
+-- The daily gifts of VIP and of the subscription, once per UTC day each. Called on arrival, when a perk comes, and every
+-- now and then for whoever plays past midnight. Days compare as text; never pays for a day before the last one paid.
+local function claimDaily(player: Player)
+	local userId = player.UserId
+	local profile, has = profiles[userId], perks[userId]
+	if not profile or not has or loading[userId] or readOnly[userId] or away(userId) or player.Parent ~= Players then
+		return
+	end
+	local day = os.date("!%Y-%m-%d") :: string
+	local got = {}
+	if has.VIP and profile.VipDay < day and restricted[userId] == false then
+		profile.VipDay = day
+		profile.Coins += ShopConfig.VIP_DAILY_COINS
+		table.insert(got, string.format("VIP รายวัน +%d เหรียญ", ShopConfig.VIP_DAILY_COINS))
+	end
+	if has.MonthlyHeroPass and profile.HeroTicketDay < day and restricted[userId] == false then
+		profile.HeroTicketDay = day
+		profile.HeroTickets += 1
+		table.insert(got, "Hero Pass รายวัน +1 ตั๋วสุ่มฮีโร่")
+	end
+	if #got > 0 then
+		requestSave(userId)
+		refresh(player)
+		local waiting = gifts[userId]
+		if waiting then
+			table.move(got, 1, #got, #waiting + 1, waiting)
+			return
+		end
+		gifts[userId] = got
+		task.delay(3, function()
+			if gifts[userId] == got then
+				gifts[userId] = nil
+				say(player, "รับแล้ว! " .. table.concat(got, " · "))
+			end
+		end)
+	end
+end
+
+-- Asks Roblox whether this player may take part in paid random items. No answer counts as "may not", until one comes.
+local function syncPolicy(player: Player)
+	task.spawn(function()
+		local userId = player.UserId
+		local try = 0
+		while player.Parent == Players do
+			try += 1
+			local ok, info = pcall(function()
+				return PolicyService:GetPolicyInfoForPlayerAsync(player)
+			end)
+			if player.Parent ~= Players then
+				return
+			end
+			local known = ok and type(info) == "table" and type(info.ArePaidRandomItemsRestricted) == "boolean"
+			if known or try >= 3 then
+				restricted[userId] = if known then info.ArePaidRandomItemsRestricted else true
+				player:SetAttribute("PaidRandomRestricted", restricted[userId])
+			end
+			if known then
+				claimDaily(player)
+				return
+			end
+			task.wait(if try < 3 then try * 2 else 60)
+		end
+	end)
+end
+
+local function applyGamePass(player: Player, profile: PlayerProfile, pass: ShopConfig.GamePassEntry)
+	if profiles[player.UserId] ~= profile or player.Parent ~= Players or away(player.UserId) then
+		return -- on their way out: every arrival asks Roblox again
+	end
+	grantPerk(player, pass.Id, true)
+	player:SetAttribute("Pass_" .. pass.Id, true)
+	local changed = false
+	if pass.Id == "HauntedSwordsman" then
+		if not table.find(profile.UnlockedHeroes, "HauntedSwordsman") then
+			table.insert(profile.UnlockedHeroes, "HauntedSwordsman")
+			changed = true
+		end
+	end
+	if changed then
+		requestSave(player.UserId)
+		refresh(player)
+	end
+	claimDaily(player)
+end
+
+-- Whether Roblox itself says they own it. Asks again when the answer does not come, and with `expected` also when it is no.
+local function ownsPass(player: Player, pass: ShopConfig.GamePassEntry, expected: boolean?): boolean
+	for try = 1, 4 do
+		local ok, owns = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.PassId)
+		end)
+		if ok and (owns or not expected) then
+			return owns == true
+		end
+		task.wait(try * 2)
+		if player.Parent ~= Players then
+			return false
+		end
+	end
+	return false
+end
+
+local function syncGamePasses(player: Player, profile: PlayerProfile)
+	task.spawn(function()
+		for _, pass in ipairs(ShopConfig.GamePasses) do
+			if pass.PassId > 0 and ownsPass(player, pass) then
+				applyGamePass(player, profile, pass)
+			end
+		end
+	end)
+end
+
+local function syncSubscription(player: Player)
+	local sub = ShopConfig.Subscription
+	if not sub or sub.SubscriptionId == "" then
+		return
+	end
+	task.spawn(function()
+		for try = 1, 3 do
+			local ok, status = pcall(function()
+				return MarketplaceService:GetUserSubscriptionStatusAsync(player, sub.SubscriptionId)
+			end)
+			if player.Parent ~= Players then
+				return
+			end
+			if ok then
+				local isSubscribed = type(status) == "table" and status.IsSubscribed == true
+				grantPerk(player, "MonthlyHeroPass", isSubscribed)
+				player:SetAttribute("Sub_MonthlyHeroPass", isSubscribed)
+				claimDaily(player)
+				return
+			end
+			task.wait(try * 2)
+		end
+	end)
+end
+
+-- Roblox asks this for every purchase until it hears PurchaseGranted, also after a rejoin or on another server.
+-- All products in ShopConfig.Products are handled idempotently by PurchaseId.
+function PlayerDataManager.ProcessReceipt(receipt: any): Enum.ProductPurchaseDecision
+	if type(receipt) ~= "table" then
+		return NOT_YET
+	end
+	local prodId = tonumber(receipt.ProductId)
+	if not prodId or not isFiniteNumber(prodId) or prodId <= 0 or prodId ~= math.floor(prodId) then
+		return NOT_YET
+	end
+	local shopProd = ShopConfig.ProductByProductId[prodId]
+	if not shopProd then
+		return NOT_YET -- nothing we know how to hand out
+	end
+	local userId = receipt.PlayerId
+	if not isFiniteNumber(userId) or userId <= 0 or userId ~= math.floor(userId) then
+		return NOT_YET
+	end
+	if receipt.PurchaseId == nil then
+		return NOT_YET
+	end
+	local purchase = tostring(receipt.PurchaseId)
+	if purchase == "" or #purchase > 128 then
+		return NOT_YET
+	end
+	local player, profile = Players:GetPlayerByUserId(userId), profiles[userId]
+	if not player or not profile or loading[userId] or readOnly[userId] or away(userId) then
+		return NOT_YET -- no save to put it in: asked again when they come back
+	end
+	if not table.find(profile.Receipts, purchase) then
+		-- The shop offers the starter pack once, but a second purchase that got through was paid for with Robux and Roblox
+		-- does not give those back: it gets its coins like any other pack.
+		table.insert(profile.Receipts, purchase)
+		while #profile.Receipts > RECEIPTS_KEPT do
+			table.remove(profile.Receipts, 1)
+		end
+		if restricted[userId] ~= false then -- the shop does not offer it to them. Paid is paid: they get it, but cannot gamble it
+			warn(string.format("[PlayerDataManager] %d bought %s although paid random items are restricted", userId, shopProd.Id))
+		end
+		local coins, message = shopProd.Coins or 0, ""
+		if shopProd.StarterPack then
+			if not profile.StarterPackBought then
+				local styles = starterStyles(profile)
+				if #styles > 0 then
+					local style = GameConfig.GachaPool.ById[styles[math.random(#styles)]]
+					table.insert(profile.UnlockedStyles, style.Id)
+					message = string.format(" + พลังบอล %s (%s)", style.Name, style.Rarity)
+				else
+					coins += ShopConfig.STARTER_BONUS_COINS
+				end
+			end
+			profile.StarterPackBought = true
+			player:SetAttribute("StarterPackBought", true)
+		elseif coins > 0 and not profile.FirstCoinBonusUsed then
+			coins *= ShopConfig.FIRST_COIN_MULT
+			profile.FirstCoinBonusUsed = true
+			player:SetAttribute("FirstCoinBonusUsed", true)
+			message = " (ซื้อครั้งแรก x2!)"
+		end
+		profile.Coins += coins
+		profile.PaidCoins += coins
+		refresh(player)
+		say(player, string.format("ขอบคุณ! ได้รับ %d เหรียญ%s", coins, message))
+	end
+	local _, stored = saveProfile(userId)
+	return stored and GRANTED or NOT_YET
 end
 
 function PlayerDataManager.Init()
@@ -734,27 +1474,67 @@ function PlayerDataManager.Init()
 	initialized = true
 
 	Players.PlayerAdded:Connect(function(player: Player)
-		publish(player, loadProfile(player))
+		local p = loadProfile(player)
+		publish(player, p)
+		syncPolicy(player)
+		syncGamePasses(player, p)
+		syncSubscription(player)
+	end)
+
+	pcall(function()
+		Players.UserSubscriptionStatusChanged:Connect(function(player: Player, subscriptionId: string)
+			local sub = ShopConfig.Subscription
+			if sub and subscriptionId == sub.SubscriptionId then
+				syncSubscription(player)
+			end
+		end)
+	end)
+
+	local asking: { [string]: boolean } = {}
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
+		if not purchased then
+			return
+		end
+		local pass = ShopConfig.PassByPassId[passId]
+		local key = pass and `{player.UserId}_{passId}`
+		if not pass or asking[key] then
+			return
+		end
+		asking[key] = true
+		-- the signal alone is no proof of a purchase. Studio's test purchases are never owned, so there it has to do
+		if RunService:IsStudio() or ownsPass(player, pass, true) then
+			local profile = profiles[player.UserId]
+			if profile then
+				applyGamePass(player, profile, pass)
+			end
+		end
+		asking[key] = nil
 	end)
 
 	local leaving = 0
 	Players.PlayerRemoving:Connect(function(player: Player)
+		local userId = player.UserId
+		if leavingNow[userId] or loading[userId] then
+			return -- whoever is saving or loading it sees that they are gone
+		end
 		leaving += 1
+		leavingNow[userId] = true
 		for try = 1, 3 do
-			if saveProfile(player.UserId, true) then
+			if saveProfile(userId, true) then
 				break
 			end
 			task.wait(try)
 		end
-		if not Players:GetPlayerByUserId(player.UserId) then
-			forget(player.UserId)
-		end
+		forget(userId) -- always: somebody back within a second gets a fresh one, not this one that can no longer be written
 		leaving -= 1
 	end)
 
 	task.spawn(function()
 		while true do
 			task.wait(AUTOSAVE)
+			for _, player in Players:GetPlayers() do
+				claimDaily(player) -- playing past midnight
+			end
 			for userId in table.clone(profiles) do
 				saveProfile(userId) -- also shows other servers that this one is alive
 			end
@@ -762,7 +1542,11 @@ function PlayerDataManager.Init()
 	end)
 
 	for _, player in ipairs(Players:GetPlayers()) do
-		publish(player, loadProfile(player))
+		local p = loadProfile(player)
+		publish(player, p)
+		syncPolicy(player)
+		syncGamePasses(player, p)
+		syncSubscription(player)
 	end
 
 	game:BindToClose(function()
@@ -780,26 +1564,36 @@ function PlayerDataManager.Init()
 	end)
 
 	;(Remotes.SetAudio :: RemoteEvent).OnServerEvent:Connect(function(player: Player, raw: any)
+		if not allowRate(player.UserId, "SetAudio") then
+			return
+		end
 		local profile = profiles[player.UserId]
-		if profile then
-			profile.Audio = readAudio(raw)
+		if not profile then
+			return
+		end
+		local parsed = parseAudioEvent(raw)
+		if parsed then
+			profile.Audio = parsed
 			dirtyFlags[player.UserId] = true
 		end
 	end)
 
 	local getProfileFn = Remotes.GetProfile :: RemoteFunction
 	getProfileFn.OnServerInvoke = function(player: Player)
+		if not allowRate(player.UserId, "GetProfile") then
+			return nil
+		end
 		return PlayerDataManager.GetProfile(player)
 	end
 
 	local rollGachaFn = Remotes.RollGacha :: RemoteFunction
-	rollGachaFn.OnServerInvoke = function(player: Player, count: any)
-		return PlayerDataManager.RollGacha(player, count)
+	rollGachaFn.OnServerInvoke = function(player: Player, count: any, auto: any)
+		return PlayerDataManager.RollGacha(player, count, auto)
 	end
 
 	local rollHeroFn = Remotes.RollHero :: RemoteFunction
-	rollHeroFn.OnServerInvoke = function(player: Player, bannerId: any, count: any)
-		return PlayerDataManager.RollHero(player, bannerId, count)
+	rollHeroFn.OnServerInvoke = function(player: Player, bannerId: any, count: any, auto: any)
+		return PlayerDataManager.RollHero(player, bannerId, count, auto)
 	end
 
 	local equipFn = Remotes.EquipBallStyle :: RemoteFunction
@@ -811,6 +1605,17 @@ function PlayerDataManager.Init()
 	equipHeroFn.OnServerInvoke = function(player: Player, heroId: any)
 		return PlayerDataManager.EquipHero(player, heroId)
 	end
+
+	;(Remotes.AwakenHero :: RemoteFunction).OnServerInvoke = function(player: Player, heroId: any)
+		return PlayerDataManager.AwakenHero(player, heroId)
+	end
+	;(Remotes.SetBannerTarget :: RemoteFunction).OnServerInvoke = function(player: Player, rarity: any, heroId: any)
+		return PlayerDataManager.SetBannerTarget(player, rarity, heroId)
+	end
+	;(Remotes.ConvertDupeToShards :: RemoteFunction).OnServerInvoke = function(player: Player, heroId: any, count: any)
+		return PlayerDataManager.ConvertDupeToShards(player, heroId, count)
+	end
+	MarketplaceService.ProcessReceipt = PlayerDataManager.ProcessReceipt -- the only place in the game that sets it
 end
 
 return PlayerDataManager

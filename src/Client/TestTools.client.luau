@@ -33,6 +33,6 @@ b.Activated:Connect(function()
 	;(Remotes.TestEnergy :: RemoteEvent):FireServer(on)
 end)
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
-	gui.Enabled = p.State == "Playing"
+	gui.Enabled = p.State == "Playing" and not p.Spectating
 end)
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 
 local me = Players.LocalPlayer
 local V, hex = Vector3.new, Color3.fromHex
@@ -99,7 +100,7 @@ local ON: { [string]: (any) -> () } = {
 	end,
 }
 (Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
-	local fn = ON[kind]
+	local fn = LobbyShow.InMatch and ON[kind]
 	if fn then
 		fn(type(d) == "table" and d or {})
 	end

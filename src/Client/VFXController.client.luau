@@ -7,6 +7,7 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 
 local FLOOR = GameConfig.ARENA_ORIGIN.Y
 local V, hex = Vector3.new, Color3.fromHex
@@ -274,7 +275,7 @@ end
 
 ;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, data: any)
 	local fn = on[tostring(kind)]
-	if fn and not CameraRig.Preview then
+	if fn and LobbyShow.InMatch and not CameraRig.Preview then
 		data = type(data) == "table" and data or {}
 		fn(data, typeof(data.Position) == "Vector3" and data.Position or GameConfig.ARENA_ORIGIN)
 	end
@@ -288,7 +289,7 @@ local function flatDisc(pos: Vector3, r: number, color: Color3, tr: number): Par
 end
 
 (Remotes.BossAttackWarning :: RemoteEvent).OnClientEvent:Connect(function(d: any)
-	if type(d) ~= "table" or (d.Type ~= "DarkMeteor" and d.Type ~= "ShadowSlashLaser") then
+	if not LobbyShow.InMatch or type(d) ~= "table" or (d.Type ~= "DarkMeteor" and d.Type ~= "ShadowSlashLaser") then
 		return -- the later stages draw their own warnings, see StageKit
 	end
 	local t = d.Duration or 1.6

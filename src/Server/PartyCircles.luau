@@ -2,6 +2,9 @@
 -- The gathering circles in the lobby: whoever stands in one when its time runs out plays together.
 -- Only the rules live here. MatchManager tells it where everybody stands and sends off the team it hands over.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Stages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Stages"))
+
 export type Circle = {
 	id: number,
 	at: Vector3,
@@ -32,6 +35,11 @@ local function within(c: Circle, p: Vector3): boolean
 	return (p.X - c.at.X) ^ 2 + (p.Z - c.at.Z) ^ 2 <= PartyCircles.RADIUS ^ 2 and math.abs(p.Y - c.at.Y) < 14
 end
 
+-- Does this spot lie in a specific circle?
+function PartyCircles.IsStandingIn(_self: any, c: Circle, p: Vector3): boolean
+	return within(c, p)
+end
+
 -- Does this spot lie in any of the circles?
 function PartyCircles.Covers(self: any, p: Vector3): boolean
 	for _, c in self.circles do
@@ -51,16 +59,45 @@ function PartyCircles.Of(self: any, player: Player): Circle?
 	return nil
 end
 
+-- Immediately remove a leaving player from any circle they belong to.
+function PartyCircles.Remove(self: any, player: Player)
+	for _, c in self.circles do
+		local idx = table.find(c.members, player)
+		if idx then
+			local wasLeader = idx == 1
+			table.remove(c.members, idx)
+			if wasLeader then
+				c.stage = 1
+			end
+			if #c.members == 0 then
+				c.size, c.left, c.since = PartyCircles.MAX, COUNTDOWN, self.time
+			end
+		end
+	end
+end
+
 -- Only the leader decides, and never below the number already standing there.
 function PartyCircles.SetSize(self: any, player: Player, size: number)
+	if type(size) ~= "number" or size ~= size or math.abs(size) == math.huge or size ~= math.floor(size) then
+		return
+	end
+	if size < 1 or size > PartyCircles.MAX then
+		return
+	end
 	local c = self:Of(player)
 	if c and c.members[1] == player then
-		c.size = math.clamp(math.floor(size), #c.members, PartyCircles.MAX)
+		c.size = math.clamp(size, #c.members, PartyCircles.MAX)
 	end
 end
 
 -- Only the leader decides. Whether they may play that stage is checked by the caller.
 function PartyCircles.SetStage(self: any, player: Player, stage: number)
+	if type(stage) ~= "number" or stage ~= stage or math.abs(stage) == math.huge or stage ~= math.floor(stage) then
+		return
+	end
+	if stage < 1 or stage > #Stages.List then
+		return
+	end
 	local c = self:Of(player)
 	if c and c.members[1] == player then
 		c.stage = stage

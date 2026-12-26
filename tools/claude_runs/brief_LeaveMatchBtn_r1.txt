@@ -1,0 +1,27 @@
+# In-Match Leave / Exit Button ("ออกจากแมตช์")
+
+Add a clean, safe **Leave Match ("ออก")** button while playing a match so a player can exit back to the Lobby anytime (e.g., when a friend joins the server):
+
+1. **Client UI (`src/Client/HUDController.client.luau`)**:
+   - While `State == "Playing"` (and NOT spectating — spectator already has its own "กลับล็อบบี้" button), show a compact, unobtrusive icon button (`ออก` with exit-door icon, top-right corner clear of Roblox core UI and `TestTools`) with a quick 2-step confirmation (e.g., first click opens a compact `"ออกจากแมตช์กลับล็อบบี้?"` `[ยืนยันออก]` / `[ยกเลิก]` popup so players never exit accidentally mid-fight!).
+   - Clicking `[ยืนยันออก]` fires `Remotes.LeaveMatch:FireServer()` (add `LeaveMatch` RemoteEvent to `src/Shared/Remotes.luau` if not present).
+   - Auto-close confirmation popup when match ends or returns to Lobby.
+
+2. **Server Handling (`src/Server/MatchManager.luau`)**:
+   - Wire `Remotes.LeaveMatch.OnServerEvent` with rate-limiting and active-match check (`activePlayers[player]` must exist).
+   - If the player is the **only** remaining player in the match (Solo or last player in Team): cleanly end/abort the match (`endMatch` / cleanup without granting win rewards or leaderboard score), restore player to Lobby cleanly, and broadcast Lobby state.
+   - If other players are still playing (Co-op 2–4 players): cleanly remove ONLY the leaving player from `activePlayers`, remove their paddle, restore their camera/character to Lobby (`State = "Lobby"`), notify remaining teammates (`"<Name> ออกจากแมตช์"`), and let the remaining players finish the match cleanly with 0 nil-index errors!
+   - If in a Reserved Raid Server (`RaidServers`), teleport the leaving player back to the main Lobby place cleanly (or return to Lobby if in the main place).
+
+3. **Co-op Self-Paddle Focus & Readability ("ดูแป้นตีบอลของตัวเองออกง่ายๆ ตอนเล่นทีม")**:
+   - In Co-op (2–4 players), all paddles sit at the bottom of the arena and it's hard to instantly spot which paddle is yours during chaotic fights.
+   - Add clear **local-only visual distinction** (Zero-Neon, cel-shaded, client-side so every player sees THEIR OWN paddle highlighted while teammates' paddles stay subtle):
+     a) **Own Paddle Highlight**: Give the local player's own `EnergyPaddle` a crisp, high-contrast golden-white cel-shaded rim/outline (`Highlight` with `FillTransparency = 1`, `OutlineColor = Color3.fromRGB(255, 224, 90)`, `OutlineTransparency = 0`) + a clean floating **bouncing golden chevron/arrow indicator (`▼` + tiny `"คุณ"` pill)** anchored cleanly above/behind their own paddle (rendered only locally in Client so it never clutters teammates' screens).
+     b) **Dim Teammates' Paddles Slightly**: In multi-player matches (`>= 2` paddles), make other teammates' paddles slightly translucent (`Transparency` bumped by ~0.35–0.42 on non-local paddles & slightly muted) with a subtle small teammate name label underneath, so the player's eyes lock onto their OWN paddle effortlessly in 0.1s!
+     c) Ensure cleanup when returning to Lobby or switching matches (0 leftover highlights/indicators).
+
+4. **Verification**:
+   - Zero-Neon, strict Luau, `Studio == src` byte-for-byte.
+   - Play Solo test: start Solo match -> click Exit -> confirm -> cleanly back in Lobby with Lobby HUD restored, 0 console errors, and can immediately start another match!
+   - Also verify no nil crash if 1 player leaves a multi-player match.
+   - Stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push), log 1 line to `tools/claude_runs/progress.md`.

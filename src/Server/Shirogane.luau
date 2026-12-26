@@ -56,13 +56,6 @@ function Shirogane.new(engine: any, playerStates: { [Player]: any }, callbacks: 
 	return self
 end
 
-local function warn(d: any)
-	(Remotes.BossAttackWarning :: RemoteEvent):FireAllClients(d)
-end
-local function show(kind: string, d: any)
-	(Remotes.VFXEvent :: RemoteEvent):FireAllClients(kind, d)
-end
-
 function Shirogane:Now(): number
 	return self.engine.clock:Now()
 end
@@ -107,7 +100,7 @@ function Shirogane:Scene(seconds: number, d: any)
 	self.engine:FreezeForCutscene(seconds)
 	self.engine.queue.endedAt = self:Now() -- the players' next technique keeps its distance to this too
 	d.Duration = seconds
-	;(Remotes.CutsceneEvent :: RemoteEvent):FireAllClients(d)
+	self.engine:FireMatch(Remotes.CutsceneEvent, d)
 end
 
 -- Nothing of his is in the air and no technique of the players is about to land or play.
@@ -122,7 +115,7 @@ function Shirogane:StepScenes()
 		self.nextVisitAt = math.max(self.nextVisitAt, self:Now() + 7)
 		local cfg = self.config
 		self:Scene(RAGE_SCENE, { Boss = cfg.Id, Kanji = cfg.RageKanji, Name = cfg.RageName, Color = cfg.RageColor })
-		show("BossPhase2", { Position = cfg.Position, BossName = cfg.Name })
+		self:Show("BossPhase2", { Position = cfg.Position, BossName = cfg.Name })
 	elseif self:VisitDue() and self:Calm() then
 		self:Visit()
 	end
@@ -194,7 +187,7 @@ function Shirogane:Summon(count: number)
 	if sweep then
 		self.nextAttackTimer = math.max(self.nextAttackTimer, warning + 0.7)
 	end
-	warn({ Type = "Props", Spots = spots, Duration = warning, Act = sweep and "sweep" or "snap", Side = math.random() < 0.5 and -1 or 1 })
+	self:Warn({ Type = "Props", Spots = spots, Duration = warning, Act = sweep and "sweep" or "snap", Side = math.random() < 0.5 and -1 or 1 })
 	self:Later(warning, function()
 		self.propsComing = 0
 		for _, s in spots do
@@ -260,7 +253,7 @@ function Shirogane:Slam(): number?
 	for i, x in spots do
 		table.insert(self.zones, { left = x - half, right = x + half, landsAt = self:Now() + cfg.SlamWarning, time = 0, from = -1, met = met, cause = "ArmSlam" })
 		local arm = #spots == 2 and (i == 1 and -1 or 1) or (x < 0 and -1 or 1)
-		warn({ Type = "ArmSlam", Left = x - half, Right = x + half, Side = arm, Duration = cfg.SlamWarning })
+		self:Warn({ Type = "ArmSlam", Left = x - half, Right = x + half, Side = arm, Duration = cfg.SlamWarning })
 	end
 	return 0
 end
@@ -280,7 +273,7 @@ function Shirogane:Sweep(): number?
 	local edge = math.max(0, furthest - cfg.SweepWalk) -- everybody in it can walk out in time
 	local left, right = side < 0 and -WALL or edge, side < 0 and -edge or WALL
 	table.insert(self.zones, { left = left, right = right, landsAt = self:Now() + cfg.SweepWarning, time = cfg.SweepTime, from = side, met = {}, cause = "ArmSweep" })
-	warn({ Type = "ArmSweep", Left = left, Right = right, Side = side, Duration = cfg.SweepWarning, Time = cfg.SweepTime })
+	self:Warn({ Type = "ArmSweep", Left = left, Right = right, Side = side, Duration = cfg.SweepWarning, Time = cfg.SweepTime })
 	return 0
 end
 
@@ -311,7 +304,7 @@ function Shirogane:Strips(kind: string, warning: number, step: number): number?
 		spots[i] = x
 		table.insert(self.zones, { left = x - width / 2, right = x + width / 2, landsAt = self:Now() + warning + (i - 1) * step, time = 0, from = -1, met = met, cause = kind })
 	end
-	warn({ Type = kind, Spots = spots, Width = width, Duration = warning, Step = step })
+	self:Warn({ Type = kind, Spots = spots, Width = width, Duration = warning, Step = step })
 	return warning + STRIPS * step
 end
 
@@ -336,7 +329,7 @@ function Shirogane:Gap(kind: string, warning: number, time: number): number?
 	local met = {}
 	table.insert(self.zones, { left = -WALL, right = at - half, landsAt = self:Now() + warning, time = time, from = -1, met = met, cause = kind })
 	table.insert(self.zones, { left = at + half, right = WALL, landsAt = self:Now() + warning, time = time, from = 1, met = met, cause = kind })
-	warn({ Type = kind, Left = at - half, Right = at + half, Duration = warning, Time = time })
+	self:Warn({ Type = kind, Left = at - half, Right = at + half, Duration = warning, Time = time })
 	return 0
 end
 
@@ -360,7 +353,7 @@ function Shirogane:Visit()
 	self:Scene(SCENE, { Helper = kind, X = h.x, Z = h.z, Kanji = look.Kanji, Name = look.Name, Color = look.Color })
 	local stay = self[kind](self, h)
 	self:Later(stay, function()
-		show("HelperLeave", { Kind = kind })
+		self:Show("HelperLeave", { Kind = kind })
 	end)
 	self.nextAttackTimer = stay + 0.8
 	self.nextSummonAt = math.max(self.nextSummonAt, self:Now() + stay + 0.3)
@@ -383,7 +376,7 @@ function Shirogane:VisitSpot(): number
 end
 
 function Shirogane:Act(h: Helper, act: string, wait: number, flight: number, marks: { number }?, width: number?)
-	show("HelperAct", { Kind = h.kind, Act = act, Duration = wait, Flight = flight, Marks = marks, Width = width })
+	self:Show("HelperAct", { Kind = h.kind, Act = act, Duration = wait, Flight = flight, Marks = marks, Width = width })
 end
 
 -- `count` waves side by side, `delay` seconds from now plus the wind-up. Returns when they arrive.
@@ -447,7 +440,7 @@ function Shirogane:Shorten(player: Player, pState: any)
 	pState.shortUntil = self:Now() + cfg.ShortTime
 	self.curseUntil = math.max(self.curseUntil, pState.shortUntil)
 	self.engine:SetShield(pState, cfg.ShortShield)
-	show("ShieldCut", { UserId = player.UserId, Position = pState.paddlePart and pState.paddlePart.Position, Duration = cfg.ShortTime })
+	self:Show("ShieldCut", { UserId = player.UserId, Position = pState.paddlePart and pState.paddlePart.Position, Duration = cfg.ShortTime })
 end
 
 function Shirogane:StepCurses()
@@ -484,7 +477,7 @@ function Shirogane:Yukihana(h: Helper): number
 	end
 	self.curseUntil = self:Now() + YUKIHANA + cfg.IceTime
 	self:Act(h, "ice", YUKIHANA, 0, { x }, cfg.IceWidth)
-	warn({ Type = "Pillars", Spots = spots, Duration = YUKIHANA })
+	self:Warn({ Type = "Pillars", Spots = spots, Duration = YUKIHANA })
 	self:Later(YUKIHANA, function()
 		self.ice = { X = x, Width = cfg.IceWidth, Until = self:Now() + cfg.IceTime }
 		for _, s in spots do

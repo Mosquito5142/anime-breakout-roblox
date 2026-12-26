@@ -78,10 +78,17 @@ local function performer(): string
 end
 local isRollingGacha: boolean = false
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
+local Awakening = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Awakening"))
 local shownCoins: number? = nil
 local Thumb = require(script.Parent:WaitForChild("Thumb"))
 local SkillArt = require(script.Parent:WaitForChild("SkillArt"))
-local COMIC = Font.new("rbxasset://fonts/families/Bangers.json")
+local GachaPanel = require(script.Parent:WaitForChild("GachaPanel"))
+-- what the summon panel knows besides coins, and the automatic summon. One table: this script is close to its limit of locals
+local shrine: any = { Targets = {}, Guaranteed = {}, Pity = pity, Tickets = 0, stopAt = 1, run = nil, note = nil }
+shrine.STOPS = { { Rank = GameConfig.RarityRank.Legendary, Text = "Legendary+" }, { Rank = GameConfig.RarityRank.Mythic, Text = "Mythic+" }, { Rank = GameConfig.RarityRank.Prism, Text = "Prism" }, { Rank = math.huge, Text = "จนเหรียญหมด" } }
+local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
+local LobbyDock = require(script.Parent:WaitForChild("LobbyDock"))
+local CombatHud = require(script.Parent:WaitForChild("CombatHud"))
 
 local function addCorner(parent: Instance, radius: number)
 	local corner = Instance.new("UICorner")
@@ -171,39 +178,46 @@ end
 
 local coinHolder = Instance.new("Frame") -- keeps its fit scale apart from the pop of the pill inside
 coinHolder.Name, coinHolder.BackgroundTransparency = "TopBar", 1
-coinHolder.AnchorPoint, coinHolder.Position, coinHolder.Size = Vector2.new(1, 0), UDim2.new(1, -20, 0, 16), UDim2.fromOffset(150, 44)
+coinHolder.Size = UDim2.fromOffset(HudIcons.COIN_WIDTH, HudIcons.SIZE)
 coinHolder.Parent = lobbyContainer
-lobbyScale(coinHolder, 700, 0.9)
-local coinPill = Instance.new("Frame")
-coinPill.Name = "CoinPill"
-coinPill.AnchorPoint, coinPill.Position, coinPill.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-coinPill.BackgroundColor3, coinPill.BackgroundTransparency = COLORS.BgDark, 0.1
+local coinPill = Instance.new("TextButton") -- press it for more coins
+coinPill.Name, coinPill.Text, coinPill.AutoButtonColor = "CoinPill", "", false
+coinPill.AnchorPoint, coinPill.Position, coinPill.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(1, 0, 0, 44)
+coinPill.BackgroundColor3 = COLORS.BgDark
 coinPill.Parent = coinHolder
 addCorner(coinPill, 22)
+addStroke(coinPill, COLORS.Sign, 2.5, 0)
 do
-	local coin = Instance.new("TextLabel")
-	coin.AnchorPoint, coin.Position, coin.Size = Vector2.new(0, 0.5), UDim2.new(0, 6, 0.5, 0), UDim2.fromOffset(32, 32)
-	coin.BackgroundColor3, coin.FontFace, coin.Text, coin.TextSize, coin.TextColor3 = COLORS.Sign, COMIC, "C", 24, Color3.fromRGB(150, 92, 14)
+	local coin, plus = Instance.new("Frame"), Instance.new("TextLabel")
+	coin.BackgroundTransparency, coin.AnchorPoint, coin.Position, coin.Size = 1, Vector2.new(0, 0.5), UDim2.new(0, 6, 0.5, 0), UDim2.fromOffset(32, 32)
 	coin.Parent = coinPill
-	addCorner(coin, 16)
-	addStroke(coin, Color3.fromRGB(196, 128, 22), 2.5, 0)
+	HudIcons.Draw(coin, "Coin")
+	plus.Name, plus.AnchorPoint, plus.Position, plus.Size = "Plus", Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0), UDim2.fromOffset(28, 28)
+	plus.BackgroundColor3, plus.Font, plus.Text, plus.TextSize, plus.TextColor3 = COLORS.Emerald, Enum.Font.GothamBlack, "+", 24, COLORS.Ink
+	plus.Parent = coinPill
+	addCorner(plus, 14)
+	LobbyShow.Juice(coinPill)
 end
 
 local coinLabel = Instance.new("TextLabel")
 coinLabel.Name = "CoinLabel"
 coinLabel.BackgroundTransparency = 1
-coinLabel.Position, coinLabel.Size = UDim2.fromOffset(46, 0), UDim2.new(1, -62, 1, 0)
+coinLabel.Position, coinLabel.Size = UDim2.fromOffset(44, 0), UDim2.new(1, -86, 1, 0)
 coinLabel.Font = Enum.Font.GothamBlack
 coinLabel.Text = "150"
 coinLabel.TextColor3 = COLORS.TextMain
 coinLabel.TextSize = 20
-coinLabel.TextXAlignment = Enum.TextXAlignment.Right
+coinLabel.TextXAlignment = Enum.TextXAlignment.Center
+coinLabel.TextScaled = true -- a rich player's number shrinks instead of running under the +
+do
+	local most = Instance.new("UITextSizeConstraint")
+	most.MaxTextSize, most.Parent = 20, coinLabel
+end
 coinLabel.Parent = coinPill
 
 local queueBanner = Instance.new("Frame")
 queueBanner.Name = "QueueBanner"
 queueBanner.AnchorPoint = Vector2.new(0.5, 0)
-queueBanner.Position = UDim2.new(0.5, 0, 0, 72) -- below the buttons along the top
 queueBanner.Size = UDim2.new(0, 360, 0, 42)
 queueBanner.BackgroundColor3 = COLORS.BgDark
 queueBanner.BackgroundTransparency = 0.1
@@ -211,6 +225,11 @@ queueBanner.Visible = false
 queueBanner.Parent = lobbyContainer
 addCorner(queueBanner, 10)
 addStroke(queueBanner, COLORS.Emerald, 2, 0.15)
+
+HudIcons.OnResize(function()
+	HudIcons.PlaceTop(coinHolder, "Coin")
+	queueBanner.Position = UDim2.new(0.5, 0, 0, HudIcons.BannerTop(360)) -- below the buttons along the top
+end)
 
 local queueText = Instance.new("TextLabel")
 queueText.BackgroundTransparency = 1
@@ -277,94 +296,12 @@ local circlePicker = StagePicker.new(stageRow, UDim2.fromOffset(96, 7), 254, fun
 	Remotes.SetCircleStage:FireServer(n)
 end)
 
--- The dock: three pictures of what you have, and the one button that starts the fight.
-local lobbyDock = Instance.new("Frame")
-lobbyDock.Name = "BottomBar"
-lobbyDock.AnchorPoint = Vector2.new(0.5, 1)
-lobbyDock.Position = UDim2.new(0.5, 0, 1, -20)
-lobbyDock.Size = UDim2.fromOffset(748, 128)
-lobbyDock.BackgroundTransparency = 1
-lobbyDock.Parent = lobbyContainer
-lobbyScale(lobbyDock, 748, 0.94)
-
-type DockCard = { btn: TextButton, art: Frame, name: TextLabel, bar: Frame, wash: UIGradient, shows: string }
-local function dockCard(name: string, label: string, x: number): DockCard
-	local btn = Instance.new("TextButton")
-	btn.Name, btn.Text, btn.AutoButtonColor = name, "", false
-	btn.Position, btn.Size = UDim2.fromOffset(x, 0), UDim2.fromOffset(152, 128)
-	btn.BackgroundColor3 = Color3.new(1, 1, 1)
-	btn.Parent = lobbyDock
-	addCorner(btn, 14)
-	local wash = Instance.new("UIGradient")
-	wash.Rotation = 90
-	wash.Parent = btn
-	local art = Instance.new("Frame")
-	art.Name, art.BackgroundTransparency = "Art", 1
-	art.AnchorPoint, art.Position, art.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, -30), UDim2.fromOffset(118, 118)
-	art.Parent = btn
-	local bar = Instance.new("Frame")
-	bar.AnchorPoint, bar.Position, bar.Size = Vector2.new(0, 1), UDim2.new(0, 14, 1, -10), UDim2.fromOffset(4, 30)
-	bar.BorderSizePixel = 0
-	bar.Parent = btn
-	addCorner(bar, 2)
-	local cap = Instance.new("TextLabel")
-	cap.BackgroundTransparency, cap.Position, cap.Size = 1, UDim2.new(0, 25, 1, -44), UDim2.new(1, -32, 0, 16)
-	cap.Font, cap.Text, cap.TextSize, cap.TextColor3 = Enum.Font.GothamBold, label, 14, COLORS.TextMuted
-	cap.TextXAlignment = Enum.TextXAlignment.Left
-	cap.Parent = btn
-	local nameLbl = Instance.new("TextLabel")
-	nameLbl.BackgroundTransparency, nameLbl.Position, nameLbl.Size = 1, UDim2.new(0, 25, 1, -28), UDim2.new(1, -32, 0, 18)
-	nameLbl.Font, nameLbl.TextSize, nameLbl.TextColor3 = Enum.Font.GothamBlack, 15, COLORS.TextMain
-	nameLbl.TextXAlignment, nameLbl.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
-	nameLbl.Parent = btn
-	LobbyShow.Juice(btn)
-	return { btn = btn, art = art, name = nameLbl, bar = bar, wash = wash, shows = "" }
-end
-local function dockShow(card: DockCard, key: string, name: string, color: Color3, draw: (Instance, string) -> any)
-	if card.shows == key then
-		return
-	end
-	card.shows = key
-	card.name.Text, card.bar.BackgroundColor3 = name, color
-	card.wash.Color = ColorSequence.new(COLORS.BgDark:Lerp(color, 0.42), COLORS.BgDark)
-	card.art:ClearAllChildren()
-	draw(card.art, key)
-end
-local ballCard = dockCard("OpenHeroesBtn", "ตัวละคร", 0)
-local powerCard = dockCard("OpenLoadoutBtn", "พลังบอล", 164)
-local summonCard = dockCard("OpenGachaBtn", "สุ่มตัวใหม่", 328)
-dockShow(summonCard, GameConfig.Banners[1].Featured or GameConfig.STARTER_HERO, "สุ่ม", COLORS.Purple, Thumb.Hero)
-
-local startSoloBtn = Instance.new("TextButton")
-startSoloBtn.Name, startSoloBtn.Text, startSoloBtn.AutoButtonColor = "StartSoloBtn", "", false
-startSoloBtn.Position, startSoloBtn.Size = UDim2.fromOffset(500, 0), UDim2.fromOffset(248, 128)
-startSoloBtn.BackgroundColor3 = COLORS.Sign
-startSoloBtn.Parent = lobbyDock
-addCorner(startSoloBtn, 14)
-local fightBig, fightSub = Instance.new("TextLabel"), Instance.new("TextLabel")
-do
-	local big = fightBig
-	big.BackgroundTransparency, big.Position, big.Size = 1, UDim2.fromOffset(0, 16), UDim2.new(1, 0, 0, 70)
-	big.FontFace, big.Text, big.TextSize, big.TextColor3 = Font.fromEnum(Enum.Font.GothamBlack), "สู้เลย!", 50, COLORS.Ink
-	big.Rotation = -3
-	local bold = Instance.new("UIStroke") -- Thai letters come out thin
-	bold.Color, bold.Thickness, bold.Parent = COLORS.Ink, 1.6, big
-	big.Parent = startSoloBtn
-	local sub = fightSub
-	sub.BackgroundTransparency, sub.Position, sub.Size = 1, UDim2.new(0, 0, 1, -34), UDim2.new(1, 0, 0, 18)
-	sub.Name = "Sub"
-	sub.Font, sub.Text, sub.TextSize, sub.TextColor3 = Enum.Font.GothamBlack, "บอส: YOMIGURA", 13, COLORS.Ink
-	sub.Parent = startSoloBtn
-end
-LobbyShow.Juice(startSoloBtn)
-local soloPicker: StagePicker.Picker
-local function showStage()
-	soloPicker.show(play.stage, play.cleared)
-	fightSub.Text = `LV{play.stage} • {string.upper(Stages.List[play.stage].Name)}`
-end
-soloPicker = StagePicker.new(lobbyDock, UDim2.fromOffset(500, -50), 248, function(n: number)
+local dock: LobbyDock.Dock
+dock = LobbyDock.new(lobbyContainer, function(heroId: string): Color3
+	return GameConfig.HeroById[heroId].Color
+end, function(n: number)
 	play.stage = n
-	showStage()
+	dock.ShowStage(n, play.cleared)
 end)
 
 --------------------------------------------------------------------------------
@@ -374,7 +311,7 @@ local gachaModal = Instance.new("Frame")
 gachaModal.Name = "GachaModal"
 gachaModal.AnchorPoint = Vector2.new(1, 0.5)
 gachaModal.Position = UDim2.new(1, -28, 0.5, 0)
-gachaModal.Size = UDim2.new(0, 540, 0, 440)
+gachaModal.Size = UDim2.new(0, 540, 0, 484)
 gachaModal.BackgroundColor3 = COLORS.BgDark
 gachaModal.BackgroundTransparency = 0.04
 gachaModal.Visible = false
@@ -515,7 +452,14 @@ local openHeroPage: (string?) -> ()
 local previewSkill: (string, string) -> ()
 
 local function drawRates(banner: any)
-	local list = table.clone(banner.Odds)
+	local top = 0
+	if banner.Id == "Standard" then
+		GachaPanel.Targets(bannerView, shrine, function(rarity: string)
+			shrine.pick(rarity)
+		end)
+		top = 82
+	end
+	local list = GachaPanel.Odds(banner, shrine)
 	table.sort(list, function(a, b)
 		local ra, rb = GameConfig.RarityRank[a.Hero.Rarity], GameConfig.RarityRank[b.Hero.Rarity]
 		if ra ~= rb then
@@ -527,7 +471,7 @@ local function drawRates(banner: any)
 	scroll.Name = "RatesScroll"
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
-	scroll.Size = UDim2.fromScale(1, 1)
+	scroll.Position, scroll.Size = UDim2.fromOffset(0, top), UDim2.new(1, 0, 1, -top)
 	scroll.ClipsDescendants = true
 	scroll.ScrollBarThickness = 5
 	scroll.ScrollBarImageColor3 = COLORS.StrokeSubtle
@@ -558,7 +502,7 @@ end
 local function drawHero(banner: any, heroId: string)
 	local h = GameConfig.HeroById[heroId]
 	local chance = 0
-	for _, o in banner.Odds do
+	for _, o in GachaPanel.Odds(banner, shrine) do
 		if o.Hero == h then
 			chance = o.Chance
 		end
@@ -622,23 +566,38 @@ local gachaResultBanner = Instance.new("TextLabel")
 gachaResultBanner.Name = "ResultBanner"
 gachaResultBanner.AnchorPoint = Vector2.new(0, 0)
 gachaResultBanner.Position = UDim2.new(0, 18, 0, 322)
-gachaResultBanner.Size = UDim2.new(1, -162, 0, 36)
+gachaResultBanner.Size = UDim2.new(1, -284, 0, 36)
 gachaResultBanner.BackgroundTransparency = 1
 gachaResultBanner.Font = Enum.Font.GothamBold
 gachaResultBanner.Text = "ใช้เหรียญสุ่มพลังบอลใหม่"
 gachaResultBanner.TextColor3 = COLORS.TextMuted
-gachaResultBanner.TextSize = 14
+gachaResultBanner.TextSize = 13
 gachaResultBanner.TextXAlignment = Enum.TextXAlignment.Left
 gachaResultBanner.TextTruncate = Enum.TextTruncate.AtEnd
+gachaResultBanner.TextWrapped = true
 gachaResultBanner.Parent = gachaModal
 addCorner(gachaResultBanner, 8)
 
--- Checkbox toggle for players who prefer to skip Legendary+ summon cutscenes
+-- Direct coin top-up button right next to the coin balance display
+local topUpCoinsBtn = makeButton({
+	Name = "TopUpCoinsBtn",
+	Text = "+ เติมเหรียญ",
+	Size = UDim2.fromOffset(102, 28),
+	Position = UDim2.new(1, -158, 0, 326),
+	AnchorPoint = Vector2.new(1, 0),
+	BgColor = COLORS.Sign,
+	StrokeColor = COLORS.Gold,
+	TextSize = 13,
+	Parent = gachaModal,
+})
+topUpCoinsBtn.TextColor3 = COLORS.Ink
+
+-- Checkbox toggle for players who prefer to skip the full gacha animation & cutscenes
 local skipCutBtn = Instance.new("TextButton")
 skipCutBtn.Name = "SkipCutsceneToggle"
 skipCutBtn.AnchorPoint = Vector2.new(1, 0)
 skipCutBtn.Position = UDim2.new(1, -18, 0, 326)
-skipCutBtn.Size = UDim2.fromOffset(122, 28)
+skipCutBtn.Size = UDim2.fromOffset(134, 28)
 skipCutBtn.BackgroundColor3 = COLORS.BgCard
 skipCutBtn.AutoButtonColor = false
 skipCutBtn.Text = ""
@@ -664,7 +623,7 @@ skipTxt.BackgroundTransparency = 1
 skipTxt.Position = UDim2.new(0, 28, 0, 0)
 skipTxt.Size = UDim2.new(1, -32, 1, 0)
 skipTxt.Font = Enum.Font.GothamBold
-skipTxt.Text = "ข้ามคัตซีน"
+skipTxt.Text = "ข้ามอนิเมชั่น"
 skipTxt.TextColor3 = COLORS.TextMuted
 skipTxt.TextSize = 13
 skipTxt.TextXAlignment = Enum.TextXAlignment.Left
@@ -684,6 +643,38 @@ skipCutBtn.MouseButton1Click:Connect(function()
 end)
 LobbyShow.Juice(skipCutBtn)
 refreshSkipCutToggle()
+
+-- the row above the summon buttons: all chances and rules, and the automatic summon with what it stops at
+shrine.details = makeButton({
+	Name = "DetailsBtn", Text = "รายละเอียดโอกาส", Size = UDim2.fromOffset(150, 34), Position = UDim2.fromOffset(18, 368),
+	BgColor = COLORS.BgCard, StrokeColor = COLORS.Gold, TextSize = 14, Parent = gachaModal,
+})
+shrine.autoBtn = makeButton({
+	Name = "AutoBtn", Text = "สุ่มอัตโนมัติ (AUTO)", Size = UDim2.fromOffset(178, 34), Position = UDim2.fromOffset(176, 368),
+	BgColor = COLORS.BgCard, StrokeColor = COLORS.Cyan, TextSize = 14, Parent = gachaModal,
+})
+shrine.stopBtn = makeButton({
+	Name = "AutoStopAtBtn", Text = "", Size = UDim2.fromOffset(160, 34), Position = UDim2.fromOffset(362, 368),
+	BgColor = COLORS.BgCard, StrokeColor = COLORS.StrokeSubtle, TextSize = 13, Parent = gachaModal,
+})
+-- stays on screen while the panel is away for the show
+shrine.bar = Instance.new("Frame")
+shrine.bar.Name, shrine.bar.Visible, shrine.bar.ZIndex = "AutoBar", false, 40
+shrine.bar.AnchorPoint, shrine.bar.Position, shrine.bar.Size = Vector2.zero, UDim2.fromOffset(16, 74), UDim2.fromOffset(430, 48)
+shrine.bar.BackgroundColor3, shrine.bar.BackgroundTransparency = COLORS.BgDark, 0.06
+shrine.bar.Parent = screenGui
+addCorner(shrine.bar, 12)
+addStroke(shrine.bar, COLORS.Cyan, 2, 0.1)
+lobbyScale(shrine.bar, 700, 0.9)
+shrine.barText = Instance.new("TextLabel")
+shrine.barText.BackgroundTransparency, shrine.barText.Position, shrine.barText.Size = 1, UDim2.fromOffset(16, 0), UDim2.new(1, -126, 1, 0)
+shrine.barText.Font, shrine.barText.TextSize, shrine.barText.TextColor3 = Enum.Font.GothamBlack, 14, COLORS.TextMain
+shrine.barText.TextXAlignment, shrine.barText.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
+shrine.barText.Parent = shrine.bar
+shrine.barStop = makeButton({
+	Name = "AutoStopBtn", Text = "หยุด", Size = UDim2.fromOffset(92, 34), Position = UDim2.new(1, -8, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5),
+	BgColor = COLORS.Crimson, StrokeColor = COLORS.Crimson, TextSize = 15, Parent = shrine.bar,
+})
 
 local rollGachaBtn = makeButton({
 	Name = "RollBtn",
@@ -847,70 +838,13 @@ bossHpText.TextStrokeTransparency = 0.4
 bossHpText.ZIndex = 3
 bossHpText.Parent = bossBarBg
 
-local heartsPanel = Instance.new("Frame")
-heartsPanel.Name = "HeartsPanel"
-heartsPanel.Position = UDim2.new(0, 18, 0, 56)
-heartsPanel.Size = UDim2.new(0, 190, 0, 44)
-heartsPanel.BackgroundColor3 = COLORS.BgDark
-heartsPanel.BackgroundTransparency = 0.14
-heartsPanel.Parent = matchContainer
-addCorner(heartsPanel, 12)
-addStroke(heartsPanel, COLORS.Crimson, 1.5, 0.35)
-
-local heartsLayout = Instance.new("UIListLayout")
-heartsLayout.FillDirection = Enum.FillDirection.Horizontal
-heartsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-heartsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-heartsLayout.Padding = UDim.new(0, 6)
-heartsLayout.Parent = heartsPanel
-
-local heartLabels: { TextLabel } = {}
-heartsLayout.Wraps = true -- a full team's hearts take two rows
-for i = 1, MOST_HEARTS do
-	local h = Instance.new("TextLabel")
-	h.Name = "Heart" .. tostring(i)
-	h.BackgroundTransparency = 1
-	h.Size = UDim2.fromOffset(28, 28)
-	h.Font = Enum.Font.GothamBlack
-	h.Text = "♥"
-	h.TextColor3 = COLORS.Crimson
-	h.TextSize = 24
-	h.Parent = heartsPanel
-	h.LayoutOrder = i
-	h.Visible = i <= GameConfig.TEAM_MAX_HEARTS
-	table.insert(heartLabels, h)
-end
-
-local comboBadge = Instance.new("TextLabel")
-comboBadge.Name = "ComboBadge"
-comboBadge.Position = UDim2.new(0, 18, 0, 108)
-comboBadge.Size = UDim2.new(0, 150, 0, 32)
-comboBadge.BackgroundColor3 = COLORS.BgDark
-comboBadge.BackgroundTransparency = 0.15
-comboBadge.Font = Enum.Font.GothamBlack
-comboBadge.Text = "คอมโบ x0"
-comboBadge.TextColor3 = COLORS.Gold
-comboBadge.TextSize = 16
-comboBadge.Visible = false
-comboBadge.Parent = matchContainer
-addCorner(comboBadge, 8)
-addStroke(comboBadge, COLORS.Gold, 1.5, 0.2)
-
--- Persistent Surgical Heal Gauge badge (visible once SpottedSurgeon opens E dome)
-local surgeonHealBadge = Instance.new("TextLabel")
-surgeonHealBadge.Name = "SurgeonHealBadge"
-surgeonHealBadge.Position = UDim2.new(0, 18, 0, 146)
-surgeonHealBadge.Size = UDim2.new(0, 174, 0, 30)
-surgeonHealBadge.BackgroundColor3 = COLORS.BgDark
-surgeonHealBadge.BackgroundTransparency = 0.12
-surgeonHealBadge.Font = Enum.Font.GothamBlack
-surgeonHealBadge.Text = "✚ ฮีลหัวใจ 0%"
-surgeonHealBadge.TextColor3 = Color3.fromRGB(130, 245, 190)
-surgeonHealBadge.TextSize = 14
-surgeonHealBadge.Visible = false
-surgeonHealBadge.Parent = matchContainer
-addCorner(surgeonHealBadge, 8)
-local surgeonHealStroke = addStroke(surgeonHealBadge, Color3.fromRGB(185, 166, 240), 1.5, 0.1)
+local corner = { Hearts = CombatHud.Hearts(matchContainer, MOST_HEARTS), Combo = CombatHud.Combo(matchContainer), Heal = CombatHud.Heal(matchContainer) }
+corner.Hearts.Panel.Position = UDim2.fromOffset(18, 56)
+HudIcons.OnResize(function() -- on a narrow screen the boss bar comes this far left
+	HudIcons.Fit(corner.Hearts.Panel).Scale = math.clamp(((Workspace.CurrentCamera :: Camera).ViewportSize.X / 2 - 230 - 26) / 196, 0.7, 1)
+end)
+corner.Combo.Badge.Position = UDim2.fromOffset(18, 112)
+corner.Heal.Panel.Position = UDim2.fromOffset(18, 160) -- once a surgeon has opened his dome
 
 -- Stunned Warning Badge
 local stunnedBadge = Instance.new("TextLabel")
@@ -1160,10 +1094,10 @@ local function refreshHeroSkillDock()
 		local skill = hero.Skills[key]
 		local card = skillCards[key]
 		if skill and card then
-			card.Cost = skill.Cost
+			card.Cost = Awakening.SkillCost(hero.Id, Awakening.StatusOf(LobbyShow.Profile, hero.Id).Level, skill)
 			card.Accent = skill.Color
 			card.SkillId = skill.Id or skill.Behavior or key
-			card.CostLabel.Text = tostring(skill.Cost)
+			card.CostLabel.Text = tostring(card.Cost)
 			card.LastReady = nil -- force icon redraw with new hero theme
 		end
 	end
@@ -1356,6 +1290,22 @@ resultSubLbl.Parent = resultOverlay
 --------------------------------------------------------------------------------
 -- PROFILE & MODAL SYNC LOGIC
 --------------------------------------------------------------------------------
+-- whether the next single summon is paid with a ticket. Those come from the subscription: not where that is restricted
+function shrine.ticket(): boolean
+	return shrine.Tickets > 0 and localPlayer:GetAttribute("PaidRandomRestricted") == false
+end
+function shrine.draw()
+	local run = shrine.run
+	local stop = shrine.STOPS[shrine.stopAt].Text
+	shrine.autoBtn.Text = run and "หยุดสุ่มอัตโนมัติ" or "สุ่มอัตโนมัติ (AUTO)"
+	shrine.autoBtn.BackgroundColor3 = run and COLORS.Crimson or COLORS.BgCard
+	shrine.stopBtn.Text = shrine.stopAt == #shrine.STOPS and stop or "หยุดเมื่อ " .. stop
+	shrine.bar.Visible = run ~= nil and not gachaModal.Visible and not LobbyShow.InMatch
+	if run then
+		shrine.barText.Text = string.format("สุ่มอัตโนมัติ ครั้งที่ %d · %s", run.n, shrine.stopBtn.Text)
+	end
+end
+
 local function updateProfileUI()
 	if shownCoins == nil or shownCoins == profileCoins or not lobbyContainer.Visible then
 		coinLabel.Text = tostring(shownCoins or profileCoins)
@@ -1376,42 +1326,32 @@ local function updateProfileUI()
 		b.BackgroundColor3 = on and COLORS.TextMain or COLORS.BgCard
 		b.TextColor3 = on and COLORS.BgDark or COLORS.TextMuted
 	end
+	shrine.draw()
 	if not isRollingGacha then
 		local free = heroTab and firstFree
+		local ticket = heroTab and not free and shrine.ticket()
 		local cost = free and 0 or heroTab and GameConfig.HeroBanner.ROLL_COST or GameConfig.GachaPool.ROLL_COST
-		rollGachaBtn.Text = free and "สุ่มฟรี" or string.format("สุ่ม   %d", cost)
+		rollGachaBtn.Text = free and "สุ่มฟรี" or ticket and "สุ่มฟรีด้วยตั๋ว" or string.format("สุ่ม   %d", cost)
 		rollGachaBtn.Size = UDim2.new(0, free and 504 or 246, 0, 48) -- the free one comes alone
 		rollTenBtn.Visible = not free
 		rollTenBtn.Text = string.format("สุ่ม x10   %d", cost * 10)
 		rollTenBtn.BackgroundColor3 = profileCoins >= cost * 10 and COLORS.Purple or COLORS.BgCard
-		gachaResultBanner.Text = heroTab and string.format("%d เหรียญ   |   %s", profileCoins, pityText(GameConfig.BannerById[gachaTab])) or string.format("มี %d เหรียญ", profileCoins)
+		gachaResultBanner.Text = heroTab and string.format("%d เหรียญ   |   ตั๋วสุ่ม %d ใบ\n%s", profileCoins, shrine.Tickets, pityText(GameConfig.BannerById[gachaTab])) or string.format("มี %d เหรียญ", profileCoins)
 		if free then
-			gachaResultBanner.Text = "สุ่มตัวแรกฟรี!   |   " .. pityText(GameConfig.BannerById[gachaTab])
+			gachaResultBanner.Text = "สุ่มตัวแรกฟรี!\n" .. pityText(GameConfig.BannerById[gachaTab])
 		end
-		gachaResultBanner.TextColor3 = if profileCoins >= cost then COLORS.Gold else COLORS.TextMuted
+		if shrine.note then
+			gachaResultBanner.Text = shrine.note .. "\n" .. string.format("%d เหรียญ", profileCoins)
+		end
+		gachaResultBanner.TextColor3 = if ticket or profileCoins >= cost then COLORS.Gold else COLORS.TextMuted
 	end
 
 	local equippedCfg = GameConfig.GachaPool.ById[equippedStyleId] or GameConfig.GachaPool.BallStyles[1]
-	dockShow(powerCard, equippedCfg.Id, equippedCfg.Name, equippedCfg.Color, Thumb.Orb)
+	dock.ShowBall(equippedCfg.Id, equippedCfg.Color)
 	local heroCfg = GameConfig.HeroById[equippedHeroId]
-	if heroCfg then
-		dockShow(ballCard, heroCfg.Id, heroCfg.Id, heroCfg.Color, Thumb.Hero)
-	else
-		dockShow(ballCard, profileKnown and "None" or "Loading", profileKnown and "ยังไม่มีตัวละคร" or "...", COLORS.TextMuted, function(art)
-			local q = Instance.new("TextLabel")
-			q.BackgroundTransparency, q.Size, q.FontFace, q.Text = 1, UDim2.fromScale(1, 1), COMIC, "?"
-			q.TextSize, q.TextColor3 = 64, COLORS.TextMuted
-			q.Parent = art
-			return q
-		end)
-	end
-	local noHero = profileKnown and heroCfg == nil
-	fightBig.Text, fightBig.TextSize = noHero and "สุ่มฟรี" or "สู้เลย!", noHero and 44 or 50
-	showStage()
-	soloPicker.frame.Visible = not noHero
-	if noHero then
-		fightSub.Text = "ตัวละครตัวแรกฟรี"
-	end
+	dock.ShowHero(heroCfg and heroCfg.Id, profileKnown)
+	dock.ShowStage(play.stage, play.cleared)
+	dock.ShowFirst(profileKnown and heroCfg == nil)
 
 	for styleId, btn in pairs(loadoutRowButtons) do
 		local isUnlocked = unlockedSet[styleId] == true
@@ -1435,6 +1375,9 @@ local function updateProfileUI()
 end
 
 local function applyProfileData(data: any)
+	if type(data) == "table" and data.Awaken then
+		LobbyShow.Profile = data
+	end
 	if type(data) ~= "table" then
 		return
 	end
@@ -1458,7 +1401,12 @@ local function applyProfileData(data: any)
 
 	if type(data.Pity) == "table" then
 		pity = data.Pity
+		shrine.Pity = pity
 	end
+	if type(data.BannerTarget) == "table" and type(data.TargetGuaranteed) == "table" then
+		shrine.Targets, shrine.Guaranteed = data.BannerTarget, data.TargetGuaranteed
+	end
+	shrine.Tickets = tonumber(data.HeroTickets) or shrine.Tickets
 	play.cleared = tonumber(data.Cleared) or play.cleared
 
 	if type(data.UnlockedHeroes) == "table" then
@@ -1482,6 +1430,8 @@ local function applyProfileData(data: any)
 
 	updateProfileUI()
 end
+
+LobbyShow.ProfileChanged.Event:Connect(applyProfileData)
 
 local function fetchProfileAsync()
 	task.spawn(function()
@@ -1600,11 +1550,20 @@ for _, style in ipairs(sortedOrbStyles) do
 end
 
 local lastState: string? = nil
+-- `note` says why, in place of the coins, until the next summon
+function shrine.stop(note: string?)
+	local was = shrine.run ~= nil
+	shrine.run = nil
+	shrine.note = was and note or nil
+	GachaPanel.Close(gachaModal)
+	shrine.draw()
+end
 local function closeAllModals()
 	gachaModal.Visible = false
 	loadoutModal.Visible = false
 end
 local function leaveScene()
+	shrine.stop()
 	closeAllModals()
 	LobbyShow.Abort()
 end
@@ -1627,6 +1586,7 @@ local function equipHero(heroId: string): boolean
 	return good
 end
 local function openHeroModal()
+	shrine.stop()
 	closeAllModals()
 	LobbyShow.HeroSelect(equippedHeroId, SKILL_BLURB, unlockedHeroes, equipHero, leaveScene)
 end
@@ -1642,6 +1602,7 @@ local function openGachaModal()
 end
 -- the hero whose page is open waits next to the machine
 function openHeroPage(heroId: string?)
+	shrine.stop()
 	gachaHero = heroId
 	LobbyShow.GachaIdle(heroId or performer(), heroId ~= nil)
 	updateProfileUI()
@@ -1650,6 +1611,7 @@ function previewSkill(heroId: string, key: string)
 	if isRollingGacha then
 		return
 	end
+	shrine.stop()
 	LobbyShow.PreviewSkill(heroId, key, openGachaModal)
 	task.delay(0.3, function()
 		gachaModal.Visible = false -- the curtain is closed by now
@@ -1657,6 +1619,7 @@ function previewSkill(heroId: string, key: string)
 end
 
 local function openLoadoutModal()
+	shrine.stop()
 	closeAllModals()
 	LobbyShow.LoadoutScene(performer(), equippedStyleId)
 	loadoutModal.Visible = true
@@ -1664,13 +1627,13 @@ local function openLoadoutModal()
 	fetchProfileAsync()
 end
 
-ballCard.btn.MouseButton1Click:Connect(openHeroModal)
-summonCard.btn.MouseButton1Click:Connect(openGachaModal)
-powerCard.btn.MouseButton1Click:Connect(openLoadoutModal)
+dock.Hero.MouseButton1Click:Connect(openHeroModal)
+dock.Gacha.MouseButton1Click:Connect(openGachaModal)
+dock.Ball.MouseButton1Click:Connect(openLoadoutModal)
 gachaCloseBtn.MouseButton1Click:Connect(leaveScene)
 loadoutCloseBtn.MouseButton1Click:Connect(leaveScene)
 
-startSoloBtn.MouseButton1Click:Connect(function()
+dock.Play.MouseButton1Click:Connect(function()
 	if profileKnown and equippedHeroId == "" then
 		gachaTab, gachaHero = "Standard", nil -- every ball and its chance
 		openGachaModal()
@@ -1702,47 +1665,252 @@ local function equipStyle(styleId: string): boolean
 	return good
 end
 
+local shopCloseConn: RBXScriptConnection? = nil
+local function openCoinShop(message: string?, tab: string?)
+	local ev = localPlayer:FindFirstChild("OpenShopEvent")
+	if ev and ev:IsA("BindableEvent") then
+		ev:Fire(tab or "Coins", message or "")
+	end
+	-- Refresh profile when the shop modal closes so newly bought coins show up immediately on Gacha
+	local shopGui = playerGui:FindFirstChild("AnimeBreakoutShop")
+	local backdrop = shopGui and shopGui:FindFirstChild("ShopModalBackdrop")
+	if backdrop and backdrop:IsA("GuiObject") then
+		if shopCloseConn then
+			shopCloseConn:Disconnect()
+			shopCloseConn = nil
+		end
+		shopCloseConn = backdrop:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not backdrop.Visible then
+				if shopCloseConn then
+					shopCloseConn:Disconnect()
+					shopCloseConn = nil
+				end
+				fetchProfileAsync()
+			end
+		end)
+	end
+end
+
+topUpCoinsBtn.MouseButton1Click:Connect(function()
+	openCoinShop("")
+end)
+coinPill.MouseButton1Click:Connect(function()
+	openCoinShop("")
+end)
+
+-- What one press costs right now.
+function shrine.cost(count: number): number
+	if gachaTab == "Orb" then
+		return count * GameConfig.GachaPool.ROLL_COST
+	end
+	return if count == 1 and (firstFree or shrine.ticket()) then 0 else count * GameConfig.HeroBanner.ROLL_COST
+end
+-- Asks the server for a summon. Returns its answer when it worked, or what to tell the player.
+function shrine.ask(count: number, auto: boolean?): (any, string?, any)
+	local bannerId = gachaTab
+	isRollingGacha = true
+	local ok, res = pcall(function()
+		if bannerId ~= "Orb" then
+			return RollHero:InvokeServer(bannerId, count, auto)
+		end
+		return RollGacha:InvokeServer(count, auto)
+	end)
+	isRollingGacha = false
+	if ok and type(res) == "table" and res.Success == true then
+		applyProfileData(res.Profile or res)
+		return res, nil, res
+	end
+	updateProfileUI()
+	return nil, ok and type(res) == "table" and tostring(res.Message or "เหรียญไม่พอ") or "สุ่มไม่สำเร็จ ลองใหม่อีกครั้ง", type(res) == "table" and res or {}
+end
+function shrine.options(count: number): any
+	local heroRoll = gachaTab ~= "Orb"
+	return {
+		cost = shrine.cost(count),
+		equipped = function(): string
+			return heroRoll and equippedHeroId or equippedStyleId
+		end,
+		equip = heroRoll and equipHero or equipStyle,
+		close = leaveScene,
+	}
+end
+
 local function rollGacha(count: number)
 	if isRollingGacha then
 		return
 	end
-	isRollingGacha = true
-	local bannerId = gachaTab
-	local heroRoll = bannerId ~= "Orb"
+	shrine.stop()
+	if profileCoins < shrine.cost(count) then
+		gachaResultBanner.Text = "เหรียญไม่พอสุ่ม! เติมเหรียญเพิ่มได้เลย"
+		gachaResultBanner.TextColor3 = COLORS.Crimson
+		openCoinShop("เหรียญไม่พอสุ่ม! เติมเหรียญเพิ่มได้เลย")
+		return
+	end
 	local roller = performer() -- a first ball is put on at once: it must not give the prize away
 	local pressed = count > 1 and rollTenBtn or rollGachaBtn
 	pressed.Text = "กำลังสุ่ม..."
-	local ok, res = pcall(function()
-		if heroRoll then
-			return RollHero:InvokeServer(bannerId, count)
-		end
-		return RollGacha:InvokeServer(count)
-	end)
-	isRollingGacha = false
-	updateProfileUI()
-	if ok and type(res) == "table" and res.Success == true then
-		applyProfileData(res.Profile or res)
+	local res, msg, answer = shrine.ask(count)
+	if res then
 		if LobbyShow.InMatch then
 			return
 		end
 		gachaModal.Visible = false
-		LobbyShow.PlayGacha(roller, res, {
-			cost = count * (heroRoll and GameConfig.HeroBanner or GameConfig.GachaPool).ROLL_COST,
-			equipped = function(): string
-				return heroRoll and equippedHeroId or equippedStyleId
-			end,
-			equip = heroRoll and equipHero or equipStyle,
-			again = function()
-				rollGacha(count)
-			end,
-			close = leaveScene,
-		})
+		local opts = shrine.options(count)
+		opts.again = function()
+			rollGacha(count)
+		end
+		LobbyShow.PlayGacha(roller, res, opts)
 	else
-		gachaResultBanner.Text = ok and type(res) == "table" and tostring(res.Message or "เหรียญไม่พอ") or "สุ่มไม่สำเร็จ ลองใหม่อีกครั้ง"
+		gachaResultBanner.Text = msg :: string
 		gachaResultBanner.TextColor3 = COLORS.Crimson
+		if not answer.Region and not answer.Busy and answer.Success == false and string.find(msg :: string, "เหรียญ") then
+			openCoinShop("เหรียญไม่พอสุ่ม! เติมเหรียญเพิ่มได้เลย")
+		end
 		LobbyShow.Pop(gachaModal)
 	end
 end
+
+-- The automatic summon: one after the other until the wished rarity comes, the coins run out, or the player has enough.
+-- With the show switched off the panel stays open and tells the results; otherwise every ball gets its show.
+function shrine.start()
+	if shrine.run or isRollingGacha then
+		return
+	end
+	if localPlayer:GetAttribute("Pass_AutoSummon") ~= true then
+		openCoinShop("ต้องมีพาส 'สุ่มไว / อัตโนมัติ' ก่อน", "Passes")
+		return
+	end
+	GachaPanel.Close(gachaModal)
+	local run = { n = 0 }
+	shrine.run, shrine.note = run, nil
+	shrine.draw()
+	task.spawn(function()
+		local busy = 0
+		while shrine.run == run do
+			if LobbyShow.InMatch or LobbyShow.Kind ~= "Gacha" then
+				shrine.stop() -- closed, or a raid has begun
+				return
+			end
+			if profileCoins < shrine.cost(1) then
+				break
+			end
+			local roller = performer()
+			local res, msg, answer = shrine.ask(1, true)
+			if not res then
+				busy = answer.Busy and busy + 1 or 99
+				if busy > 5 then
+					shrine.stop(msg)
+					openGachaModal()
+					return
+				end
+				task.wait(0.5)
+				continue
+			end
+			busy = 0
+			run.n += 1
+			local prize = res.HeroId and GameConfig.HeroById[res.HeroId] or GameConfig.GachaPool.ById[res.StyleId]
+			local hit = GameConfig.RarityRank[res.Rarity] >= shrine.STOPS[shrine.stopAt].Rank
+			local told = string.format("ครั้งที่ %d: %s (%s)", run.n, prize.Name, res.Rarity)
+			if shrine.run ~= run then -- stopped while the server was drawing: it still tells what came
+				if gachaModal.Visible then
+					shrine.note = told
+					updateProfileUI()
+				end
+				return
+			end
+			if LobbyShow.InMatch or LobbyShow.Kind ~= "Gacha" then
+				shrine.stop()
+				return
+			end
+			if hit then
+				shrine.stop()
+				gachaModal.Visible = false
+				local opts = shrine.options(1)
+				opts.again = function()
+					rollGacha(1)
+				end
+				LobbyShow.PlayGacha(roller, res, opts)
+				return
+			elseif LobbyShow.SkipGachaCutscene then
+				if not gachaModal.Visible then
+					openGachaModal() -- the show was switched off on the way
+				end
+				shrine.note = told
+				updateProfileUI()
+				task.wait(0.65) -- the server allows 2.5 a second
+			else
+				gachaModal.Visible = false
+				shrine.draw()
+				local shown = false
+				local opts = shrine.options(1)
+				opts.auto = true
+				opts.stop = function()
+					shrine.stop(told)
+					openGachaModal()
+				end
+				opts.again = opts.stop
+				opts.shown = function()
+					shown = true
+				end
+				LobbyShow.PlayGacha(roller, res, opts)
+				local t0 = os.clock()
+				while not shown and shrine.run == run and LobbyShow.Kind == "Gacha" and os.clock() - t0 < 60 do
+					task.wait(0.1)
+				end
+				t0 = os.clock()
+				while shrine.run == run and LobbyShow.Kind == "Gacha" and os.clock() - t0 < 1.8 do
+					task.wait(0.1)
+				end
+			end
+		end
+		if shrine.run == run then
+			shrine.stop(string.format("เหรียญหมดแล้ว สุ่มไป %d ครั้ง", run.n))
+			openGachaModal()
+		end
+	end)
+end
+shrine.autoBtn.MouseButton1Click:Connect(function()
+	if shrine.run then
+		shrine.stop(gachaResultBanner.Text:match("^[^\n]*"))
+		updateProfileUI()
+	else
+		shrine.start()
+	end
+end)
+shrine.barStop.MouseButton1Click:Connect(function()
+	shrine.stop("หยุดสุ่มอัตโนมัติแล้ว")
+	openGachaModal()
+end)
+shrine.stopBtn.MouseButton1Click:Connect(function()
+	shrine.stopAt = shrine.stopAt % #shrine.STOPS + 1
+	shrine.draw()
+end)
+shrine.details.MouseButton1Click:Connect(function()
+	if not shrine.run then
+		GachaPanel.Details(gachaModal, gachaTab, shrine)
+	end
+end)
+function shrine.pick(rarity: string)
+	if shrine.run or isRollingGacha then
+		return
+	end
+	GachaPanel.Picker(gachaModal, rarity, shrine, unlockedHeroes, function(heroId: string): string?
+		local ok, res = pcall(function()
+			return (Remotes.SetBannerTarget :: RemoteFunction):InvokeServer(rarity, heroId)
+		end)
+		if ok and type(res) == "table" then
+			if res.Profile then
+				applyProfileData(res.Profile)
+			end
+			return if res.Success == true then nil else tostring(res.Message or "ลองใหม่อีกครั้ง")
+		end
+		return "ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง"
+	end)
+end
+-- a purchase or a daily gift arrived
+localPlayer:GetAttributeChangedSignal("CopiesBought"):Connect(function()
+	fetchProfileAsync()
+end)
 rollGachaBtn.MouseButton1Click:Connect(function()
 	rollGacha(1)
 end)
@@ -1764,6 +1932,9 @@ end
 --------------------------------------------------------------------------------
 -- Listened for by name so it works no matter when the machines stream in
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt: ProximityPrompt)
+	if LobbyShow.InMatch then -- somebody who is watching a match still stands in the lobby
+		return
+	end
 	if prompt.Name == "OpenGacha" then
 		openGachaModal()
 	elseif prompt.Name == "OpenLoadout" then
@@ -1837,6 +2008,15 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	if type(state) == "string" then
 		lastState = state
 		inMatch = state == "Playing"
+	end
+
+	if payload.Spectating then -- looking on from the lobby: Spectate draws what there is to see
+		inMatch = false
+		if stateChanged then
+			leaveScene()
+		end
+		matchContainer.Visible, lobbyContainer.Visible, resultOverlay.Visible = false, false, false
+		return
 	end
 
 	if state == "Playing" then
@@ -1935,26 +2115,9 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 
 	local hearts = payload.hearts or payload.Hearts
 	if type(hearts) == "number" then
-		local most = payload.MaxHearts or GameConfig.TEAM_MAX_HEARTS
-		local small = most > 5
-		heartsLayout.Padding = UDim.new(0, small and 3 or 6)
-		for i, lbl in ipairs(heartLabels) do
-			lbl.Visible = i <= most
-			lbl.Size = small and UDim2.fromOffset(26, 19) or UDim2.fromOffset(28, 28)
-			lbl.TextSize = small and 19 or 24
-			lbl.TextColor3 = if i <= hearts then COLORS.Crimson else Color3.fromRGB(60, 65, 82)
-		end
+		corner.Hearts.Set(hearts, payload.MaxHearts or GameConfig.TEAM_MAX_HEARTS)
 	end
-
-	local combo = payload.combo or payload.Combo
-	if type(combo) == "number" then
-		if combo > 1 then
-			comboBadge.Visible = true
-			comboBadge.Text = string.format("คอมโบ x%d", combo)
-		else
-			comboBadge.Visible = false
-		end
-	end
+	corner.Combo.Set(tonumber(payload.combo or payload.Combo) or 0)
 
 	local uid = localPlayer.UserId
 	local uidStr = tostring(uid)
@@ -2001,9 +2164,7 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	end
 
 	stunnedBadge.Visible = (state == "Playing") and stunnedFlag
-	if state ~= "Playing" then
-		surgeonHealBadge.Visible = false
-	end
+	corner.Heal.Set(state == "Playing" and payload.Heal or nil)
 
 	local teamGauge = payload.teamGauge or payload.TeamGauge or 0
 	local energyRatio = math.clamp(personalEnergy / GameConfig.ENERGY_MAX, 0, 1)
@@ -2018,31 +2179,9 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	updateSkillCardGlow(personalEnergy, teamGauge, dashCD)
 end)
 
-;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: string, data: any)
-	if kind == "SurgeonHeal" and type(data) == "table" then
-		surgeonHealBadge.Visible = true
-		if data.Ready then
-			surgeonHealBadge.Text = "✚ ฮีลพร้อม! (100%)"
-			surgeonHealBadge.TextColor3 = COLORS.Gold
-			surgeonHealStroke.Color = COLORS.Emerald
-		else
-			surgeonHealBadge.Text = string.format("✚ ฮีลหัวใจ %d%%", tonumber(data.Pct) or 0)
-			surgeonHealBadge.TextColor3 = Color3.fromRGB(130, 245, 190)
-			surgeonHealStroke.Color = Color3.fromRGB(185, 166, 240)
-		end
-	elseif kind == "HeartRestored" and type(data) == "table" then
-		surgeonHealBadge.Visible = true
-		surgeonHealBadge.Text = "♥ ผ่าตัดฟื้นหัวใจ +1!"
-		surgeonHealBadge.TextColor3 = COLORS.Emerald
-		surgeonHealStroke.Color = COLORS.Gold
-		local hearts = data.Hearts
-		if type(hearts) == "number" then
-			local most = data.MaxHearts or GameConfig.TEAM_MAX_HEARTS
-			for i, lbl in ipairs(heartLabels) do
-				lbl.Visible = i <= most
-				lbl.TextColor3 = if i <= hearts then COLORS.Crimson else Color3.fromRGB(60, 65, 82)
-			end
-		end
+;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: string)
+	if inMatch and kind == "HeartRestored" then
+		corner.Heal.Healed()
 	end
 end)
 

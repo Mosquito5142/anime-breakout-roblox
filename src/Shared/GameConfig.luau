@@ -5,7 +5,7 @@ local GameConfig = {}
 
 -- The testing phase: everybody may pick every hero and every ball power, and fill their energy at will.
 -- Saves do not record any of it as owned. Set to false before the game opens to the public.
-GameConfig.TEST_MODE = true
+GameConfig.TEST_MODE = false
 
 -- World & Arena Geometry
 GameConfig.ARENA_ORIGIN = Vector3.new(0, 2, 0)
@@ -703,15 +703,14 @@ for i, r in ipairs(GameConfig.Rarities) do
 end
 
 GameConfig.HeroBanner = {
-	ROLL_COST = 150,
-	DUPLICATE_REFUND = 20,
+	ROLL_COST = 150, -- a hero they already have becomes a copy to awaken them with, see Shared/Awakening
 	Crews = Roster.Crews,
 	CrewById = Roster.CrewById,
 }
 
 -- The newest hero gets the event banner. Naming the next one here is all it takes: the previous hero
 -- then drops from the standard banner like everybody else.
-local EVENT_HERO = "SpottedSurgeon"
+local EVENT_HERO = "CurseTyrant"
 
 -- Turns tier chances (percent, adding up to 100) into the exact chance of every hero. The server rolls on
 -- this very list and the shop prints it, so the odds on screen are always the real ones.
@@ -739,7 +738,7 @@ GameConfig.Banners = {
 		Odds = odds({ Common = 55.0, Rare = 32.0, Epic = 10.0, Legendary = 2.0, Mythic = 0.5, Prism = 0.1 }, EVENT_HERO, 0.4),
 	},
 	{
-		Id = "Standard", Name = "ทุกตัว", Pity = 70, PityRank = 4, PityText = "ได้ Legendary ขึ้นไปแน่นอน",
+		Id = "Standard", Name = "ทุกตัว", Pity = 40, PityRank = 4, PityText = "ได้ Legendary ขึ้นไปแน่นอน",
 		Odds = odds({ Common = 55.0, Rare = 32.0, Epic = 10.0, Legendary = 2.2, Mythic = 0.65, Prism = 0.15 }),
 	},
 }

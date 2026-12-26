@@ -1,0 +1,56 @@
+# Job: Fix Cutscene / VFX / Camera / Lighting Leak into Lobby (Round 1)
+
+## Problem
+When a player plays HauntedSwordsman (or any hero) in a match and uses a skill — especially Q Mimic copies or E Sword Domain copies (which play other heroes' full scenes via Client/MimicLook), R cutscenes, Fusion cutscenes, time-stop tint, PowerFX, or Boss attacks — friends who are in the **Lobby** see brief flashes, ColorCorrection/lighting shifts, camera jolts, or VFX leaks.
+
+## Root Cause (already identified)
+1. **Server broadcasts match events to ALL clients**: `BreakoutEngine.luau`, `BossAI.luau`, `Shirogane.luau`, `Verdan.luau`, `TeamFusion.luau`, `FusionSpecials.luau`, and `MatchManager.luau` call `:FireAllClients(...)` on `CutsceneEvent`, `VFXEvent`, and `BossAttackWarning`, even when other players are in the Lobby (not in `activePlayers`).
+2. **Client listeners lack a Lobby guard**: `BallView.client.luau`, `PowerFX.client.luau`, `VFXController.client.luau`, `WorldController.client.luau`, `Stage2.luau`, `Stage3.luau`, `StageKit.luau`, `HitNote.client.luau`, `TeamHUD.client.luau`, `ArenaController.client.luau`, and `HUDController.client.luau` process `CutsceneEvent`, `VFXEvent`, and `BossAttackWarning` without checking whether the local player is actually in a match (`LobbyShow.InMatch`).
+
+## Required Fixes (Defense in Depth — do BOTH)
+
+### 1. Server-side match-scoped broadcasting
+- Create a small, clean helper (e.g. a method `FireMatch(remote, ...)` or a shared server module `src/Server/MatchBroadcast.luau` / helper function) that sends a `RemoteEvent` ONLY to players currently in the match's `activePlayers` table (checking `player.Parent == Players`):
+  ```luau
+  for player in pairs(activePlayers) do
+      if player.Parent == Players then
+          remote:FireClient(player, ...)
+      end
+  end
+  ```
+- Replace EVERY match-only `:FireAllClients(...)` call across ALL server scripts:
+  - `src/Server/BreakoutEngine.luau` (all `CutsceneEvent` and `VFXEvent` calls, including HauntedSwordsman Q/E Mimic, R, block/ball/heart/power/teamcast VFX)
+  - `src/Server/BossAI.luau` (all `VFXEvent` and `BossAttackWarning` calls)
+  - `src/Server/Shirogane.luau` (all `BossAttackWarning`, `VFXEvent`, `CutsceneEvent` calls)
+  - `src/Server/Verdan.luau` (all `BossAttackWarning`, `VFXEvent` calls)
+  - `src/Server/TeamFusion.luau` (all `CutsceneEvent`, `VFXEvent` calls — pass/use match's activePlayers)
+  - `src/Server/FusionSpecials.luau` (all `VFXEvent` calls — pass/use match's activePlayers)
+  - `src/Server/MatchManager.luau` (e.g. `Dash` VFX and any other match-only `FireAllClients`)
+- Audit the entire `src/Server/` folder to confirm NO match-only `CutsceneEvent`, `VFXEvent`, or `BossAttackWarning` still uses `FireAllClients`. (Check if any legitimate global/lobby remote exists and leave non-match lobby events alone.)
+
+### 2. Client-side Lobby guard
+- In every client script that listens to `CutsceneEvent`, `VFXEvent`, or `BossAttackWarning`, add an early-return guard when the client is NOT in a match (`if not LobbyShow.InMatch then return end` or the module's equivalent `inMatch` flag synced from `GameStateUpdate`):
+  - `src/Client/BallView.client.luau` (both `CutsceneEvent` and `VFXEvent`; note: keep direct `FX.PlayCutscene` working for `SkillPreview`/`LobbyShow.PreviewFusion` when `CameraRig.Preview` is true, only guard `OnClientEvent`!)
+  - `src/Client/PowerFX.client.luau` (`VFXEvent` — keep edit tiny! Remember PowerFX is near Studio's 200KB limit, do NOT bloat it!)
+  - `src/Client/VFXController.client.luau` (`VFXEvent` and `BossAttackWarning`)
+  - `src/Client/WorldController.client.luau` (`VFXEvent`, `BossAttackWarning`, `CutsceneEvent`)
+  - `src/Client/Stage2.luau` (`BossAttackWarning`, `VFXEvent`, `CutsceneEvent`)
+  - `src/Client/Stage3.luau` (`BossAttackWarning`, `VFXEvent`, `CutsceneEvent`)
+  - `src/Client/StageKit.luau` (`CutsceneEvent`)
+  - `src/Client/HitNote.client.luau` (`VFXEvent`)
+  - `src/Client/TeamHUD.client.luau` (`CutsceneEvent`, `VFXEvent`)
+  - `src/Client/ArenaController.client.luau` (`VFXEvent` and `CutsceneEvent`)
+  - `src/Client/HUDController.client.luau` (`VFXEvent` and `CutsceneEvent`)
+- Make sure lobby preview features (`LobbyShow` hero preview and `PreviewFusionDev`) still work cleanly when in the lobby!
+- Also ensure that when a client enters/returns to Lobby (`State == "Lobby"`), any leftover arena `ColorCorrectionEffect`, time-stop tint, or camera shake is cleaned up so Lobby lighting/camera is never corrupted.
+
+### 3. Rules & Verification
+- **Studio is the source of truth**: apply all changes in Roblox Studio via Studio MCP AND mirror the exact same files to `src/`.
+- **Zero-Neon**: do not introduce `Enum.Material.Neon`.
+- **Keep `TEST_MODE` as is**, do NOT publish, do NOT commit or push.
+- **Verify in Studio Playtest**:
+  1. Start Play in Studio and verify 0 script errors in Output.
+  2. Test lobby state: confirm while in Lobby (`LobbyShow.InMatch == false`), firing/simulating a match `CutsceneEvent` or `VFXEvent` (including HauntedSwordsman Mimic and TimeStop) produces ZERO ColorCorrectionEffect, ZERO camera hijack, ZERO flashes, and ZERO errors.
+  3. Test match state: enter a match as HauntedSwordsman, cast Q, E, and R, confirm cutscenes and VFX still play normally for the match player, AND verify via server-side check that `FireMatch` sends ONLY to `activePlayers` (0 events to any player not in `activePlayers`).
+  4. Test Lobby preview (e.g. hero preview) still works.
+  5. Run `save_place` and report the new place version and exact list of modified files + verification results.

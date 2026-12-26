@@ -32,6 +32,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 	local cam, who, stand, lunge, finish, scatter = stage.cam, stage.who, stage.stand, stage.lunge, stage.finish, stage.scatter
 	local painted, box, span, hoop, gash, wave, hold, meet, burst, ribbon =
 		stage.painted, stage.box, stage.span, stage.hoop, stage.gash, stage.wave, stage.hold, stage.meet, stage.burst, stage.ribbon
+	local punch = stage.punch
 	local scenes: { [string]: (any) -> () } = {}
 
 	local REST_R, REST_L = reach(1.28, -0.3, -0.25), reach(-1.28, -0.3, -0.25)
@@ -190,17 +191,17 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				local a = rng:NextNumber(0, 6.28)
 				local q = FX.Box(CFrame.new(palm + V(cos(a), sin(a), 0) * 5), V(0.5, 0.5, 0.5), HOT, 0)
 				FX.Fade(q, 0.25, { CFrame = CFrame.new(palm), Size = V(0.1, 0.1, 0.1) }, "Quad", "In")
-				FX.Shake(0.2 + k * 0.6)
+				FX.Shake(0.2 + k * 0.3)
 			end
 			cam(st + V(12 - k * 2.5, 3 + k, -11 + k * 2), st + V(1, 4.4, -1), 58, 8 - k * 5)
 		end)
 		local thin, wide = ray(c, GOLD), ray(c, GOLD)
 		local bands = { hoop(c, BONE), hoop(c, GOLD), hoop(c, HOT), hoop(c, BONE) }
 		FX.ImpactFrame(GOLD)
-		FX.Flash(HOT, 0.6, 0.25)
+		FX.Flash(HOT, 0.15, 0.2)
 		FX.Sound("energyBlast", 0.6, 2)
 		FX.Sound("boom", 0.7, 1.6)
-		FX.Shake(2.2)
+		FX.Shake(1.3)
 		run(c, c.data.HitAt, function(k, dt, t) -- a line of gold into it, a river of gold out of it
 			local jit = 1 + 0.05 * sin(t * 70)
 			local far = inn(seg(k, 0.12, 0.62), 1.4)
@@ -271,7 +272,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				local left = floor(t * 10) % 2 == 0
 				FX.Ring(st + V(left and -2.7 or 2.7, 0.4, 0), 1, 9, left and ORANGE or CRIMSON, 0.4)
 				FX.Rubble(st + V(left and -3 or 3, 0.3, 1), 2, 6, hex("4A4660"))
-				FX.Shake(0.25 + k * 0.6)
+				FX.Shake(0.25 + k * 0.3)
 			end
 			cam(st + V(sin(k * 2 - 1) * 5, 2.4, 13.6 - k * 2.4), st + V(0, 4, 0), 56, -5 + k * 9)
 		end)
@@ -310,7 +311,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 11) then
 				FX.Ring(V(heart.X, FLOOR + 0.5, heart.Z), 16 - k * 10, 3, floor(t * 11) % 2 == 0 and ORANGE or CRIMSON, 0.35, "FX_Ring")
 				FX.Sound("wind", 0.9 + k, 0.7, 0.3)
-				FX.Shake(0.2 + k * 0.7)
+				FX.Shake(0.2 + k * 0.3)
 			end
 			cam(V(sin(k * 2.2) * 13, FLOOR + 15 - k * 4, st.Z + 9 - k * 6), heart + V(0, -2 + k * 1.5, 0), 62, -7 + k * 14)
 		end)
@@ -332,11 +333,11 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			nova(heart - V(0, 2 * open, 0), d * (1 + 0.03 * sin(t * 50)))
 			if open > 0 and c.once("nova") then
 				FX.ImpactFrame(hex("FF6B5A"))
-				FX.Flash(WHITE, 0.8, 0.3)
+				FX.Flash(HOT, 0.15, 0.2)
 				FX.SpeedLines(0.8, HOT)
 				FX.Sound("blast", 0.5, 2)
 				FX.Sound("boom", 0.45, 2)
-				FX.Shake(3)
+				FX.Shake(1.35)
 				FX.Rubble(FIELD + V(0, 0.4, 0), 18, 16, hex("4A4660"))
 				FX.Puffs(FIELD + V(0, 1, 0), 14, 18, 3, hex("E8D8D0"), 0.9, 4)
 			end
@@ -454,7 +455,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 16) then
 				local a = rng:NextNumber(0, 6.28)
 				FX.Puffs(FIELD + V(cos(a) * 18, 0.6, sin(a) * 13), 2, 4, 1.6, hex("DDE8E0"), 0.6, 5)
-				FX.Shake(0.3 + k * 0.6)
+				FX.Shake(0.3 + k * 0.3)
 			end
 			cam(V(-9 + k * 7, FLOOR + 5 + k * 3, st.Z + 12.5 - k * 2), FIELD + V(0, 6.5, 6), 62, -5 + k * 7)
 		end)
@@ -510,7 +511,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.ImpactFrame(MINT)
 				FX.Sound("cleave", 0.6, 2)
 				FX.Sound("boom", 0.6, 1.7)
-				FX.Shake(2.8)
+				FX.Shake(1.3)
 				FX.SpeedLines(0.6, BREEZE)
 				FX.Rubble(FIELD + V(0, 0.4, 4), 14, 13, hex("4A4660"))
 				wave(FIELD, 30, MINT)
@@ -576,7 +577,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Sound("sub", 0.5, 1.8)
 				FX.Ring(CFrame.new(st + V(0, 6, -4)) * A(pi / 2, 0, 0), 1, 30, GOLD, 0.5)
 				FX.Mood(hex("9AB4B8"), -0.1, 0.12, -0.75)
-				FX.Shake(1.6)
+				FX.Shake(1.1)
 			end
 			drift(held)
 			cam(st + V(-1.6 + k * 2, 2.7, 14.6 - k * 1.8), st + V(0, 5, 0), 58, -4 + k * 5)
@@ -809,6 +810,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		end
 		burst(FRONT, 9, VIOLET, 0.7)
 		wave(V(0, FLOOR, BOSS.Z + 10), 28, VIOLET)
+		punch(FRONT, VIOLET, 1.05)
 		finish(VIOLET)
 		scatter(c)
 	end)

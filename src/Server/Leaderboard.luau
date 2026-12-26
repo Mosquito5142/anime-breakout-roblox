@@ -5,6 +5,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserService = game:GetService("UserService")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
@@ -13,22 +14,40 @@ local Leaderboard = { SIZE = 10 }
 
 local REFRESH = 60
 local TRIES = 4
-local VERSION = GameConfig.TEST_MODE and "Test1" or "v1" -- scores from the testing phase never reach the real boards
+local MAX_VALID_SCORE = 50_000_000 -- upper sanity bound for a single match score
+local MAX_TEAM_SIZE = 4
+local VERSION = if GameConfig.TEST_MODE == true then "Test1" else "v1" -- scores from the testing phase never reach the real boards
+
+local function isValidScore(v: any): boolean
+	return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge and v > 0 and v <= MAX_VALID_SCORE
+end
 
 type Kind = "Solo" | "Team"
 type Row = { key: string, score: number }
 
 local rows: { [string]: { Row } } = { Solo = {}, Team = {} }
+local localBest: { [string]: { [string]: number } } = { Solo = {}, Team = {} }
 local stores: { [string]: OrderedDataStore } = {}
+local storeOffline = false
 local names: { [number]: string } = {}
 local writing = 0
 local board = Instance.new("Folder")
 board.Name = "TopScores"
 
+local function isApiBlocked(err: any): boolean
+	local msg = tostring(err):lower()
+	return msg:find("studio access", 1, true) ~= nil
+		or msg:find("api services", 1, true) ~= nil
+		or msg:find("403", 1, true) ~= nil
+end
+
 local function idsOf(key: string): { number }
 	local ids = {}
-	for id in key:gmatch("%d+") do
-		table.insert(ids, tonumber(id) :: number)
+	for id in key:gmatch("%-?%d+") do
+		local n = tonumber(id)
+		if n then
+			table.insert(ids, n)
+		end
 	end
 	return ids
 end
@@ -47,8 +66,10 @@ local function learnNames(list: { Row })
 		local ok, infos = pcall(function()
 			return UserService:GetUserInfosByUserIdsAsync(ask)
 		end)
-		for _, info in ok and infos or {} do
-			names[info.Id] = info.DisplayName
+		if ok and type(infos) == "table" then
+			for _, info in infos do
+				names[info.Id] = info.DisplayName
+			end
 		end
 	end
 end
@@ -93,6 +114,9 @@ function Leaderboard.KeyOf(userIds: { number }): string
 end
 
 local function refresh(kind: string)
+	if storeOffline then
+		return
+	end
 	local store = stores[kind]
 	if not store then
 		return
@@ -101,32 +125,67 @@ local function refresh(kind: string)
 		return store:GetSortedAsync(false, Leaderboard.SIZE):GetCurrentPage()
 	end)
 	if not ok then
+		if RunService:IsStudio() and isApiBlocked(page) then
+			storeOffline = true
+		end
 		return -- the last list stays up
 	end
 	local list: { Row } = {}
-	for i, e in page do
-		list[i] = { key = e.key, score = e.value }
+	for _, e in page do
+		if type(e.key) == "string" and isValidScore(e.value) then
+			table.insert(list, { key = e.key, score = math.floor(e.value) })
+		end
+	end
+	-- Keep locally submitted scores visible even before OrderedDataStore eventual consistency catches up
+	for key, score in localBest[kind] do
+		list = Leaderboard.Merge(list, key, score)
 	end
 	learnNames(list)
 	rows[kind] = list
 	publish(kind)
 end
 
--- A match that counts is over. `players`: everybody who was there at the end.
+-- Server-internal only (never exposed to clients). A match that counts is over. `players`: everybody who was there at the end.
 function Leaderboard.Submit(players: { Player }, team: boolean, score: number)
+	if type(players) ~= "table" or #players == 0 or #players > MAX_TEAM_SIZE then
+		return
+	end
+	if type(team) ~= "boolean" then
+		return
+	end
+	if not isValidScore(score) then
+		if type(score) ~= "number" or score ~= score or score == math.huge or score > MAX_VALID_SCORE then
+			warn(string.format("[Leaderboard] Rejected invalid score submission: %s", tostring(score)))
+		end
+		return
+	end
 	score = math.floor(score)
-	if #players == 0 or score <= 0 then
+	if score <= 0 then
 		return
 	end
 	local kind = team and "Team" or "Solo"
-	local ids = {}
-	for i, p in players do
-		ids[i] = p.UserId
-		names[p.UserId] = p.DisplayName
+	local ids: { number } = {}
+	local seen: { [number]: boolean } = {}
+	for _, p in players do
+		if typeof(p) == "Instance" and p:IsA("Player") and not seen[p.UserId] then
+			seen[p.UserId] = true
+			table.insert(ids, p.UserId)
+			names[p.UserId] = p.DisplayName
+		end
+	end
+	if #ids == 0 then
+		return
 	end
 	local key = Leaderboard.KeyOf(ids)
+	local prev = localBest[kind][key]
+	if not prev or score > prev then
+		localBest[kind][key] = score
+	end
 	rows[kind] = Leaderboard.Merge(rows[kind], key, score) -- up at once, without waiting for the store
 	publish(kind)
+	if storeOffline then
+		return
+	end
 	local store = stores[kind]
 	if not store then
 		return
@@ -134,12 +193,16 @@ function Leaderboard.Submit(players: { Player }, team: boolean, score: number)
 	writing += 1
 	task.spawn(function()
 		for try = 1, TRIES do
-			local ok = pcall(function()
+			local ok, err = pcall(function()
 				store:UpdateAsync(key, function(old: any)
 					return (type(old) ~= "number" or score > old) and score or nil
 				end)
 			end)
 			if ok then
+				break
+			end
+			if RunService:IsStudio() and isApiBlocked(err) then
+				storeOffline = true
 				break
 			end
 			task.wait(2 ^ try)
@@ -160,7 +223,7 @@ function Leaderboard.Init()
 		end
 	end
 	task.spawn(function()
-		while true do
+		while not storeOffline do
 			for kind in rows do
 				refresh(kind)
 			end
@@ -168,7 +231,7 @@ function Leaderboard.Init()
 		end
 	end)
 	game:BindToClose(function()
-		local untilT = os.clock() + 20
+		local untilT = os.clock() + (RunService:IsStudio() and 3 or 20)
 		while writing > 0 and os.clock() < untilT do
 			task.wait(0.1)
 		end

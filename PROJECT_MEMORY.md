@@ -287,3 +287,34 @@
   - `WindProdigy` (r1, v224): PASS (`AnimeScenesWindProdigy.luau`, 0 errors)
   - **Only 1 hero left:** `SnowMaiden` (`tools/claude_runs/brief_SnowMaiden_r1.txt` ready)
 - **Paused for Claude 5h reset (`17:10` Asia/Bangkok):** Next resume → `SnowMaiden` r1 → Originality Batch 3 (`OrangeReaper`, `SpinningCaptain`, `SpikyAngler`, `HauntedSwordsman`, `GoldenChampion`, `FrostfireProdigy`).
+
+
+---
+
+## Production Readiness & Feature Complete Update (2026-12-26 17:32, Saved v342 — `TEST_MODE = false`)
+
+- **Current Studio Place Version:** **v342** (`Studio == src` **101 / 101 scripts**, Zero-Neon, `0` script errors, NOT published yet).
+- **`GameConfig.TEST_MODE`:** Now set to **`false`** (Live DataStore `_Live1`, 250 starting coins, real leaderboards, all dev shortcuts / `TestEnergy` disabled).
+- **Major Systems Completed (v225 → v342):**
+  1. **20/20 Hero Polish + 36/36 Copyright-Safe Originality Pass + 30/30 Fusion Pairs + `FusionPolish` Sign-off** (`tools/claude_runs/fusion_review.md`: maxShake ≤ 1.35, 0 runtime Neon across W1–W6, `CameraRig.Hit` on all 9 previously missing fusions).
+  2. **Awakening System 36/36 Heroes Complete (Waves 1–5, `Awakening.WAVE = 5`):** Zero coin cost, Common=24 / Rare=20 copies, progressive Zero-Neon A1–A6 VFX in `Client/AwakeningFX.luau` (`PowerFX.client.luau` kept under 200KB limit).
+  3. **Security & Anti-Cheat Hardening (Swarm Pass 1 + Claude 5.6 Red-Team Pass 2, `tools/claude_runs/security_audit_report.md`):**
+     - Fixed **16 vulnerabilities** (1 Critical permanent invulnerability via `PaddleInput` nil dash exploit, 5 High: summon save-scumming during teleport, stale save overwrite via `Owner` lock, quick rejoin save loss, DataStore flood via 8s save coalescing, Test vs Live DataStore separation).
+     - Strict input validation (NaN/Inf/negative/type/bounds), in-flight dupe mutex, token-bucket rate limits, `SourcePlaceId` teleport check, character collision disabled in lobby, `Anchored` server-authoritative physics.
+  4. **Monetization, Target Selector & Roblox PolicyService (`docs/MONETIZATION_PLAN.md`):**
+     - All real Creator Dashboard IDs wired in `Shared/ShopConfig.luau` (5 Game Passes minus retired `BallTrailPack`, 6 Dev Products, 1 Monthly Hero Pass Subscription). `BallTrailPack` taken off-sale & `StarterPack` updated on Creator Dashboard.
+     - Real perk delivery: `AutoSummon` continuous roll + stop-rarity selector, `VIP` (+10% coins, 100 daily coins, golden `[VIP]` lobby tag), `Monthly Hero Pass` (+25% coins stacking with 2x → 2.5x, 1 free daily Hero ticket, `[HERO]` tag), First-Time Coin Pack **2x bonus**, Starter Pack grants 1,500 coins + 1 unowned Rare/Epic Ball Style.
+     - Standard Banner **Target Selector** (4 rarities: Epic/Legendary/Mythic/Prism, 50/50 + transferrable guarantee, Epic independent of Legendary+ Pity), **`EVENT_HERO = "CurseTyrant"`** (excluded from Standard), **Standard Pity = 40**.
+     - `PolicyService` (`ArePaidRandomItemsRestricted`) compliance (hides coin packs/Starter Pack/Hero Pass/2x Coins & disables VIP coin bonus in restricted regions; `"รายละเอียดโอกาส"` details modal).
+  5. **Lobby & Combat UX Upgrades:**
+     - **Combat HUD Redesign:** Circular bottom-right skill orbs (`SkillArt.luau`, upgraded `SpottedSurgeon` Q/E/R icons) + slim bottom Energy/TeamSync rail + upgraded top-left Hearts (cracked state), anime Combo badge, and Surgeon Heal progress bar + cooldown.
+     - **Lobby HUD Redesign:** Kid-friendly top-right icon bar (Bag, Shop, Audio, CoinPill — zero overlap, fixed SoundSettings `DisplayOrder` overlap) + compact circular bottom dock (Hero 3D, Ball 3D, Gacha) + slim Play/Stage selector.
+     - **Inventory Bag (`Client/InventoryUI.client.luau`):** 3 tabs (My Heroes with virtualized/staggered 3D thumbs, Ball Styles, Passes & Stats).
+     - **Gacha UX:** Full animation skip (`ข้ามอนิเมชั่น`) + direct `"+ เติมเหรียญ"` / out-of-coins Shop overlay jump.
+     - **Spectator Mode (`Client/Spectate.client.luau`):** Watch active matches from Lobby without leaking VFX to non-spectating lobby players.
+     - **`SpottedSurgeon` Balance & Dome Sync:** Heal rate nerfed + team heal cooldown + 4-Surgeon anti-stack; E Dome visual synced 100% to server expiry across cutscenes.
+     - **In-Match Exit & Co-op Self-Paddle Focus (`Client/MatchExitAndFocus.client.luau`):** Top-right `"ออก"` button with confirmation + golden Highlight rim & bouncing `"▼ คุณ"` marker on local player's paddle while dimming teammates' paddles.
+- **Backups:** `C:\Users\PC\Documents\AnimeBreakout_Backups\AnimeBreakout_backup_20261226-1654.zip` (`138.25 MB`).
+- **TODO Next (At Home):**
+  - **Promo Images & Trailer (`assets/promo/`):** Current thumbnails (`T1`–`T5`) and trailer (`roblox_trailer_30s.mp4`) are still **blurry/pixelated** because the Studio viewport during automated capture was smaller than true 1920×1080. Re-capture at native full-screen **1920×1080** (or OBS 1080p 60fps with UI hidden) and/or upscale/remaster with AI using prompts in `docs/PROMO_PLAN.md` §8 before uploading to Roblox Creator Dashboard!
+  - Download a fresh `.rbxl` local copy from Studio (File → Download a Copy) before pressing Publish.

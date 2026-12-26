@@ -11,6 +11,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local Stages = require(Shared:WaitForChild("Stages"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
+local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 local StyleOrb = require(script.Parent:WaitForChild("StyleOrb"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
@@ -258,6 +259,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 end)
 
 ------------------------------------------------------------------ state: wipes and countdown
+local watched = false -- the match on screen is somebody else's
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
 	if type(p) ~= "table" or type(p.State) ~= "string" then
 		return
@@ -278,6 +280,15 @@ end)
 	if state == "Playing" and before ~= "Playing" then
 		LobbyShow.InMatch = true
 		LobbyShow.Abort()
+		watched = p.Spectating == true
+		if watched then -- no title card: the match has long begun, and they walked in on it
+			task.spawn(function()
+				LobbyShow.Cover("ดูการแข่ง", 0)
+				task.wait(0.9)
+				LobbyShow.Reveal(0.45)
+			end)
+			return
+		end
 		task.spawn(function()
 			if not LobbyShow.IsCovered() then
 				LobbyShow.Cover("เริ่มสู้!", 0)
@@ -291,9 +302,13 @@ end)
 		end)
 	elseif (state == "Lobby" or state == "Queue") and before ~= "Lobby" and before ~= "Queue" then
 		LobbyShow.InMatch = false
+		SkillShow.Stop()
+		FX.Settle()
+		local short = watched
+		watched = false
 		task.spawn(function()
 			LobbyShow.Cover("สถานีชิบุยะ", 0)
-			task.wait(1.7)
+			task.wait(short and 0.9 or 1.7)
 			LobbyShow.Reveal(0.55)
 		end)
 	end

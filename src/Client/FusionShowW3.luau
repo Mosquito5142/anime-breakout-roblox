@@ -30,6 +30,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 	local cam, who, stand, lunge, finish, scatter = stage.cam, stage.who, stage.stand, stage.lunge, stage.finish, stage.scatter
 	local painted, box, span, hoop, gash, cracks, wave, hold, meet =
 		stage.painted, stage.box, stage.span, stage.hoop, stage.gash, stage.cracks, stage.wave, stage.hold, stage.meet
+	local punch = stage.punch
 	local scenes: { [string]: (any) -> () } = {}
 
 	local REST_R, REST_L = reach(1.28, -0.3, -0.25), reach(-1.28, -0.3, -0.25)
@@ -160,7 +161,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 11) then
 				FX.Ring(axis * CFrame.new(0, 0, -go * len) * A(pi / 2, 0, 0), 2, 9, floor(t * 11) % 2 == 0 and AZURE or ORANGE, 0.35, "FX_Ring")
 				FX.Sound("slash", 0.8 + k * 0.6, 0.6)
-				FX.Shake(0.3 + k * 0.6)
+				FX.Shake(0.3 + k * 0.3)
 			end
 			cam(st + V(-17 + k * 9, 9 + k * 2, 15 - go * 9), axis * V(0, 0, -len * lerp(0.15, 0.8, go)), 64, -7 + k * 9)
 		end)
@@ -221,9 +222,6 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 					FX.Sound("draw", 0.5 + i * 0.1, 1.2)
 				end
 			end
-			if every(t, dt, 5) then
-				FX.Shake(0.4)
-			end
 			cam(st + V(0, 1.7, 15 - k * 2), st + V(0, 7.4, 0), 62, 3 - k * 3)
 		end)
 		local stones = { statue(c, "TwinMeteor"), statue(c, "TwinMeteor") }
@@ -236,7 +234,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			tails[i](at + V(0, size * 6, -1), size * 7, size * 15, t)
 		end
 		FX.Sound("boom", 0.4, 1.7)
-		FX.Shake(1.4)
+		FX.Shake(0.9) -- 1: the sky answers
 		run(c, 2.6, function(k, dt, t) -- one finger up: the sky answers
 			stand(legend)
 			stand(avenger)
@@ -251,7 +249,6 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				if k > i * 0.16 and c.once("come" .. i) then
 					FX.Ring(CFrame.new(tops[i]) * A(pi / 2, 0, 0), 3, 15, EMBER, 0.6)
 					FX.Sound("boom", 0.6 + i * 0.1, 1.3)
-					FX.Shake(1.2)
 				end
 			end
 			if every(t, dt, 9) then
@@ -274,7 +271,6 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 18) then
 				crackle(palm, 3 + k * 3, floor(t * 18) % 2 == 0 and hex("7FC4FF") or BLACK, 2, 0.42)
 				FX.Sound("slash", 1.5 + k * 0.4, 0.35)
-				FX.Shake(0.4 + k * 0.4)
 			end
 			if every(t, dt, 6) then
 				FX.Bolt(palm, palm + V(rng:NextNumber(-3, 3), 16, -3), hex("A8D8FF"), 0.2, 2.4, 0.6)
@@ -296,10 +292,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Puffs(marks[1], 9, 15, 2.8, hex("6A4A50"), 0.8, 6)
 				FX.Rubble(marks[1] - V(0, 2, 0), 10, 14, hex("3B2A32"))
 				FX.Sound("boom", 0.6, 1.8)
-				FX.Shake(2.2)
-			end
-			if every(t, dt, 14) then
-				FX.Shake(0.4 + k)
+				FX.Shake(1.1) -- 2: the first stone; 3 is the second one, in `finish`
 			end
 			cam(V(-22 + k * 6, FLOOR + 8 + k * 7, 26 - k * 2), V(0, FLOOR + 14 - k * 9, -14), 70, 6 - k * 4)
 		end)
@@ -313,6 +306,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		wave(FIELD, 38, BLOOD)
 		FX.Rubble(FIELD, 16, 18, hex("3B2A32"))
 		FX.Puffs(FIELD + V(0, 1, 0), 12, 20, 3.2, hex("7A565C"), 1, 6)
+		punch(V(0, FLOOR + 9, BOSS.Z + 10), EMBER, 1.1)
 		finish(BLOOD)
 		local pyre = blaze(c, BLOOD, EMBER, 0.05)
 		scatter(c, function(k, t)
@@ -324,7 +318,9 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 					FX.Bolt(at + V(rng:NextNumber(-7, 7), 34, -4), at, i % 2 == 0 and hex("3B6BFF") or hex("A8D8FF"), 0.3, 3, 1.1)
 					FX.Ring(at, 1, 9, hex("7FC4FF"), 0.35)
 					FX.Sound("slash", 0.6 + i * 0.08, 1.3)
-					FX.Shake(1)
+					if i == 4 then
+						FX.Shake(0.6) -- 4: the last of the thunder
+					end
 				end
 			end
 		end)
@@ -368,7 +364,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				crackle(h, 2 + k * 4, ORCHID, 2, 0.4)
 				crackle(h, 1.6 + k * 3, BLACK, 2, 0.7)
 				FX.Sound("slash", 1.8 - k * 0.6, 0.35)
-				FX.Shake(0.2 + k * 0.6)
+				FX.Shake(0.2 + k * 0.3)
 			end
 			cam(st + V(-9.4 + k, 2.6, -10 + k * 1.5), st + V(0, 3.6, 0), 56, -7)
 		end)
@@ -393,7 +389,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		FX.Mood(hex("D090F0"), -0.45, 0.02, -0.9)
 		FX.Sound("boom", 0.7, 1.9)
 		FX.Sound("slash", 0.5, 1.4)
-		FX.Shake(2.2)
+		FX.Shake(1.3)
 		local knuckle = hitAt + V(0.8, 1.2, -3)
 		FX.Ring(CFrame.new(knuckle + V(0, 0, 3)) * A(pi / 2, 0, 0), 1, 13, ORCHID, 0.5)
 		run(c, 3.2, function(k, dt, t)
@@ -447,10 +443,10 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if go > 0 and c.once("fire") then
 				FX.SpeedLines(0.5, hex("E0C8FF"))
 				FX.Sound("lunge", 0.4, 2)
-				FX.Shake(2)
+				FX.Shake(1.25)
 			end
 			if every(t, dt, 14) then
-				FX.Shake(0.3 + go)
+				FX.Shake(0.3 + go * 0.3)
 			end
 			if k < 0.5 then
 				cam(spotM + V(-3.2, 3.2, 10 - k * 2), spotM + V(-0.4, 4, 0), 50, -4)
@@ -572,7 +568,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		local slash = gash(c, hex("8B6CE8"))
 		FX.Sound("boom", 0.5, 1.5)
 		FX.Sound("void", 0.6, 1.3, 0.7)
-		FX.Shake(1.8)
+		FX.Shake(1.2)
 		run(c, c.data.HitAt, function(k, dt, t) -- the guardian stands up behind them and cuts across the boss
 			domain(heart, 28, t)
 			local up, cut = out(k * 2.2), inn(seg(k, 0.5, 0.86), 1.6)
@@ -588,12 +584,12 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			hp.rh = reach(0.9, 1.5, -0.6):Lerp(reach(-0.4, 0.1, -1.5), cut)
 			if k > 0.25 and c.once("roar") then
 				FX.Sound("thunder", 0.6, 1.2)
-				FX.Shake(1.4)
+				FX.Shake(1)
 			end
 			if cut > 0 and c.once("cut") then
 				FX.SpeedLines(0.4, LILAC)
 				FX.Sound("cleave", 0.6, 1.8)
-				FX.Shake(2)
+				FX.Shake(1.25)
 			end
 			cam(V(-15 + k * 8, FLOOR + 10, 33 - k * 5), V(0, FLOOR + 10, -8 - k * 6), 66, -5 + k * 7)
 			local _ = dt
@@ -646,7 +642,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		keep(c, { Destroy = function() spirit.Destroy() end })
 		FX.Sound("boom", 0.55, 1.4)
 		FX.Sound("void", 0.7, 1.2, 0.6)
-		FX.Shake(1.6)
+		FX.Shake(1.1)
 		P.Hoop(spotH + V(0, 0.4, 4), 2, 16, PALE, 0.5)
 		run(c, 2.2, function(k, _, t) -- the other one only opens his hand
 			face(hp, "Open", "Smirk")
@@ -664,7 +660,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if k > 0.4 and c.once("roar") then
 				FX.Sound("thunder", 0.6, 1.1)
 				FX.ImpactFrame(PALE)
-				FX.Shake(1.4)
+				FX.Shake(1)
 			end
 			cam(st + V(-4 + k * 3, 2.6, 17 + k), st + V(0.6, 6.6, 0), 62, 5 - k * 4)
 		end)
@@ -708,7 +704,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			dark(V(0, 0, lerp(START, STOP, math.min(1, go))), 11)
 			if every(t, dt, 9) then
 				FX.Sound("sub", 0.8 + k * 0.4, 0.8)
-				FX.Shake(0.5 + k * 0.8)
+				FX.Shake(0.5 + k * 0.2)
 			end
 			-- it comes past the lens, then the lens looks after it
 			local turn = smooth(seg(k, 0.35, 0.75))
@@ -881,7 +877,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if big > 0 and c.once("big") then
 				FX.ImpactFrame(RED)
 				FX.Sound("cleave", 0.6, 1.9)
-				FX.Shake(2)
+				FX.Shake(1.25)
 			end
 			cam(V(4 - k * 4, FLOOR + 6 + k * 3, 29 - k * 2), V(0, FLOOR + 5.5, 0), 60, -4 + k * 4)
 		end)

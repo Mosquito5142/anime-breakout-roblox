@@ -23,6 +23,7 @@ SceneLook.Apply("Lobby")
 local look = "Lobby" -- "Arena" is LV1, "Arena2" LV2, "Arena3" LV3
 
 -- The street of LV1 stands in the arena; for another stage this client puts it away and sets up that one's.
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local CASTS: { [number]: any } = {
 	[2] = require(script.Parent:WaitForChild("Stage2")),
 	[3] = require(script.Parent:WaitForChild("Stage3")),
@@ -161,6 +162,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 end)
 
 ;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any)
+	if not LobbyShow.InMatch then
+		return
+	end
 	if kind == "BossHit" then
 		hurt = 1
 	elseif kind == "BossSlashWave" then
@@ -181,7 +185,7 @@ end)
 	end
 end)
 ;(Remotes.BossAttackWarning :: RemoteEvent).OnClientEvent:Connect(function(d: any)
-	if look == "Arena" then
+	if LobbyShow.InMatch and look == "Arena" then
 		play(d.Type == "DarkMeteor" and "hurl" or "beam", (d.Duration or 1.6) + 0.35)
 	end
 end)
@@ -204,6 +208,9 @@ do
 	end
 end
 ;(Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(d: any)
+	if not LobbyShow.InMatch then
+		return
+	end
 	frozenUntil = os.clock() + (d.Duration or 2)
 	local l = bigLabel
 	if l and (d.SkillKey == "R" or d.SkillKey == "F") then

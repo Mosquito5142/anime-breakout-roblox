@@ -573,6 +573,7 @@ function OrbHero:Animate(dt: number, ground: Vector3, radius: number, mode: stri
 end
 
 function OrbHero:Destroy()
+	self.gone = true
 	self.model:Destroy()
 end
 

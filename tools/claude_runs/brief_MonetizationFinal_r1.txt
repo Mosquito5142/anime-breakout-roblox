@@ -1,0 +1,54 @@
+# Final Pre-Launch Monetization, Compliance & Target Selector (Claude Opus 5.6)
+
+Implement ALL remaining approved items from `docs/MONETIZATION_PLAN.md` (Sections 2, 5, 10, 11, 12) + Boss's latest decisions:
+
+## 1. Remove `BallTrailPack` & Fix `StarterPack` Description
+- **Boss decision:** Remove `BallTrailPack` (99 R$ Game Pass) from `ShopConfig.GamePasses` and `ShopUI` (ball styles are rolled from the Ball Style gacha only).
+- **StarterPack (79 R$, ProductId `3752623351`)**: Update description and reward so it accurately delivers **1,500 Coins** (and on first purchase, also unlocks 1 random unowned Rare/Epic Ball Style from `GameConfig.BallStyles` if any remain, or +150 bonus coins if all owned — remove any false claim of a nonexistent special trail!). Second purchase continues to grant 1,500 coins cleanly.
+
+## 2. Deliver All Promised Shop Perks (Real Server + Client Code)
+- **`AutoSummon` (149 R$ Game Pass `2133726388`)**:
+  - Add an **`สุ่มอัตโนมัติ (AUTO)`** toggle + stop-target selector (`Legendary+` / `Mythic+` / `Prism` / `จนเหรียญหมด`) in `src/Client/HUDController.client.luau` Gacha modal.
+  - If the player owns `Pass_AutoSummon`: runs continuous automatic rolls (respecting skip animation, cleanly stoppable at any time via a "หยุด" button or automatically when target rarity is hit / coins run out / modal closed).
+  - If not owned: clicking opens `ShopUI` to the `"Passes"` tab via `OpenShopEvent:Fire("Passes", "ต้องมีพาส 'สุ่มไว / อัตโนมัติ' ก่อน")`.
+- **`VIP` (299 R$ Game Pass `2133493586`)**:
+  - Coin bonus +10% (already wired).
+  - Add **golden `[VIP]` overhead tag** in the Lobby (`BillboardGui` on character head, Zero-Neon, visible in Lobby, hidden in match if appropriate).
+  - Add **100 free daily coins** for VIP holders (tracked by UTC day string in `PlayerProfile`, auto-claimed on join or claimable once per day with a clear toast notice).
+- **`Monthly Hero Pass` (Subscription `EXP-6555774495018320361`, 199 R$/mo)**:
+  - Coin bonus +25% stacking multiplicatively with 2x Coins -> 2.5x (already wired).
+  - Add **1 free daily Hero Summon Ticket** (`HeroTickets` + `HeroTicketDay` in `PlayerProfile`, granted once per UTC day while subscribed; usable for 1 free Hero roll in `RollHero` before spending coins; show ticket count in Gacha modal).
+  - Add **`[HERO]` overhead tag** in the Lobby (if player has both VIP and HERO, show `[VIP] [HERO]`).
+- **First-Time Coin Pack 2x Bonus (`docs/MONETIZATION_PLAN.md` §2.2 & §12)**:
+  - Persist `FirstCoinBonusUsed: boolean` in `PlayerProfile`.
+  - On a player's very first purchase of any Coin Pack (`Coins1`–`Coins5`), grant **2x coins** and set `FirstCoinBonusUsed = true` + sync attribute `FirstCoinBonusUsed` to Client.
+  - Display a crisp **`ครั้งแรก x2!`** badge on Coin Pack cards in `ShopUI` while `not FirstCoinBonusUsed`.
+
+## 3. Standard Banner Target Selector (`docs/MONETIZATION_PLAN.md` §11.2, §11.4, §11.5)
+- On the **Standard** banner (`Id == "Standard"`), players can pick **1 target hero per rarity** across 4 rarities: **Epic, Legendary, Mythic, Prism** (only heroes actually in the Standard pool — strictly excluding `EVENT_HERO`!).
+- **50/50 + Guarantee Rule (independent per rarity):**
+  - When a Standard roll lands on Epic / Legendary / Mythic / Prism and a target is set for that rarity:
+    - If `TargetGuaranteed[rarity]` is true -> **100% guarantee** the target hero, then reset `TargetGuaranteed[rarity] = false`.
+    - Otherwise -> **50%** chance for target hero (keep guaranteed false), **50%** chance for another hero in that rarity (set `TargetGuaranteed[rarity] = true`).
+  - Epic has its own independent 50/50 state and NEVER resets the Legendary+ Pity counter.
+  - Players can change their target hero anytime WITHOUT losing their Pity counter OR their `TargetGuaranteed[rarity]` state (it transfers to the new target immediately).
+- Add secure `SetBannerTarget` RemoteFunction in `src/Shared/Remotes.luau` + `src/Server/PlayerDataManager.luau` (strict validation: rarity in `Epic/Legendary/Mythic/Prism`, heroId valid & in Standard pool & not `EVENT_HERO`, rate-limited, safe DataStore save).
+- Add a clean **"เลือกตัวเป้าหมาย"** UI selector in the Standard banner view of `src/Client/HUDController.client.luau` (Zero-Neon) showing the 4 selected targets + guaranteed status, and explain 50/50 + Pity + Duplicate awakening rules clearly in the **"รายละเอียดโอกาส"** modal.
+
+## 4. Roblox `PolicyService` Paid Random Items Compliance (`docs/MONETIZATION_PLAN.md` §5)
+- On player join in `src/Server/PlayerDataManager.luau`, call `PolicyService:GetPolicyInfoForPlayerAsync(player)` (pcall-wrapped), store `ArePaidRandomItemsRestricted` in a server-side table, and mirror to `player:SetAttribute("PaidRandomRestricted", isRestricted)`.
+- When `PaidRandomRestricted == true`:
+  - In `ShopUI.client.luau`, hide Coin Packs (`Coins1`–`Coins5`), Starter Pack, and Subscription coin/ticket purchase button (show a clear regional-policy notice); keep non-random Game Passes (`HauntedSwordsman`, `VIP`, `AutoSummon`, `2x Coins` if applicable — or only strictly non-random passes `HauntedSwordsman`, `VIP`, `AutoSummon`) available.
+  - Free gameplay-earned coins can still roll gacha normally.
+- Ensure Gacha modal has a clear **"รายละเอียดโอกาส"** button label (not just `(i)`) showing exact odds summing to 100%, Pity rules, 50/50 Target Selector rules, and duplicate-to-awakening explanation.
+
+## 5. Verification & Rules
+- Maintain all v325 security invariants (server-only perk/policy tables, rate limits, in-flight mutex, separate Test/Live DataStore, Zero-Neon, strict Luau).
+- Keep `GameConfig.TEST_MODE = true` for now (Boss is still testing).
+- Sync ALL modified scripts byte-for-byte to Roblox Studio (`Studio == src`, 0 diff), verify `_FusionCaptureProbe` is gone, run unit tests + live Play Solo verification covering:
+  1. Target Selector 50/50 + guarantee transfer + Epic not resetting Legendary+ pity + `EVENT_HERO` excluded.
+  2. First-time Coin Pack 2x bonus + StarterPack reward.
+  3. VIP daily 100 coins + Hero Pass daily ticket + `[VIP]`/`[HERO]` lobby tag.
+  4. `PolicyService` `PaidRandomRestricted = true` hiding Coin Packs in `ShopUI`.
+  5. `AutoSummon` toggle & `0 console errors`.
+- Stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push), and append a 1-line summary to `tools/claude_runs/progress.md`.

@@ -13,6 +13,7 @@ local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Helpers = require(script.Parent:WaitForChild("Helpers"))
 local Rig = require(script.Parent:WaitForChild("Rig"))
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local StageKit = require(script.Parent:WaitForChild("StageKit"))
 local StageProps = require(script.Parent:WaitForChild("StageProps"))
 
@@ -525,18 +526,21 @@ function Stage3.Enter(arena: Instance)
 			StageProps.Step()
 		end),
 		(Remotes.BossAttackWarning :: RemoteEvent).OnClientEvent:Connect(function(d: any)
-			local fn = type(d) == "table" and WARN[d.Type]
+			local fn = LobbyShow.InMatch and type(d) == "table" and WARN[d.Type]
 			if fn then
 				fn(d)
 			end
 		end),
 		(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
-			local fn = ON[kind] or Helpers.On[kind]
+			local fn = LobbyShow.InMatch and (ON[kind] or Helpers.On[kind])
 			if fn then
 				fn(type(d) == "table" and d or {})
 			end
 		end),
 		(Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(d: any)
+			if not LobbyShow.InMatch then
+				return
+			end
 			if type(d) == "table" and d.Boss == "Verdan" then
 				wakeUp(d.Duration)
 			elseif type(d) == "table" and d.Helper then

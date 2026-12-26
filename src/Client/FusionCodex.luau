@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow")) :: any
 local Thumb = require(script.Parent:WaitForChild("Thumb"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Awakening = require(Shared:WaitForChild("Awakening"))
 local Fusion = require(Shared:WaitForChild("Fusion"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 
@@ -75,6 +76,11 @@ local function portrait(parent: Instance, heroId: string, pos: UDim2, size: numb
 	if not owned then
 		face.ImageColor3, face.ImageTransparency = hex("2A2140"), 0.1
 		padlock(f, UDim2.new(1, -size * 0.06, 1, -size * 0.06), math.max(16, size * 0.24), Vector2.one)
+	elseif Awakening.IsReleased(heroId) then -- how far they are awakened
+		local level = Awakening.StatusOf(LobbyShow.Profile, heroId).Level
+		local th = math.clamp(math.floor(size * 0.2), 18, 28)
+		local badge = text(f, "A" .. level, th - 5, level > 0 and INK or SOFT, UDim2.new(0, -4, 0, -4), UDim2.fromOffset(math.floor(th * 1.7), th), { Name = "AwakenBadge", TextXAlignment = CENTER, BackgroundTransparency = 0, BackgroundColor3 = level > 0 and GOLD or hex("4A4360"), ZIndex = 4 })
+		round(badge, 7, INK, 2)
 	end
 	return f
 end
@@ -341,10 +347,17 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		paragraph(words, `ผลพิเศษ · {kind.label}`, 16, kind.color, 1, { FontFace = BLACK })
 		paragraph(words, pair.Special.Text, 16, WHITE, 2)
 
-		local boss = Fusion.PAIR_BOSS + pair.Bonus
+		-- with the awakening this player has given the two of them
+		local levels = {}
+		for i, id in { pair.A, pair.B } do
+			levels[i] = owns(id) and Awakening.IsReleased(id) and Awakening.StatusOf(LobbyShow.Profile, id).Level or 0
+		end
+		local more = Awakening.FusionBonus(levels[1], levels[2])
+		local boss = math.floor((Fusion.PAIR_BOSS + pair.Bonus) * more + 0.5)
+		local extra = more > 1 and ` <font color="#{GOLD:ToHex()}">+{string.format("%.3g", (more - 1) * 100)}% ปลุกพลัง</font>` or ""
 		local dmg = make("Frame", { Name = "Damage", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 5 }, body)
 		text(dmg, "ดาเมจบอส", 16, MUTED, UDim2.new(), UDim2.fromOffset(84, 30), { FontFace = BOLD })
-		text(dmg, `<font size="24" color="#{pair.Color:Lerp(WHITE, 0.2):ToHex()}">{boss}</font> (Duo ทั่วไป {Fusion.DUO_BOSS})`, 15, SOFT, UDim2.fromOffset(88, 0), UDim2.new(1, -88, 0, 30), { RichText = true, FontFace = BOLD })
+		text(dmg, `<font size="24" color="#{pair.Color:Lerp(WHITE, 0.2):ToHex()}">{boss}</font>{extra} (Duo ทั่วไป {Fusion.DUO_BOSS})`, 15, SOFT, UDim2.fromOffset(88, 0), UDim2.new(1, -88, 0, 30), { RichText = true, FontFace = BOLD })
 		-- how much more that is, drawn: 1000 fills the bar
 		local bar = make("Frame", { BackgroundColor3 = SHADE, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 35), Size = UDim2.new(1, 0, 0, 10) }, dmg)
 		round(bar, 5)
@@ -353,7 +366,18 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		end
 
 		paragraph(body, "โหมดทีม · เกจทีมเต็ม · สองคนกด F ภายใน 3 วิ", 16, MUTED, 6, { Name = "Rule" })
-		paragraph(body, "ชวนเพื่อนจัดทีมแล้วกด F พร้อมกัน เพื่อชมฉากท่าคู่จริงในสนาม!", 15, pair.Color:Lerp(WHITE, 0.35), 7, { Name = "DiscoverHint" })
+		if GameConfig.TEST_MODE then
+			local watch = button(body, "▶ ดูท่าผสาน (DEV)", pair.Color, UDim2.new(), UDim2.new(1, 0, 0, 44))
+			watch.Name = "PreviewFusionDev"
+			watch.LayoutOrder = 7
+			watch.MouseButton1Click:Connect(function()
+				LobbyShow.PreviewFusion(pair, function()
+					FusionCodex.Open(view.hero, unlocked, onClose, pair.Id, view.page)
+				end)
+			end)
+		else
+			paragraph(body, "ชวนเพื่อนจัดทีมแล้วกด F พร้อมกัน เพื่อชมฉากท่าคู่จริงในสนาม!", 15, pair.Color:Lerp(WHITE, 0.35), 7, { Name = "DiscoverHint" })
+		end
 		if #missing > 0 then
 			local lack = make("Frame", { Name = "Missing", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 8 }, body)
 			padlock(lack, UDim2.fromOffset(0, 1), 18)

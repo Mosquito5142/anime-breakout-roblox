@@ -32,6 +32,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 	local painted, box, span, hoop, gash, wave, hold, meet, burst, ribbon =
 		stage.painted, stage.box, stage.span, stage.hoop, stage.gash, stage.wave, stage.hold, stage.meet, stage.burst, stage.ribbon
 	local sun, ray, flecks, double, pool = stage.sun, stage.ray, stage.flecks, stage.double, stage.pool
+	local punch = stage.punch
 	local scenes: { [string]: (any) -> () } = {}
 
 	local REST_R, REST_L = reach(1.28, -0.3, -0.25), reach(-1.28, -0.3, -0.25)
@@ -186,7 +187,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Sound("cleave", 0.7, 1.7)
 				FX.Sound("void", 0.9, 1.2)
 				FX.ImpactFrame(ICE)
-				FX.Shake(1.6)
+				FX.Shake(1.1)
 			end
 			if every(t, dt, 24) and rise < 1 then
 				FX.Puffs(op.cf.Position - V(0, 2, 0), 1, 1.5, 1, FROST, 0.4, 2)
@@ -220,7 +221,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 15) then
 				FX.Puffs(V(rng:NextNumber(-20, 20), FLOOR + 0.8, z + 3), 3, 6, 2.2, WHITE, 0.6, 4)
 				FX.Sound("iceCrack", 0.9 + rng:NextNumber(0, 0.4), 0.7)
-				FX.Shake(0.4 + go)
+				FX.Shake(0.4 + go * 0.2)
 			end
 			cam(V(-10 + k * 7, FLOOR + 13 + k * 3, st.Z + 13 - k * 9), V(0, FLOOR + 6, lerp(st.Z - 16, BOSS.Z + 4, smooth(k))), 64, -6 + k * 9)
 		end)
@@ -355,6 +356,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		cross[1]()
 		cross[2]()
 		moon()
+		punch(FRONT, GOLD, 1.05)
 		land(c, GOLD, function(k, t)
 			drift(dust, V(0, FLOOR + 9, -10), V(50, 18, 36), 1.5 * (1 - seg(k, 0.6, 1)), t, 0.35)
 		end)
@@ -390,7 +392,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			elseif shot >= 1 and c.once("bite") then
 				FX.Rubble(spotW + V(0, 0.4, 1.6), 5, 6, hex("6C6256"))
 				FX.Sound("rock", 1.2, 0.9)
-				FX.Shake(0.5)
+				FX.Shake(0.4) -- 1: the hooks bite
 			end
 			local up = smooth(seg(k, 0.4, 0.8))
 			local shiver = sin(t * 75) * 0.05 * up
@@ -400,17 +402,16 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if up > 0 and every(t, dt, 14) then
 				local a = rng:NextNumber(0, 6.28)
 				FX.Bolt(spotW + V(cos(a) * 3, 0.5, sin(a) * 2), spotW + V(cos(a) * 5, rng:NextNumber(3, 7), sin(a) * 2), GOLD, 0.18, 2, 0.4)
-				FX.Shake(0.3)
 			end
 			cam(st + V(3 - k * 4, 2.6, 13.8 - k * 1.6), st + V(0.4, 4, 0), 56, 4 - k * 6)
 		end)
 		local stageAt = V(0, FLOOR, FIELD.Z + 5)
 		local S = 1.45
-		FX.Flash(HOT, 0.7, 0.25)
+		FX.Flash(HOT, 0.15, 0.2)
 		FX.ImpactFrame(GOLD)
 		FX.Sound("thunder", 0.8, 2)
 		FX.Sound("rock", 0.5, 1.8)
-		FX.Shake(2.2)
+		FX.Shake(1.25) -- 2: the giant stands; 3 is his fist, in `finish`
 		local capFrom = cp.cf.Position
 		local function wrist(x: number, y: number): Vector3
 			return V(x * 5.4, y, -0.6)
@@ -439,7 +440,6 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Ring(CFrame.new(stageAt + V(0, 11, 0)) * A(rng:NextNumber(-0.15, 0.15), 0, rng:NextNumber(-0.15, 0.15)), 7, 13, floor(t * 12) % 2 == 0 and TAN or BONE, 0.3, "FX_Ring")
 				FX.Puffs(stageAt + V(rng:NextNumber(-10, 10), 0.6, rng:NextNumber(-7, 7)), 2, 5, 2, DUST, 0.6, 4)
 				FX.Sound("swing", 0.6 + whirl * 0.5, 1)
-				FX.Shake(0.4 + whirl)
 			end
 			cam(V(9 - k * 14, FLOOR + 5 + k * 6, st.Z + 13), stageAt + V(0, 8.5, 0), 64, 6 - k * 10)
 		end)
@@ -463,7 +463,6 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Puffs(cf.Position + V(rng:NextNumber(-4, 4), 0.6, 3), 3, 5, 2.2, DUST, 0.6, 4)
 				FX.Rubble(cf.Position + V(0, 0.4, 0), 3, 9, hex("6C6256"))
 				FX.Sound("thump", 0.8, 1)
-				FX.Shake(1)
 			end
 			cam(V(17 - k * 4, FLOOR + 6 + k * 2, FIELD.Z + 21 - k * 11), V(0, FLOOR + 8.5, lerp(FIELD.Z, BOSS.Z + 9, smooth(k))), 62, -5 + k * 8)
 		end)
@@ -476,7 +475,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if down >= 1 and c.once("sit") then
 				FX.Puffs(seat + V(0, 0.8, -3), 10, 14, 2.6, DUST, 0.8, 4)
 				FX.Sound("rock", 0.6, 1.5)
-				FX.Shake(1.6)
+				FX.Shake(0.8) -- 4: he sits down
 			end
 		end)
 		giant()
@@ -632,12 +631,12 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.SpeedLines(0.5, FOAM)
 				FX.Sound("lunge", 0.55, 1.8)
 				FX.Sound("fireBlast", 0.7, 1.6)
-				FX.Shake(1.4)
+				FX.Shake(1)
 			end
 			if every(t, dt, 14) then
 				local a = rng:NextNumber(0, 6.28)
 				FX.Puffs(mid + V(cos(a) * wide, 0.6, sin(a) * wide), 2, 4, 1.6, FOAM, 0.5, 5)
-				FX.Shake(0.4 + k * 0.6)
+				FX.Shake(0.4 + k * 0.2)
 			end
 			cam(V(8 - k * 11, FLOOR + 17 - k * 5, st.Z + 10 - go * 8), V(0, FLOOR + 3 + 5 * go, lerp(FIELD.Z + 3, BOSS.Z + 8, go)), 62, -6 + k * 9)
 		end)
@@ -648,6 +647,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				draw()
 			end
 		end
+		punch(FRONT, TEAL, 1)
 		land(c, TEAL)
 	end)
 
@@ -738,7 +738,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			trail(swing, k, math.max(0, k - 0.2 - 0.1 * k), 1.8)
 			if every(t, dt, 18) then
 				crackle(at, 2, 3)
-				FX.Shake(0.3 + k * 0.7)
+				FX.Shake(0.3 + k * 0.3)
 			end
 			if every(t, dt, 6) then
 				FX.Sound("swing", 0.8 + k * 0.7, 1)
@@ -749,10 +749,10 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		trail()
 		local throwFrom, far = kp.cf.Position, V(0, FLOOR + 8, BOSS.Z - 9)
 		local bolt, back = ray(c, VIOLET, LILAC), ray(c, FROST, WHITE)
-		FX.Flash(LILAC, 0.5, 0.2)
+		FX.Flash(LILAC, 0.15, 0.2)
 		FX.Sound("thunder", 0.9, 2)
 		FX.Sound("lunge", 0.5, 1.7)
-		FX.Shake(1.8)
+		FX.Shake(1.2)
 		run(c, c.data.HitAt, function(k, dt, t) -- straight through. And back again
 			local go, pull = inn(seg(k, 0.04, 0.34), 1.5), inn(seg(k, 0.6, 1), 2)
 			local at = throwFrom:Lerp(far, go):Lerp(V(0, FLOOR + 10, BOSS.Z + 18), pull)
@@ -919,6 +919,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		sp.cf = AWAY -- and the shadow is a shadow again
 		shade.rig:Render()
 		FX.Puffs(FRONT + V(-7, -4, 2), 8, 5, 2, NIGHT, 0.7, 4)
+		punch(FRONT, LILAC, 1)
 		land(c, LILAC, function(k, t)
 			drift(dust, V(0, FLOOR + 9, -10), V(50, 18, 36), 1.5 * (1 - seg(k, 0.6, 1)), t, 0.35)
 		end)

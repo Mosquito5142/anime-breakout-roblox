@@ -12,6 +12,10 @@ Awakening Waves 1–4 (`Awakening.WAVE = 4`) are deployed and verified. Now bump
 8. **GoldenDancer** (Common): A1 +5% & Q radius 7→8; A2 E team speed buff +30%→+40%; A3 +10% & E dur 8→9s; A4 R light trail persist 1.5→2s; A5 +15% & R dur 5→5.5s; A6 **ระบำแสงทอง**: expiring R light trails reflect into a perpendicular 2nd trail (2 dmg) + sparkling golden light aura.
 
 ## Rules & Final 36-Hero Verification
-- Studio == `src/` byte-for-byte, Zero-Neon, keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
+- **Awakening r2 rules (mandatory):**
+  - Keep zero coin costs, Common=24 / Rare=20, and monetization/shop files untouched.
+  - Add all 8 Wave-5 heroes to the data-driven **`Client/AwakeningFX.luau`** progressive A1–A6 visual spectacle table (`LOOKS` + any A6 signature VFX) so every tier A1→A6 visibly escalates in cel-shaded Zero-Neon style!
+  - **DO NOT bloat `PowerFX.client.luau`** (already ~194KB / 200KB Studio limit) — put ALL new Wave-5 VFX in `Client/AwakeningFX.luau`!
+- Studio == `src/` byte-for-byte, Zero-Neon (ZERO `Enum.Material.Neon`), keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
 - **Full 36-Hero Awakening Audit:** verify `Awakening.IsReleased(h.Id) == true` and valid A1–A6 specs for ALL **36 / 36 heroes**!
-- Test all 8 new Wave 5 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest with 0 script errors & 0 leftover parts; capture A6 showcase frames in `tools/claude_runs/awakening_wave5/`, call `save_place`, append summary line to `tools/claude_runs/progress.md` marking **ALL 36 / 36 AWAKENING HEROES (WAVES 1–5) COMPLETE**!
+- Test all 8 new Wave 5 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest with 0 script errors & 0 leftover parts; capture A6 showcase + A0|A3|A6 progression frames (<=1280px JPEG) in `tools/claude_runs/awakening_wave5/`, call `save_place`, append summary line to `tools/claude_runs/progress.md` marking **ALL 36 / 36 AWAKENING HEROES (WAVES 1–5) COMPLETE**!

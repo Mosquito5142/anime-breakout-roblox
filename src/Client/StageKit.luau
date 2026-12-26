@@ -8,6 +8,7 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 
 local FLOOR = GameConfig.ARENA_ORIGIN.Y
 local V = Vector3.new
@@ -19,7 +20,17 @@ local jobs: { Job } = {}
 local frozen = 0
 
 ;(Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(d: any)
+	if not LobbyShow.InMatch then
+		return
+	end
 	frozen = math.max(frozen, type(d) == "table" and tonumber(d.Duration) or 2)
+end)
+
+-- Who only watches is sent no scene, just that the match stands still.
+;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
+	if type(p) == "table" and p.Spectating then
+		frozen = p.Frozen and 0.25 or 0
+	end
 end)
 
 -- Call once a frame. Returns the seconds of play in it: 0 while a scene is on.

@@ -16,6 +16,7 @@ local Fusion = require(Shared:WaitForChild("Fusion"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local TeamRules = require(Shared:WaitForChild("TeamRules"))
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local Thumb = require(script.Parent:WaitForChild("Thumb"))
 
 local player = Players.LocalPlayer
@@ -109,7 +110,7 @@ chainText.TextColor3 = Color3.fromHex("FFCF4A")
 chainText.Parent = screen
 local chainShown = 0
 ;(Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(d: any)
-	if type(d) ~= "table" then
+	if not LobbyShow.InMatch or type(d) ~= "table" then
 		return
 	end
 	chainShown += 1
@@ -151,7 +152,7 @@ end
 
 local popped = 0
 ;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
-	if kind ~= "TeamCast" then
+	if not LobbyShow.InMatch or kind ~= "TeamCast" then
 		return
 	end
 	popped += 1
@@ -364,12 +365,13 @@ local function showResults(rows: { any }?)
 end
 
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
-	showResults(p.Results)
 	if type(p) ~= "table" then
 		return
 	end
-	local on = p.State == "Playing" and p.Team == true and type(p.Players) == "table"
+	showResults(p.Results)
+	local on = p.State == "Playing" and p.Team == true and not p.Spectating and type(p.Players) == "table"
 	list.Visible = on
+	list.Position = UDim2.fromOffset(18, p.Heal and 208 or 160) -- below the combo, and below the heal gauge while there is one
 	showNext(on and p.UpNext or {})
 	if on then
 		showCall(p)

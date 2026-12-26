@@ -74,7 +74,7 @@ local function run(c: Ctx, untilT: number, fn: (p: number, dt: number, t: number
 	while true do
 		local dt = RunService.RenderStepped:Wait()
 		if c.data.Stop then
-			error("stopped", 0) -- a preview was closed half way
+			error("stopped", 0) -- a preview was closed or the match left half way
 		end
 		local t = os.clock() - c.t0
 		local p = clamp((t - from) / span, 0, 1)
@@ -883,6 +883,7 @@ local function footing(x: number, z: number, scale: number): (number, { BasePart
 	return lift, glass
 end
 
+local playing: any = nil -- what the scene on stage was called with
 -- `team`: the balls of a fusion, { rig, part, heroId, at }, the first one being `rig`.
 function SkillShow.Play(data: any, rig: any, team: { any }?)
 	local hero = GameConfig.HeroById[data.HeroId]
@@ -894,6 +895,7 @@ function SkillShow.Play(data: any, rig: any, team: { any }?)
 		return
 	end
 	SkillShow.Active = true
+	playing = data
 	SkillShow.Skill = data.SkillId -- whose scene it is: the sword domain stays in its own caster's picture
 	Audio.Voice = SOUNDS_LIKE[team and data.Fusion.Id or data.SkillId or ""] or (team or not Fusion.LaterElementOf[data.HeroId]) and Fusion.ElementOf[data.HeroId] or nil
 	Audio.Duck(true)
@@ -1008,6 +1010,14 @@ function SkillShow.Play(data: any, rig: any, team: { any }?)
 	Audio.Voice = nil
 	Audio.Duck(false)
 	SkillShow.Active = false
+	playing = nil
+end
+
+-- Cuts the scene off: it cleans up after itself on its next frame.
+function SkillShow.Stop()
+	if playing then
+		playing.Stop = true
+	end
 end
 
 return SkillShow

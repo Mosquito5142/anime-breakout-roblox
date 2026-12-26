@@ -4,6 +4,7 @@
 -- A skill with a cutscene freezes the match for skill.CastTime while clients play it, then lands at HitAt.
 -- Solo that is every skill. In a team only R has one, and they queue up; Q and E land without stopping anybody.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Fusion = require(Shared:WaitForChild("Fusion"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Awakening = require(ReplicatedStorage.Shared:WaitForChild("Awakening"))
 local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
 local MatchClock = require(Shared:WaitForChild("MatchClock"))
 local TeamRules = require(Shared:WaitForChild("TeamRules"))
@@ -44,10 +46,13 @@ export type PlayerPaddleState = {
 	isDashing: boolean,
 	dashIFramesUntil: number,
 	dashCooldownUntil: number,
+	dashAllowance: number?,
+	lastInputAt: number?,
 	slowUntil: number,
 	stunUntil: number,
 	style: any,
 	heroId: string,
+	awakenLevel: number?, -- 0 .. 6, read from the save when the raid starts
 	hero: any,
 	paddlePart: BasePart?,
 	weaponModel: Model?,
@@ -76,6 +81,7 @@ type BlockObj = {
 	accentPart: BasePart?,
 	destroyed: boolean,
 	brittleUntil: number?,
+	brittleMult: number?, -- nil: x1.5. An awakened Snow Dance Soul Maiden: x1.75
 	bigBang: any?,
 	ward: boolean?, -- takes one hit for the block (LV3)
 	onBreak: (() -> ())?,
@@ -134,6 +140,14 @@ type BallObj = {
 	figure8: any?,
 	thunderVertical: any?,
 	orbitLoop: any?,
+	skillMult: number?, -- the awakening of whoever cast its form, for what the form does to the street
+	awWarp: any?, -- strikes once more when its form has run out, see HeroPowers.EndForm
+}
+
+local VALID_SKILL_SLOTS: { [string]: boolean } = {
+	Q = true,
+	E = true,
+	R = true,
 }
 
 local LEGACY_SKILL_KEY_MAP: { [string]: string } = {
@@ -241,9 +255,29 @@ function BreakoutEngine.new(playerStates: { [Player]: PlayerPaddleState }, callb
 	self.heldKeys = {} :: { [Player]: string } -- Q or E pressed during somebody's scene, used when it ends
 	self.landing = 0 -- quick casts between key and impact
 	self.fusion = TeamFusion.new(self) -- the F technique
+	self.watchers = {} :: { [Player]: boolean } -- people in the lobby who asked to look on, see MatchManager
 	self.fusionState = nil :: any -- what a pair's special left behind, see FusionSpecials
 
 	return self
+end
+
+-- Scenes, effects and warnings of the match go to the people in it. Never FireAllClients: the others on this server
+-- are standing in the lobby. Those who chose to watch get the effects and warnings, never a cutscene.
+function BreakoutEngine:FireMatch(remote: RemoteEvent, ...: any)
+	for player in pairs(self.playerStates) do
+		if player.Parent == Players then
+			remote:FireClient(player, ...)
+		end
+	end
+	if remote == Remotes.CutsceneEvent then
+		self.scene = (...) -- its name is all a watcher is told
+		return
+	end
+	for player in self.watchers do
+		if player.Parent == Players and not self.playerStates[player] then
+			remote:FireClient(player, ...)
+		end
+	end
 end
 
 function BreakoutEngine:FreezeForCutscene(duration: number): number
@@ -296,7 +330,7 @@ function BreakoutEngine:DeductHeart(amount: number)
 	self.hearts = math.max(0, self.hearts - amount)
 	self.combo = 0
 	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients("HeartLost", {
+	self:FireMatch(vfxEvent, "HeartLost", {
 		Hearts = self.hearts,
 		MaxHearts = self.maxHearts,
 	})
@@ -317,11 +351,11 @@ function BreakoutEngine:HealHeart(amount: number)
 	end
 	self.hearts = math.min(self.maxHearts, self.hearts + amount)
 	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients("HeartRestored", {
+	self:FireMatch(vfxEvent, "HeartRestored", {
 		Hearts = self.hearts,
 		MaxHearts = self.maxHearts,
 	})
-	vfxEvent:FireAllClients("Power", {
+	self:FireMatch(vfxEvent, "Power", {
 		Kind = "ring",
 		Position = Vector3.new(self.arenaOrigin.X, self.arenaOrigin.Y + 2, self.arenaOrigin.Z),
 		Radius = 18,
@@ -394,6 +428,7 @@ function BreakoutEngine:ClearBallTransform(ball: BallObj)
 	ball.figure8 = nil
 	ball.thunderVertical = nil
 	ball.bladeDance = nil
+	ball.skillMult, ball.awWarp, ball.awPush, ball.awLaugh, ball.awShock = nil, nil, nil, nil, nil
 	ball.radius = ball.baseRadius
 	ball.part:SetAttribute("Mode", "")
 
@@ -461,6 +496,10 @@ function BreakoutEngine:CreateBlock(typeId: string, x: number, z: number, mesh: 
 		part:SetAttribute("MaxHP", cfg.MaxHP)
 	else
 		part = src:Clone()
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
 	end
 	part.Name = string.format("Block_%s_%d", typeId, self.nextBlockId)
 	part.CastShadow = not cfg.Actor
@@ -470,6 +509,10 @@ function BreakoutEngine:CreateBlock(typeId: string, x: number, z: number, mesh: 
 	if glowSrc then
 		local glow = glowSrc:Clone() :: BasePart
 		glow.Name = "Accent"
+		glow.Anchored = true
+		glow.CanCollide = false
+		glow.CanTouch = false
+		glow.CanQuery = false
 		glow.CFrame = part.CFrame
 		glow.Parent = part
 		accent = glow
@@ -681,6 +724,9 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 		part:SetAttribute("OwnerId", owner.UserId)
 		part:SetAttribute("OwnerName", owner.DisplayName)
 		part:SetAttribute("Seat", ownerState.seat)
+		if not isClone then
+			part:SetAttribute("Awaken", ownerState.awakenLevel or 0)
+		end
 	end
 
 	part.Parent = self.ballsFolder
@@ -856,8 +902,9 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 
 	-- บล็อกเปราะ (SnowMaiden Q/E/R): รับดาเมจจากทุกแหล่ง x1.5 (ทำงานร่วมกับ frozen ได้ไม่ชนกัน)
 	if block.brittleUntil and self.clock:Now() < block.brittleUntil then
-		damage *= 1.5
+		damage *= block.brittleMult or 1.5
 	end
+	damage = HeroPowers.MarkedHit(self, block, damage)
 
 	block.hp -= damage
 	if kind == "Armored" and FusionSpecials.IsCracked(self, block) then
@@ -893,7 +940,7 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 		end
 
 		local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-		vfxEvent:FireAllClients("BlockBreak", {
+		self:FireMatch(vfxEvent, "BlockBreak", {
 			Position = worldPos,
 			Color = cfg.Color,
 			Damage = damage,
@@ -934,7 +981,7 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 			block.part:SetAttribute("HP", block.hp)
 		end
 		local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-		vfxEvent:FireAllClients("BlockHit", {
+		self:FireMatch(vfxEvent, "BlockHit", {
 			Position = worldPos,
 			Color = cfg.AccentColor,
 			Damage = damage,
@@ -942,13 +989,15 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 	end
 end
 
-function BreakoutEngine:TriggerBalloonShockwave(ball: BallObj)
+-- `at`: the block it goes out from; without one, the ball
+function BreakoutEngine:TriggerBalloonShockwave(ball: BallObj, at: BlockObj?)
+	local cx, cz = at and at.x or ball.x, at and at.z or ball.z
 	local shockRadius = ball.transformRadius > 0 and ball.transformRadius or 11
 	local shockSq = shockRadius * shockRadius
-	local worldPos = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
+	local worldPos = Vector3.new(self.arenaOrigin.X + cx, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + cz)
 
 	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients("InflatedGiantForm", {
+	self:FireMatch(vfxEvent, "InflatedGiantForm", {
 		Position = worldPos,
 		Radius = shockRadius,
 		Color = ball.transformColor or Color3.fromRGB(255, 230, 120),
@@ -956,10 +1005,10 @@ function BreakoutEngine:TriggerBalloonShockwave(ball: BallObj)
 
 	for _, other in ipairs(self.blocks) do
 		if not other.destroyed then
-			local dx = other.x - ball.x
-			local dz = other.z - ball.z
+			local dx = other.x - cx
+			local dz = other.z - cz
 			if (dx * dx + dz * dz) <= shockSq then
-				self:DamageBlock(other, 2, ball.lastHitBy, true)
+				self:DamageBlock(other, HeroPowers.Share(2, ball.skillMult or 1), ball.lastHitBy, true)
 				if not self.running then
 					return
 				end
@@ -967,11 +1016,13 @@ function BreakoutEngine:TriggerBalloonShockwave(ball: BallObj)
 		end
 	end
 
+	HeroPowers.ShockPush(self, ball, shockRadius)
+
 	local bossCfg = GameConfig.Boss.ShadowShogun
-	local bdx = (bossCfg.Position.X - self.arenaOrigin.X) - ball.x
-	local bdz = (bossCfg.Position.Z - self.arenaOrigin.Z) - ball.z
+	local bdx = (bossCfg.Position.X - self.arenaOrigin.X) - cx
+	local bdz = (bossCfg.Position.Z - self.arenaOrigin.Z) - cz
 	if (bdx * bdx + bdz * bdz) <= (shockRadius + 8) * (shockRadius + 8) then
-		self.callbacks.onBossDamaged(45, ball.lastHitBy, worldPos)
+		self.callbacks.onBossDamaged(math.floor(45 * (ball.skillMult or 1) + 0.5), ball.lastHitBy, worldPos)
 	end
 end
 
@@ -979,6 +1030,9 @@ end
 function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): boolean
 	local team = self.rules.Team
 	if not self.running or (self:IsFrozen() and not team) then
+		return false
+	end
+	if type(skillKeyOrId) ~= "string" or not VALID_SKILL_SLOTS[skillKeyOrId] then
 		return false
 	end
 	local pState = self.playerStates[player]
@@ -1000,7 +1054,8 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 		return false
 	end
 
-	if pState.energy < skill.Cost then
+	local cost = self:SkillCost(player, skill)
+	if pState.energy < cost then
 		return false
 	end
 	local primaryBall = self:GetPrimaryBall(player)
@@ -1010,7 +1065,7 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 	if team and skill.Key == "R" and not self.queue:Add(player, skill) then
 		return false
 	end
-	pState.energy -= skill.Cost
+	pState.energy -= cost
 	if skill.Key == "R" and self.callbacks.onCount then
 		self.callbacks.onCount(player, "casts")
 	end
@@ -1022,10 +1077,16 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 	return true
 end
 
+-- what this player pays: an awakened hero may cast for less
+function BreakoutEngine:SkillCost(player: Player, skill: any): number
+	local pState = self.playerStates[player]
+	return pState and Awakening.SkillCost(pState.heroId or "", pState.awakenLevel or 0, skill) or skill.Cost
+end
+
 function BreakoutEngine:Refund(player: Player, skill: any)
 	local pState = self.playerStates[player]
 	if pState then
-		pState.energy = math.min(GameConfig.ENERGY_MAX, pState.energy + skill.Cost)
+		pState.energy = math.min(GameConfig.ENERGY_MAX, pState.energy + self:SkillCost(player, skill))
 	end
 end
 
@@ -1033,14 +1094,14 @@ end
 function BreakoutEngine:QuickCast(player: Player, skill: any, ball: BallObj)
 	local pState = self.playerStates[player]
 	local color: Color3 = skill.Color or pState.hero.Color
-	;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("TeamCast", {
+	self:FireMatch(Remotes.VFXEvent, "TeamCast", HeroPowers.Mark(self, player, {
 		Position = ball.part.Position,
 		BallId = ball.id,
 		Color = color,
 		HeroId = pState.hero.Id,
 		Seat = pState.seat,
 		Name = skill.Name,
-	})
+	}))
 	self.landing += 1
 	self.clock:After(QUICK_CAST, function()
 		self.landing -= 1
@@ -1123,7 +1184,7 @@ function BreakoutEngine:PlayScene(player: Player, skill: any, primaryBall: BallO
 	local aimX, aimZ = HeroPowers.Aim(self)
 	local castId = self:FreezeForCutscene(castTime)
 
-	cutsceneEvent:FireAllClients({
+	self:FireMatch(cutsceneEvent, HeroPowers.Mark(self, player, {
 		HeroId = hero.Id,
 		HeroName = hero.Name,
 		SkillKey = skill.Key,
@@ -1144,7 +1205,7 @@ function BreakoutEngine:PlayScene(player: Player, skill: any, primaryBall: BallO
 		UserId = player.UserId,
 		Chain = chain,
 		Mimic = source ~= nil or nil,
-	})
+	}))
 
 	self.clock:After(hitAt, function()
 		if self.running then
@@ -1231,7 +1292,7 @@ function BreakoutEngine:StepSingularities(now: number, dt: number)
 						self:UpdateBlockCFrame(block)
 					end
 					if crush and dist <= 3.6 then
-						self:DamageBlock(block, 2, s.owner, true)
+						self:DamageBlock(block, HeroPowers.Share(2, s.mult or 1), s.owner, true)
 						if not self.running then
 							return
 						end
@@ -1258,7 +1319,7 @@ function BreakoutEngine:PassGate(ball: BallObj, now: number): boolean
 		if (ball.x - g.x) ^ 2 + (ball.z - g.z) ^ 2 < r * r then
 			local out = self.portals[3 - i]
 			ball.x, ball.z, ball.gateAt, ball.heldUntil = out.x, out.z, now, now + GATE_HOLD
-			;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("GatePass", { From = i, BallId = ball.id })
+			self:FireMatch(Remotes.VFXEvent, "GatePass", { From = i, BallId = ball.id })
 			return true
 		end
 	end
@@ -1295,7 +1356,7 @@ function BreakoutEngine:StepBallTransformAura(ball: BallObj, now: number, simDt:
 					local dx = block.x - ball.x
 					local dz = block.z - ball.z
 					if (dx * dx + dz * dz) <= vortexSq then
-						self:DamageBlock(block, 1, ball.lastHitBy, false)
+						self:DamageBlock(block, HeroPowers.Share(1, ball.skillMult or 1), ball.lastHitBy, false)
 						if not self.running then
 							return
 						end
@@ -1307,7 +1368,7 @@ function BreakoutEngine:StepBallTransformAura(ball: BallObj, now: number, simDt:
 			local bdx = (bossCfg.Position.X - self.arenaOrigin.X) - ball.x
 			local bdz = (bossCfg.Position.Z - self.arenaOrigin.Z) - ball.z
 			if (bdx * bdx + bdz * bdz) <= (vortexR + 8) * (vortexR + 8) then
-				self.callbacks.onBossDamaged(22, ball.lastHitBy, worldPos)
+				self.callbacks.onBossDamaged(math.floor(22 * (ball.skillMult or 1) + 0.5), ball.lastHitBy, worldPos)
 				if not self.running then
 					return
 				end
@@ -1377,6 +1438,7 @@ function BreakoutEngine:Step(dt: number)
 		self.gaugeMuted = ball.noTeamGauge == true
 
 		if ball.expiresAt and now >= ball.expiresAt then
+			HeroPowers.CloneExpired(self, ball)
 			ball.part:Destroy()
 			table.remove(self.balls, i)
 			continue
@@ -1384,7 +1446,7 @@ function BreakoutEngine:Step(dt: number)
 
 		-- Expire active ball transformation
 		if ball.transformBehavior and ball.transformUntil > 0 and now >= ball.transformUntil then
-			self:ClearBallTransform(ball)
+			HeroPowers.EndForm(self, ball)
 		end
 
 		-- Held in the gate it has come out of, so that everybody sees where it is before it flies on
@@ -1421,13 +1483,13 @@ function BreakoutEngine:Step(dt: number)
 
 		local isSupercharged = now < ball.superchargedUntil
 		local inSurgeonDome = HeroPowers.GetSurgeonDome and HeroPowers.GetSurgeonDome(self, ball) ~= nil or false
-		local swapSpeedMult = (ball.swapBoostUntil and now < ball.swapBoostUntil) and 1.25 or 1.0
+		local swapSpeedMult = (ball.swapBoostUntil and now < ball.swapBoostUntil) and (ball.swapBoost or 1.25) or 1.0
 		local domeSpeedMult = inSurgeonDome and 1.45 or 1.0
 		-- a fusion's team buff, on top of whatever else already strengthens this ball
 		local boosts = (isSupercharged and GameConfig.ALLEY_OOP_DMG_MULT or 1) * (ball.fireBuffUntil and now < ball.fireBuffUntil and 1.25 or 1)
 		local teamDmg = FusionSpecials.GetTeamBallDmgMult(self, boosts)
 		local targetSpeed = math.min(ball.speed + self.pace, self.rules.BallMax) * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult * swapSpeedMult * domeSpeedMult * FusionSpecials.GetBallSpeedMult(self, ball)
-		targetSpeed = math.min(targetSpeed, self.rules.BallMax * (inSurgeonDome and 1.45 or 1.25))
+		targetSpeed = math.min(targetSpeed, self.rules.BallMax * (inSurgeonDome and 1.45 or math.max(1.25, swapSpeedMult)))
 
 		local curMag = math.sqrt(ball.vx * ball.vx + ball.vz * ball.vz)
 		if curMag > 0.001 then
@@ -1498,7 +1560,9 @@ function BreakoutEngine:Step(dt: number)
 					return
 				end
 				if ball.transformBehavior == "InflatedGiantForm" then
-					self:TriggerBalloonShockwave(ball)
+					if not ball.awLaugh then
+						self:TriggerBalloonShockwave(ball)
+					end
 					if not self.running then
 						return
 					end
@@ -1506,7 +1570,7 @@ function BreakoutEngine:Step(dt: number)
 					ball.transformHitsLeft -= 1
 					self:SnapBallTowardBoss(ball, 1.25)
 					local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-					vfxEvent:FireAllClients("StretchPunchChain", {
+					self:FireMatch(vfxEvent, "StretchPunchChain", {
 							BallId = ball.id,
 						Position = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z),
 						Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
@@ -1595,14 +1659,14 @@ function BreakoutEngine:Step(dt: number)
 							if self.callbacks.onPass and ownerState then
 								self.callbacks.onPass(player, math.abs(ownerState.x - ball.x))
 							end
-							vfxEvent:FireAllClients("AlleyOop", {
+							self:FireMatch(vfxEvent, "AlleyOop", {
 								BallId = ball.id,
 								Position = hitWorldPos,
 								Color = seatColor,
 								PlayerName = player.Name,
 							})
 						elseif not ball.isClone then
-							vfxEvent:FireAllClients("PaddleBounce", {
+							self:FireMatch(vfxEvent, "PaddleBounce", {
 								BallId = ball.id,
 								Position = hitWorldPos,
 								HeroId = ball.part:GetAttribute("Hero"),
@@ -1619,7 +1683,7 @@ function BreakoutEngine:Step(dt: number)
 						elseif ball.transformBehavior == "StretchPunchChain" and ball.transformHitsLeft > 0 then
 							ball.transformHitsLeft -= 1
 							self:SnapBallTowardBoss(ball, 1.25)
-							vfxEvent:FireAllClients("StretchPunchChain", {
+							self:FireMatch(vfxEvent, "StretchPunchChain", {
 							BallId = ball.id,
 								Position = hitWorldPos,
 								Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
@@ -1665,7 +1729,7 @@ function BreakoutEngine:Step(dt: number)
 								if ball.fireBuffUntil and now < ball.fireBuffUntil then
 									pierceDmg = pierceDmg * 1.25
 								end
-								pierceDmg = pierceDmg * teamDmg + FusionSpecials.GetBallDamageBonus(self, block, ball)
+								pierceDmg = pierceDmg * teamDmg * HeroPowers.BallHitMult(self, ball) + FusionSpecials.GetBallDamageBonus(self, block, ball)
 								self._antiMagicHit = ball.antiMagicUntil ~= nil and now < ball.antiMagicUntil
 								self.slicing = ball.transformBehavior ~= nil
 								if not FusionSpecials.KeepHit(self, block, pierceDmg, ball.lastHitBy) then
@@ -1679,7 +1743,7 @@ function BreakoutEngine:Step(dt: number)
 								end
 
 								if ball.transformBehavior == "PhantomNineBlades" and not ball.isClone then
-									(Remotes.VFXEvent :: RemoteEvent):FireAllClients(ball.transformVfx or "BandanaDashSlash", {
+									self:FireMatch(Remotes.VFXEvent, ball.transformVfx or "BandanaDashSlash", {
 										BallId = ball.id,
 										Position = Vector3.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z),
 										Color = ball.transformColor,
@@ -1687,7 +1751,7 @@ function BreakoutEngine:Step(dt: number)
 								elseif ball.transformBehavior == "BandanaDashSlash" then
 									ball.transformHitsLeft -= 1
 									local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-									vfxEvent:FireAllClients(ball.transformVfx or "BandanaDashSlash", {
+									self:FireMatch(vfxEvent, ball.transformVfx or "BandanaDashSlash", {
 										BallId = ball.id,
 										Position = Vector3.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z),
 										Color = ball.transformColor or Color3.fromRGB(45, 225, 115),
@@ -1695,7 +1759,7 @@ function BreakoutEngine:Step(dt: number)
 									if ball.transformHitsLeft > 0 then
 										self:SnapBallTowardBoss(ball, 1.75)
 									else
-										self:ClearBallTransform(ball)
+										HeroPowers.EndForm(self, ball)
 									end
 								end
 							end
@@ -1720,7 +1784,7 @@ function BreakoutEngine:Step(dt: number)
 							if ball.fireBuffUntil and now < ball.fireBuffUntil then
 								dmg = dmg * 1.25
 							end
-							dmg = dmg * teamDmg + FusionSpecials.GetBallDamageBonus(self, block, ball)
+							dmg = dmg * teamDmg * HeroPowers.BallHitMult(self, ball) + FusionSpecials.GetBallDamageBonus(self, block, ball)
 							self._antiMagicHit = ball.antiMagicUntil ~= nil and now < ball.antiMagicUntil
 							if not FusionSpecials.KeepHit(self, block, dmg, ball.lastHitBy) then
 								self:DamageBlock(block, dmg, ball.lastHitBy, false)
@@ -1732,7 +1796,7 @@ function BreakoutEngine:Step(dt: number)
 							end
 
 							if ball.transformBehavior == "InflatedGiantForm" then
-								self:TriggerBalloonShockwave(ball)
+								self:TriggerBalloonShockwave(ball, ball.awLaugh and block or nil)
 								if not self.running then
 									return
 								end
@@ -1740,7 +1804,7 @@ function BreakoutEngine:Step(dt: number)
 								ball.transformHitsLeft -= 1
 								self:SnapBallTowardBoss(ball, 1.25)
 								local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-								vfxEvent:FireAllClients("StretchPunchChain", {
+								self:FireMatch(vfxEvent, "StretchPunchChain", {
 							BallId = ball.id,
 									Position = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z),
 									Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
@@ -1767,7 +1831,7 @@ function BreakoutEngine:Step(dt: number)
 			)
 			if hitBoss then
 				-- piercing goes through blocks, not through him: inside, it would hit again and again
-				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "PhantomNineBlades" then
+				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "PhantomNineBlades" or ball.transformBehavior == "CrimsonPowerSurge" then
 					ball.steerAt = now + 0.4 -- let the rebound breathe before homing again
 					local overlapX = (bossHalfW + ball.radius) - math.abs(ball.x - bossLocalX)
 					local overlapZ = (bossHalfD + ball.radius) - math.abs(ball.z - bossLocalZ)
@@ -1811,7 +1875,7 @@ function BreakoutEngine:Step(dt: number)
 						ball.polearmBossBonus = math.floor((ball.polearmBossBonus or 0) * 0.6)
 					end
 					local vulnMult = HeroPowers.GetBossVulnMult and HeroPowers.GetBossVulnMult(self) or 1.0
-					dmg *= teamDmg * FusionSpecials.GetBossDamageMult(self, false) * vulnMult
+					dmg *= teamDmg * FusionSpecials.GetBossDamageMult(self, false) * vulnMult * HeroPowers.BallHitMult(self, ball)
 					dmg = math.max(8, math.floor(dmg + 0.5))
 
 					self.combo += 1
@@ -1826,7 +1890,7 @@ function BreakoutEngine:Step(dt: number)
 					local hitPos = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
 					if isCrit then
 						local vfxCrit = Remotes.VFXEvent :: RemoteEvent
-						vfxCrit:FireAllClients("Power", {
+						self:FireMatch(vfxCrit, "Power", {
 							Kind = "ring",
 							Position = hitPos,
 							Radius = 6.5,
@@ -1844,15 +1908,17 @@ function BreakoutEngine:Step(dt: number)
 					FusionSpecials.OnBossHit(self, ball, hitPos)
 
 					if ball.transformBehavior == "InflatedGiantForm" then
-						self:TriggerBalloonShockwave(ball)
+						if not ball.awLaugh then
+							self:TriggerBalloonShockwave(ball)
+						end
 						if not self.running then
 							return
 						end
 					elseif ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "StretchPunchChain" then
 						ball.transformHitsLeft -= 1
-						;(Remotes.VFXEvent :: RemoteEvent):FireAllClients(ball.transformVfx or ball.transformBehavior, { BallId = ball.id, Position = hitPos, Color = ball.transformColor })
+						self:FireMatch(Remotes.VFXEvent, ball.transformVfx or ball.transformBehavior, { BallId = ball.id, Position = hitPos, Color = ball.transformColor })
 						if ball.transformHitsLeft <= 0 then
-							self:ClearBallTransform(ball)
+							HeroPowers.EndForm(self, ball)
 						end
 					end
 				end

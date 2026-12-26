@@ -673,6 +673,7 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 		keep(c, { Destroy = function()
 			rig.Render = nil
+			if rig.gone then return end -- the match ended inside the scene and took the ball along
 			rig.model.Parent = FX.Folder
 			for _, k in OFF do rig:_show(k, true) end
 		end })

@@ -38,7 +38,11 @@ end
 
 -- 12500 -> "12,500"
 function Stages.Points(score: number): string
-	local s = tostring(math.floor(score)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	local n = tonumber(score) or 0
+	if n ~= n or n == math.huge or n == -math.huge then
+		n = 0
+	end
+	local s = tostring(math.max(0, math.floor(n))):reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	return (s:gsub("^,", ""))
 end
 

@@ -50,6 +50,9 @@ local function show(a: string, b: string)
 end
 
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
+	if type(p) ~= "table" then
+		return
+	end
 	if p.Travelling == "Raid" then
 		show("กำลังพาทีมไปสนาม", "สนามนี้มีแค่ทีมของคุณ")
 	elseif p.Travelling == "Home" then

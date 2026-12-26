@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Daily = require(Shared:WaitForChild("Daily"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 
 local INK, CARD, EDGE = Color3.fromRGB(18, 13, 28), Color3.fromRGB(44, 36, 64), Color3.fromRGB(94, 82, 124)
@@ -41,22 +42,33 @@ end
 local function scaled(o: GuiObject, w: number, h: number, most: number)
 	local s = Instance.new("UIScale")
 	s.Parent = o
-	local cam = Workspace.CurrentCamera
-	local function fit()
-		local v = cam.ViewportSize
-		s.Scale = math.clamp(math.min(v.X * 0.94 / w, v.Y * 0.9 / h), 0.5, most)
+	local function bind(cam: Camera)
+		local function fit()
+			local v = cam.ViewportSize
+			s.Scale = math.clamp(math.min(v.X * 0.94 / w, v.Y * 0.9 / h), 0.5, most)
+		end
+		cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+		fit()
 	end
-	cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
-	fit()
+	if Workspace.CurrentCamera then
+		bind(Workspace.CurrentCamera)
+	else
+		task.spawn(function()
+			while not Workspace.CurrentCamera do
+				Workspace:GetPropertyChangedSignal("CurrentCamera"):Wait()
+			end
+			bind(Workspace.CurrentCamera)
+		end)
+	end
 end
 
-local open = Instance.new("TextButton")
-open.Name, open.AutoButtonColor, open.Position, open.Size = "Open", false, UDim2.fromOffset(16, 72), UDim2.fromOffset(150, 44)
-open.BackgroundColor3, open.BackgroundTransparency = INK, 0.1
-open.Font, open.TextSize, open.TextColor3, open.Text = Enum.Font.GothamBold, 17, SIGN, "เควสวันนี้"
-open.Parent = gui
-round(open, 14, EDGE)
+local openHolder, open, openWord = HudIcons.Button(gui, "Open", Color3.fromHex("FF8A3D"), "เควส")
+HudIcons.Draw(open, "Quest")
 LobbyShow.Juice(open)
+HudIcons.OnResize(function()
+	openHolder.Position = UDim2.fromOffset(20, HudIcons.LeftTop())
+	HudIcons.Fit(openHolder).Scale = HudIcons.Scale()
+end)
 
 local HEIGHT = 58 + 5 * ROW + 48
 local panel = Instance.new("Frame")
@@ -117,7 +129,8 @@ local function refresh()
 	end
 	show(rows[#list + 1], "ทำเควสครบทุกอย่าง", done, #list, Daily.BONUS)
 	quota.Text = `เงินจากการเล่นด่านวันนี้  {day.Earned}/{Daily.MATCH_CAP}`
-	open.Text = done >= #list and "เควสครบแล้ว" or `เควสวันนี้ {done}/{#list}`
+	openWord.Text = `เควส {done}/{#list}`
+	openWord.TextColor3 = done >= #list and DONE or TEXT
 end
 
 local state = ""

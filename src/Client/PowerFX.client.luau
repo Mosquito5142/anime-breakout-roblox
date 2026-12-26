@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
@@ -225,7 +226,7 @@ function kinds.prop(at, color, d)
 		if p:IsA("MeshPart") then
 			p.TextureID = ""
 		end
-		p.Color, p.Material = d.Tint, d.Glow and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		p.Color, p.Material = d.Tint, Enum.Material.SmoothPlastic
 	end
 	p.Parent = FX.Folder
 	local turn = d.Flip and FX.FLIP or CFrame.new()
@@ -728,7 +729,7 @@ local function phantomTimeStop(at: Vector3, dur: number)
 	while SkillShow.Active and os.clock() - waited < 2.5 do
 		task.wait()
 	end
-	if mine ~= phantomStop then
+	if mine ~= phantomStop or not (LobbyShow.InMatch or CameraRig.Preview) then
 		return
 	end
 	local Lighting = game:GetService("Lighting")
@@ -3276,7 +3277,7 @@ do
 		stops += 1
 		local mine = stops
 		sceneOver(2.5)
-		if mine ~= stops then return end
+		if mine ~= stops or not (LobbyShow.InMatch or CameraRig.Preview) then return end
 		local Lighting = game:GetService("Lighting")
 		local old = Lighting:FindFirstChild("TimeStopFX")
 		if old then old:Destroy() end
@@ -3424,22 +3425,6 @@ do
 		for i = 1, n do list[i] = solid(m, color) end
 		return list
 	end
-	-- a line along f(u), as far as `to`
-	local function draw(list: { Part }, f: (number) -> Vector3, w: number, to: number)
-		if w < 0.02 or to < 0.01 then
-			for _, p in list do p.CFrame = AWAY end
-			return
-		end
-		local a = f(0)
-		for i, p in list do
-			local b = f(to * i / #list)
-			span(p, a, b, w, 0.1)
-			a = b
-		end
-	end
-	local function ringPath(at: Vector3, r: number, turn: number): (number) -> Vector3
-		return function(u) return at + V(math.cos(u * TAU + turn) * r, 0, math.sin(u * TAU + turn) * r) end
-	end
 	local function his(tint: string, fn: any, shared: any): any
 		return function(at, c, d)
 			if c:ToHex() == tint then fn(at, c, d) else shared(at, c, d) end
@@ -3499,73 +3484,12 @@ do
 		FX.Shake(0.6)
 	end, kinds.warp)
 
-	local rooms = 0
-	local RINGS = { 0.3, 0.52, 0.92 }
-	local HIGHER = { 0.44, 0.86, 1.2 } -- the level rings on the wall of the dome, as angles
-	local TALL = 1.4
-	function kinds.piercezone(at, _, d) -- E and R: his theatre stands round the boss for as long as it works
-		local r, dur = d.Radius or 16, d.Duration or 6
-		rooms += 1
-		local mine = rooms
-		local c = up(at, 0)
-		-- see-through skin and floor, pale lines, and the seals: mint is what heals
-		local m, lit, heal, lilac = group(dur + 0.5, nil, nil, GRID), group(dur + 0.5, GRID, 0.1), group(dur + 0.5, MINT, 0.08, INKY), group(dur + 0.5, ZONE, 0.1, INKY)
-		local skin, plan = solid(m, ZONE, 0.86), solid(m, DEEP, 0.76)
-		local round = Instance.new("SpecialMesh")
-		round.MeshType, round.Parent = Enum.MeshType.Sphere, skin
-		plan.Shape = Enum.PartType.Cylinder
-		local rim, lines, wall = strokes(lit, 44, GRID), {}, {}
-		for i = 1, #RINGS do lines[i] = strokes(lit, 32, i == 2 and GRID or ZONE) end
-		for i = 1, #HIGHER do wall[i] = strokes(lit, 32, GRID) end
-		local beatRing = strokes(heal, 36, MINT)
-		local ticks, seals, badges = {}, {}, {}
-		for i = 1, 12 do ticks[i] = strokes(lit, 1, GRID) end
-		for i = 1, 8 do seals[i] = plus(i % 2 == 0 and lilac or heal, i % 2 == 0 and ZONE or MINT) end
-		for i = 1, 6 do badges[i] = plus(i % 2 == 0 and lilac or heal, i % 2 == 0 and ZONE or MINT) end
-		play(dur, function(_, t)
-			local on = not SkillShow.Active and mine == rooms
-			for _, q in { m, lit, heal, lilac } do
-				q.Parent = on and FX.Folder or nil -- never in the picture of somebody's cutscene
-			end
-			if not on then
-				return
-			end
-			local shut = math.clamp((t - dur + 0.35) / 0.35, 0, 1)
-			local s = r * (1 - shut * shut)
-			local z = s / 16
-			-- a heart: two beats, then rest
-			local b = (t * 1.35) % 1
-			local beat = math.max(0, 1 - b * 6, 0.7 * (1 - math.abs(b - 0.26) * 9))
-			skin.Size, skin.CFrame = V(s * 2, s * 2 * TALL, s * 2), CFrame.new(c)
-			plan.Size, plan.CFrame = V(0.06, s * 2, s * 2), CFrame.new(c + V(0, 0.12, 0)) * A(0, 0, math.pi / 2)
-			draw(rim, ringPath(c + V(0, 0.25, 0), s, 0), 0.46 + 0.14 * beat, 1)
-			for i, q in lines do
-				draw(q, ringPath(c + V(0, 0.2, 0), s * RINGS[i], t * (i % 2 == 0 and -0.6 or 0.6)), i == 3 and 0.24 or 0.16, 1)
-			end
-			for i, q in wall do
-				draw(q, ringPath(c + V(0, math.sin(HIGHER[i]) * s * TALL, 0), s * math.cos(HIGHER[i]), 0), 0.17, 1)
-			end
-			draw(beatRing, ringPath(c + V(0, 0.3, 0), s * (0.1 + 0.9 * (1 - (1 - b) ^ 2)), 0), 0.6 * z * (1 - b), 1)
-			for i, q in ticks do
-				local w = t * 0.7 + i * TAU / 12
-				local dir = V(math.cos(w), 0, math.sin(w))
-				draw(q, function(u) return c + V(0, 0.27, 0) + dir * s * (0.95 + u * (i % 3 == 0 and 0.13 or 0.07)) end, i % 3 == 0 and 0.42 or 0.24, 1)
-			end
-			for i, q in seals do
-				local w = t * 0.7 + (i + 0.5) * TAU / 8
-				q(CFrame.new(c + V(math.cos(w) * s * 0.79, 0.36, math.sin(w) * s * 0.79)) * A(0, -w, 0), (i % 2 == 0 and 1.6 or 2.5) * z * (1 + 0.3 * beat), (i % 2 == 0 and 0.5 or 0.8) * z)
-			end
-			for i, q in badges do
-				local w, high = i * TAU / 6 - t * 0.55, 0.5
-				local dir = V(math.cos(w) * math.cos(high), math.sin(high) * TALL, math.sin(w) * math.cos(high))
-				local o = c + dir * s * 1.01
-				q(CFrame.lookAt(o, o + V(dir.X, dir.Y / TALL / TALL, dir.Z)) * A(math.pi / 2, 0, 0), 2.3 * z * (1 + 0.3 * beat), 0.7 * z)
-			end
-		end, function()
-			for _, q in { m, lit, heal, lilac } do
-				q:Destroy()
-			end
-		end)
+	local SurgeonDome = require(script.Parent:WaitForChild("SurgeonDome"))
+	function kinds.piercezone(at, _, d) -- E and R: only the moment it opens. The dome itself follows the server's time, see SurgeonDome
+		local r, c = d.Radius or 16, up(at, 0)
+		if CameraRig.Preview then
+			SurgeonDome.Practice(c, r, d.Duration or 6)
+		end
 		if not SkillShow.Active then
 			hoop(c + V(0, 0.4, 0), 1, r, GRID, 0.4)
 			hoop(c + V(0, 0.55, 0), 1, r * 0.8, MINT, 0.45)
@@ -4113,17 +4037,6 @@ do
 		end)
 	end
 
-	-- other heroes' areas that stay on the road take their place in the order
-	local piercezone = kinds.piercezone
-	function kinds.piercezone(at, color, d)
-		local a: Area = { list = born(function() piercezone(at, color, d) end), was = {} }
-		if #a.list == 0 then
-			return
-		end
-		newestArea(a)
-		task.delay((d.Duration or 6) + 0.05, dropArea, a)
-	end
-
 	-- a copied technique wears a breath of the curse
 	local function cursed(q: Color3): Color3
 		local _, _, v = q:ToHSV()
@@ -4388,7 +4301,7 @@ end
 
 FX.Powers = kinds; -- the skill preview plays them directly
 (Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
-	if kind == "Power" and kinds[d.Kind] and not CameraRig.Preview then
+	if kind == "Power" and LobbyShow.InMatch and kinds[d.Kind] and not CameraRig.Preview then
 		kinds[d.Kind](d.Position, d.Color, d)
 	end
 end)

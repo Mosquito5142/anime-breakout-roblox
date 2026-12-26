@@ -91,10 +91,16 @@ end
 -- Native Roblox mobile thumbstick (ControlModule) so mobile players steer with their familiar joystick
 local controlModule: any = nil
 task.spawn(function()
-	local ok, pm = pcall(function()
-		return require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
-	end)
-	if ok and pm and pm.GetControls then
+	local ps = localPlayer:WaitForChild("PlayerScripts", 10)
+	if not ps then
+		return
+	end
+	local mod = ps:WaitForChild("PlayerModule", 10)
+	if not mod or not mod:IsA("ModuleScript") then
+		return
+	end
+	local ok, pm = pcall(require, mod)
+	if ok and type(pm) == "table" and type(pm.GetControls) == "function" then
 		controlModule = pm:GetControls()
 	end
 end)
@@ -339,7 +345,7 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 
 	local state = payload.state or payload.State
 	if type(state) == "string" then
-		if state == "Playing" then
+		if state == "Playing" and not payload.Spectating then
 			enterArenaMode()
 		elseif state == "Lobby" or state == "Queue" then
 			exitArenaMode()
@@ -383,7 +389,7 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 end)
 
 ;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
-	if kind == "Power" and type(d) == "table" and d.Kind == "speedbuff" then
+	if isInArena and kind == "Power" and type(d) == "table" and d.Kind == "speedbuff" then
 		speedBuffUntil = math.max(speedBuffUntil, os.clock() + (tonumber(d.Duration) or 8))
 		speedBuffMult = tonumber(d.Mult) or 1.3
 	end

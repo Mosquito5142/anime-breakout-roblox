@@ -23,6 +23,9 @@ end
 
 -- One booking each. Returns false when the player already has one.
 function UltimateQueue.Add(self: any, player: Player, skill: any): boolean
+	if not player or not skill then
+		return false
+	end
 	for _, e in self.list do
 		if e.player == player then
 			return false
@@ -33,6 +36,14 @@ function UltimateQueue.Add(self: any, player: Player, skill: any): boolean
 end
 
 function UltimateQueue.AddTeam(self: any, team: { Player })
+	if type(team) ~= "table" or #team == 0 then
+		return
+	end
+	for _, e in self.list do
+		if e.team then
+			return
+		end
+	end
 	table.insert(self.list, { team = team })
 end
 

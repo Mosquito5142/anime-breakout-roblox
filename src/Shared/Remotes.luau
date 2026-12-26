@@ -22,6 +22,8 @@ local REMOTE_EVENTS = {
 	"Notice",
 	"TestEnergy",
 	"FusionVote",
+	"ToggleSpectate",
+	"LeaveMatch",
 }
 
 local REMOTE_FUNCTIONS = {
@@ -30,6 +32,9 @@ local REMOTE_FUNCTIONS = {
 	"RollHero",
 	"EquipBallStyle",
 	"EquipHero",
+	"AwakenHero",
+	"ConvertDupeToShards",
+	"SetBannerTarget",
 }
 
 local Remotes: { [string]: any } = {}

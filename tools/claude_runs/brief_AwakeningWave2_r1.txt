@@ -11,5 +11,9 @@ Awakening Wave 1 (`Awakening.WAVE = 1`) is deployed and verified. Now bump `Awak
 7. **CrimsonMoon** (Legendary): A1 +5%; A2 E wood serpent 8→10 segments; A3 +11% & E radius 4.6→5.4; A4 R 2nd meteor splits into 2 flanking boss (same total boss dmg split half); A5 +16% & R radius 14→16; A6 **จันทราสีเลือด**: after R, 3 mini meteors strike remaining block clusters (r=6, 3 dmg) + crimson moonlight aura.
 
 ## Rules & Verification
-- Studio == `src/` byte-for-byte, Zero-Neon, keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
-- Test all 7 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest confirming upgrades fire cleanly with 0 script errors & 0 leftover parts; capture A6 showcase frames in `tools/claude_runs/awakening_wave2/`, call `save_place`, log to `progress.md`.
+- **Awakening r2 rules (mandatory):**
+  - Keep zero coin costs, Common=24 / Rare=20, and HauntedSwordsman Developer Product untouched.
+  - Add all 7 Wave-2 heroes to the data-driven **`Client/AwakeningFX.luau`** progressive A1–A6 visual spectacle table (`LOOKS` + any A6 signature VFX) so every tier A1→A6 visibly escalates in cel-shaded Zero-Neon style!
+  - **DO NOT bloat `PowerFX.client.luau`** (already ~194KB / 200KB Studio limit) — put ALL new Wave-2 VFX in `Client/AwakeningFX.luau`!
+- Studio == `src/` byte-for-byte, Zero-Neon (ZERO `Enum.Material.Neon`), keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
+- Test all 7 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest confirming upgrades fire cleanly with 0 script errors & 0 leftover parts; capture A6 showcase + A0|A3|A6 progression frames (<=1280px JPEG) in `tools/claude_runs/awakening_wave2/`, call `save_place`, log to `progress.md`.

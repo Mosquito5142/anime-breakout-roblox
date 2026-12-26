@@ -24,3 +24,7 @@ tools/claude_runs/*.png
 tools/claude_runs/*.mp4
 tools/claude_runs/*.json
 
+
+# Promo raw video captures (re-record at native 1080p locally)
+assets/promo/raw_clips/
+assets/promo/*.mp4

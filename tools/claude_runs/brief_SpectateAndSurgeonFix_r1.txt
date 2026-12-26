@@ -1,0 +1,53 @@
+# Spectator Mode + Combat HUD & Skill Icon Polish + SpottedSurgeon Heal Nerf & E Dome Visual Sync
+
+Implement these 4 user-requested improvements cleanly (Zero-Neon cel-shaded anime style, strict Luau, preserve all v325 security invariants & v333 Lobby HUD):
+
+## 1. Lobby Spectator Mode ("ดูคนอื่นเล่น")
+- Players waiting in the Lobby while another match is currently `Playing` in the same server should be able to watch the live match!
+- **UI**: Add a clean, kid-friendly **Spectate** icon button (`ดูการแข่ง`, eye/camera icon matching `HudIcons` style) visible in the Lobby ONLY when a match is actively running (`MatchRunning == true` and local player is NOT in the match).
+- **Behavior**:
+  - Clicking **ดูการแข่ง** fires a new secure RemoteEvent `ToggleSpectate` (rate-limited, rejected if player is currently an active match participant or inside a party circle queue).
+  - Server tracks `spectators[player] = true` (cleaned up on `PlayerRemoving`, when match ends, or when spectator toggles off / joins a party circle).
+  - **CRITICAL (`LobbyLeakFix` preservation):** Non-spectating Lobby players MUST STILL receive **0** match VFX / cutscenes / camera moves! Only `activePlayers` + opted-in `spectators` receive arena `VFXEvent` / `GameStateUpdate` (with `Spectating = true` flag) — do NOT send blocking full-screen cutscenes or lock controls for spectators.
+  - While spectating: smoothly position the spectator's camera at a clear overhead Arena vantage point showing the boss, blocks, balls, and player paddles; hide Lobby HUD and show a slim Spectator overlay (Boss HP bar, Team Hearts, `"กำลังรับชมการแข่ง"` badge, and a prominent **"กลับล็อบบี้"** button).
+  - Clicking **"กลับล็อบบี้"** (or when the match ends) immediately returns camera, hides arena VFX, and restores the Lobby HUD cleanly with 0 leftover state.
+
+## 2. Combat Top-Left HUD & Skill Icons Upgrade (`SkillArt.luau` + `HUDController` / `TeamHUD`)
+- Boss noted the combat top-left HUD boxes (`♥ ♥ ♥ ♥ ♥`, `คอมโบ x24`, `+ ฮีลหัวใจ 44%`) and skill icons (especially `SpottedSurgeon` Q/E/R) look too plain/basic.
+- **Upgrade Combat Top-Left HUD** (Zero-Neon cel-shaded anime style):
+  - **Hearts**: Replace plain red text hearts with crisp cel-shaded heart emblems (layered vector/shape hearts with dark outline, glossy highlight, and empty/cracked socket state when lost).
+  - **Combo Badge**: Upgrade `คอมโบ xN` into a punchy cel-shaded anime combo badge with big bold counter, subtle pop tween on increment, and tier color shifts (`x10+` gold, `x25+` orange, `x50+` magenta-gold).
+  - **Surgeon Heal Gauge**: Replace plain `+ ฮีลหัวใจ 44%` text with a **crisp cel-shaded progress bar** + medical-cross/heart icon + percentage label that visibly fills up in mint-cyan and flashes cleanly when a heart is restored!
+- **Upgrade `src/Client/SkillArt.luau`** (especially **`SpottedSurgeon` Q, E, R**, plus polish other overly basic icons):
+  - `SpottedSurgeon` **Q (Position Swap)**: crisp dual-curved swap arrows with cyan/mint teleport spark core.
+  - `SpottedSurgeon` **E (Room Dome)**: detailed cel-shaded translucent dome arc with latitude/longitude surgical grid lines + glowing mint cross emblem inside.
+  - `SpottedSurgeon` **R (Spatial Sever)**: dramatic diagonal katana slash splitting a cyan dome in half with sharp sever rays.
+  - Polish other simple icons in `SkillArt.luau` where needed so the circular bottom-right skill orbs look sharp and anime-grade.
+
+## 3. Nerf `SpottedSurgeon` Heart Healing (Solo & 4-Surgeon Team Balance)
+- Inspect `src/Shared/HeroPowers.luau` (`surgeonTargetCharge`, `AddHealCharge`, `_surgeonHeal`) and `src/Server/BreakoutEngine.luau` (around lines 1877).
+- Currently heart healing charges WAY too fast (especially with multiple `SpottedSurgeon` players on a 4-player team!).
+- **Balance Fix**:
+  - Significantly slow down heart heal charging (~45–55% slower overall — e.g. raise base `surgeonTargetCharge` substantially and/or reduce per-hit charge, plus scale threshold upward with each heart already healed in the same match, e.g. `+35%` per previous heal!).
+  - Add a **team-wide heal cooldown** (e.g. `18s` after a heart is restored before the gauge can charge again, or clear cooldown indicator).
+  - **4-Surgeon Anti-Stack**: Keep `_surgeonHeal` strictly **1 shared team gauge**, and do NOT allow multiple `SpottedSurgeon` domes to stack/multiply heal charge rate or speed multipliers simultaneously (cap dome bonus to 1x even if 4 Surgeons cast E together!).
+  - Keep `SpottedSurgeon` feeling rewarding as a Prism support without making teams unkillable.
+
+## 4. Fix `SpottedSurgeon` E Dome Visual Disappearing Early
+- **Bug reported by Boss:** The E Dome visual disappears while the server-side dome effect is STILL active (balls flying near the boss still bounce/speed up inside an invisible dome!).
+- **Root Cause & Fix:**
+  - Trace `SpottedSurgeon` E dome duration on Server (`HeroPowers.luau`, including Awakening A2/A3/etc. duration extensions) vs Client visual lifetime (`PowerFX.client.luau` / `AnimeScenesSpottedSurgeon.luau` / `AwakeningFX.luau`).
+  - **Remember:** `PowerFX.client.luau` is near Roblox Studio's 200KB limit (~194KB) — do NOT bloat `PowerFX.client.luau`! Put any new dome controller/visual helper in a dedicated small Client module if needed.
+  - Make the E Dome visual **100% synced to the exact server `endsAt` / `duration`** (refreshing timer if re-cast, never permanently deleted by other skill cutscenes or `staged()` — if hidden during a cutscene, restore immediately when the cutscene ends, just like `WindProdigy` E barrier!).
+  - Make the dome clearly readable on the field (crisp cel-shaded cyan-mint dome rim + subtle grid arcs on the floor & around the boss, plus a **1.5s warning pulse/fade** right before it actually expires on the server so players always know the exact moment the dome ends!).
+
+## 5. Verification
+- Zero-Neon (`Enum.Material.Neon` = 0 in all touched/new files), strict Luau, `Studio == src` byte-for-byte across all scripts.
+- Test in Studio:
+  1. **2-client or server-simulated Spectate test**: verify Lobby player NOT spectating gets 0 leaks, clicking **ดูการแข่ง** enters clean arena view, clicking **กลับล็อบบี้** restores Lobby cleanly.
+  2. **`SpottedSurgeon` E Dome + Heal Nerf test**: verify E dome visual stays visible for the FULL server duration (even across Q/R cutscenes!) and vanishes at the exact server expiry time; verify heal charge is noticeably slower and 4-Surgeon team cannot stack/spam heals.
+  3. **Visual screenshots** in `tools/claude_runs/spectate_surgeon_fix/` showing:
+     - Upgraded Combat Top-Left HUD (hearts, combo, heal bar) + upgraded `SpottedSurgeon` Q/E/R skill icons.
+     - `SpottedSurgeon` E dome clearly visible at mid-duration and near-end, and gone right after server expiry.
+     - Lobby Spectate button + live Spectator view.
+- `0 console errors`, stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push), append 1-line summary to `tools/claude_runs/progress.md`.

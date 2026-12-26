@@ -16,6 +16,7 @@ local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
 local SkillPreview = require(script.Parent:WaitForChild("SkillPreview"))
 local StyleOrb = require(script.Parent:WaitForChild("StyleOrb"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Awakening = require(ReplicatedStorage.Shared:WaitForChild("Awakening"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 
 local player = Players.LocalPlayer
@@ -54,7 +55,9 @@ local LobbyShow = {
 	Changed = Instance.new("BindableEvent"), -- fires whenever a scene starts or ends
 	InMatch = false,
 	Busy = false, -- a preview is being set up
-	SkipGachaCutscene = false, -- user toggle on gacha modal to skip Legendary+ R teasers
+	Profile = nil :: any, -- the newest profile from the server, see HUDController
+	ProfileChanged = Instance.new("BindableEvent"), -- a page got a newer one from the server: hands it to HUDController
+	SkipGachaCutscene = false, -- user toggle on gacha modal to skip full gacha animation & cutscenes
 }
 
 ------------------------------------------------------------------ small maths
@@ -650,6 +653,14 @@ local function rarityIndex(name: string): number
 	return 1
 end
 
+-- What a hero who was already there left behind.
+local function copyText(r: any): string
+	if (r.ShardsAdded or 0) > 0 then
+		return `+{r.ShardsAdded} เศษปลุกพลัง` .. ((r.CoinRefund or 0) > 0 and ` · +{r.CoinRefund} เหรียญ` or "")
+	end
+	return `ได้สำเนา +{r.DupeAdded or 1}`
+end
+
 local function resultCard(s: Session, style: any, res: any, opts: any)
 	local tier = RARITY[rarityIndex(style.Rarity)]
 	local card = keep(s, make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 260), Size = UDim2.fromOffset(620, 218), BackgroundColor3 = INK, BackgroundTransparency = 0.08 }, gui))
@@ -662,22 +673,31 @@ local function resultCard(s: Session, style: any, res: any, opts: any)
 	LobbyShow.Rarity(text(card, string.upper(style.Rarity), 24, tier.color, UDim2.fromOffset(146, 14), UDim2.fromOffset(120, 28), { FontFace = COMIC }), tier.id, "TextColor3")
 	text(card, style.Name, 30, WHITE, UDim2.fromOffset(146, 42), UDim2.fromOffset(450, 40), { TextTruncate = Enum.TextTruncate.AtEnd })
 	text(card, style.BonusText or style.Tagline or "", 17, hex("C9C2DC"), UDim2.fromOffset(146, 82), UDim2.fromOffset(450, 24), { FontFace = BOLD })
-	text(card, res.IsDuplicate and string.format("มีแล้ว คืนให้ %d เหรียญ", res.Refund or 50) or style.Crew and "เข้าทีมคุณแล้ว" or "เพิ่มเข้าคลังแล้ว", 16, res.IsDuplicate and GOLD or hex("6BF0A8"), UDim2.fromOffset(146, 107), UDim2.fromOffset(450, 24), { FontFace = BOLD })
+	text(card, res.IsDuplicate and (res.HeroId and copyText(res) or string.format("มีแล้ว คืนให้ %d เหรียญ", res.Refund or 50)) or style.Crew and "เข้าทีมคุณแล้ว" or "เพิ่มเข้าคลังแล้ว", 16, res.IsDuplicate and GOLD or hex("6BF0A8"), UDim2.fromOffset(146, 107), UDim2.fromOffset(450, 24), { FontFace = BOLD })
 	local cost = opts.cost or GameConfig.GachaPool.ROLL_COST
 	local rich = (res.Coins or 0) >= cost
-	local again = button(card, rich and string.format("สุ่มอีกครั้ง (%d)", cost) or string.format("ต้องมี %d เหรียญ", cost), rich and GOLD or hex("5A5668"), UDim2.fromOffset(18, 152), UDim2.fromOffset(220, 48))
-	again.Active = rich
+	local again = button(card, opts.auto and "หยุดสุ่ม" or cost == 0 and "สุ่มอีกครั้ง (ตั๋ว)" or rich and string.format("สุ่มอีกครั้ง (%d)", cost) or "+ เติมเหรียญ", rich and GOLD or hex("F5B82E"), UDim2.fromOffset(18, 152), UDim2.fromOffset(220, 48))
 	local equip = button(card, "ใช้เลย", hex("2FB8FF"), UDim2.fromOffset(250, 152), UDim2.fromOffset(170, 48))
 	local close = button(card, "เสร็จ", hex("8A84A0"), UDim2.fromOffset(432, 152), UDim2.fromOffset(170, 48))
 	if opts.equipped() == style.Id then
 		equip.Text, equip.Active = "ใช้อยู่", false
 	end
 	again.MouseButton1Click:Connect(function()
-		if rich then
+		if opts.auto then
+			opts.stop()
+		elseif rich then
 			rich = false
 			opts.again()
+		else
+			local ev = player:FindFirstChild("OpenShopEvent")
+			if ev and ev:IsA("BindableEvent") then
+				ev:Fire("Coins", "เหรียญไม่พอสุ่ม! เติมเหรียญเพิ่มได้เลย")
+			end
 		end
 	end)
+	if opts.shown then
+		opts.shown()
+	end
 	equip.MouseButton1Click:Connect(function()
 		if equip.Active then
 			equip.Active, equip.Text = false, "..."
@@ -748,17 +768,36 @@ local function manyCard(s: Session, res: any, opts: any)
 			fresh += 1
 			local new = text(cell, "ใหม่!", 22, GOLD, UDim2.new(1, -46, 0, -8), UDim2.fromOffset(52, 24), { FontFace = COMIC, Rotation = 9, TextXAlignment = Enum.TextXAlignment.Center })
 			make("UIStroke", { Color = INK, Thickness = 3 }, new)
+		elseif r.HeroId then
+			local got = text(cell, (r.ShardsAdded or 0) > 0 and `เศษ +{r.ShardsAdded}` or "สำเนา +1", 12, INK, UDim2.new(1, -5, 0, 5), UDim2.fromOffset(0, 19), { AnchorPoint = Vector2.new(1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0, BackgroundColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center })
+			round(got, 6)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }, got)
 		end
 	end
 	text(card, `ได้ของใหม่ {fresh} ชิ้น`, 20, WHITE, UDim2.fromOffset(20, 12), UDim2.fromOffset(300, 28), { FontFace = BOLD })
-	text(card, `ของซ้ำคืน {res.Refund} เหรียญ`, 18, GOLD, UDim2.new(1, -320, 0, 12), UDim2.fromOffset(300, 28), { FontFace = BOLD, TextXAlignment = Enum.TextXAlignment.Right })
+	local back = `ของซ้ำคืน {res.Refund} เหรียญ`
+	if res.HeroId then
+		local got = {}
+		for _, g in { { "สำเนา", res.DupeAdded }, { "เศษ", res.ShardsAdded }, { "เหรียญ", res.CoinRefund } } do
+			if (g[2] or 0) > 0 then
+				table.insert(got, `{g[1]} +{g[2]}`)
+			end
+		end
+		back = table.concat(got, " · ")
+	end
+	text(card, back, 18, GOLD, UDim2.new(1, -320, 0, 12), UDim2.fromOffset(300, 28), { FontFace = BOLD, TextXAlignment = Enum.TextXAlignment.Right })
 	local rich = (res.Coins or 0) >= opts.cost
-	local again = button(card, rich and `สุ่ม x{#rolls} ({opts.cost})` or `ต้องมี {opts.cost} เหรียญ`, rich and GOLD or hex("5A5668"), UDim2.fromOffset(18, 308), UDim2.fromOffset(296, 48))
-	again.Name, again.Active = "Again", rich
+	local again = button(card, rich and `สุ่ม x{#rolls} ({opts.cost})` or "+ เติมเหรียญ", rich and GOLD or hex("F5B82E"), UDim2.fromOffset(18, 308), UDim2.fromOffset(296, 48))
+	again.Name = "Again"
 	again.MouseButton1Click:Connect(function()
 		if rich then
 			rich = false
 			opts.again()
+		else
+			local ev = player:FindFirstChild("OpenShopEvent")
+			if ev and ev:IsA("BindableEvent") then
+				ev:Fire("Coins", "เหรียญไม่พอสุ่ม! เติมเหรียญเพิ่มได้เลย")
+			end
 		end
 	end)
 	local close = button(card, "เสร็จ", hex("8A84A0"), UDim2.fromOffset(326, 308), UDim2.fromOffset(296, 48))
@@ -772,7 +811,8 @@ end
 
 -- res is the server's answer to RollGacha; the show only dresses up what was already decided. Of ten, the
 -- machine hands out the best one, and the card shows them all.
-function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, equipped: () -> string, equip: (string) -> boolean, again: () -> (), close: () -> () })
+-- `auto`: one of many, the card offers to stop instead of another one; `shown` runs once the card is up.
+function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, equipped: () -> string, equip: (string) -> boolean, again: () -> (), close: () -> (), auto: boolean?, stop: (() -> ())?, shown: (() -> ())? })
 	-- the prize is an orb style or, on the hero banner, a whole character
 	local prize: any = res.HeroId and GameConfig.HeroById[res.HeroId]
 	local style = prize or res.Style or GameConfig.GachaPool.ById[res.StyleId]
@@ -805,7 +845,7 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 	table.insert(s.undo, closePreviewStage)
 
 	local revealed = false
-	local function reveal()
+	local function reveal(instant: boolean?)
 		closePreviewStage()
 		revealed = true
 		local tier = RARITY[idx]
@@ -868,10 +908,12 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 				r.Size = raySize * V(sz, 0.5, sz)
 				r.CFrame = CFrame.new(SHOW) * M.Rotation * CFrame.new(0, 0, 2.6 + i * 0.2) * A(pi / 2, 0, 0) * A(0, t * (i == 1 and 0.5 or -0.35), 0)
 			end
-			-- the two shells tumble away
-			local g = e * e * 9
-			put(CFrame.new(SHOW) * M.Rotation * CFrame.new(-e * 7, e * 3 - g, 1) * A(-e * 7, 0, e * 5), 0.9, tier.color, 0,
-				CFrame.new(e * 14, e * 7, 0) * A(e * 4, 0, -e * 12))
+			if not instant then
+				-- the two shells tumble away
+				local g = e * e * 9
+				put(CFrame.new(SHOW) * M.Rotation * CFrame.new(-e * 7, e * 3 - g, 1) * A(-e * 7, 0, e * 5), 0.9, tier.color, 0,
+					CFrame.new(e * 14, e * 7, 0) * A(e * 4, 0, -e * 12))
+			end
 			if big and t > nextSpark then
 				nextSpark = t + 0.35
 				local a = rng:NextNumber(0, 2 * pi)
@@ -883,15 +925,30 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 			rig:Render()
 			look(SHOW + M:VectorToWorldSpace(V(1.0, 0.1, -9 - 0.5 * o)), SHOW + M:VectorToWorldSpace(V(1.0, -0.9, 0)), 50, 9)
 		end
-		task.delay(0.55, function()
-			if session == s then
-				if res.Rolls then
-					manyCard(s, res, opts)
-				else
-					resultCard(s, style, res, opts)
-				end
+		if instant then
+			if res.Rolls then
+				manyCard(s, res, opts)
+			else
+				resultCard(s, style, res, opts)
 			end
-		end)
+		else
+			task.delay(0.55, function()
+				if session == s then
+					if res.Rolls then
+						manyCard(s, res, opts)
+					else
+						resultCard(s, style, res, opts)
+					end
+				end
+			end)
+		end
+	end
+
+	-- Full animation skip: bypass character walk, machine crank, capsule bounce, and R cutscenes completely
+	if LobbyShow.SkipGachaCutscene then
+		cut()
+		reveal(true)
+		return
 	end
 
 	local intro: thread
@@ -1110,7 +1167,7 @@ local function openStreet(label: string, heroId: string, partnerId: string?, bac
 		if LobbyShow.InMatch then
 			return
 		end
-		local stage = SkillPreview.Open(heroId, partnerId)
+		local stage = SkillPreview.Open(heroId, partnerId, not partnerId and Awakening.StatusOf(LobbyShow.Profile, heroId).Level or 0)
 		if not stage then
 			back()
 			LobbyShow.Reveal(0.35)
@@ -1374,7 +1431,7 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 	local root = keep(s, make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui))
 	local panel = make("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -28, 0.47, 0), Size = UDim2.fromOffset(400, 470), BackgroundColor3 = INK, BackgroundTransparency = 0.12 }, root)
 	round(panel, 18, WHITE, 2)
-	make("UIScale", { Scale = panelFit(400, 470, 0.33, 0.8) }, panel)
+	local panelScale = make("UIScale", { Scale = panelFit(400, 470, 0.33, 0.8) }, panel)
 	local stroke = panel:FindFirstChildOfClass("UIStroke") :: UIStroke
 	local jp = text(panel, "", 46, WHITE, UDim2.fromOffset(22, 14), UDim2.fromOffset(356, 54), {})
 	local name = text(panel, "", 22, WHITE, UDim2.fromOffset(22, 66), UDim2.fromOffset(356, 28), { TextTruncate = Enum.TextTruncate.AtEnd })
@@ -1386,6 +1443,7 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 		local badge = text(r, k, 26, INK, UDim2.fromOffset(12, 14), UDim2.fromOffset(50, 50), { TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0 })
 		round(badge, 10)
 		rows[k] = {
+			card = r, y = 126 + (i - 1) * 86,
 			badge = badge,
 			name = text(r, "", 16, WHITE, UDim2.fromOffset(76, 9), UDim2.fromOffset(220, 20), { TextTruncate = Enum.TextTruncate.AtEnd }),
 			jp = text(r, "", 13, WHITE, UDim2.fromOffset(76, 29), UDim2.fromOffset(280, 18), { FontFace = BOLD }),
@@ -1395,6 +1453,19 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 		}
 		rows[k].watch.TextSize, rows[k].watch.Name = 13, "Watch" .. k
 	end
+	-- stars, copies and the way to the awakening page; only for heroes whose wave is out
+	local AWAKEN_H = 62
+	local shrine = make("Frame", { Name = "AwakenRow", Position = UDim2.fromOffset(18, 120), Size = UDim2.fromOffset(364, 60), BackgroundColor3 = hex("1D1830") }, panel)
+	round(shrine, 12, GOLD, 2)
+	local stars: { TextLabel } = {}
+	for i = 1, Awakening.MAX_LEVEL do
+		stars[i] = text(shrine, "\u{2605}", 24, WHITE, UDim2.fromOffset(10 + (i - 1) * 27, 5), UDim2.fromOffset(27, 26), { Name = "Star" .. i, TextXAlignment = Enum.TextXAlignment.Center })
+	end
+	local copies = text(shrine, "", 14, hex("DDD7EA"), UDim2.fromOffset(13, 32), UDim2.fromOffset(206, 23), { Name = "Copies", FontFace = BOLD })
+	local awaken = button(shrine, "ปลุกพลัง", GOLD, UDim2.new(1, -8, 0.5, 0), UDim2.fromOffset(130, 46), Vector2.new(1, 0.5))
+	awaken.Name = "AwakenBtn"
+	-- the whole row opens the page: easier to hit on a phone
+	local rowTap = make("TextButton", { Name = "AwakenRowTap", Text = "", BackgroundTransparency = 1, Size = UDim2.new(1, -140, 1, 0), ZIndex = 2 }, shrine)
 	local duo = button(panel, "ท่าคู่", GOLD, UDim2.new(0, 18, 1, -20), UDim2.fromOffset(116, 54), Vector2.new(0, 1))
 	duo.Name = "FusionBtn"
 	local pick = button(panel, "เลือก", WHITE, UDim2.new(1, -18, 1, -20), UDim2.fromOffset(238, 54), Vector2.new(1, 1))
@@ -1410,9 +1481,12 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 			table.insert(all, { hero = h, page = i, at = j })
 		end
 	end
-	local COLS, TILE = math.ceil(#all / 2), 62
-	local strip = make("Frame", { Name = "BallGrid", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 28, 1, -22), Size = UDim2.fromOffset(COLS * TILE, 2 * TILE) }, root)
-	make("UIScale", { Scale = panelFit(COLS * TILE, 2 * TILE, 0.58, 0.26) }, strip)
+	local TILE = 62
+	-- two rows; three where two would have to run in under the panel (phones)
+	local ROWS = Workspace.CurrentCamera.ViewportSize.X * 0.58 / (math.ceil(#all / 2) * TILE) < 0.45 and 3 or 2
+	local COLS = math.ceil(#all / ROWS)
+	local strip = make("Frame", { Name = "BallGrid", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 28, 1, -22), Size = UDim2.fromOffset(COLS * TILE, ROWS * TILE) }, root)
+	make("UIScale", { Scale = panelFit(COLS * TILE, ROWS * TILE, ROWS == 3 and 0.55 or 0.58, ROWS == 3 and 0.3 or 0.26) }, strip)
 	local tiles: { [string]: { btn: TextButton, stroke: UIStroke } } = {}
 	for i, a in all do
 		local h = a.hero
@@ -1445,7 +1519,22 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 			local sk = h.Skills[k]
 			r.badge.BackgroundColor3 = sk.Color
 			r.name.Text, r.jp.Text, r.jp.TextColor3 = sk.Name, sk.Kanji, sk.Color
-			r.info.Text, r.cost.Text = blurbs[sk.Behavior] or "", sk.Cost .. " พลัง"
+			r.info.Text, r.cost.Text = blurbs[sk.Behavior] or "", Awakening.SkillCost(h.Id, Awakening.StatusOf(LobbyShow.Profile, h.Id).Level, sk) .. " พลัง"
+		end
+		local out = Awakening.IsReleased(h.Id)
+		shrine.Visible = out
+		for _, r in rows do
+			r.card.Position = UDim2.fromOffset(18, r.y + (out and AWAKEN_H or 0))
+		end
+		panel.Size = UDim2.fromOffset(400, 470 + (out and AWAKEN_H or 0))
+		panelScale.Scale = out and panelFit(400, 470 + AWAKEN_H, 0.33, 0.9) or panelFit(400, 470, 0.33, 0.8)
+		if out then
+			local st = Awakening.StatusOf(LobbyShow.Profile, h.Id)
+			for i, star in stars do
+				star.TextColor3 = i <= st.Level and GOLD or hex("4A4360")
+			end
+			copies.Text = not st.Cost and "ปลุกพลังเต็ม" or `สำเนา {st.Dupes}/{st.Cost}` .. (st.Shards > 0 and ` · เศษ {st.Shards}` or "")
+			copies.TextColor3 = (not st.Cost or st.Lack == 0) and GOLD or hex("DDD7EA")
 		end
 		pick.Text = not owned and "ต้องสุ่มก่อน" or h.Id == equipped and "ใช้อยู่" or "เล่นตัวนี้"
 		pick.Active = owned
@@ -1453,8 +1542,9 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 		for id, tile in tiles do
 			tile.stroke.Enabled = id == h.Id
 		end
-		panel.Position = UDim2.new(1, 20, 0.47, 0)
-		FX.Tween(panel, 0.3, { Position = UDim2.new(1, -28, 0.47, 0) }, "Back")
+		local mid = out and 0.5 or 0.47 -- the taller one stays clear of the sound button
+		panel.Position = UDim2.new(1, 20, mid, 0)
+		FX.Tween(panel, 0.3, { Position = UDim2.new(1, -28, mid, 0) }, "Back")
 	end
 	local function toPage(pg: number, at: number)
 		if acting then
@@ -1551,6 +1641,16 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 			end)
 		end
 	end)
+	local function openAwakening()
+		if not acting then
+			local page = (require :: any)(script.Parent:WaitForChild("AwakeningUI")) -- builds on this module too
+			page.Open(heroes[focus].Id, unlocked, function(heroId: string)
+				LobbyShow.HeroSelect(equipped, blurbs, unlocked, choose, close, heroId)
+			end)
+		end
+	end
+	awaken.MouseButton1Click:Connect(openAwakening)
+	rowTap.MouseButton1Click:Connect(openAwakening)
 	back.MouseButton1Click:Connect(function()
 		if not acting then
 			close()

@@ -126,7 +126,7 @@ function FusionSpecials.Fx(e: any, kind: string, x: number, z: number, color: Co
 	local d: { [string]: any } = more or {}
 	d.Kind, d.Color = kind, color
 	d.Position = Vector3.new(e.arenaOrigin.X + x, e.arenaOrigin.Y, e.arenaOrigin.Z + z)
-	;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("Power", d)
+	e:FireMatch(Remotes.VFXEvent, "Power", d)
 end
 local fx = FusionSpecials.Fx
 

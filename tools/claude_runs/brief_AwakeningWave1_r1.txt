@@ -87,3 +87,28 @@ Create NEW ModuleScript `Awakening.luau` with:
    - Open Hero Select → verify stars/dupes show ONLY on Wave 1 heroes → open Awakening Panel (desktop & mobile check) → awaken a hero & verify A1–A5 and A6 celebration animation → verify gacha duplicate card shows `"ได้สำเนา +1"` → playtest HauntedSwordsman + FlameChef at A6 in match with 0 errors and 0 Neon!
    - Capture UI & A6 screenshots to `tools/claude_runs/awakening_wave1/`.
 3. Verify `get_console_output` 0 new script errors, 0 new Neon, `Studio == src` byte-for-byte, call `save_place`, append summary line to `tools/claude_runs/progress.md`.
+
+
+## Additional Boss Requirements (HIGH PRIORITY — 26 Dec 2026)
+1. **Awakening Page in Lobby MUST LOOK GREAT (not a plain list!):**
+   - Polished Zero-Neon cel-shaded hero shrine panel matching the lobby aesthetic (rich dark ink cards, crisp gold/rarity borders, clean typography, balanced spacing).
+   - Must display:
+     - Hero portrait / 3D preview on the left (desktop) or compact header (mobile),
+     - 6 prominent Awakening stars/nodes (filled gold/rarity cel badge vs locked slate) connected as a progression track,
+     - Dupe counter + usable Shard counter + cost badge,
+     - A clear **"ขั้นถัดไปได้อะไร" (Next Level Gives X)** hero highlight card showing the exact skill change with Stat / Ability / Awakened badge and concrete numbers (e.g. "A2: ดาบเริ่มต้น 4 → 6 เล่ม"),
+     - Clear disabled state ("ขาดอีก N ชิ้น") when insufficient copies,
+     - "ซื้อไอเทมปลุก (400)" button for HauntedSwordsman, and "แลกสำเนาเป็นเศษ" with confirmation dialog.
+   - **Check UI balance on BOTH desktop and mobile (< 900px) resolutions**: no overlapping elements, no clipped Thai text, >= 44px buttons on mobile.
+2. **Satisfying, Skippable Awakening Animation:**
+   - When pressing Awaken (A1–A5): hero glows/pulses (Zero-Neon cel ring/burst), target star fills with a crisp pop & burst, brief camera push/zoom, sound cue, then a clean reveal card showing the unlocked upgrade (e.g. "A2: +2 ดาบ").
+   - When pressing Awaken to **A6 (Awakened)**: bigger special celebration sequence with cel-shaded aura burst, dramatic reveal of the A6 visual aura/change, and the A6 Thai title card!
+   - **MUST BE SKIPPABLE** (Skip button or click/tap to skip cleanly without leaving stuck camera/UI/tints).
+3. **Playtest & Screenshots (save to `tools/claude_runs/awakening_wave1/`):**
+   - Grant test duplicates in a playtest ONLY, awaken A1 through A6 for a Wave-1 hero (e.g. HauntedSwordsman or FlameChef), verify each skill change in live play, confirm 0 console errors and 0 Neon, and `save_place`.
+   - Capture clear JPEG screenshots (<= 1280px wide):
+     - `tools/claude_runs/awakening_wave1/awaken_page_desktop.jpg`
+     - `tools/claude_runs/awakening_wave1/awaken_page_mobile.jpg`
+     - `tools/claude_runs/awakening_wave1/awaken_anim_a2.jpg` (or a1–a5)
+     - `tools/claude_runs/awakening_wave1/awaken_anim_a6.jpg`
+

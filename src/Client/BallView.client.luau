@@ -9,8 +9,10 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
 local TeamRules = require(ReplicatedStorage.Shared:WaitForChild("TeamRules"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
+local AwakeningFX = require(script.Parent:WaitForChild("AwakeningFX"))
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 local MimicLook = require(script.Parent:WaitForChild("MimicLook"))
@@ -87,6 +89,7 @@ local function remove(part: Instance)
 	local v = views[part :: any]
 	if v then
 		views[part :: any] = nil
+		AwakeningFX.Drop(part)
 		if v.rig then
 			FX.Puffs(v.pos, 6, 5, 1.3, Color3.new(1, 1, 1), 0.5)
 			v.rig:Destroy()
@@ -266,6 +269,7 @@ RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, fu
 			v.rig.model.Parent = not off and FX.Folder or nil
 			if off then
 				(v.halo :: BasePart).Transparency = 1
+				AwakeningFX.Follow(part, v.pos, part.Size.X / 2, false)
 				continue
 			end
 			local hero = part:GetAttribute("Hero")
@@ -276,9 +280,9 @@ RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, fu
 			local mode = part:GetAttribute("Mode") or ""
 			local striking = part:GetAttribute("Strike") == true and not v.rig.puppet
 			v.rig.strike = striking
-			v.trail.Trail.Lifetime = striking and 0.7 or 0.42
+			v.trail.Trail.Lifetime = (striking and 0.7 or 0.42) * AwakeningFX.Trail(part, v.trail.Trail)
 			v.rig:Animate(dt, Vector3.new(v.pos.X, FLOOR, v.pos.Z), part.Size.X / 2, mode)
-			comet(v, striking, part:GetAttribute("StrikeColor") or part.Color)
+			comet(v, striking, AwakeningFX.Tint(part) or part:GetAttribute("StrikeColor") or part.Color)
 			local halo = v.halo :: BasePart
 			local hero2 = GameConfig.HeroById[v.rig.heroId]
 			local r = part.Size.X / 2 * (1.22 + 0.06 * math.sin(os.clock() * 9))
@@ -293,7 +297,8 @@ RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, fu
 			if v.rig.puppet then
 				halo.Transparency = 1
 			end
-			tornado(v, mode == "SwordTornado" and not v.rig.puppet, 6, Color3.fromHex("35F08A"))
+			AwakeningFX.Follow(part, v.pos, part.Size.X / 2, not v.rig.puppet)
+			tornado(v, mode == "SwordTornado" and not v.rig.puppet, AwakeningFX.Mods(part).CycloneRadius or 6, Color3.fromHex("35F08A"))
 		elseif v.blade then
 			local t = os.clock()
 			v.blade.CFrame = CFrame.new(v.pos) * CFrame.Angles(0, t * 18, 0)
@@ -363,6 +368,7 @@ local function playCutscene(data: any)
 		if data.Mimic then
 			-- a copied technique: he performs it himself, or as a ghost of its hero where the scene needs that hero's gear
 			local look = MimicLook.Start(rig, data)
+			AwakeningFX.Scene(data, rig)
 			SkillShow.Play(data, rig)
 			look()
 			return
@@ -371,12 +377,13 @@ local function playCutscene(data: any)
 			rig.heroId = data.HeroId
 			rig:SetForm(data.HeroId)
 		end
+		AwakeningFX.Scene(data, rig)
 		SkillShow.Play(data, rig)
 	end
 end
 (FX :: any).PlayCutscene = playCutscene; -- used by SkillPreview
 (Remotes.CutsceneEvent :: RemoteEvent).OnClientEvent:Connect(function(data: any)
-	if not CameraRig.Preview and type(data) == "table" and data.HeroId then -- a scene of the boss's side is not ours
+	if LobbyShow.InMatch and not CameraRig.Preview and type(data) == "table" and data.HeroId then -- a scene of the boss's side is not ours
 		playCutscene(data)
 	end
 end)
@@ -384,7 +391,7 @@ end)
 -- In-play beats: slashes, stretches and hops.
 local swing = 0
 ;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, data: any)
-	if type(data) ~= "table" or typeof(data.Position) ~= "Vector3" then
+	if not LobbyShow.InMatch or type(data) ~= "table" or typeof(data.Position) ~= "Vector3" then
 		return
 	end
 	if kind == "BandanaDashSlash" or kind == "HeroRush" or kind == "StretchPunchChain" or kind == "PaddleBounce" or kind == "AlleyOop" then

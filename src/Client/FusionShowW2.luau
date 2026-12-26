@@ -163,8 +163,17 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		return table.move(list, 1, math.min(n, #list), 1, {})
 	end
 
+	-- the hit beat of a scene: the lens hangs and a hoop of ink and colour opens round the spot. Goes before `finish`,
+	-- so that its strength is the one that counts
+	local function punch(at: Vector3, color: Color3, power: number)
+		CameraRig.Hit(power)
+		for i, l: any in { { INK, 13.8, 0.52 }, { color, 13, 0.5 }, { INK, 8.6, 0.42 }, { BONE, 8, 0.4 } } do
+			FX.Ring(CFrame.new(at + V(0, 0, 2 + i * 0.2)) * A(pi / 2, 0, 0), 2, l[2], l[1], l[3], i <= 2 and "FX_Shock" or "FX_Ring")
+		end
+	end
+
 	-- the paint box, for the waves after this one
-	stage.painted, stage.box, stage.span, stage.hoop, stage.gash, stage.cracks, stage.wave, stage.hold, stage.meet = painted, box, span, hoop, gash, cracks, wave, hold, meet
+	stage.painted, stage.box, stage.span, stage.hoop, stage.gash, stage.cracks, stage.wave, stage.hold, stage.meet, stage.punch = painted, box, span, hoop, gash, cracks, wave, hold, meet, punch
 
 	------------------------------------------------------------------ GoldenChampion + CrimsonCaptain: two leaders, one smile
 	scenes.GoldenPressure = painted(function(c)
@@ -203,7 +212,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 5) then
 				wave(st, 24 + k * 12, math.floor(t * 5) % 2 == 0 and GOLD or CRIMSON)
 				FX.Sound("boom", 0.5 + k * 0.2, 0.9)
-				FX.Shake(1.1)
+				FX.Shake(0.6)
 			end
 			if every(t, dt, 13) then
 				local a = rng:NextNumber(0, 2 * pi)
@@ -217,7 +226,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		local from = spotG + V(0.9, 1.645 * gp.scale, 0)
 		FX.Ring(spotG + V(0.9, 0.4, 0), 1, 12, GOLD, 0.5)
 		FX.Sound("jump", 0.5, 1.7)
-		FX.Shake(1.6)
+		FX.Shake(1.1)
 		run(c, 3.2, function(k, dt, t) -- up, until the street is small
 			split(1 - k)
 			stand(captain)
@@ -249,7 +258,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			fist(CFrame.lookAt(at - V(0, 2.5, 0), at - V(0, 9, 0.01)) * FX.FLIP, 1.2 + f * 2)
 			if every(t, dt, 18) then
 				FX.Ring(CFrame.new(at), 3, 9 + f * 8, math.floor(t * 18) % 2 == 0 and GOLD or CRIMSON, 0.35, "FX_Ring")
-				FX.Shake(0.4 + f)
+				FX.Shake(0.4 + f * 0.2)
 			end
 			cam(V(-17 + k * 4, FLOOR + 9, 21 - k * 3), at:Lerp(mark, 0.35), 64, 5)
 		end)
@@ -258,6 +267,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		wave(mark, 40, GOLD)
 		FX.Rubble(mark, 14, 15, hex("4A4650"))
 		FX.Puffs(mark + V(0, 0.8, 0), 12, 22, 3, hex("E8DCC8"), 0.9, 4)
+		punch(V(0, FLOOR + 9, BOSS.Z + 10), GOLD, 1.1)
 		finish(GOLD)
 		scatter(c, function(k)
 			ground(out(k * 2.6, 2) * (1 - inn(seg(k, 0.75, 1), 1)))
@@ -309,7 +319,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 11) then
 				local a = rng:NextNumber(0, 2 * pi)
 				FX.Bolt(st + V(cos(a) * 4, 1, sin(a) * 3), st + V(cos(a) * 10, 5, sin(a) * 5), CRIMSON, 0.18, 2, 0.45)
-				FX.Shake(0.3 + k * 0.6)
+				FX.Shake(0.3 + k * 0.3)
 			end
 			cam(st + V(5 - k * 3, 5 + k * 2, 19), st + V(-2.5, 5.2, 0), 60, -5 + k * 5)
 		end)
@@ -348,7 +358,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Star(CFrame.new(heart + V(0, 0, 2)), 10, WHITE, 0.4)
 				FX.Sound("cleave", 0.6, 1.8)
 				FX.Sound("boom", 0.7, 1.5)
-				FX.Shake(2.4)
+				FX.Shake(1.25)
 				for i, color in { GOLD, CRIMSON } do
 					FX.Ring(CFrame.new(heart) * A(pi / 2, 0, 0), 2, 15 + i * 5, color, 0.6)
 				end
@@ -365,7 +375,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			red(A2 + V(0, 0, 0.6), A2:Lerp(B2, go) + V(0, 0, 0.6), w)
 			if k > 0.3 and every(t, dt, 9) then
 				wave(V(0, FLOOR, heart.Z + 2), 22 + k * 20, math.floor(t * 9) % 2 == 0 and GOLD or CRIMSON)
-				FX.Shake(0.9)
+				FX.Shake(0.5)
 			end
 			cam(V(sin(k * 2 - 1) * 5, FLOOR + 12, heart.Z + 32 - k * 3), heart - V(0, 1, 0), 60, -4 + k * 8)
 		end)
@@ -440,7 +450,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		end
 		FX.Mood(hex("9A8CD8"), -0.25, 0.25)
 		FX.Sound("sub", 0.9, 1.5)
-		FX.Shake(1.4)
+		FX.Shake(1)
 		run(c, 2.35, function(k, dt, t) -- and then it is as big as the street
 			local e = out(k * 1.3)
 			room((spotS + V(-1, 5, -2)):Lerp(heart, smooth(k * 1.6)), 2 + e * 22, 0.74, t)
@@ -508,7 +518,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 				FX.Sound("tick", 0.6, 1.8)
 				FX.ImpactFrame(VIOLET)
 				FX.Ring(heart + V(0, 0.5, 0), 4, 30, VIOLET, 0.6)
-				FX.Shake(1.6)
+				FX.Shake(1.1)
 			end
 			if every(t, dt, 9) then
 				FX.Ring(CFrame.new(0, FLOOR + 10, heart.Z + 11) * A(pi / 2, 0, 0), 4, 15, LILAC, 0.35, "FX_Ring")
@@ -616,7 +626,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if every(t, dt, 10) then
 				FX.Ring(V(centre.X, FLOOR + 3, centre.Z), 4, 18 - k * 6, k < 0.5 and ORANGE or AZURE, 0.35, "FX_Ring")
 				FX.Sound("wind", 0.8 + k * 0.7, 0.8, 0.3)
-				FX.Shake(0.3 + k * 0.8)
+				FX.Shake(0.3 + k * 0.3)
 			end
 			cam(V(10 - k * 12, FLOOR + 20 - k * 4, centre.Z + 32 - k * 3), centre + V(0, 1 + k * 2, 0), 62, 6 - k * 10)
 		end)
@@ -630,7 +640,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 		local hearth = V(centre.X, FLOOR + 0.3, centre.Z)
 		FX.ImpactFrame(AZURE)
 		FX.Sound("boom", 0.6, 1.7)
-		FX.Shake(2)
+		FX.Shake(1.25)
 		local function burn(size: number, t: number)
 			stove(hearth, 5.5 * size, 11 * size, t)
 			hob(hearth, 8 * size, 5.5 * size, t * 0.8)
@@ -764,7 +774,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			blade(go > 0 and A1 or nil, A1:Lerp(B1, go), 3 * (1 - 0.92 * inn(seg(k, 0.4, 0.95), 2)))
 			if k > 0.1 and c.once("cut") then
 				FX.Sound("cleave", 0.6, 1.9)
-				FX.Shake(2.2)
+				FX.Shake(1.3)
 			end
 			for i, m in marks do
 				-- a hush, then every mark splits along the cut
@@ -787,7 +797,7 @@ return function(kit: any, stage: any): { [string]: (any) -> () }
 			if k > 0.62 and c.once("all") then
 				FX.ImpactFrame(red)
 				FX.Sound("boom", 0.6, 1.8)
-				FX.Shake(2)
+				FX.Shake(1.25)
 			end
 			cam(V(4 - k * 6, FLOOR + 17, 16 - k * 3), V(0, FLOOR + 4, FIELD.Z - 4), 62, 5 - k * 7)
 		end)

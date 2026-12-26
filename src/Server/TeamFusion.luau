@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Awakening = require(Shared:WaitForChild("Awakening"))
 local Fusion = require(Shared:WaitForChild("Fusion"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
@@ -28,6 +29,9 @@ end
 
 -- Somebody pressed F: opens the window or joins it.
 function TeamFusion.Press(self: any, player: Player): boolean
+	if typeof(player) ~= "Instance" or not player:IsA("Player") then
+		return false
+	end
 	local e = self.e
 	if not e.running or not e.playerStates[player] then
 		return false
@@ -134,6 +138,9 @@ function TeamFusion.Play(self: any, members: { Player }, chain: number)
 	end
 	local move = Fusion.Pick(ids)
 	local bonus = UltimateQueue.Bonus(chain)
+	if #members == 2 then -- two heroes, a set pair or not: both awakenings count
+		bonus *= Awakening.FusionBonus(e.playerStates[members[1]].awakenLevel or 0, e.playerStates[members[2]].awakenLevel or 0)
+	end
 	local last = #move.Hits
 	local beats, left = {}, 0
 	for i, hit in move.Hits do
@@ -141,7 +148,7 @@ function TeamFusion.Play(self: any, members: { Player }, chain: number)
 		left += hit.Boss * bonus
 	end
 	local castId = e:FreezeForCutscene(move.Duration)
-	;(Remotes.CutsceneEvent :: RemoteEvent):FireAllClients({
+	e:FireMatch(Remotes.CutsceneEvent, {
 		Fusion = { Id = move.Id, Tier = move.Tier, Beats = beats, Members = cast },
 		Titles = Fusion.Titles(move, heroes),
 		HeroId = ids[1],
@@ -261,7 +268,7 @@ end
 function effect.Energy(e, _, color, boost, _, owner)
 	local r, seconds = Fusion.Size(16, boost), 3
 	table.insert(e.singularities, { x = 0, z = MIDDLE_Z, radius = r, untilT = e.clock:Now() + seconds, tickAt = 0, owner = owner })
-	;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("Singularity", {
+	e:FireMatch(Remotes.VFXEvent, "Singularity", {
 		Position = Vector3.new(e.arenaOrigin.X, e.arenaOrigin.Y + 3, e.arenaOrigin.Z + MIDDLE_Z),
 		Radius = r,
 		Duration = seconds + e.clock.frozen, -- the picture already turns while the scene ends

@@ -15,6 +15,9 @@ local V, A = Vector3.new, CFrame.Angles
 local rad, sin, cos, pi = math.rad, math.sin, math.cos, math.pi
 local hex = Color3.fromHex
 local WHITE, INK, GOLD = Color3.new(1, 1, 1), hex("120C1E"), hex("FFD75A")
+local BONE = hex("F1EEE6")
+local AWAY = CFrame.new(0, -120, 0)
+local PAINT = Enum.Material.SmoothPlastic
 local rng = FX.Rng
 
 return function(kit: any): { [string]: (any) -> () }
@@ -22,6 +25,60 @@ return function(kit: any): { [string]: (any) -> () }
 	local out, inn, smooth, lerp, seg = kit.out, kit.inn, kit.smooth, kit.lerp, kit.seg
 	local prop, statue, blaze, crackle, face, foot, every = kit.prop, kit.statue, kit.blaze, kit.crackle, kit.face, kit.foot, kit.every
 	local scenes: { [string]: (any) -> () } = {}
+
+	-- no Neon on the stage: whatever a scene puts there, whoever made it, becomes flat paint
+	local function painted(scene: (any) -> ()): (any) -> ()
+		return function(c)
+			local lent: { [BasePart]: Enum.Material } = {} -- the heroes' own flames get their material back
+			local function flat(d: Instance)
+				if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+					d.Material = PAINT
+				end
+			end
+			for _, a in c.crew do
+				for _, d in a.rig.model:GetDescendants() do
+					if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+						lent[d] = d.Material
+						d.Material = PAINT
+					end
+				end
+			end
+			for _, d in FX.Folder:GetDescendants() do
+				flat(d)
+			end
+			local conn = FX.Folder.DescendantAdded:Connect(flat)
+			local ok, err = pcall(scene, c)
+			conn:Disconnect()
+			for d, was in lent do
+				d.Material = was
+			end
+			if not ok then
+				error(err, 0)
+			end
+		end
+	end
+	-- a soft lamp beside the lens, so that faces read at night: draw(where, brightness)
+	local function lamp(c: any): (Vector3, number) -> ()
+		local p = keep(c, FX.Ball(AWAY.Position, 0.2, WHITE, 1, PAINT))
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = hex("FFF1E4"), 34, 0, false
+		l.Parent = p
+		return function(at, b)
+			p.CFrame, l.Brightness = CFrame.new(at), b * 0.28 -- cel shading is painted in: a little is enough
+		end
+	end
+	-- a hoop that stays: draw(cf, radius), draw() hides it; lies flat in cf
+	local function hoop(c: any, color: Color3, tr: number?, mesh: string?): (CFrame?, number?) -> ()
+		local p = keep(c, FX.Mesh(mesh or "FX_Ring", AWAY, 1, color, tr or 0))
+		local base = p.Size
+		return function(cf, r)
+			if not cf or not r or r < 0.05 then
+				p.CFrame = AWAY
+			else
+				p.Size, p.CFrame = base * V(r, 3, r), cf
+			end
+		end
+	end
 
 	local function cam(from: Vector3, to: Vector3, fov: number, roll: number?)
 		CameraRig.Look(from, to, fov, roll or 0)
@@ -64,18 +121,48 @@ return function(kit: any): { [string]: (any) -> () }
 		FX.Cut(CFrame.new(FRONT) * A(0, 0, rng:NextNumber(-0.9, 0.9)), 14 * size, color, 0.3, 0.7 * size)
 		FX.Burst(FRONT, "spark", math.floor(24 * size), WHITE, color, 44, 2, 0.6)
 		FX.Sound("boom", 1.35 - size * 0.25, 0.8 + size * 0.4)
-		FX.Shake(0.8 * size)
+		FX.Shake(math.min(0.8 * size, 1.25))
 	end
 	local function finish(color: Color3)
 		FX.ImpactFrame(color)
-		FX.Flash(WHITE, 0.8, 0.35)
+		FX.Flash(color, 0.15, 0.2) -- a breath of colour; the boss stays readable
 		blow(color, 2.4)
 		FX.Ring(V(0, FLOOR + 0.4, BOSS.Z + 8), 3, 40, color, 0.9)
 		FX.Puffs(V(0, FLOOR + 1, BOSS.Z + 9), 12, 20, 3.4, hex("E8E0EC"), 1, 5)
 		FX.Mood()
 	end
-	-- everybody jumps from their own ball to a spot of the stage. yaw: which way each one looks on landing
-	local function gather(c: any, untilT: number, spots: { Vector3 }, yaws: { number })
+	-- the blow of a signature pair: the lens hangs, a cross in both colours is cut through the boss and hoops roll out
+	-- of it. Everything is hollow or thin, so the boss is never covered.
+	local function strike(a: Color3, b: Color3, power: number, ink: boolean?)
+		CameraRig.Hit(power) -- before the impact frame, which would hang the lens with a strength of its own
+		if ink then
+			FX.ImpactFrame(a)
+		end
+		for i, color in { a, b } do
+			for j, l: any in { { INK, 2.3, 0.3 }, { color, 1.5, 0.27 }, { BONE, 0.45, 0.2 } } do
+				local cf = CFrame.new(FRONT + V(0, 0, 2 + i * 0.5 + j * 0.15)) * A(0, 0, i == 1 and 0.62 or -0.62)
+				local p = FX.Box(cf, V(6, l[2], 0.12), l[1], 0)
+				FX.Tween(p, 0.09, { Size = V(j == 3 and 27 or 33, l[2], 0.12) }, "Quart")
+				task.delay(0.1, FX.Fade, p, l[3], { Size = V(38, 0.03, 0.12), Transparency = 0 }, "Quad")
+			end
+		end
+		for i, l: any in { { INK, 17.6, 0.62 }, { a, 17, 0.6 }, { INK, 12.6, 0.52 }, { b, 12, 0.5 }, { BONE, 7, 0.36 } } do
+			FX.Ring(CFrame.new(FRONT + V(0, 0, i * 0.2)) * A(pi / 2, 0, 0), 2, l[2], l[1], l[3], "FX_Ring")
+		end
+		local ground = V(0, FLOOR + 0.35, BOSS.Z + 9)
+		for i, l: any in { { INK, 35, 0.72 }, { a, 34, 0.7 }, { b, 24, 0.6 } } do
+			FX.Ring(ground + V(0, i * 0.15, 0), 2, l[2], l[1], l[3])
+		end
+		FX.Burst(FRONT, "spark", 14, a, b, 46, 1.6, 0.5)
+		FX.Rubble(ground, 12, 14, hex("4A4650"))
+		FX.Puffs(ground, 10, 24, 2, hex("D8D0DC"), 0.8, 2)
+		FX.Sound("cleave", 0.6, 1.5)
+		FX.Sound("boom", 0.6, 1.8)
+		FX.Shake(1.2)
+		FX.Mood()
+	end
+	-- everybody jumps from their own ball to a spot of the stage. yaw: which way each one looks on landing. lift: how much higher the lens goes
+	local function gather(c: any, untilT: number, spots: { Vector3 }, yaws: { number }, lift: number?)
 		local st = c.pos
 		FX.Sound("jump", 0.8, 1.2)
 		run(c, untilT, function(k, dt, t)
@@ -89,7 +176,7 @@ return function(kit: any): { [string]: (any) -> () }
 					mote(p.cf.Position, a.hero.Color, 2)
 				end
 			end
-			cam(st + V(4 - k * 4, 8 - k * 3, 23 - k * 4), st + V(0, 4.5, 0), 62, 3 - 3 * k)
+			cam(st + V(4 - k * 4, 8 - k * 3 + (lift or 0), 23 - k * 4), st + V(0, 4.5, 0), 62, 3 - 3 * k)
 		end)
 		for i, a in c.crew do
 			FX.Ring(spots[i] + V(0, 0.3, 0), 1, 7, a.hero.Color, 0.4)
@@ -147,18 +234,18 @@ return function(kit: any): { [string]: (any) -> () }
 				end
 			end
 			if every(t, dt, 12) then
-				FX.Shake(0.3 + k * 0.8)
+				FX.Shake(0.3 + k * 0.3)
 			end
 			cam(c.pos + V(0, 3 + k * 3, 21), V(c.pos.X, lerp(FLOOR + 5, peak.Y, smooth(k)), c.pos.Z), 60, k * 6)
 		end)
-		FX.Flash(WHITE, 1, 0.35)
+		FX.Flash(c.data.Color, 0.15, 0.2)
 		FX.ImpactFrame(c.data.Color)
 		for _, a in c.crew do
 			FX.Ring(CFrame.new(peak) * A(pi / 2, 0, 0), 2, rng:NextNumber(13, 20), a.hero.Color, 0.6)
 		end
 		FX.Burst(peak, "spark", 60, WHITE, c.data.Color, 60, 2.6, 0.8)
 		FX.Sound("boom", 0.6, 1.8)
-		FX.Shake(2.2)
+		FX.Shake(1.2)
 	end
 	local function reveal(c: any, untilT: number, peak: Vector3, size: number, ring: any) -- turns so that every face gets its look into the lens
 		local n = #c.crew
@@ -393,7 +480,8 @@ return function(kit: any): { [string]: (any) -> () }
 		local lp, zp = captain.pose, pirate.pose
 		local green = pirate.hero.Color
 		local spotL, spotZ = st - V(5, 0, 0), st + V(5, 0, 0)
-		FX.Mood(hex("A8C8B4"), -0.2, 0.3, -0.1)
+		FX.Mood(hex("C4DCCC"), -0.05, 0.3)
+		local light = lamp(c)
 		gather(c, 0.7, first and { spotL, spotZ } or { spotZ, spotL }, first and { -QUARTER, QUARTER } or { QUARTER, -QUARTER })
 		if not first then
 			spotL, spotZ = spotZ, spotL
@@ -425,11 +513,40 @@ return function(kit: any): { [string]: (any) -> () }
 			if every(t, dt, 11) then
 				FX.Sound("draw", 0.9 + k * 0.6, 0.8)
 			end
-			cam(st + V(0, 3.2, 15 - k * 2), st + V(0, 4.2, 0), 54, -3 + k * 6)
+			light(st + V(0, 6, 11), 1.1)
+			cam(st + V(0, 3.4, 14.4 - k * 2), st + V(0, 4.1, 0), 54, -3 + k * 6)
 		end)
 		local fist = prop(c, "GiantFist")
-		local cone = keep(c, FX.Mesh("FX_Tornado", CFrame.new(0, -120, 0), 1, green, 0.35))
+		local cone = keep(c, FX.Mesh("FX_Tornado", CFrame.new(0, -120, 0), 1, green, 0.55))
 		local coneBase = cone.Size
+		-- the stretched arm: a sleeve of skin, its shaded underside, and hoops of wind that climb along it
+		local sleeve, shade = keep(c, FX.Box(AWAY, V(1, 1, 1), hex("F4C8A4"), 0)), keep(c, FX.Box(AWAY, V(1, 1, 1), hex("B87C74"), 0))
+		sleeve.Shape = Enum.PartType.Cylinder
+		local winds = {}
+		for i = 1, 8 do
+			winds[i] = { hoop(c, INK), hoop(c, i % 2 == 0 and GOLD or green) }
+		end
+		local function arm(a: Vector3?, b: Vector3?, t: number)
+			local d = a and b and b - a or Vector3.zero
+			if not a or not b or d.Magnitude < 3 then
+				sleeve.CFrame, shade.CFrame = AWAY, AWAY
+				for _, w in winds do
+					w[1]()
+					w[2]()
+				end
+				return
+			end
+			local look = CFrame.lookAt((a + b) / 2, b + V(0, 0, 0.001))
+			sleeve.Size, sleeve.CFrame = V(d.Magnitude, 1.7, 1.7), look * A(0, pi / 2, 0)
+			shade.Size, shade.CFrame = V(1.24, 0.5, d.Magnitude), look * CFrame.new(0, -0.62, 0)
+			for i, w in winds do
+				local u = (i / #winds + t * 1.3) % 1
+				local cf = look * CFrame.new(0, 0, d.Magnitude * (0.5 - u)) * A(pi / 2 + 0.35 * sin(t * 9 + i), 0, 0.35 * cos(t * 9 + i))
+				local r = (1.5 + 0.9 * u) * math.min(1, sin(u * pi) * 3)
+				w[1](cf, r * 1.09)
+				w[2](cf * CFrame.new(0, 0.06, 0), r)
+			end
+		end
 		local tip = st + V(0, 8, -5)
 		local feet = st + V(0, 0, 3)
 		local function throw(zoroAt: Vector3, fistAt: Vector3, size: number, spin: number, t: number)
@@ -445,6 +562,9 @@ return function(kit: any): { [string]: (any) -> () }
 			fist(f * FX.FLIP, size)
 			lp.rh = CFrame.new(lp.cf:PointToObjectSpace((f * CFrame.new(0, 0, 1.7 * size)).Position) / lp.scale)
 			lp.armWidth = 0.34
+			local wrist = (f * CFrame.new(0, 0, 1.7 * size)).Position
+			local shoulder = lp.cf * (V(0.85, 0.1, 0) * lp.scale)
+			arm(shoulder:Lerp(wrist, 0.06), wrist, t)
 		end
 		run(c, 3.15, function(k, dt, t) -- the arm goes back a whole street; the drill winds up in front of it
 			stand(captain)
@@ -456,9 +576,11 @@ return function(kit: any): { [string]: (any) -> () }
 			throw(at, st + V(1.5 + k * 1.5, 7 + k * 2, 6 + out(k) * 9), 0.6 + out(k) * 3.2, inn(k, 1.6) * 34, t)
 			if every(t, dt, 13) then
 				FX.Sound("slash", 0.8 + k, 0.5)
-				FX.Shake(0.2 + k * 0.5)
+				FX.Shake(0.25 + k * 0.3)
 			end
-			cam(st + V(-27 + k * 3, 8, 2), st + V(0, 6.5, 2.5), 62, -5)
+			-- from in front: the drill close by, the laughing face behind it, the fist far down the arm
+			light(st + V(-10, 10, -8), 1)
+			cam(st + V(-16.5 + k * 2.5, 7.5, -9 + k * 2), st + V(0.5, 7.2, 2), 61, -5 + k * 2)
 		end)
 		run(c, c.data.HitAt, function(k, dt, t) -- contact, and the whole thing leaves
 			stand(captain)
@@ -470,22 +592,29 @@ return function(kit: any): { [string]: (any) -> () }
 			local back = st + V(3, 9, 15)
 			throw(at, k < 0.3 and back:Lerp(tip + V(0, 0, 6), inn(k / 0.3)) or at + V(0, 0, 6), 3.8, 34 + t * 30, t)
 			if k > 0.3 and c.once("push") then
-				FX.Star(CFrame.new(tip + V(0, 0, 3)), 7, WHITE, 0.3)
+				CameraRig.Hit(0.5)
+				FX.Star(CFrame.new(tip + V(0, 0, 3)), 4.5, GOLD, 0.3)
 				FX.Ring(CFrame.new(tip) * A(pi / 2, 0, 0), 2, 14, green, 0.4)
 				FX.SpeedLines(0.7, hex("D8FFE8"))
 				FX.Sound("boom", 0.7, 1.6)
-				FX.Shake(1.8)
+				FX.Shake(1)
 			end
 			if go > 0 and every(t, dt, 34) then
-				mote(at, green, 4)
+				mote(at, green, 3)
 			end
-			cam(st + V(-24 + go * 4, 9 + go * 3, 3 - go * 14), at:Lerp(BOSS, 0.3), 64, 6 - go * 10)
+			-- over his shoulder: captain on the right, boss on the left, the blades between them
+			light(st + V(-6, 11, 10), 0.9)
+			cam(st + V(-17 + go * 5, 10 + go * 2, 15 + go * 2), st + V(0, 6 + go, -11 - go * 4), 62 - 5 * seg(k, 0, 0.3) + 6 * go, 4 - go * 7)
 		end)
-		finish(green)
-		fist(CFrame.new(0, -120, 0), 0.1)
+		light(AWAY.Position, 0)
+		strike(green, GOLD, 1)
 		cone.Transparency = 1
 		fan(CFrame.new(0, -120, 0), 1, 0.1, 0)
-		scatter(c)
+		scatter(c, function(_, t) -- the arm snaps back over a few frames, and its sleeve with it
+			fist(AWAY, 0.1)
+			local hand, seen = captain.rig:HandWorld().Position, captain.rig.drawn or lp
+			arm((seen.cf * (V(0.85, 0.1, 0) * seen.scale)):Lerp(hand, 0.06), hand, t)
+		end)
 		captain.rig:SetForm("RubberCaptain")
 	end
 
@@ -497,22 +626,31 @@ return function(kit: any): { [string]: (any) -> () }
 		local violet, orange = hex("8A4DFF"), hex("FFA52E")
 		local spotN, spotS = st + V(-6, 0, 0), st + V(6, 0, 0)
 		local first = c.crew[1] == fox
-		FX.Mood(hex("A894D0"), -0.3, 0.35, -0.15)
-		gather(c, 0.7, first and { spotN, spotS } or { spotS, spotN }, { 0, 0 })
-		local fox, giantS = prop(c, "P_Fox", orange, 0.12), prop(c, "P_CrimsonArmor", violet, 0.38)
+		FX.Mood(hex("C8B8E0"), -0.08, 0.35)
+		local light = lamp(c)
+		gather(c, 0.7, first and { spotN, spotS } or { spotS, spotN }, first and { pi - 0.25, pi + 0.25 } or { pi + 0.25, pi - 0.25 })
+		local beast, giantS = prop(c, "P_Fox"), prop(c, "P_CrimsonArmor", nil, 0.12) -- in their own colours, so that both have a face
 		local auraN, auraS = blaze(c, hex("FF7823"), hex("FFE27A"), 0.62), blaze(c, violet, hex("C9A6FF"), 0.66)
 		local bow = prop(c, "FX_Slash", hex("C9A6FF"), 0.05, true)
 		local shaft = keep(c, FX.Box(CFrame.new(0, -120, 0), V(1, 1, 1), WHITE, 0))
 		local glow = keep(c, FX.Box(CFrame.new(0, -120, 0), V(1, 1, 1), violet, 0.5))
 		local bomb = kit.orb(c, hex("6A2AB8"), 1)
-		local headN, chest = st + V(-10, 12, 7), st + V(8, 12, 8)
 		local grip = st + V(0, 12, -5)
-		local function beasts(up: number, t: number, flame: number?)
-			local fl = up * (flame or 1)
-			fox(CFrame.new(headN - V(0, (1 - up) * 15, 0)) * A(rad(6 * sin(t * 3)), rad(-12), 0), 1.35 * math.max(0.01, up))
-			giantS(CFrame.new(chest - V(0, (1 - up) * 15, 0)) * A(0, rad(8), 0), 1.3 * math.max(0.01, up))
-			auraN(spotN + V(0, 0, 3), 5 * fl, 7 * fl, t)
-			auraS(spotS + V(0, 0, 3), 5 * fl, 7 * fl, t)
+		-- up: 0..1 out of the ground; turn: 0 = behind the two of them, looking into the lens, 1 = either side of the arrow
+		local function beasts(up: number, t: number, turn: number, flame: number?)
+			if up < 0.02 then
+				beast(AWAY, 0.01)
+				giantS(AWAY, 0.01)
+				auraN(V(0, -160, 0), 0.02, 0.02, t)
+				auraS(V(0, -160, 0), 0.02, 0.02, t)
+				return
+			end
+			local fl, back = up * (flame or 1), lerp(-3.4, 3, turn)
+			local sink = V(0, (1 - up) * 15, 0)
+			beast(CFrame.new(st + V(-9.5, 11.5, -7):Lerp(V(-10, 13.5, 1), turn) - sink) * A(0, lerp(pi - 0.2, 2 * pi - 1.35, turn), 0) * A(rad(6 * sin(t * 3)), 0, 0), 1.12 * up)
+			giantS(CFrame.new(st + V(9.5, 11.5, -7):Lerp(V(18.5, 12, -6), turn) - sink) * A(0, lerp(pi + 0.2, 2.1, turn), 0), 0.9 * up)
+			auraN(spotN + V(0, 0, back), 3.6 * fl, 5 * fl, t)
+			auraS(spotS + V(0, 0, back), 3.6 * fl, 5 * fl, t)
 		end
 		local function arrow(nock: Vector3, to: Vector3, len: number, head: number, t: number)
 			local look = CFrame.lookAt(nock, to)
@@ -521,69 +659,77 @@ return function(kit: any): { [string]: (any) -> () }
 			bomb((look * CFrame.new(0, 0, -len)).Position, head)
 		end
 		FX.Sound("boom", 0.45, 1.6)
-		FX.Shake(1.4)
+		FX.Shake(1)
 		run(c, 1.65, function(k, dt, t) -- the fox and the warrior stand up behind them
 			for _, a in c.crew do
 				stand(a)
 			end
 			face(np, "Open", "Open")
 			face(sp, "Open", "Smirk")
-			np.cf, sp.cf = body(spotN, 0, np.scale, k), body(spotS, 0, sp.scale, k)
+			np.cf, sp.cf = body(spotN, pi - 0.25, np.scale, k), body(spotS, pi + 0.25, sp.scale, k)
 			np.rh, np.lh = reach(1.4, 0.4, -0.4), reach(-1.4, 0.4, -0.4)
-			beasts(out(k * 1.3), t)
+			beasts(out(k * 1.3), t, 0)
 			if every(t, dt, 12) then
-				crackle(chest, 8, hex("C9A6FF"), 2, 0.3)
-				FX.Shake(0.5)
+				crackle(st + V(9.5, 10, -5), 6, hex("C9A6FF"), 2, 0.3)
+				FX.Shake(0.4)
 			end
-			cam(st + V(5 - k * 4, 4 + k * 4, -22), st + V(0, 6 + k * 3, 4), 66, 5 - k * 5)
+			light(st + V(0, 7, 11), 1.1)
+			cam(st + V(5 - k * 7, 3.6 + k * 0.6, 17.5 - k * 0.5), st + V(0, 6 + k * 1.2, -2), 62, 5 - k * 6)
 		end)
 		run(c, 3.2, function(k, dt, t) -- he bends the bow, the fox feeds the tip
-			beasts(1, t)
+			local turn = smooth(seg(k, 0, 0.28))
+			beasts(1, t, turn)
 			face(np, "Open", "Open")
 			face(sp, "Open", "Smirk")
-			np.cf, sp.cf = body(spotN, 0, np.scale, 1), body(spotS, 0.3, sp.scale, 1)
+			np.cf, sp.cf = body(spotN, lerp(pi - 0.25, 2 * pi - 0.7, turn), np.scale, 1), body(spotS, lerp(pi + 0.25, 2 * pi - 0.45, turn), sp.scale, 1)
 			np.rh, np.lh = reach(0.5, 1.2, -1), reach(-0.5, 1.2, -1)
 			sp.lh, sp.rh = reach(-0.3, 0.4, -1.5), reach(1.3, 0.3, 0.2 + k * 0.6)
 			local d = smooth(seg(k, 0.2, 0.95))
 			bow(CFrame.new(grip) * A(0, 0, pi / 2) * FX.FLIP, V(9, 6, 7 + d * 3) * math.max(0.01, seg(k, 0, 0.2)))
 			local nock = grip + V(0, 0, 3 + d * 8)
-			arrow(nock, grip - V(0, 0, 30), 14 * seg(k, 0.1, 0.4) + 0.2, 0.3 + d * 5.5, t)
+			arrow(nock, grip - V(0, 0, 30), 14 * seg(k, 0.1, 0.4) + 0.2, 0.3 + d * 4.7, t)
 			if d > 0 and every(t, dt, 26) then
 				local head = nock - V(0, 0, 14)
-				local m = FX.Ball(headN + V(rng:NextNumber(-3, 3), rng:NextNumber(-3, 3), -6), 1.2, math.floor(t * 26) % 2 == 0 and hex("FF4A4A") or hex("6FD0FF"), 0)
+				local m = FX.Ball(st + V(-6 + rng:NextNumber(-2, 2), 12.5 + rng:NextNumber(-2, 2), 0), 1.2, math.floor(t * 26) % 2 == 0 and hex("FF4A4A") or hex("6FD0FF"), 0)
 				FX.Fade(m, 0.3, { CFrame = CFrame.new(head) }, "Quad", "In")
 			end
 			if every(t, dt, 9) then
 				FX.Sound("wind", 0.8 + k * 0.7, 0.7, 0.3)
-				FX.Shake(0.3 + d * 0.7)
+				FX.Shake(0.3 + d * 0.3)
 			end
-			cam(st + V(-25 + k * 4, 11, -17 + k * 6), st + V(0, 10, -3), 66, -6 + k * 3)
+			-- behind the bow and a little to its right: fox, arrow and the boss it points at in one picture
+			light(st + V(8, 13, 14), 1)
+			local swing = smooth(seg(k, 0, 0.22))
+			cam(st + V(-2, 4.2, 17):Lerp(V(18 - k * 1.5, 14.5, 21 - k), swing), st + V(0, 7.2, -2):Lerp(V(3, 9, -6), swing), 64 - 6 * d, -1 - k * 3)
 		end)
 		run(c, c.data.HitAt, function(k, dt, t) -- held; loosed; the lane is gone
-			beasts(1, t, 0) -- the lens looks right through where the flames were
 			local go = inn(seg(k, 0.4, 1), 1.6)
-			bow(CFrame.new(grip) * A(0, 0, pi / 2) * FX.FLIP, V(9, 6, 10 - math.min(1, go * 8) * 4))
+			local held = 1 - math.min(1, go * 5)
+			beasts(held, t, 1, 0) -- both of them leave with the arrow
+			bow(held > 0.02 and CFrame.new(grip) * A(0, 0, pi / 2) * FX.FLIP or AWAY, V(9, 6, 10 - (1 - held) * 4) * math.max(held, 0.01)) -- gone before the lens passes it
 			local nock = (grip + V(0, 0, 11)):Lerp(BOSS + V(0, 0, 20), go)
-			arrow(nock, BOSS, 14, 5.8 + go * 3, t)
+			arrow(nock + V(sin(t * 70), cos(t * 63), 0) * 0.08 * held, BOSS, 14, 5 + go * 0.8, t)
 			if go > 0 then
 				if c.once("loose") then
 					FX.Sound("lunge", 0.4, 2)
 					FX.SpeedLines(0.6, hex("E2CCFF"))
-					FX.Shake(2.6)
+					FX.Shake(0.9)
 				end
 				if every(t, dt, 30) then
 					mote(nock, orange, 3.4)
 				end
 			end
-			cam(st + V(6, 17, 1 - go * 5), BOSS + V(0, 1, 6), 62, 5 - k * 5)
+			-- one breath in, then after it down the street
+			local breath = smooth(seg(k, 0, 0.38))
+			cam(st + V(16.5, 14.5, 20):Lerp(V(9, 14, 6), go), (st + V(3, 9, -6)):Lerp(BOSS + V(0, 1, 6), smooth(seg(k, 0.36, 0.75))), 58 - 5 * breath + 10 * out(go * 2), -4 + k * 4)
 		end)
-		finish(violet)
+		light(AWAY.Position, 0)
+		beasts(0, 0, 1)
+		strike(orange, violet, 1)
 		bomb(V(0, -90, 0), 0.1)
 		shaft.Transparency, glow.Transparency = 1, 1
-		bow(CFrame.new(0, -120, 0), 0.1)
-		scatter(c, function(k, t)
-			beasts(1 - out(k * 1.6), t)
-		end)
+		bow(AWAY, 0.1)
+		scatter(c)
 	end
 
 	------------------------------------------------------------------ BlindfoldMage + CurseTyrant: two domains, one street
@@ -594,8 +740,10 @@ return function(kit: any): { [string]: (any) -> () }
 		local purple, red = hex("9A35FF"), hex("E0202E")
 		local spotG, spotK = st + V(-6, 0, 0), st + V(6, 0, 0)
 		local first = c.crew[1] == blindfold
-		FX.Mood(hex("B088B8"), -0.25, 0.3)
-		gather(c, 0.7, first and { spotG, spotK } or { spotK, spotG }, { pi, pi })
+		FX.Mood(hex("CDB4D4"), -0.06, 0.3)
+		local light = lamp(c)
+		light(st + V(0, 9, 12), 1.1)
+		gather(c, 0.7, first and { spotG, spotK } or { spotK, spotG }, { pi, pi }, 2.5) -- over the blocks in front
 		-- the picture splits down the middle: his side, the other's side
 		local set: { BasePart } = {}
 		local function piece(p: BasePart): BasePart
@@ -614,7 +762,7 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 		local shrine = statue(c, "CursedShrine")
 		FX.Sound("boom", 0.4, 1.8)
-		FX.Shake(1.8)
+		FX.Shake(1.1)
 		run(c, 2.75, function(k, dt, t)
 			local e = out(k * 2.6)
 			wallL.Size, wallL.CFrame = V(44 * e, 60, 0.4), CFrame.new(-22 * e, FLOOR + 22, backZ)
@@ -649,20 +797,35 @@ return function(kit: any): { [string]: (any) -> () }
 			end
 			cam(st + V(0, 4.6 - k, 17 - k * 3), st + V(0, 5.4, 0), 60)
 		end)
-		FX.Flash(WHITE, 1, 0.3)
+		light(AWAY.Position, 0)
+		FX.Flash(c.data.Color, 0.2, 0.2)
 		for _, p in set do
 			p.Transparency = 1
 		end
 		shrine(CFrame.new(0, -200, 0), 0.1)
 		gp.fold = 0
+		-- a domain: a black heart in a shell of colour, its crown standing towards the lens, and three hoops that turn round it
 		local domes = {}
 		for i, color in { purple, red } do
-			domes[i] = { keep(c, FX.Ball(V(0, -120, 0), 1, color, 0.6)), keep(c, FX.Ball(V(0, -120, 0), 1, i == 1 and hex("14062E") or hex("2E0408"), 0, Enum.Material.SmoothPlastic)) }
+			local pale = i == 1 and hex("D8C8FF") or hex("FF9A8A")
+			domes[i] = {
+				shell = keep(c, FX.Ball(AWAY.Position, 1, color, 0.6)),
+				core = keep(c, FX.Ball(AWAY.Position, 1, i == 1 and hex("14062E") or hex("2E0408"), 0, PAINT)),
+				crown = { hoop(c, INK, 0, "FX_Shock"), hoop(c, pale, 0, "FX_Shock") },
+				hoops = { hoop(c, INK), hoop(c, color), hoop(c, BONE), hoop(c, pale) },
+			}
 		end
-		local function dome(i: number, x: number, r: number, t: number)
-			local at = V(x, FLOOR + 6, BOSS.Z + 4)
-			domes[i][1].Size, domes[i][1].CFrame = V(r, r, r) * (1.06 + 0.02 * sin(t * 30 + i)), CFrame.new(at)
-			domes[i][2].Size, domes[i][2].CFrame = V(r, r, r) * 0.9, CFrame.new(at)
+		local function dome(i: number, x: number, d: number, t: number)
+			local q, at, way = domes[i], V(x, FLOOR + 8, BOSS.Z + 6), i == 1 and 1 or -1
+			q.shell.Size, q.shell.CFrame = V(d, d, d) * (1.06 + 0.02 * sin(t * 30 + i)), CFrame.new(at)
+			q.core.Size, q.core.CFrame = V(d, d, d) * 0.86, CFrame.new(at)
+			local facing = CFrame.new(at - V(0, 0, 0.6)) * A(pi / 2, 0, 0) * A(0, t * 2.4 * way, 0)
+			q.crown[1](facing * CFrame.new(0, -0.3, 0), d * 0.74)
+			q.crown[2](facing, d * 0.69)
+			for j, draw in q.hoops do
+				local tilt = j <= 2 and 1 or j -- the first two are one hoop and its ink
+				draw(CFrame.new(at) * A(0.5 * sin(t * 2.2 * way + tilt * 1.9), 0, 0.55 * cos(t * 1.8 + tilt * 2.3)), d * (j == 1 and 0.66 or 0.56 + j * 0.035))
+			end
 		end
 		run(c, c.data.HitAt, function(k, dt, t) -- and the boss stands exactly where they meet
 			for i, a in { blindfold, tyrant } do
@@ -674,23 +837,41 @@ return function(kit: any): { [string]: (any) -> () }
 				p.rh, p.lh = reach(1.0, 0.5, -1.2 - k * 0.4), reach(-1.0, 0.5, -1.2 - k * 0.4)
 			end
 			local close = inn(k, 1.8)
-			local r = 6 + out(k) * 18
-			dome(1, lerp(-34, -10.5, close), r, t)
-			dome(2, lerp(34, 10.5, close), r, t)
+			local r = 5 + out(k) * 9
+			dome(1, lerp(-30, -13, close), r, t)
+			dome(2, lerp(30, 13, close), r, t)
 			if every(t, dt, 16) then
 				local y = rng:NextNumber(1, 14)
-				FX.Bolt(V(lerp(-22, -1, close), FLOOR + y, BOSS.Z + 13), V(lerp(22, 1, close), FLOOR + y + rng:NextNumber(-3, 3), BOSS.Z + 13), rng:NextNumber() < 0.5 and purple or red, 0.18, 2, 0.6)
-				FX.Shake(0.4 + close * 1.4)
+				-- a rift: the same crooked line in ink and, before it, in colour
+				local from, to = V(lerp(-25, -7, close), FLOOR + y, BOSS.Z + 13), V(lerp(25, 7, close), FLOOR + y + rng:NextNumber(-3, 3), BOSS.Z + 13)
+				FX.Bolt(from, to, INK, 0.2, 2, 1.2)
+				FX.Bolt(from + V(0, 0, 1), to + V(0, 0, 1), rng:NextNumber() < 0.5 and purple or red, 0.18, 2, 0.5)
+				FX.Shake(0.3 + close * 0.3)
 				FX.Sound("slash", 0.6 + k, 0.6)
 			end
-			cam(st + V(0, 9 + k * 2, 15 - k * 5), V(0, FLOOR + 6, BOSS.Z), 66, sin(k * 5) * 3)
+			cam(st + V(0, 10.5 + k * 1.5, 16 - k * 3), V(0, FLOOR + 6.5, BOSS.Z), 64 - 8 * close, sin(k * 5) * 3)
 		end)
 		for i, d in domes do
-			FX.Fade(d[1], 0.4, { Size = V(40, 40, 40) })
-			d[2].Transparency = 1
-			FX.Ring(V(0, FLOOR + 0.4 + i, BOSS.Z + 6), 4, 30 + i * 8, i == 1 and purple or red, 0.8)
+			d.shell.Transparency, d.core.Transparency = 1, 1
+			for _, list in { d.crown, d.hoops } do
+				for _, draw in list do
+					draw()
+				end
+			end
+			-- both domains burst like glass, away from the boss
+			local color, side = i == 1 and purple or red, i == 1 and -1 or 1
+			for j = 1, 16 do
+				local a = rng:NextNumber(0, 2 * pi)
+				local at = V(side * 9, FLOOR + 8, BOSS.Z + 9) + V(cos(a), sin(a), 0) * rng:NextNumber(1, 5)
+				local far = at + V(side * rng:NextNumber(6, 20) + cos(a) * 5, sin(a) * 11 + 2, rng:NextNumber(0, 9))
+				local p = FX.Box(CFrame.new(at) * A(a, a * 2, j), V(rng:NextNumber(1, 2.6), rng:NextNumber(1.4, 3.4), 0.18), j % 4 == 0 and BONE or j % 4 == 1 and INK or color, 0)
+				FX.Fade(p, rng:NextNumber(0.7, 1), { CFrame = CFrame.new(far) * A(j, a * 5, a), Size = V(0.1, 0.1, 0.05), Transparency = 0 }, "Quad")
+			end
 		end
-		finish(c.data.Color)
+		for i, l: any in { { INK, 24 }, { purple, 23 }, { INK, 20.5 }, { red, 20 } } do
+			FX.Ring(CFrame.new(FRONT - V(0, 0, 1 - i * 0.2)) * A(pi / 2, 0, 0), 3, l[2], l[1], 0.95, i <= 2 and "FX_Shock" or "FX_Ring")
+		end
+		strike(purple, red, 1, true)
 		scatter(c)
 	end
 
@@ -701,11 +882,13 @@ return function(kit: any): { [string]: (any) -> () }
 		local green, gold = heir.hero.Color, might.hero.Color
 		local spots = { st + V(-4.5, 0, 0), st + V(4.5, 0, 0) }
 		local pair = { heir, might }
-		FX.Mood(hex("D8CC94"), -0.18, 0.3, -0.1)
+		FX.Mood(hex("ECE4C4"), -0.06, 0.3)
+		local light = lamp(c)
+		light(st + V(0, 6, -10), 1.2)
 		gather(c, 0.7, c.crew[1] == heir and spots or { spots[2], spots[1] }, { 0, 0 })
 		local wind = {}
 		for i = 1, 2 do
-			local m = keep(c, FX.Mesh("FX_Tornado", CFrame.new(0, -120, 0), 1, i == 1 and green or gold, 0.7))
+			local m = keep(c, FX.Mesh("FX_Tornado", CFrame.new(0, -120, 0), 1, i == 1 and green or gold, 0.78))
 			wind[i] = { m = m, base = m.Size }
 		end
 		local function storm(r: number, t: number)
@@ -729,9 +912,10 @@ return function(kit: any): { [string]: (any) -> () }
 					FX.Star(CFrame.new(a.rig:HandWorld().Position - V(0, 0, 1)), 2.6, i == 1 and green or gold, 0.35)
 				end
 				FX.Sound("land", 0.6, 1.8)
-				FX.Shake(0.8)
+				FX.Shake(0.7)
 			end
-			cam(st + V(3 - k * 3, 2.6, -13.5 + k * 2), st + V(0, 3.8, 0), 52, 4 - k * 4)
+			light(st + V(3, 6.5, -9), 1.3) -- his hair is dark; the lamp stands before him
+			cam(st + V(3 - k * 3, 2.9, -13.5 + k * 2), st + V(0, 3.8, 0), 52, 4 - k * 4)
 		end)
 		FX.Ring(st + V(0, 0.4, 0), 2, 20, gold, 0.6)
 		FX.Sound("boom", 0.6, 1.4)
@@ -749,47 +933,60 @@ return function(kit: any): { [string]: (any) -> () }
 			if every(t, dt, 13) then
 				crackle(spots[1] + V(0, 4, 0), 5, green, 2)
 				local ang = rng:NextNumber(0, 6.28)
-				FX.Puffs(st + V(cos(ang) * 11, 0.4, sin(ang) * 9), 1, 2, 1.6, hex("E4DCE8"), 0.6, 4)
+				FX.Puffs(st + V(cos(ang) * 12, 0.4, 2 + math.abs(sin(ang)) * 8), 1, 2, 1, hex("E4DCE8"), 0.5, 2)
 				FX.Sound("wind", 0.8 + k * 0.6, 0.7, 0.3)
-				FX.Shake(0.3 + k * 0.8)
+				FX.Shake(0.3 + k * 0.3)
 			end
-			cam(st + V(-11 + k * 3, 2.4 + k * 2, -13 + k), st + V(0, 4.4, 0.5), 58, -8 + k * 5)
+			light(st + V(-3, 7, -10), 1.2)
+			cam(st + V(-7 + k * 4, 2.8 + k * 1.2, -15 + k * 1.5), st + V(0, 4.4, 0.5), 58, -7 + k * 5)
 		end)
 		local fists = { prop(c, "GiantFist", green, 0.05), prop(c, "GiantFist", gold, 0.05) }
 		run(c, c.data.HitAt, function(k, dt, t) -- SMASH
-			local go = out(seg(k, 0.12, 0.3), 2)
-			local f = inn(seg(k, 0.28, 1), 1.5)
+			local back = out(seg(k, 0, 0.24)) -- one breath: both sink back, the lens closes in
+			local go = out(seg(k, 0.27, 0.42), 2)
+			local f = inn(seg(k, 0.4, 1), 1.5)
 			for i, a in pair do
 				local p = a.pose
 				face(p, "Open", "Open")
-				p.cf = body(spots[i] - V(0, 0, go * 2.4), 0.9 - go * 1.2, p.scale, 0, rad(9 - 34 * go))
+				p.cf = body(spots[i] + V(0, 0, back * 1.4 * (1 - go) - go * 2.4), 0.9 + 0.25 * back - go * 1.45, p.scale, 0, rad(9 + 9 * back - 43 * go))
+				p.squash = V(1, 1, 1):Lerp(V(1.08, 0.88, 1.08), back * (1 - go))
 				p.rh = reach(1.45, 0.1, 1.4):Lerp(reach(0.1, 0.15, -2.2), go)
 				local from = spots[i] + V(0, 5, -4)
 				local at = from:Lerp(BOSS + V(i == 1 and -3 or 3, 0, 7), f)
 				fists[i](CFrame.lookAt(at, BOSS) * FX.FLIP, f > 0 and 1.6 + f * 2.6 or 0.02)
 			end
-			storm(7 * (1 - go * 0.7), t)
+			storm(4.6 * (1 - go), t)
 			if go > 0 and c.once("smash") then
 				FX.SpeedLines(0.8, hex("FFF3C8"))
 				FX.Sound("boom", 0.5, 1.9)
-				FX.Shake(2.4)
+				FX.Shake(0.9)
 			end
 			if f > 0 and every(t, dt, 22) then -- the wind sweeps the street from rail to rail
 				local z = lerp(st.Z - 4, BOSS.Z + 8, f)
 				FX.Ring(CFrame.new(0, FLOOR + 5, z) * A(pi / 2, 0, 0), 5, 15 + f * 14, math.floor(t * 22) % 2 == 0 and green or gold, 0.4, "FX_Ring")
-				FX.Puffs(V(rng:NextNumber(-24, 24), FLOOR + 0.6, z), 3, 7, 2, hex("E4DCE8"), 0.6, 3)
+				FX.Puffs(V(rng:NextNumber(-24, 24), FLOOR + 0.6, z), 2, 6, 1.5, hex("E4DCE8"), 0.6, 3)
 			end
-			cam(st + V(0, 9 + f * 2, 16 - f * 6), V(0, FLOOR + 6, BOSS.Z), 64, 4 - k * 8)
+			light(st + V(0, 11, 9), 0.9)
+			cam(st + V(0, 9.5 + back * 0.8 + f * 1.5, 16 + back * 1.6 * (1 - go) - f * 3), V(0, FLOOR + 6, BOSS.Z), 63 - 8 * back * (1 - go) + 4 * go * (1 - f), 4 - k * 8)
 		end)
 		for _, f in fists do
 			f(CFrame.new(0, -120, 0), 0.1)
 		end
-		finish(gold)
+		light(AWAY.Position, 0)
+		strike(green, gold, 1.1)
+		for i = 1, 2 do -- and a hoop for each of the two fists
+			local at = FRONT + V(i == 1 and -9 or 9, 0, 1.6)
+			FX.Ring(CFrame.new(at) * A(pi / 2, 0, 0), 1, 9.7, INK, 0.52, "FX_Shock")
+			FX.Ring(CFrame.new(at + V(0, 0, 0.2)) * A(pi / 2, 0, 0), 1, 9, i == 1 and green or gold, 0.5, "FX_Shock")
+		end
 		scatter(c, function(k, t)
 			storm(2 * (1 - out(k * 2)), t)
 		end)
 	end
 
+	for id, scene in scenes do
+		scenes[id] = painted(scene)
+	end
 	-- the later waves have modules of their own and borrow what every scene here shares; W2 adds its paint to `stage`
 	local stage = { cam = cam, who = who, stand = stand, lunge = lunge, gather = gather, finish = finish, scatter = scatter }
 	for id, scene in require(script.Parent:WaitForChild("FusionShowW2"))(kit, stage) do

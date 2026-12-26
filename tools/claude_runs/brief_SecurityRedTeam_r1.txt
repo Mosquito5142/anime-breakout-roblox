@@ -1,0 +1,35 @@
+# Red-Team Anti-Cheat & Security Audit (Claude Opus 5.6)
+
+A first-pass security hardening (v321) was just completed on `src/Server/*` and `src/Shared/ShopConfig.luau`.
+Your job is to act as a **strict Roblox Red-Team Security Auditor** and hunt for ANY remaining exploit, dupe, crash, grief, DoS, or bypass across the ENTIRE codebase (`src/Server/`, `src/Shared/`, `src/Client/`).
+
+## Audit Checklist (Think Like a Real Roblox Exploiter with RemoteSpy)
+1. **Every RemoteEvent & RemoteFunction in `src/Shared/Remotes.luau`**:
+   - Trace EVERY `.OnServerEvent` and `.OnServerInvoke` handler across the entire repo.
+   - Check for:
+     - Missing type/NaN/Inf/negative/length/depth checks (including nested tables, cyclic tables, string bombs, huge arrays).
+     - Race conditions & TOCTOU bugs (especially across `UpdateAsync` / `GetAsync` / `MarketplaceService` yields, `PlayerRemoving` during async yields, or `RollHero` / `AwakenHero` / `ConvertDupeToShards` / `ProcessReceipt`).
+     - Unhandled `error()` inside `OnServerInvoke` or `OnServerEvent` that could break `inFlight` mutex cleanup (MUST use `pcall` or guaranteed `finally`-style unlock so a player can never get permanently deadlocked!).
+2. **Economy, Shop, Gacha, Awakening & DataStore**:
+   - Can an exploiter dupe coins, heroes, shards, or awakening levels via disconnect-timing, `ProcessReceipt` edge cases, or `StarterPack`?
+   - Can an exploiter spoof `Pass_*`, `Sub_MonthlyHeroPass`, or `StarterPackBought` attributes? (Verify server NEVER trusts client attributes — server must read its own server-side state/profile!)
+   - Check `DataStore` session locking / save-on-leave / `BindToClose` safety.
+   - Check `Daily` quests & coin cap: can an exploiter farm unlimited daily coins by rejoining or spamming quick solo forfeits?
+3. **Combat, Physics, Matchmaking & Party Griefing**:
+   - Can an exploiter speed-hack or teleport their paddle in `MatchManager` / `BreakoutEngine` (e.g., via `PaddleInput` or `TriggerDash` spam, or manipulating their Character's HumanoidRootPart if server reads Character position)?
+   - Can an exploiter take NetworkOwnership of ANY moving part (Ball, Boss, Minions, Obstacles, Projectiles) and fling them to 1-shot the boss?
+   - Can an exploiter trigger skills of a hero they don't own, cast skills while stunned/dead/in-cutscene, or spam `QuickStartSolo` / `LeaveQueue` / `FusionVote` to crash/lag other players' matches?
+   - Check `RaidServers` TeleportData: can a malicious client spoof `JoinData.TeleportData` (remember: in Roblox, `GetJoinData().TeleportData` can be trusted ONLY when `SourcePlaceId == game.PlaceId` / same universe, and still must be validated!).
+4. **`GameConfig.TEST_MODE` Production Safety**:
+   - Audit EVERY occurrence of `TEST_MODE` across `src/Server/`, `src/Shared/`, `src/Client/`.
+   - Confirm that setting `GameConfig.TEST_MODE = false` completely closes every dev shortcut (`TestEnergy`, 99999 coins, free unlocks, dev fusion preview, test leaderboard). Do NOT set `TEST_MODE = false` yet (Boss is still testing in Studio), just verify it is airtight!
+
+## Deliverables
+1. Fix every real vulnerability or edge-case bug you find directly in `src/` AND sync byte-for-byte to Roblox Studio (`Studio == src`, verify 0 diff across all 93 scripts, Zero-Neon).
+2. Run a live Play Solo verification + Red-Team penetration script in Studio proving all fixes hold with **0 console errors** and normal gameplay (gacha, equip, solo match, paddle, dash, skills) works cleanly.
+3. Stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push).
+4. Write a concise Red-Team Security Report to `tools/claude_runs/security_audit_report.md` listing:
+   - Vulnerabilities found & fixed (Severity: Critical/High/Medium/Low)
+   - Verified safe systems
+   - Final pre-launch checklist (including reminding Boss to flip `GameConfig.TEST_MODE = false` before publishing).
+5. Append a 1-line summary to `tools/claude_runs/progress.md`.

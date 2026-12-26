@@ -117,6 +117,14 @@ function BossAI.new(engine: any, playerStates: { [Player]: any }, callbacks: Bos
 	return self
 end
 
+-- What the boss announces and what it looks like, for the players of this match only.
+function BossAI:Warn(d: any)
+	self.engine:FireMatch(Remotes.BossAttackWarning, d)
+end
+function BossAI:Show(kind: string, d: any)
+	self.engine:FireMatch(Remotes.VFXEvent, kind, d)
+end
+
 function BossAI:Start()
 	if self.running then
 		return
@@ -173,8 +181,7 @@ function BossAI:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 
 	self.hp = math.max(0, self.hp - math.floor(amount))
 
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients("BossHit", {
+	self:Show("BossHit", {
 		Position = hitPos or self.config.Position,
 		Damage = math.floor(amount),
 		BossHP = self.hp,
@@ -190,7 +197,7 @@ function BossAI:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 	if self.hp <= 0 then
 		self.running = false
 		self:ClearProjectiles()
-		vfxEvent:FireAllClients("BossDefeated", {
+		self:Show("BossDefeated", {
 			Position = self.config.Position,
 			BossName = self.config.Name,
 		})
@@ -199,7 +206,7 @@ function BossAI:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 end
 
 function BossAI:OnPhase2()
-	(Remotes.VFXEvent :: RemoteEvent):FireAllClients("BossPhase2", { Position = self.config.Position, BossName = self.config.Name })
+	self:Show("BossPhase2", { Position = self.config.Position, BossName = self.config.Name })
 end
 
 function BossAI:GetActivePlayerXs(): { number }
@@ -222,7 +229,7 @@ end
 -- hit twice in a row, so there is always time to get back to the ball.
 function BossAI:Spared(player: Player, pState: any): boolean
 	local now = self.engine.clock:Now()
-	if pState.isDashing or now < pState.dashIFramesUntil then
+	if now < pState.dashIFramesUntil then -- the server's own clock, never what the client says about its dash
 		local bonus = self.config.PerfectDodgeEnergy
 		self.engine:AddEnergy(player, bonus)
 		if HeroPowers.AddHealCharge then
@@ -231,7 +238,7 @@ function BossAI:Spared(player: Player, pState: any): boolean
 		if self.callbacks.onDodge then
 			self.callbacks.onDodge(player)
 		end
-		;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("PerfectDodge", {
+		self:Show("PerfectDodge", {
 			Position = standing(pState),
 			EnergyGain = bonus,
 			PlayerName = player.Name,
@@ -252,7 +259,6 @@ function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: bool
 	end
 	local now = self.engine.clock:Now()
 	local pos = standing(pState)
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 
 	-- HIT! Stun and drain 15 Energy. The beam takes a heart instead of a long stun: with both, one mistake
 	-- would cost the ball as well, and so a second heart. A boss with HeartOnHeavy = false keeps the short stun only.
@@ -262,7 +268,7 @@ function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: bool
 	pState.stunUntil = math.max(pState.stunUntil or 0, now + stunDur)
 	pState.energy = math.max(0, pState.energy - drain)
 
-	vfxEvent:FireAllClients("PlayerStunned", {
+	self:Show("PlayerStunned", {
 		Position = pos,
 		Duration = stunDur,
 		EnergyDrain = drain,
@@ -395,8 +401,7 @@ function BossAI:Step(dt: number)
 				end
 			end
 
-			local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-			vfxEvent:FireAllClients("BossImpact", {
+			self:Show("BossImpact", {
 				Type = "DarkMeteor",
 				Positions = { impactPos },
 				Radius = m.radius,
@@ -437,8 +442,7 @@ function BossAI:Step(dt: number)
 				end
 			end
 
-			local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-			vfxEvent:FireAllClients("BossImpact", {
+			self:Show("BossImpact", {
 				Type = self.config.LaserLook or "ShadowSlashLaser",
 				CenterX = laser.worldCenterX,
 				Width = laser.width,
@@ -455,7 +459,7 @@ end
 function BossAI:WarnAgain()
 	local origin = GameConfig.ARENA_ORIGIN
 	for _, m in self.meteors do
-		(Remotes.BossAttackWarning :: RemoteEvent):FireAllClients({
+		self:Warn({
 			Type = "DarkMeteor",
 			Positions = { Vector3.new(origin.X + m.x, origin.Y + 0.4, origin.Z + m.z) },
 			Radius = m.radius,
@@ -531,8 +535,7 @@ function BossAI:TriggerDarkKatanaSlashWave()
 	}
 	table.insert(self.slashWaves, wave)
 
-	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-	vfxEvent:FireAllClients("BossSlashWave", {
+	self:Show("BossSlashWave", {
 		Position = wavePart.Position,
 		Width = width,
 	})
@@ -633,8 +636,7 @@ function BossAI:TriggerFallingMeteors()
 		})
 	end
 
-	local warningRemote = Remotes.BossAttackWarning :: RemoteEvent
-	warningRemote:FireAllClients({
+	self:Warn({
 		Type = "DarkMeteor",
 		Positions = positions,
 		Radius = radius,
@@ -654,8 +656,7 @@ function BossAI:TriggerHeavyShadowLaser()
 	local endZ = origin.Z + GameConfig.LOSE_Z
 	local y = origin.Y + 0.4
 
-	local warningRemote = Remotes.BossAttackWarning :: RemoteEvent
-	warningRemote:FireAllClients({
+	self:Warn({
 		Type = self.config.LaserLook or "ShadowSlashLaser",
 		CenterX = worldCenterX,
 		Width = laserWidth,
@@ -725,7 +726,7 @@ function BossAI:ThrowCars(count: number)
 	if #positions == 0 then
 		return
 	end
-	(Remotes.BossAttackWarning :: RemoteEvent):FireAllClients({
+	self:Warn({
 		Type = "DarkMeteor",
 		Positions = positions,
 		Radius = 5,

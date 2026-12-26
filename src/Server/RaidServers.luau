@@ -8,7 +8,9 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
 
-local Stages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Stages"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Stages = require(Shared:WaitForChild("Stages"))
+local TeamRules = require(Shared:WaitForChild("TeamRules"))
 
 export type Ticket = {
 	Squad: { number }, -- user ids, the leader first
@@ -109,8 +111,15 @@ function RaidServers.ToLobby(team: { Player }, ticket: Ticket, onStay: (Player) 
 end
 
 local function travelData(player: Player): any
-	local data = player:GetJoinData().TeleportData
-	return type(data) == "table" and data or {}
+	local join = player:GetJoinData()
+	if not RunService:IsStudio() and join.SourcePlaceId ~= game.PlaceId then
+		return {} -- another experience can send people here with whatever it likes
+	end
+	return type(join.TeleportData) == "table" and join.TeleportData or {}
+end
+
+local function isFiniteInt(v: any): boolean
+	return type(v) == "number" and v == v and math.abs(v) ~= math.huge and v == math.floor(v)
 end
 
 -- The raid this player was sent here for, if this really is a raid server.
@@ -122,14 +131,27 @@ function RaidServers.TicketOf(player: Player): Ticket?
 	if not RunService:IsStudio() and (game.PrivateServerId == "" or game.PrivateServerOwnerId ~= 0) then
 		return nil -- Studio's test servers have no id, so there the ticket has to do
 	end
-	local stage = Stages.List[tonumber(raid.Stage) or 1]
-	return { Squad = raid.Squad, Circle = tonumber(raid.Circle) or 0, Stage = stage and stage.Ready and stage.Id or 1, Vip = type(raid.Vip) == "string" and raid.Vip or nil }
+	local cleanSquad: { number } = {}
+	for i = 1, math.min(#raid.Squad, TeamRules.MAX_PLAYERS) do
+		local uid = raid.Squad[i]
+		if isFiniteInt(uid) and uid > 0 and not table.find(cleanSquad, uid) then
+			table.insert(cleanSquad, uid)
+		end
+	end
+	if #cleanSquad == 0 then
+		return nil
+	end
+	local stageNum = tonumber(raid.Stage)
+	local stage = (isFiniteInt(stageNum) and stageNum and stageNum >= 1 and stageNum <= #Stages.List) and Stages.List[stageNum] or nil
+	local circleNum = tonumber(raid.Circle)
+	local cleanCircle = (isFiniteInt(circleNum) and circleNum and circleNum >= 0) and circleNum or 0
+	return { Squad = cleanSquad, Circle = cleanCircle, Stage = stage and stage.Ready and stage.Id or 1, Vip = type(raid.Vip) == "string" and raid.Vip or nil }
 end
 
 -- The circle a player coming home left from.
 function RaidServers.HomeOf(player: Player): number?
 	local home = travelData(player).Home
-	return type(home) == "number" and home or nil
+	return (isFiniteInt(home) and home >= 1) and home or nil
 end
 
 function RaidServers.Init(playerData: any)
