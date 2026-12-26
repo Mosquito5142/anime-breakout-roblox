@@ -2437,12 +2437,15 @@ return function(kit: any): { [string]: (any) -> () }
 			local side = pos.X > 8 and -1 or 1
 			local ph, ghost = phantom(c), ghosts(c)
 			-- the cap turns on his head; whatever happens to the scene, it is put back
-			local hat = c.rig.parts.Hair
-			local hatC, hatTurn = hat and hat.c, hat and hat.turn
+			local worn: { any } = {}
+			for _, key in { "Hair", "Hat" } do -- ตราดาวเป็นชิ้น Hat แยกจากหมวก ต้องหมุนไปด้วยกัน ไม่งั้นจมหายเข้าไปในหมวก
+				local e = c.rig.parts[key]
+				if e then table.insert(worn, { e = e, c = e.c, turn = e.turn }) end
+			end
 			local function cap(a: number)
-				if hat then
-					local r = A(-a, 0, 0)
-					hat.c, hat.turn = r * hatC, r * hatTurn
+				local r = A(-a, 0, 0)
+				for _, w in worn do
+					w.e.c, w.e.turn = r * w.c, r * w.turn
 				end
 			end
 			keep(c, { Destroy = function() cap(0) end })

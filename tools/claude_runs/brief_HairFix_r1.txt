@@ -1,0 +1,76 @@
+# Task: Fix Bald/Thin Hero Hair (Top-Down Match View) + Fix Detached Hair in Ultimate Cutscenes
+
+Read `docs/AI_HANDOFF.md`, `docs/COPYRIGHT_SAFE_PLAN.md`, `docs/ROSTER.md`, and `tools/claude_runs/progress.md` first.
+The game is live and public ("Hero Brick Breaker", placeId `135855008121793`, universeId `10793132297`).
+Note: This home PC may not have Blender installed — check first. Hero models are rendered via `src/Client/OrbHero.luau` using MeshParts from `ReplicatedStorage.Kit` (and `src/Client/Rig.luau` if applicable).
+
+## Hard Rules
+- Follow the repo's existing code style (strict Luau, Thai comments).
+- Zero-Neon style: NEVER use `Enum.Material.Neon`.
+- Edit `src/` and push to Studio's Edit DataModel using the repo's push/sync helpers (`tools/studiomcp/mcp_helper.py`, `tools/studiomcp/pull_chunked.py`, etc.). Every changed script must end with Studio == `src/` byte-for-byte (verify with `python tools/claude_runs/sync_check.py`).
+- Keep `GameConfig.TEST_MODE = false`. Keep 0 script errors.
+- **DataStore safety:** Studio Play uses the real save of the logged-in account. Do NOT touch the live DataStore `AnimeBreakout_PlayerData_Live1`. Prefer capturing in Edit/Studio viewport or isolated test harness without loading live player data; if you must enter Play mode, use the mock/restore pattern from `tools/claude_runs/cs_push.py` (`mock` before, `restore` after) and ALWAYS restore `PlayerDataManager` before saving!
+- Do NOT touch names, stats, gameplay, or cutscene/VFX visuals beyond the hair fixes.
+- Do NOT Publish to Roblox. Do NOT `git commit` or `git push`.
+- Do NOT revert, edit, or touch unrelated uncommitted promo/title files (`README.md`, `src/Server/Main.server.luau`, `src/Shared/GameConfig.luau`, `assets/promo/**`).
+- When finished: stop Play mode, save the place to Roblox (`save_place`, NOT publish), append a concise line to `tools/claude_runs/progress.md`, and add a short note to `docs/AI_HANDOFF.md`.
+
+---
+
+## Bug 1: Bald / Thin Hero Hair from In-Match Top-Down Camera
+### Symptom
+- During matches, the camera looks DOWN from above.
+- Many heroes' hair does not cover the crown/top of the head, so from above you see a bald hole: dark/colored hair around the rim with a pale scalp, body poke-through, mismatched cap, or mesh gap right in the middle.
+- The boss previously tried stacking two hair pieces as a workaround and said it made characters look ugly. **DO NOT stack duplicate hair pieces.**
+
+### Required Steps
+1. **Audit ALL 36 heroes first:**
+   - Capture all 36 heroes from the actual in-match top-down camera angle, PLUS front and 3/4 lobby angles.
+   - Combine the audit captures into contact sheet(s) under `tools/claude_runs/hairfix_sheets/` (e.g. `audit_topdown_1.png`, `audit_topdown_2.png`).
+   - List every hero that shows scalp, body poke-through, mismatched cap color, or holes from above — including heroes wearing hoods, helmets, or hats if they have gaps too.
+2. **Find the true root cause and fix properly:**
+   - Check `src/Client/OrbHero.luau` (`FORMS`, `cap`, `capL`, `hairLift`, `hairScale`, `SetForm`, `Render`) and `ReplicatedStorage.Kit` hair/body/hat MeshParts (e.g. missing `cap`, wrong `cap` color, undersized/mispositioned `Cap` letting `Body` poke through, `hairLift` lifting hair too high, `DoubleSided` / culling / normals, crown mesh gap, etc.).
+   - Fix every affected hero properly so the hair has real, natural volume that closes the crown completely from the top-down match camera AND looks clean and good from normal lobby/cutscene angles (front & 3/4).
+   - Keep each hero's silhouette, color identity, and boss-approved Round 1 redesign look. Do NOT make any hero resemble original franchise characters more.
+   - Do NOT stack duplicate hair meshes.
+3. **Before/After Evidence:**
+   - For EVERY changed hero, capture BEFORE vs AFTER from:
+     - the top-down match camera angle, AND
+     - one lobby angle (front or 3/4).
+   - Combine them into clean, clearly labeled contact sheets (~6 heroes per sheet) under `tools/claude_runs/hairfix_sheets/` (e.g. `hair_before_after_1.png`, `hair_before_after_2.png`, ...). The boss approves visuals directly from these sheets.
+
+---
+
+## Bug 2: Detached / Floating Hair in Ultimate (R) Cutscenes
+### Symptom
+- When `SilverAssassin` ("Silver Hair Heir Assassin", Crew `TrialHunters`, R skill `LightningCrownRush`) uses his ULTIMATE, his hair detaches and floats off his round head during the cutscene.
+- Other heroes' ultimate cutscenes may have the same bug.
+
+### Required Steps
+1. **Investigate `SilverAssassin` first:**
+   - Inspect `src/Client/AnimeScenesSilverAssassin.luau` (especially any `rig.Render` override, `c.rig.parts.Hair` manipulation around lines 260-295, and `scenes.LightningCrownRush`) as well as `src/Client/OrbHero.luau`.
+   - Identify the exact root cause (e.g. hair part CFrame/offset/scale not staying anchored to the body/head, `Cap` separating from `Hair`, `sway` or manual CFrame override breaking attachment, etc.).
+   - Fix it so the hair (and cap/trim) stays cleanly attached to the head throughout the entire ultimate cutscene.
+2. **Audit ALL 36 heroes' ultimate (R) cutscenes:**
+   - Audit every `src/Client/AnimeScenes*.luau` file and test/inspect all 36 heroes' ultimate cutscenes for the same hair-detach, floating-hair, or cap-detach problem.
+   - Fix every hero affected.
+   - Do NOT alter cutscene choreography, camera angles, timing, or VFX beyond the attachment fix.
+3. **Before/After Evidence:**
+   - Capture BEFORE vs AFTER frames from `SilverAssassin`'s ultimate cutscene (at the moment the hair previously detached) and from any other hero whose ultimate cutscene was fixed.
+   - Save labeled before/after contact sheet(s) under `tools/claude_runs/hairfix_sheets/` (e.g. `cutscene_hair_before_after.png`).
+
+---
+
+## Final Verification & Report
+Before finishing:
+1. Run `python tools/claude_runs/sync_check.py` — confirm Studio == `src/` for all scripts.
+2. Confirm `GameConfig.TEST_MODE == false` and 0 script errors in Output.
+3. Confirm `PlayerDataManager` is NOT mocked (if mocked during tests, restore it and verify).
+4. Stop Play mode and run `save_place` (do NOT publish).
+5. Append one summary line to `tools/claude_runs/progress.md` and add a short note to `docs/AI_HANDOFF.md`.
+6. Output a concise final summary with:
+   - Exact list of heroes affected by Bug 1 and the root cause(s).
+   - Exact list of heroes affected by Bug 2 (confirming `SilverAssassin` + any others) and the root cause(s).
+   - What files and/or Studio Kit parts were changed.
+   - Exact paths of all generated contact sheets in `tools/claude_runs/hairfix_sheets/`.
+   - Confirmation that the place is saved and NOT published.

@@ -14,10 +14,10 @@ local hex = Color3.fromHex
 local FORMS: { [string]: any } = {
 	TriplePirate = { body = "Sword", hand = "Tan", foot = "Boot", arm = hex("D79A6B"), leg = hex("26304E"), extra = { "Hair" }, mouth = "Sword", cap = hex("B8BDC7"), hairLift = 0.10, hairScale = Vector3.new(1.04, 1.12, 1.04) },
 	BlindfoldMage = { body = "Void", hand = "Pale", foot = "Shoe", arm = hex("ECEAE4"), leg = hex("ECEAE4"), extra = { "Hair", "Blindfold" }, mouth = "Void", cap = hex("C7D6E8"), hairLift = 0.08, hairScale = Vector3.new(1.03, 1.10, 1.04) },
-	RubberCaptain = { body = "Sun", hand = "Fair", foot = "Boot", arm = hex("F0BE94"), leg = hex("F0BE94"), extra = { "Hair", "Hat" }, mouth = "Sun", cap = hex("1E1E24"), hairLift = 0.05, hairScale = Vector3.new(1.03, 1.06, 1.04) },
+	RubberCaptain = { body = "Sun", hand = "Fair", foot = "Boot", arm = hex("F0BE94"), leg = hex("F0BE94"), extra = { "Hair", "Hat" }, mouth = "Sun", cap = hex("1E1E24"), hairScale = Vector3.new(1.03, 0.90, 1.04) },
 	RubberAwakened = { body = "Sun5", hand = "Fair", foot = "Sandal", arm = hex("FFF4EA"), leg = hex("FFF4EA"), extra = { "Hair", "Cloud" }, mouth = "Sun", cap = hex("D6E4F0"), hairLift = 0.08, hairScale = Vector3.new(1.04, 1.10, 1.04) },
 	-- the anime roster. wear = things tied to a joint: { kit part, joint, offset in body radii, scale, colour? }
-	FlameChef = { body = "FlameChef", eyes = "FlameChef", hand = "Fair", foot = "Shoe", arm = hex("F2EFE8"), leg = hex("2E3138"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("8A4B2A"), hairLift = 0.12, hairScale = Vector3.new(1.06, 1.14, 1.08), fire = { hex("2ED1A0"), hex("9AF5D6"), hex("F0FFF9") } },
+	FlameChef = { body = "FlameChef", eyes = "FlameChef", hand = "Fair", foot = "Shoe", arm = hex("F2EFE8"), leg = hex("2E3138"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("8A4B2A"), fire = { hex("2ED1A0"), hex("9AF5D6"), hex("F0FFF9") } },
 	BlazingBrother = { body = "BlazingBrother", eyes = "Sun", hand = "Tan", foot = "Boot", arm = hex("F2BE92"), leg = hex("23232B"), extra = { "Hair", "Hat", "Gear", "Trim" }, mouth = "Sun", cap = hex("1F1A1D"), hairLift = 0.05, hairScale = Vector3.new(1.03, 1.06, 1.04), fire = { hex("FF4E12"), hex("FF9A2A"), hex("FFE27A") } },
 	FoxRascal = { body = "FoxRascal", eyes = "Puff", hand = "Fair", foot = "Sandal", arm = hex("2D5BBE"), leg = hex("2D5BBE"), extra = { "Hair" }, mouth = "Sun", cap = hex("FFC93A"), hairLift = 0.10, hairScale = Vector3.new(1.04, 1.12, 1.05), fire = { hex("FF8A1F"), hex("FFC93A"), hex("FFF3B0") } },
 	CrimsonAvenger = { body = "CrimsonAvenger", eyes = "Crane", hand = "Pale", foot = "Sandal", arm = hex("E8E6EF"), leg = hex("3A2F63"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("1C2B5A"), hairLift = 0.10, hairScale = Vector3.new(1.05, 1.10, 1.08), fire = { hex("3B6BFF"), hex("7FC4FF"), hex("F0FAFF") },
@@ -27,13 +27,13 @@ local FORMS: { [string]: any } = {
 		wear = { { "CrimsonMoon_Gunbai", "body", CFrame.new(0.95, 0.15, 1.3) * CFrame.Angles(0, 0, math.rad(-28)) * CFrame.Angles(math.rad(-90), 0, 0), 2.6 },
 			{ "CrimsonMoon_GunbaiMoon", "body", CFrame.new(0.95, 0.15, 1.3) * CFrame.Angles(0, 0, math.rad(-28)) * CFrame.Angles(math.rad(-90), 0, 0), 2.6 } } },
 	CurseTyrant = { body = "CurseTyrant", eyes = "Crane", hand = "Fair", foot = "Tabi", arm = hex("232027"), leg = hex("232027"), extra = { "Hair", "HairL" }, mouth = "Sun", cap = hex("1C1C22"), hairLift = 0.08, hairScale = Vector3.new(1.04, 1.10, 1.06), fire = { hex("FF3B1E"), hex("FF7A2A"), hex("FFE27A") } },
-	PinkBrawler = { body = "PinkBrawler", eyes = "Sun", hand = "Fair", foot = "Shoe", arm = hex("8E2B3A"), leg = hex("2E323C"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("E88C9A"), hairLift = 0.10, hairScale = Vector3.new(1.05, 1.12, 1.08), fire = { hex("2A7CFF"), hex("6FB8FF"), hex("E8F6FF") } },
+	PinkBrawler = { body = "PinkBrawler", eyes = "Sun", hand = "Fair", foot = "Shoe", arm = hex("8E2B3A"), leg = hex("2E323C"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("F07F92"), hairLift = 0.10, hairScale = Vector3.new(1.05, 1.12, 1.08), fire = { hex("2A7CFF"), hex("6FB8FF"), hex("E8F6FF") } },
 	ShadowSummoner = { body = "ShadowSummoner", eyes = "Kite", hand = "Pale", foot = "Shoe", footColor = hex("1E2A26"), arm = hex("243D34"), leg = hex("18211E"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("1B2030"), hairLift = 0.10, hairScale = Vector3.new(1.05, 1.10, 1.08), fire = { hex("10131F"), hex("2B3357"), hex("6E86C8") } },
-	GreenHeir = { body = "GreenHeir", eyes = "Bronze", hand = "Glove", foot = "Boot", arm = hex("1F8F6A"), leg = hex("177356"), extra = { "Hair", "Trim" }, mouth = "Sun", mouthAt = Vector3.new(0, 0.15, -0.085), cap = hex("1F5A3C"), hairLift = 0.08, hairScale = Vector3.new(1.04, 1.10, 1.06), fire = { hex("16C98A"), hex("6FFFC4"), hex("F0FFF8") } },
-	GoldenChampion = { body = "GoldenChampion", eyes = "Hermit", hand = "Tan", foot = "Boot", footColor = hex("FFD23B"), arm = hex("B8323A"), leg = hex("B8323A"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("F5CE3A"), hairLift = 0.06, hairScale = Vector3.new(1.03, 1.06, 1.05), fire = { hex("FFB52E"), hex("FFE27A"), hex("FFFFFF") } },
+	GreenHeir = { body = "GreenHeir", eyes = "Bronze", hand = "Glove", foot = "Boot", arm = hex("1F8F6A"), leg = hex("177356"), extra = { "Hair", "Trim" }, mouth = "Sun", mouthAt = Vector3.new(0, 0.15, -0.085), cap = hex("1F5A3C"), fire = { hex("16C98A"), hex("6FFFC4"), hex("F0FFF8") } },
+	GoldenChampion = { body = "GoldenChampion", eyes = "Hermit", hand = "Tan", foot = "Boot", footColor = hex("FFD23B"), arm = hex("B8323A"), leg = hex("B8323A"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("F5CE3A"), fire = { hex("FFB52E"), hex("FFE27A"), hex("FFFFFF") } },
 	BlastHothead = { body = "BlastHothead", eyes = "Lantern", hand = "Fair", foot = "Boot", arm = hex("FFD9B8"), leg = hex("26262D"), extra = { "Hair", "Trim" }, mouth = "Sun", cap = hex("D9602B"), hairLift = 0.08, hairScale = Vector3.new(1.04, 1.08, 1.06), fire = { hex("FF5A1E"), hex("FFA52E"), hex("FFF0A0") },
 		wear = { { "BlastHothead_Gauntlet", "R", CFrame.new(0.02, 0.05, 0.5) * CFrame.Angles(math.rad(90), 0, 0), 0.95 }, { "BlastHothead_Gauntlet", "L", CFrame.new(-0.02, 0.05, 0.5) * CFrame.Angles(math.rad(90), 0, 0), 0.95 } } },
-	FrostfireProdigy = { body = "FrostfireProdigy", eyes = "Taiko", hand = "Fair", foot = "Boot", arm = hex("344E6B"), leg = hex("344E6B"), armL = hex("6B3E26"), legL = hex("6B3E26"), extra = { "Hair", "HairL", "Trim" }, mouth = "Sun", cap = hex("BFE3F5"), capL = hex("E09638"), hairLift = 0.12, hairScale = Vector3.new(1.08, 1.14, 1.08), fire = { hex("E8782A"), hex("F0A63A"), hex("FFE7A8") } },
+	FrostfireProdigy = { body = "FrostfireProdigy", eyes = "Taiko", hand = "Fair", foot = "Boot", arm = hex("344E6B"), leg = hex("344E6B"), armL = hex("6B3E26"), legL = hex("6B3E26"), extra = { "Hair", "HairL", "Trim" }, mouth = "Sun", cap = hex("BFE3F5"), capL = hex("E89A3A"), fire = { hex("E8782A"), hex("F0A63A"), hex("FFE7A8") } },
 	-- armL, legL = a left side of another colour
 	-- mouthAt = moves the mouth out of a body or collar that would swallow it
 	-- straight = this hero's own meshes already look down -Z, so they are not turned around like the rest of the kit
@@ -53,7 +53,7 @@ local FORMS: { [string]: any } = {
 	HauntedSwordsman = { body = "HauntedSwordsman", eyes = "HauntedSwordsman", hand = "Pale", foot = "Shoe", arm = hex("3A2A5C"), leg = hex("2B2D36"), extra = { "Hair", "Gear", "Stow", "Hat", "Trim" }, mouth = "Sun", blade = "HauntedSwordsman_Blade", straight = true, cuffs = true, cel = true, cap = hex("DDE0EA"), hairLift = 0.14, hairScale = Vector3.new(1.05, 1.18, 1.06), fire = { hex("7B52C4"), hex("A9A3E0"), hex("FFFFFF") },
 		wear = { { "HauntedSwordsman_Ring", "L", CFrame.new(0.05, 0.05, -0.18), 1.05 } } },
 	PolearmFighter = { body = "PolearmFighter", eyes = "PolearmFighter", hand = "Fair", foot = "Shoe", arm = hex("3B3F46"), leg = hex("2F3238"), extra = { "Hair", "Trim", "Stow" }, mouth = "Sun", blade = "PolearmFighter_Blade", straight = true, cuffs = true, cel = true, cap = hex("6B3A2A"), hairLift = 0.14, hairScale = Vector3.new(1.05, 1.15, 1.06), fire = { hex("A8746A"), hex("E6E6EA"), hex("FFFFFF") } },
-	StarDelinquent = { body = "StarDelinquent", eyes = "StarDelinquent", hand = "Fair", foot = "Shoe", arm = hex("3A3D45"), leg = hex("2E3138"), extra = { "Hair", "Hat" }, mouth = "Sun", straight = true, cuffs = true, cap = hex("1F222A"), hairLift = 0.05, hairScale = Vector3.new(1.03, 1.06, 1.04), fire = { hex("2F8F8A"), hex("55B3AC"), hex("E0F5F2") } },
+	StarDelinquent = { body = "StarDelinquent", eyes = "StarDelinquent", hand = "Fair", foot = "Shoe", arm = hex("3A3D45"), leg = hex("2E3138"), extra = { "Hair", "Hat" }, mouth = "Sun", straight = true, cuffs = true, cap = hex("1F222A"), hairLift = 0.05, hairScale = Vector3.new(1.03, 1.06, 1.04), badge = true, fire = { hex("2F8F8A"), hex("55B3AC"), hex("E0F5F2") } },
 	GoldenNightLord = { body = "GoldenNightLord", eyes = "GoldenNightLord", hand = "Pale", foot = "Shoe", arm = hex("232027"), leg = hex("6E2230"), extra = { "Hair", "Hat", "Trim" }, mouth = "Sun", blade = "GoldenNightLord_Blade", straight = true, cuffs = true, cel = true, cap = hex("E3E6EE"), hairLift = 0.12, hairScale = Vector3.new(1.04, 1.14, 1.05), fire = { hex("4B3A78"), hex("7A66B4"), hex("E4DCF7") } },
 	-- ฮีโร่ชุดที่ 3 (7 ตัวสุดท้าย: Proud Royal Prince, CheckeredBlade, SleepyThunder, OrangeReaper, SnowMaiden, Shouting Anti-Magic Boy, WindProdigy)
 	RoyalPrince = { body = "RoyalPrince", eyes = "RoyalPrince", hand = "White", handColor = hex("F2F2F2"), foot = "Boot", arm = hex("1C1C22"), leg = hex("1C1C22"), extra = { "Hair" }, mouth = "Sun", straight = true, cuffs = true, cel = true, cap = hex("C9CED8"), hairLift = 0.08, hairScale = Vector3.new(1.04, 1.08, 1.05), fire = { hex("9B4DFF"), hex("FFD23A"), hex("FFF8CC") } },
@@ -202,6 +202,12 @@ function OrbHero:SetForm(formId: string)
 	for _, x in form.extra do
 		self:_add(x, form.body .. "_" .. x)
 	end
+	local hair, hat = self.parts.Hair, self.parts.Hat
+	if form.badge and hair and hat then -- ตราติดบนหมวกซึ่งเป็นเมช Hair: ขยาย/ยกไปพร้อมหมวก ไม่งั้นลายบนหมวกโผล่พ้นตรา
+		local grow: Vector3 = form.hairScale or Vector3.one
+		hat.c = hair.c + (hat.c - hair.c) * grow + Vector3.new(0, form.hairLift or 0, 0)
+		hat.size *= grow
+	end
 	if form.hairLift or form.hairScale then
 		for _, hk in { "Hair", "HairL" } do
 			local he = self.parts[hk]
@@ -221,11 +227,11 @@ function OrbHero:SetForm(formId: string)
 			self:_limb("Cap", form.cap)
 			local eR = self.parts.Cap
 			eR.part.Shape = Enum.PartType.Ball
-			eR.size, eR.c = Vector3.one * 1.72, Vector3.new(0.20, 0.25, 0.08)
+			eR.size, eR.c = Vector3.one * 2.02, Vector3.new(0.09, 0.50, 0.06) -- ใหญ่พอจะเต็มโพรงใต้ผมที่เป็นเปลือกบาง
 			self:_limb("CapL", form.capL)
 			local eL = self.parts.CapL
 			eL.part.Shape = Enum.PartType.Ball
-			eL.size, eL.c = Vector3.one * 1.72, Vector3.new(-0.20, 0.25, 0.08)
+			eL.size, eL.c = Vector3.one * 2.02, Vector3.new(-0.09, 0.50, 0.06)
 		else
 			self:_limb("Cap", form.cap)
 			local e = self.parts.Cap

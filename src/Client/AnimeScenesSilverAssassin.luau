@@ -264,15 +264,22 @@ return function(kit: any): { [string]: (any) -> () }
 		keep(c, { Destroy = function() rig.Render = nil end })
 	end
 	-- hair standing on end: 0 = as it is, 1 = bristling
+	local HAIRLINE = 0.45 -- ความสูงไรผมบนหัว (รัศมีหัว = 1)
 	local function bristle(c: any): (number, number) -> ()
-		local e = c.rig.parts.Hair
+		local e, cap = c.rig.parts.Hair, c.rig.parts.Cap
 		if not e then return function() end end
 		local size, at = e.size, e.c
-		keep(c, { Destroy = function() e.size, e.c = size, at end })
+		local capAt = cap and cap.c
+		keep(c, { Destroy = function()
+			e.size, e.c = size, at
+			if cap then cap.c = capAt end
+		end })
 		return function(k: number, t: number)
 			local z = k * (1 + 0.12 * sin(t * 47))
-			local grow = V(1 + 0.1 * z, 1 + 0.3 * z, 1 + 0.08 * z)
-			e.size, e.c = size * grow, at + V(0, size.Y * 0.12 * z, 0)
+			-- ยืดจากแนวไรผม ไม่ใช่จากกลางก้อน ผมถึงตั้งโดยโคนยังติดหัว และฐานผมขยับตามมาปิดช่องข้างใต้
+			local grow = V(1 + 0.05 * z, 1 + 0.15 * z, 1 + 0.05 * z)
+			e.size, e.c = size * grow, V(at.X * grow.X, HAIRLINE + (at.Y - HAIRLINE) * grow.Y, at.Z * grow.Z)
+			if cap then cap.c = capAt + V(0, 0.07 * z, 0) end
 		end
 	end
 	-- a flat cyan copy of him, for as long as the eye remembers

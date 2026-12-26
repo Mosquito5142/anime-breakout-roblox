@@ -309,3 +309,12 @@ Claude Code (รุ่น `claude-opus-5-6`) ทำอนิเมชันก�
 - **ตอน Publish ต้องปิดเซิร์ฟเวอร์เก่าทั้งหมด:** โค้ดเก่าไม่รู้จักช่องใหม่และจะลบทิ้งตอนเซฟ ถ้าผู้เล่นกลับไปเซิร์ฟเวอร์เก่าแล้วเข้าใหม่ จะได้ของขวัญซ้ำ
 - **ระวัง:** Studio ต่อ DataStore จริงได้ กด Play เฉยๆ จะโหลดและเขียนเซฟจริงของบัญชีที่ล็อกอิน ให้ใช้ `cs_push.py mock` ก่อน Play และ `cs_push.py restore` ก่อน save ทุกครั้ง
 - เทสต์: `cs_unit.py` (ข้อมูล 37 + เงิน/ตั๋วเดิม 45), `cs_play.py fresh|old`, `cs_coop.py` (2 ไคลเอนต์), `cs_solo.py` · `cs_patch.py` ห้ามรันซ้ำ · ภาพ: `tools/claude_runs/coop_starter/`
+
+## 13. อัปเดต 26 ธ.ค. 2026 ดึก · แก้ผมบาง/ผมหลุดในคัตซีน (เพลสเวอร์ชัน `v359` · ยังไม่ Publish ยังไม่ commit)
+- **ผมบางมุมบน:** ไม่ใช่หนังหัวโผล่ แต่ผมใช้เท็กซ์เจอร์ atlas รวมกับชิ้นอื่น พอมองไกล mip ย่อเอาสีทั้ง atlas มาเฉลี่ยเป็นสีเทา แก้โดยทำเท็กซ์เจอร์เฉพาะผม (เมชและ UV เดิม) ใส่ `TextureID` ใหม่ 28 ชิ้นใน `ReplicatedStorage.Kit` เลขอยู่ใน `tools/claude_runs/hf_ids.json`
+  - **ทำฮีโร่ใหม่:** พื้นที่ว่างใน atlas ของผมต้องถมด้วยสีผม ไม่งั้นอาการเดิมกลับมา (`hf_tex.py`; ของ AntiMagicBoy ถมด้วยสีดำล้วนแยกต่างหาก อย่ารัน `hf_tex.py` แล้วอัปทับ)
+  - ผมของ FrostfireProdigy ทั้งสองข้างเปิด `DoubleSided` · ถอด `hairLift/hairScale` ของ FlameChef, GreenHeir, GoldenChampion, FrostfireProdigy · ปรับของ RubberCaptain · แก้สี cap ของ PinkBrawler
+  - ของเดิมสำรองที่ `ServerStorage["Backup_2026-12-26_HairFix"]`
+- **คัตซีน R:** SilverAssassin (`bristle` ยืดผมจากกลางก้อนจนลอย → ยืดจากแนวไรผม; ท่า E ใช้ฟังก์ชันเดียวกัน) และ StarDelinquent (ตราดาวไม่หมุนตามหมวก + ฟิลด์ `badge` ใน `OrbHero`)
+- **บั๊กที่เจอแต่ยังไม่แก้ (นอกขอบเขต):** ถ้าลูกบอลของ PolearmFighter ถูกทำลายกลางคัตซีน ตัวเก็บกวาดใน `AnimeScenesPolearmFighter.luau` (`rig.model.Parent = FX.Folder`) จะ error แล้ว `SkillShow.Active` ค้าง คัตซีนถัดไปในเครื่องนั้นไม่เล่นจนกว่าจะเข้าเกมใหม่
+- เครื่องมือ: `hf_scene.py <tag> start|stop|<Hero...>` เล่น R ด้วยสโตร์จำลอง (จบแล้วต้อง `stop` ก่อน save) · ภาพ: `tools/claude_runs/hairfix_sheets/`
