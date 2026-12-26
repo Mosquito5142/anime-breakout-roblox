@@ -258,3 +258,7 @@ Claude Code (รุ่น `claude-opus-5-6`) ทำอนิเมชันก�
 - **อัปเดต Monetization (11:16):** ดู `docs/MONETIZATION_PLAN.md` ข้อ 11
   - **ยกเลิก**การขายตัวซ้ำ HauntedSwordsman ราคา 249 ให้ลบโค้ดส่วน Developer Product กับปุ่ม "ซื้อเพิ่ม" ที่ใส่ไว้ใน v301 ออก ตัวซ้ำได้จากการสุ่มเท่านั้น
   - Target Selector: การสุ่มได้ Epic ห้ามรีเซ็ต pity ของ Legendary+ และเปลี่ยนตัวเป้าหมายแล้วแต้มต้องไม่หาย
+
+## 10. ID สินค้า Robux (26 ธ.ค. 2026 11:41 น.)
+สร้างครบแล้วใน Creator Dashboard: Game Pass 5 ชิ้น, Developer Product 6 ชิ้น, Subscription 1 ชิ้น ดูตาราง ID ได้ใน `docs/MONETIZATION_PLAN.md` ข้อ 12
+งานต่อ: ใส่ ID ลงในโค้ด (MarketplaceService / ProcessReceipt / UserOwnsGamePassAsync / GetUserSubscriptionStatusAsync) และทดสอบซื้อใน Studio
