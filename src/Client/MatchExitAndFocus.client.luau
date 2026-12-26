@@ -1,7 +1,7 @@
 --!strict
 -- MatchExitAndFocus.client.luau
 -- 1) In-match Exit ("ออก") icon button with quick confirmation popup so players can leave cleanly for friends.
--- 2) Co-op: teammates' paddles and avatars turn grey on this screen only (their heroes: BallView); the own one keeps its colours and a still golden rim.
+-- 2) Co-op: teammates' paddles and avatars turn grey on this screen only (their hero balls and skills keep full colour); the own one keeps its colours and a still golden rim.
 -- Zero-Neon cel-shaded style.
 
 local Players = game:GetService("Players")
@@ -180,7 +180,7 @@ local function clearAvatars()
 	table.clear(avatars)
 end
 
--- ตัวผู้เล่นของเพื่อนกับอาวุธที่ถือ: เทาเหมือนฮีโร่ มีหลายชิ้นและแทบไม่เปลี่ยน จึงตรวจแค่ 4 ครั้งต่อวินาที
+-- ตัวผู้เล่นของเพื่อนกับอาวุธที่ถือ: เทาเหมือนไม้ (ลูกบอลฮีโร่สีเต็ม) มีหลายชิ้นและแทบไม่เปลี่ยน จึงตรวจแค่ 4 ครั้งต่อวินาที
 local function greyAvatars(fx: Instance)
 	if not MateGrey.On() then -- คัตซีนได้สีจริง
 		clearAvatars()

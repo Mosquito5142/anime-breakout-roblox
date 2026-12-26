@@ -277,14 +277,7 @@ end
 	local fn = on[tostring(kind)]
 	if fn and LobbyShow.InMatch and not CameraRig.Preview then
 		data = type(data) == "table" and data or {}
-		local function draw(d: any)
-			fn(d, typeof(d.Position) == "Vector3" and d.Position or GameConfig.ARENA_ORIGIN)
-		end
-		if kind == "TeamCast" or kind == "Dash" or kind == "SkillLaunch" or kind == "SkillStrike" then
-			require(script.Parent:WaitForChild("MateGrey")).Cast(data, draw) -- ของเพื่อนสีซีดและจางลง
-		else
-			draw(data)
-		end
+		fn(data, typeof(data.Position) == "Vector3" and data.Position or GameConfig.ARENA_ORIGIN)
 	end
 end)
 

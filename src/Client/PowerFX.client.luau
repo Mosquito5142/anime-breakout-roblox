@@ -4302,9 +4302,7 @@ end
 FX.Powers = kinds; -- the skill preview plays them directly
 (Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: any, d: any)
 	if kind == "Power" and LobbyShow.InMatch and kinds[d.Kind] and not CameraRig.Preview then
-		require(script.Parent:WaitForChild("MateGrey")).Cast(d, function(q: any) -- ของเพื่อนสีซีดและจางลง
-			kinds[q.Kind](q.Position, q.Color, q)
-		end)
+		kinds[d.Kind](d.Position, d.Color, d)
 	end
 end)
 

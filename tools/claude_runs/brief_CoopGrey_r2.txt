@@ -1,0 +1,38 @@
+# Task: Co-op grey — round 2: keep ONLY the teammate's paddle and avatar grey; the teammate's BALL and all VFX back to full colour (boss feedback, 26 Dec 2026 23:06)
+
+Read docs/AI_HANDOFF.md (section 14) and tools/claude_runs/progress.md first.
+
+## Context
+- Round 1 (commit 60a8a84, place v362) greyed teammates' hero balls, avatars, paddles and skill VFX. v362 is now live/published.
+- The boss played it and wants part of it reverted. Boss: "ผมต้องการให้แค่ไม้กับตัวละครของเขาโปร่งใส แต่ลูกบอลเขาให้เป็นสีเหมือนเดิมได้ไหม ? ตอนนี้ลูกบอลเขามันโปร่งใสไปด้วยแบบเหมือนเป็นสีเทาๆ อะ ทำให้พวกเอฟเฟกต์หรือสกิลความสวยงามอะไรมันแทบไม่มีผล เอาสีลูกบอลกลับมา"
+
+## New rule (client-side only, co-op 2-4 players, during a match)
+- Grey and fade ONLY the teammate's PADDLE and the teammate's PLAYER AVATAR (the character standing at the paddle), as now in src/Client/MatchExitAndFocus.client.luau.
+- The teammate's BALL = the orb hero ball with its hair, face, accessories, aura, halo, light, ribbon/trail, ring, clones/puppets, name tag: FULL normal colour and opacity again, exactly as before 60a8a84.
+- ALL of the teammate's skill and awakening VFX (Q/E/R, awakened effects, comet, tornado, etc.): full normal colour again.
+- In short: undo the 60a8a84 greying in src/Client/BallView.client.luau, src/Client/PowerFX.client.luau, src/Client/VFXController.client.luau and src/Client/AwakeningFX.luau (restore them to their 610b996 state for these changes; check with git diff 610b996 -- <those files>).
+- src/Client/MateGrey.luau: delete code that becomes unused (Tone, Cast, FX_FADE, ball-owner detection etc.), or keep only what the paddle/avatar greying still needs. If MatchExitAndFocus still uses MateGrey, keep the module with only the needed parts; if nothing needs it, remove it and update tools/claude_runs/cs_push.py if it lists it.
+- The local player is unchanged, solo is unchanged, cutscenes unchanged, lobby/gacha/previews unchanged.
+- Do NOT revert the hair fix (610b996) or the paddle greying from 3fccd0c. Do not touch the blinking-marker removal.
+- Strict Luau, comments in Thai, follow the repo's code style.
+
+## Rules
+- Edit src/ and push to Studio's Edit DataModel with the existing push/sync helpers. Every changed/new/deleted script must end Studio == src/ (python tools/claude_runs/sync_check.py, 0 differences). If MateGrey is deleted from src, delete it in Studio too.
+- Keep GameConfig.TEST_MODE = false.
+- Do not touch the live DataStore: mock in-memory store for playtests, restore PlayerDataManager from src before saving.
+- Do NOT Publish. Do NOT git commit or push. Do NOT revert or commit unrelated uncommitted changes (README.md, src/Server/Main.server.luau, src/Shared/GameConfig.luau, assets/promo/**, tools/claude_runs/err_HairFix_r1.txt).
+- Stop Play mode when done, save the place to Roblox (save_place), append one line to tools/claude_runs/progress.md, update section 14 of docs/AI_HANDOFF.md briefly.
+
+## Tests and evidence
+- 2-client co-op test through MCP (adapt tools/claude_runs/cg_coop.py into cg2_coop.py). On EACH client check:
+  - the teammate's ball (orb hero body, hair, accessories, textures) is fully coloured and not faded (LocalTransparencyModifier 0, original colours/textures), its light/aura/trail as normal;
+  - the teammate's skill VFX are full colour (e.g. teammate casts E / awakened E);
+  - the teammate's paddle and avatar are grey and faded;
+  - the own paddle, avatar and ball keep full colour;
+  - after returning to the lobby nothing stays grey;
+  - 0 script errors (ignore Roblox's own DateTimeLocaleConfig and Studio "Cannot Teleport" messages).
+- Solo test: unchanged.
+- Screenshots into tools/claude_runs/coop_grey2/: co-op view from client 1 and client 2 showing the coloured teammate ball with the grey teammate paddle+avatar, close-ups of the teammate ball and of the teammate paddle/avatar, and solo. Bright enough to judge colours.
+
+## Report
+End with: files changed, test results, screenshot paths, place version after save, confirmation that it was not published, and anything not done or uncertain.
