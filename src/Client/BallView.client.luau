@@ -13,6 +13,7 @@ local AwakeningFX = require(script.Parent:WaitForChild("AwakeningFX"))
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
+local MateGrey = require(script.Parent:WaitForChild("MateGrey"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 local MimicLook = require(script.Parent:WaitForChild("MimicLook"))
@@ -45,7 +46,7 @@ local inTeam = false -- several players in this raid: rings then tell whose ball
 	end
 end)
 
-type View = { aura: BasePart?, mark: BasePart?, tag: BillboardGui?, seen: Vector3?, landX: number?, part: BasePart, comet: any?, halo: BasePart?, rig: any?, blade: BasePart?, pos: Vector3, trail: any, tornado: { any }? }
+type View = { coat: MateGrey.Coat, grey: boolean, aura: BasePart?, mark: BasePart?, tag: BillboardGui?, seen: Vector3?, landX: number?, part: BasePart, comet: any?, halo: BasePart?, rig: any?, blade: BasePart?, pos: Vector3, trail: any, tornado: { any }? }
 local HALO_BASE = (Kit:WaitForChild("FX_Ring") :: BasePart).Size
 local views: { [BasePart]: View } = {}
 
@@ -54,7 +55,7 @@ local function add(part: Instance)
 		return
 	end
 	part.LocalTransparencyModifier = 1
-	local v: View = { part = part, rig = nil, blade = nil, pos = part.Position, trail = FX.Ball(part.Position, 0.4, part.Color, 1) }
+	local v: View = { coat = MateGrey.Coat(), grey = false, part = part, rig = nil, blade = nil, pos = part.Position, trail = FX.Ball(part.Position, 0.4, part.Color, 1) }
 	if part.Name:match("^Clone") then
 		local shadow = part:GetAttribute("Shadow") -- of a fusion too: a dark ball with a rim of light
 		local b = shadow and FX.Ball(part.Position, GameConfig.BALL_RADIUS * 1.7, Color3.fromHex("171026"), 0, Enum.Material.SmoothPlastic) or FX.Mesh("FX_Slash", CFrame.new(part.Position), Vector3.new(2.4, 5, 2.4), part.Color, 0.1)
@@ -117,6 +118,45 @@ for _, b in balls:GetChildren() do
 	add(b)
 end
 
+-- ฮีโร่ของเพื่อนเป็นสีเทาจางๆ (รวมร่างแปลง โคลน หาง และแสงของลูกบอล) คัตซีนและนอกแมตช์ได้สีเดิมคืน
+local MATE_TRAIL, MATE_TRAIL_FADE = ColorSequence.new(MateGrey.Grey(150)), NumberSequence.new(0.7, 1)
+local function mateLook(v: View)
+	if not v.grey then
+		if next(v.coat.looks) then
+			MateGrey.Clear(v.coat)
+		end
+		return
+	end
+	local coat, paint = v.coat, MateGrey.Paint
+	if v.rig then
+		MateGrey.Model(coat, v.rig.model)
+	end
+	if v.blade then
+		paint(coat, v.blade, "Material", Enum.Material.SmoothPlastic)
+		paint(coat, v.blade, "Color", MateGrey.Grey(150))
+		paint(coat, v.blade, "LocalTransparencyModifier", MateGrey.FADE)
+		local rim = v.blade:FindFirstChildOfClass("Highlight")
+		if rim then
+			paint(coat, rim, "OutlineColor", MateGrey.Grey(150))
+			paint(coat, rim, "OutlineTransparency", 0.5)
+		end
+	end
+	local trail: Trail = v.trail.Trail
+	paint(coat, trail, "Color", MATE_TRAIL)
+	paint(coat, trail, "Transparency", MATE_TRAIL_FADE)
+	paint(coat, trail, "LightEmission", 0)
+	local light = v.part:FindFirstChildOfClass("PointLight")
+	if light then
+		paint(coat, light, "Enabled", false)
+	end
+end
+-- ก่อนเปิดคัตซีน: คืนสีจริงให้ทุกตัวทันที ฉากจะได้ไม่จำสีเทาไปใช้
+local function trueColours()
+	for _, v in views do
+		MateGrey.Clear(v.coat)
+	end
+end
+
 local function tornado(v: View, on: boolean, radius: number, color: Color3)
 	if on and not v.tornado then
 		local layers = {}
@@ -134,6 +174,7 @@ local function tornado(v: View, on: boolean, radius: number, color: Color3)
 	if v.tornado then
 		local t = os.clock()
 		for i, l in v.tornado do
+			l.m.LocalTransparencyModifier = v.grey and MateGrey.FX_FADE or 0
 			local r = (2.0 + i * 1.05) * radius / 6
 			l.m.Size = l.base * Vector3.new(r, 3.2, r)
 			l.m.CFrame = CFrame.new(v.pos.X + math.sin(t * 6 + i) * 0.5, FLOOR + (i - 1) * 2.4, v.pos.Z + math.cos(t * 6 + i) * 0.5) * CFrame.Angles(0, -t * (16 - i * 1.5) + i, 0)
@@ -170,6 +211,7 @@ local function comet(v: View, on: boolean, color: Color3)
 	for i, f in c.flames do
 		local w = r * f.w * (1 + 0.08 * math.sin(t * 31 + i * 2))
 		local len = r * (3.4 - i * 0.7) * (1 + 0.12 * math.sin(t * 23 + i))
+		f.m.LocalTransparencyModifier = v.grey and MateGrey.FX_FADE or 0
 		f.m.Size = FLAME_BASE * Vector3.new(w, len, w)
 		f.m.CFrame = cf * CFrame.new(0, 0, r * 0.75) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, t * (i % 2 == 0 and -11 or 9), 0)
 	end
@@ -210,6 +252,9 @@ local function teamLook(v: View, halo: BasePart)
 		halo.Color = seat.Color
 		halo.Transparency = own and 0 or 0.3
 	end
+	if v.grey then
+		halo.Color, halo.Transparency = MateGrey.Grey(150), 0.6
+	end
 
 	-- a passed ball glows in the passer's colour until the boost is gone
 	local boost = part:GetAttribute("BoostColor")
@@ -221,7 +266,8 @@ local function teamLook(v: View, halo: BasePart)
 	end
 	if v.aura then
 		local r = part.Size.X / 2 * (1.6 + 0.12 * math.sin(os.clock() * 14))
-		v.aura.Color = boost
+		v.aura.Color = v.grey and MateGrey.Tone(boost) or boost
+		v.aura.LocalTransparencyModifier = v.grey and 0.5 or 0
 		v.aura.Size = HALO_BASE * Vector3.new(r, 6, r)
 		v.aura.CFrame = CFrame.new(v.pos.X, FLOOR + 0.5, v.pos.Z) * CFrame.Angles(0, os.clock() * 6, 0)
 	end
@@ -263,6 +309,7 @@ RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, fu
 			v.pos = v.pos:Lerp(target, 1 - math.exp(-dt * 22))
 		end
 		v.trail.CFrame = CFrame.new(v.pos)
+		v.grey = MateGrey.On() and MateGrey.IsMate(part)
 		if v.rig then
 			-- while the practice street is open only its own ball is on stage
 			local off = CameraRig.Preview and not part:GetAttribute("Practice")
@@ -282,7 +329,8 @@ RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, fu
 			v.rig.strike = striking
 			v.trail.Trail.Lifetime = (striking and 0.7 or 0.42) * AwakeningFX.Trail(part, v.trail.Trail)
 			v.rig:Animate(dt, Vector3.new(v.pos.X, FLOOR, v.pos.Z), part.Size.X / 2, mode)
-			comet(v, striking, AwakeningFX.Tint(part) or part:GetAttribute("StrikeColor") or part.Color)
+			local burn: Color3 = AwakeningFX.Tint(part) or part:GetAttribute("StrikeColor") or part.Color
+			comet(v, striking, v.grey and MateGrey.Tone(burn) or burn)
 			local halo = v.halo :: BasePart
 			local hero2 = GameConfig.HeroById[v.rig.heroId]
 			local r = part.Size.X / 2 * (1.22 + 0.06 * math.sin(os.clock() * 9))
@@ -293,16 +341,20 @@ RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, fu
 			teamLook(v, halo)
 			if v.tag then
 				v.tag.Enabled = not SkillShow.Active -- names have no place in a cutscene
+				if v.grey then
+					(v.tag:FindFirstChildOfClass("TextLabel") :: TextLabel).TextColor3 = MateGrey.Grey(205)
+				end
 			end
 			if v.rig.puppet then
 				halo.Transparency = 1
 			end
-			AwakeningFX.Follow(part, v.pos, part.Size.X / 2, not v.rig.puppet)
-			tornado(v, mode == "SwordTornado" and not v.rig.puppet, AwakeningFX.Mods(part).CycloneRadius or 6, Color3.fromHex("35F08A"))
+			AwakeningFX.Follow(part, v.pos, part.Size.X / 2, not v.rig.puppet and not v.grey)
+			tornado(v, mode == "SwordTornado" and not v.rig.puppet, AwakeningFX.Mods(part).CycloneRadius or 6, v.grey and MateGrey.Tone(Color3.fromHex("35F08A")) or Color3.fromHex("35F08A"))
 		elseif v.blade then
 			local t = os.clock()
 			v.blade.CFrame = CFrame.new(v.pos) * CFrame.Angles(0, t * 18, 0)
 		end
+		mateLook(v) -- หลังสุด: ร่างที่เพิ่งเปลี่ยนในเฟรมนี้ก็เทาทันที
 	end
 end)
 
@@ -341,6 +393,7 @@ local function playCutscene(data: any)
 		task.wait()
 	end
 	data.Elapsed = os.clock() - t0
+	trueColours()
 	if data.Fusion then
 		local team, extras = {}, {}
 		for i, m in members do
@@ -395,13 +448,16 @@ local swing = 0
 		return
 	end
 	if kind == "BandanaDashSlash" or kind == "HeroRush" or kind == "StretchPunchChain" or kind == "PaddleBounce" or kind == "AlleyOop" then
-		local rig = rigNear(data.BallId, data.Position)
+		local rig, ball = rigNear(data.BallId, data.Position)
 		if not rig then
 			return
 		end
 		local pos: Vector3 = data.Position
 		if kind == "BandanaDashSlash" or kind == "HeroRush" then
 			local tint: Color3 = kind == "HeroRush" and data.Color or Color3.fromHex("35F08A")
+			if ball and MateGrey.On() and MateGrey.IsMate(ball) then
+				tint = MateGrey.Tone(tint)
+			end
 			rig.slashT = 0
 			swing += 1
 			local from = rig.pose.cf.Position

@@ -1,7 +1,7 @@
 --!strict
 -- MatchExitAndFocus.client.luau
 -- 1) In-match Exit ("ออก") icon button with quick confirmation popup so players can leave cleanly for friends.
--- 2) Co-op: teammates' paddles turn grey on this screen only; the own one keeps its colours and a still golden rim.
+-- 2) Co-op: teammates' paddles and avatars turn grey on this screen only (their heroes: BallView); the own one keeps its colours and a still golden rim.
 -- Zero-Neon cel-shaded style.
 
 local Players = game:GetService("Players")
@@ -13,6 +13,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local MateGrey = require(script.Parent:WaitForChild("MateGrey"))
 
 local INK = Color3.fromRGB(18, 13, 28)
 local CARD = Color3.fromRGB(34, 27, 50)
@@ -163,31 +164,45 @@ local PREFIX = "EnergyPaddle_"
 local inMatch = false
 local ownPaddleName = PREFIX .. tostring(player.UserId)
 local ownHighlight: Highlight? = nil
-type Look = { was: { [string]: any }, now: { [string]: any } }
-local greyed: { [Instance]: Look } = {} -- ค่าเดิมไว้คืน และค่าที่เราตั้ง
+local coat = MateGrey.Coat() -- ไม้ของเพื่อน
+local avatars: { [Player]: { char: Model, coat: MateGrey.Coat } } = {} -- ตัวผู้เล่นของเพื่อนที่ยืนอยู่หลังไม้
+local avatarsAt = 0
 local mateTags: { [BasePart]: BillboardGui } = {}
 
--- ถ้าเซิร์ฟเวอร์ตั้งค่าใหม่กลางแมตช์ ค่านั้นกลายเป็นค่าเดิมที่ต้องคืน แล้วทาเทาทับอีกครั้ง
 local function paint(o: Instance, prop: string, value: any)
-	local look = greyed[o]
-	if not look then
-		look = { was = {}, now = {} }
-		greyed[o] = look
-	end
-	local at = (o :: any)[prop]
-	if look.now[prop] == nil or at ~= look.now[prop] then
-		look.was[prop] = at
-		;(o :: any)[prop] = value
-		look.now[prop] = (o :: any)[prop] -- อ่านกลับ: ทศนิยมที่เก็บจริงอาจไม่ตรงกับที่ตั้ง
-	end
+	MateGrey.Paint(coat, o, prop, value)
 end
 
-local function restore(o: Instance)
-	local look = greyed[o]
-	greyed[o] = nil
-	for prop, value in look.was do
-		if (o :: any)[prop] == look.now[prop] then
-			(o :: any)[prop] = value
+local function clearAvatars()
+	for _, a in avatars do
+		MateGrey.Clear(a.coat)
+	end
+	table.clear(avatars)
+end
+
+-- ตัวผู้เล่นของเพื่อนกับอาวุธที่ถือ: เทาเหมือนฮีโร่ มีหลายชิ้นและแทบไม่เปลี่ยน จึงตรวจแค่ 4 ครั้งต่อวินาที
+local function greyAvatars(fx: Instance)
+	if not MateGrey.On() then -- คัตซีนได้สีจริง
+		clearAvatars()
+		avatarsAt = 0
+		return
+	end
+	if os.clock() < avatarsAt then
+		return
+	end
+	avatarsAt = os.clock() + 0.25
+	for mate, a in avatars do
+		if mate.Character ~= a.char or not fx:FindFirstChild(PREFIX .. mate.UserId) then
+			MateGrey.Clear(a.coat)
+			avatars[mate] = nil
+		end
+	end
+	for _, mate in Players:GetPlayers() do
+		local char = mate.Character
+		if mate ~= player and char and fx:FindFirstChild(PREFIX .. mate.UserId) then
+			local a = avatars[mate] or { char = char, coat = MateGrey.Coat() }
+			avatars[mate] = a
+			MateGrey.Model(a.coat, char)
 		end
 	end
 end
@@ -197,9 +212,8 @@ local function clearFocusDecor()
 		ownHighlight:Destroy()
 		ownHighlight = nil
 	end
-	for o in table.clone(greyed) do
-		restore(o)
-	end
+	MateGrey.Clear(coat)
+	clearAvatars()
 	for _, tag in mateTags do
 		tag:Destroy()
 	end
@@ -289,9 +303,9 @@ RunService.RenderStepped:Connect(function()
 	end
 
 	-- เพื่อนออกจากแมตช์หรือไม้ถูกสร้างใหม่: ลืมชิ้นที่หายไปแล้ว
-	for o in greyed do
+	for o in coat.looks do
 		if not o:IsDescendantOf(fx) then
-			greyed[o] = nil
+			coat.looks[o] = nil
 		end
 	end
 	for paddle, tag in mateTags do
@@ -310,6 +324,7 @@ RunService.RenderStepped:Connect(function()
 			end
 		end
 	end
+	greyAvatars(fx)
 end)
 
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(payload: any)

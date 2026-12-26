@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Awakening = require(Shared:WaitForChild("Awakening"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local MateGrey = require(script.Parent:WaitForChild("MateGrey"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 
@@ -103,6 +104,13 @@ local function styleOf(hero: any, level: any): Style?
 	}
 end
 AwakeningFX.StyleOf = styleOf
+-- โหมดทีม: เอฟเฟกต์ของเพื่อนใช้สีซีดลง (d.Mate มาจาก MateGrey.Cast)
+local function dull(s: Style?, mate: any): Style?
+	if s and mate then
+		s.main, s.core = MateGrey.Tone(s.main), MateGrey.Tone(s.core)
+	end
+	return s
+end
 -- What this ball's hero has at its level, for a picture that has to be as large as the skill.
 function AwakeningFX.Mods(part: BasePart): { [string]: any }
 	return Awakening.GetMods(part:GetAttribute("Hero") or "", part:GetAttribute("Awaken") or 0)
@@ -2274,8 +2282,9 @@ local function cursed(at: Vector3, radius: number)
 	end
 end
 ---- wave 2
+local ofMate = false -- เอฟเฟกต์ที่กำลังเริ่มวาดเป็นของเพื่อน
 local function own(hero: string): Style
-	return styleOf(hero, Awakening.MAX_LEVEL) :: Style
+	return dull(styleOf(hero, Awakening.MAX_LEVEL), ofMate) :: Style
 end
 local function on(at: Vector3, up: number): Vector3
 	return V(at.X, FLOOR + up, at.Z)
@@ -3131,9 +3140,11 @@ task.spawn(function()
 					while SkillShow.Active and os.clock() - from < 1.2 do
 						task.wait()
 					end
+					ofMate = d.Mate == true
 					fn(at, color, d)
 				end)
 			else
+				ofMate = d.Mate == true
 				fn(at, color, d)
 			end
 		end
@@ -3149,7 +3160,7 @@ task.spawn(function()
 	for kind, plain in table.clone(powers) do
 		if not kinds[kind] then
 			powers[kind] = function(at: Vector3, color: Color3, d: any)
-				local s = d and d.Awaken and styleOf(d.AwakenHero, d.Awaken)
+				local s = d and d.Awaken and dull(styleOf(d.AwakenHero, d.Awaken), d.Mate)
 				if s and s.tier.Awake and not s.keep and not d.Mimic and kind ~= "sworddomain" and kind ~= "guardian" then
 					d = table.clone(d)
 					d.Color, color = s.main, s.main
@@ -3165,7 +3176,7 @@ task.spawn(function()
 	for _, kind in world and { "SkillLaunch", "SkillStrike", "TeamCast" } or {} do
 		local plain = world[kind]
 		world[kind] = function(d: any, at: Vector3)
-			local s = styleOf(d.AwakenHero, d.Awaken)
+			local s = dull(styleOf(d.AwakenHero, d.Awaken), d.Mate)
 			if not s then
 				plain(d, at)
 				return

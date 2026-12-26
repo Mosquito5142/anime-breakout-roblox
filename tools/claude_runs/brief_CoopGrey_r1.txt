@@ -1,0 +1,42 @@
+# Task: Co-op — teammates' HERO CHARACTERS faded grey too (boss feedback, 26 Dec 2026 22:26)
+
+Read docs/AI_HANDOFF.md (sections 1-4 and 12) and tools/claude_runs/progress.md first.
+
+## Context
+- The previous co-op change (commit 3fccd0c, src/Client/MatchExitAndFocus.client.luau) made OTHER players' paddles neutral grey on each client and removed the blinking "▼ คุณ" marker. The boss played co-op and says that is not enough: the teammates' HERO CHARACTERS still show full colour, so it is still hard to tell who is who. Boss: "ถึงจะปรับไม้แต่ตัวเพื่อนน่ะมันก็ยังเป็นสีอยู่ดี มันก็ยังดูยาก ให้เพื่อนเป็นตัวเทาๆ จางๆ ด้วยได้ไหม?"
+- The hair fix (HairFix, commit 610b996, place saved as v359, not published) is already in Studio and src. Build on top of it. Do NOT revert it.
+- In a match the hero characters are the balls drawn by src/Client/BallView.client.luau (OrbHero rigs; each ball part has OwnerId / Seat attributes). Check this yourself and find every visual that belongs to another player's hero.
+
+## Change (client-side only)
+On each client, in co-op (2-4 players) during a match:
+- Render OTHER players' hero characters as faded grey: desaturated neutral grey, semi-transparent around 0.35-0.45. Include the orb hero body, hair, face, accessories/gear, and the in-match player avatar if one is shown. Parts whose colour comes from a texture/mesh texture must look grey too (e.g. clear or override the texture locally, as the paddle code does with MeshPart.TextureID), and SurfaceAppearance / Highlight / decals on them must not keep them coloured.
+- Their aura, halo, trails, particles and lights: dimmed or off.
+- The LOCAL player's own hero stays fully coloured, exactly as now.
+- Keep the teammate paddle greying from the previous change working.
+- Teammates' skill VFX (Q/E/R effects in the arena) should stay readable enough to play, but tone them down (e.g. lower opacity / desaturate) if that is easy and safe. Do not break skill readability.
+- Do NOT affect cutscenes: when a teammate's ultimate cutscene plays (or any cutscene / skill showcase), it must look normal and fully coloured. Also lobby, gacha, inventory, previews and the practice street must be unaffected.
+- Solo play is unchanged.
+- Handle heroes that change form mid-match (SetForm, awakening, fusion, puppets/clones), parts added later, and balls recreated; the grey must stay applied. Restore everything when leaving the match / returning to the lobby, and when a teammate leaves.
+- Never replicate anything: local properties only (LocalTransparencyModifier, local colour changes on client-created parts, etc.).
+- Zero-Neon style, strict Luau, comments in Thai, follow the repo's code style.
+
+## Rules
+- Edit src/ and push to Studio's Edit DataModel with the existing push/sync helpers. Every changed/new script must end Studio == src/ (python tools/claude_runs/sync_check.py, 0 differences).
+- Keep GameConfig.TEST_MODE = false.
+- Do not touch the live DataStore: use a mock in-memory store for playtests like tools/claude_runs/cs_push.py mock, and restore PlayerDataManager from src before saving.
+- Do NOT Publish. Do NOT git commit or push. Do NOT revert or commit the unrelated uncommitted changes (README.md, src/Server/Main.server.luau, src/Shared/GameConfig.luau, assets/promo/**, tools/claude_runs/err_HairFix_r1.txt).
+- Stop Play mode when done, save the place to Roblox (save_place), append one line to tools/claude_runs/progress.md, add a short note to docs/AI_HANDOFF.md.
+
+## Tests and evidence
+- 2-client co-op test through MCP (StudioTestService; reuse the pattern in tools/claude_runs/cs_coop.py). On EACH client check:
+  - the teammate's hero character (body, hair, accessories) is grey/desaturated and semi-transparent ~0.35-0.45, aura/trail dimmed;
+  - the teammate's paddle is still grey;
+  - the own hero and own paddle keep their colours;
+  - a teammate's ultimate cutscene looks normal (not greyed);
+  - after returning to the lobby nothing stays grey;
+  - 0 script errors (ignore Roblox's own DateTimeLocaleConfig and Studio "Cannot Teleport" messages).
+- Solo test: own hero and paddle unchanged.
+- Screenshots into tools/claude_runs/coop_grey/: co-op view from client 1 and client 2 showing the grey teammate hero and the coloured own hero, a teammate cutscene frame, and solo. Make them bright enough to judge colours (raise graphics quality / lighting for the capture if the test windows are dark).
+
+## Report
+End with: files changed, test results, screenshot paths, place version after save, confirmation that it was not published, and anything not done or uncertain.
