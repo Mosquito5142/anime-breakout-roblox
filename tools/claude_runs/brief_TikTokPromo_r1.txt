@@ -1,0 +1,68 @@
+# Task: Create Vertical TikTok Promo Video for "Hero Brick Breaker" (2 Thai Voiceover Versions)
+
+Read these files first for context and repo conventions:
+- docs/GAME_GUIDE.md
+- docs/AI_HANDOFF.md (top section)
+- docs/PROMO_PLAN.md
+- assets/promo/raw/capture_meta.json
+- tools/claude_runs/record_promo_hd.py (reference for clean UI-hidden Studio capture)
+- tools/claude_runs/cs_push.py (CRITICAL: mock/restore PlayerDataManager before/after playtests!)
+- tools/claude_runs/cg2_coop.py or cs_coop.py (reference for multi-client co-op Studio sessions)
+
+## Deliverables
+1. `assets/promo/videos/TikTok_Promo_Niwat.mp4` (voice: `th-TH-NiwatNeural`, rate `+10%`)
+2. `assets/promo/videos/TikTok_Promo_Premwadee.mp4` (voice: `th-TH-PremwadeeNeural`, rate `+10%`)
+3. `assets/promo/videos/TikTok_Promo_script.txt` (full Thai voiceover script, timing breakdown, and hero list)
+4. `assets/promo/videos/TikTok_Promo_sheet.jpg` (high-res contact sheet of ~16–20 frames across the video with timestamps, clearly showing every hero showcase, gameplay, co-op, CTA, and burned-in Thai subtitles so Thai glyphs can be visually verified)
+5. `tools/claude_runs/tiktok_promo_report.md` (concise report: co-op player count captured, ffprobe specs for both mp4s, exact hero clips used, and confirmation that Studio is back in Edit mode with PlayerDataManager restored)
+
+## Featured Heroes (EXACT 5 HEROES — ORIGINAL IN-GAME NAMES ONLY)
+1. **RubberCaptain** — MUST capture NEW clean UI-hidden footage in Studio in its **A6 Awakened white form** (`ร่างหัวเราะตื่น`, see `src/Shared/Awakening.luau` & `SkillShow.luau` / `OrbHero.luau`). Show its awakened white-form R skill / cutscene (and Q/E if great). Save raw capture to `assets/promo/raw/RubberCaptain_Awakened_QER.mp4` (1296x768 60fps, UI hidden).
+2. **AntiMagicBoy** — Clean footage already exists in `assets/promo/raw/AntiMagicBoy_QER.mp4` and `AntiMagicBoy_R.mp4`.
+3. **ShadowSovereign** — Clean footage already exists in `assets/promo/raw/ShadowSovereign_QER.mp4` and `ShadowSovereign_R.mp4`.
+4. **SpottedSurgeon** — Feature its **R skill (`LevitatingSlashZone` — the dome/zone!)**. Clean footage already exists in `assets/promo/raw/SpottedSurgeon_QER.mp4`. (If you need a cleaner/dedicated R shot, you may re-capture UI-hidden, otherwise use the existing clean footage.)
+5. **SleepyThunder** — Clean footage already exists in `assets/promo/raw/SleepyThunder_QER.mp4` and `SleepyThunder_R.mp4`.
+
+## Additional Real In-Game Footage to Capture in Studio
+- **Fast Gameplay**: Capture energetic rapid ball bouncing, paddle hits, and bricks breaking (HUD visible is fine). Save raw clip under `assets/promo/raw/Gameplay_Fast.mp4`.
+- **Co-op Gameplay (up to 4 players)**: Capture a real multi-client co-op session in Studio (Test -> Server & Clients). Aim for **4 players**; if 4 clients is unstable/infeasible on this PC, use as many as work cleanly (3 or 2) and record the exact count in `tiktok_promo_report.md`. Show friends' greyed-out paddles and players working together saving the ball in a fun, chaotic match (HUD visible is fine). Save raw clip under `assets/promo/raw/Coop_Match.mp4`.
+
+## CRITICAL Studio & Safety Rules
+- **NEVER Publish the place.**
+- **NEVER commit or push** (the reviewer will inspect and commit).
+- **Studio Play uses the real save!** Always run `python tools/claude_runs/cs_push.py mock` BEFORE any Studio playtest/capture, and ALWAYS run `python tools/claude_runs/cs_push.py restore` AFTER finishing all captures.
+- Leave Studio in **Edit** mode with `PlayerDataManager` restored and no temporary probe scripts left behind in Studio or `src/`.
+- **ABSOLUTE COPYRIGHT RULE**: NEVER say, write, or show ANY anime franchise or copyrighted character names (NO Luffy, Gear 5, One Piece, Asta, Black Clover, Zoro, Solo Leveling, Jinwoo, Trafalgar Law, Zenitsu, Demon Slayer, Gojo, etc.) ANYWHERE — not in voiceover, subtitles, on-screen text, script file, or filenames! Use generic descriptions only (e.g., "สกิลตัวละครสไตล์อนิเมะสุดคุ้นตา").
+
+## Thai Script & Structure (30–45 seconds, target ~35–42s)
+- Casual, punchy Thai TikTok tone with a strong hook in the first 2 seconds:
+  - **Hook (0–2s)**: e.g. "เฮ้ย! เคยเห็นเกมตีลูกบอลที่ใช้สกิลอนิเมะได้ไหม?"
+  - **Twist (2–7s)**: Introduce the twist — a brick-breaker where you bounce a ball back and forth using familiar anime-style character skills, phrased as hype (e.g. "เกมตีลูกบอลแนวใหม่ ที่จัดเต็มสกิลตัวละครสไตล์อนิเมะสุดคุ้นตา หาเล่นแบบนี้ยากมาก!") — do NOT claim "no other game anywhere has this" as an absolute fact.
+  - **5 Hero Skill Showcase (7–24s)**: Fast, punchy cuts (~2.5–3.5s each) showcasing the 5 heroes' best skills/cutscenes in order:
+    1. RubberCaptain (Awakened white form)
+    2. AntiMagicBoy
+    3. ShadowSovereign
+    4. SpottedSurgeon (R dome/zone)
+    5. SleepyThunder
+    (Keep voiceover lines hype and generic — NO copyrighted names!)
+  - **Fast Gameplay (24–30s)**: Rapid ball hits, bricks smashing ("เกมเพลย์อย่างมันส์ ตีรับลูกบอลกันรัวๆ ทำลายบล็อกกระจาย!")
+  - **Co-op (30–36s)**: Up to 4 friends saving the ball together ("แถมเล่นกับเพื่อนได้สูงสุด 4 คน! ช่วยกันรับลูกบอลอย่างปั่นป่วน สนุกสุดๆ!")
+  - **CTA Outro (36–40s)**: Big clear on-screen title **"Hero Brick Breaker"** + Roblox badge/text + CTA ("เข้า Roblox แล้วเสิร์ช Hero Brick Breaker มาลองเล่นกันเลย!")
+
+## Voiceover, Subtitles & Video Specs
+- **TTS**: `edge-tts` is already installed (`python -m pip show edge-tts`). Generate two full audio tracks:
+  - `th-TH-NiwatNeural` with `rate="+10%"`
+  - `th-TH-PremwadeeNeural` with `rate="+10%"`
+- **Subtitles**:
+  - Burned-in Thai subtitles synced accurately to each voiceover (use `edge-tts` word/sentence timestamps to build an `.ass` subtitle file for each version!).
+  - Use a Windows font verified to render Thai glyphs + tone marks cleanly: `Tahoma` (bold) or `Leelawadee UI` (both exist in `C:\Windows\Fonts`).
+  - Place subtitles in the TikTok safe zone (lower third, ~22–28% from bottom so TikTok's bottom UI doesn't cover them) with crisp dark outline/shadow, high readability.
+  - **Check rendered frames** to verify zero broken boxes (`□`) or garbled Thai text!
+- **Audio**:
+  - NO copyrighted music.
+  - Use in-game audio from the captures if present, ducked cleanly under the voiceover (e.g. -18dB), or clean voiceover if raw captures are silent. Ensure clear loudness.
+- **Video**:
+  - `1080x1920` (9:16 vertical), `30` or `60` fps, H.264 (`libx264`, `yuv420p`, `+faststart`) + AAC audio (`192k`, `48000` Hz).
+  - Frame 9:16 smartly (full-bleed vertical crop/zoom focusing on the action, or check `assets/promo/videos/SHORT_1_SpottedSurgeon_9x16.mp4` for how the existing 9:16 shorts framed it — make it look awesome and fill the vertical screen!).
+  - File size well under 287 MB (aim for 15–60 MB each).
+  - Verify BOTH final mp4s with `ffprobe` (exact dimensions 1080x1920, h264 + aac streams, duration 30–45s, size) and inspect `TikTok_Promo_sheet.jpg` to verify every cut and Thai subtitle rendering.

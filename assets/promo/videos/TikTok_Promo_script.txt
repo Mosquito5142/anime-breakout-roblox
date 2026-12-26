@@ -1,0 +1,39 @@
+# TikTok Promo Script — Hero Brick Breaker (Voice: th-TH-NiwatNeural, rate +10%)
+
+Featured Heroes (original in-game names):
+1. RubberCaptain (Awakened A6 white form)
+2. AntiMagicBoy
+3. ShadowSovereign
+4. SpottedSurgeon (R: Levitating Slash Zone / dome)
+5. SleepyThunder
+
+## Voiceover Script (Thai)
+[01 - hook]
+เฮ้ย! เคยเห็นเกมตีลูกบอล ที่ใช้สกิลอนิเมะได้ไหม?
+
+[02 - twist]
+เกมตีลูกบอลแนวใหม่ จัดเต็มสกิลตัวละคร สไตล์อนิเมะสุดคุ้นตา หาเล่นแบบนี้ยากมาก!
+
+[03 - RubberCaptain]
+ร่างขาวตื่นพลัง หัวเราะลั่น แล้วทุบด้วยหมัดยักษ์!
+
+[04 - AntiMagicBoy]
+ดาบยักษ์สีดำแดง ฟันทีเดียวกระจุย!
+
+[05 - ShadowSovereign]
+ปลุกกองทัพเงา บุกถล่มบอสทั้งฝูง!
+
+[06 - SpottedSurgeon]
+กางโดมคุมพื้นที่ ทุกอย่างลอย แล้วโดนฟันเรียบ!
+
+[07 - SleepyThunder]
+หลับอยู่ดีๆ พุ่งเป็นมังกรสายฟ้าเฉยเลย!
+
+[08 - gameplay]
+เกมเพลย์อย่างมันส์ ตีรับลูกบอลกันรัวๆ ทำลายบล็อกกระจาย!
+
+[09 - coop]
+แถมเล่นกับเพื่อนได้ สูงสุด 4 คน! ช่วยกันรับลูกบอลอย่างปั่นป่วน สนุกสุดๆ!
+
+[10 - cta]
+เข้า Roblox แล้วเสิร์ช Hero Brick Breaker มาลองเล่นกันเลย!
