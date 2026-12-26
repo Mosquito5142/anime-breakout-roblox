@@ -249,3 +249,9 @@ Claude Code (รุ่น `claude-opus-5-6`) ทำอนิเมชันก�
    - `tools/claude_runs/brief_AwakeningWave5_r1.txt` (8 ตัว — ครบ 36/36 ตัว)
 2. หลังจบ Awakening ครบ 5 เวฟ → ตรวจ `Studio == src`, Zero-Neon, 0 script errors, `save_place`
 3. งานก่อนเปิดขายจริง (ข้อ 8–11 ด้านบน): Game Pass `HauntedSwordsman`, ปิด `TEST_MODE`, สำรอง `.rbxl`
+
+- **Monetization (26 ธ.ค. 2026):** บอสตัดสินใจแล้วตาม `docs/MONETIZATION_PLAN.md` ข้อ 10
+  - ต้องปิดช่องโหว่ ซื้อตัวซ้ำ 249 ได้เฉพาะคนที่มีตัวนี้แล้ว
+  - โบนัส 2x Coins กับรายเดือนให้คูณกัน
+  - HauntedSwordsman อยู่ในตู้ Standard ต่อไป
+  - ทำ Target Selector ในตู้ Standard (ระดับ Epic ขึ้นไป เลือกได้ระดับละ 1 ตัว ใช้ระบบ 50/50 แล้วการันตีถ้าพลาด) ให้ทำหลังบอสยืนยันตัวเลข
