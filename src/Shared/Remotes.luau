@@ -1,5 +1,5 @@
 --!strict
--- Networking contract for Anime Breakout
+-- Networking contract for Hero Brick Breaker
 -- Creates ReplicatedStorage.Remotes on Server; waits for them on Client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,6 +35,7 @@ local REMOTE_FUNCTIONS = {
 	"AwakenHero",
 	"ConvertDupeToShards",
 	"SetBannerTarget",
+	"ClaimStarterPull",
 }
 
 local Remotes: { [string]: any } = {}

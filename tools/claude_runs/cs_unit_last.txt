@@ -1,0 +1,99 @@
+PUSHED ServerScriptService.Server.PlayerDataManager (63857 chars)
+  compiles
+mock store in place
+cs_data.luau copy made
+mon_data.luau copy made
+== cs_data.luau
+ok   pool of 10, sums to 100%, no CurseTyrant, no premium  []
+ok   200000 rolls: rarities as 2.2 : 0.65 : 0.15  [Mythic 21.59% (21.67%), Legendary 73.50% (73.33%), Prism 4.91% (5.00%)]
+ok   uniform inside each rarity, nobody outside the pool
+ok   roll edges stay inside
+ok   fresh profile: flag, one pending pull, 10 tickets, on disk  [10]
+ok   nothing was added silently
+ok   rejoin before pulling: still pending, still 10
+ok   30 parallel claims: exactly one pull  [1]
+ok   Legendary+, free, equipped, pity untouched, tickets untouched  [OrangeReaper]
+ok   6 more claims at an allowed pace: none  [0]
+ok   rejoin after pulling: no new gift
+ok   400 brand-new players press the old free summon on either banner: always the gift  [400 ok 0 bad]
+ok   both remotes at once: one gift pull  [2 answers, 1 gift]
+ok   3000 fresh accounts through ClaimStarterPull: all Legendary+  [Legendary 73.7%, Mythic 21.2%, Prism 5.1%]
+ok   existing save: every old field unchanged after the gift  []
+ok   and it got the gift
+ok   gift pull: pity, target guarantee, coins, pass tickets, equipped hero stay  [FoxRascal]
+ok   three rejoins: nothing again
+ok   duplicate: one copy, like any summon
+ok   junk in the new fields is cleaned
+ok   restricted player
+ok   restricted: 10 tickets pay 10 summons, count down, move pity by one each  [10]
+ok   the 11th needs coins, the pass ticket stays locked for them, the gift pull still waits
+ok   used tickets stay used after a rejoin
+ok   policy not known yet: gift tickets work
+ok   Event banner: the pass ticket pays, gift tickets stay
+ok   Event banner without pass ticket: coins
+ok   ticket at full pity gives the guarantee and resets it  [Legendary]
+ok   x10: 1500 coins, no gift ticket
+ok   40 parallel presses: tickets used = summons given, coins still  [2]
+ok   no gift left: pass ticket first, then 150 coins  [1000 850]
+ok   junk banner and count are refused
+ok   save could not be read: no gift, claim refused, disk untouched
+ok   next join reads it: gift arrives, coins kept
+ok   server hop right after the pull: not pending, not granted again
+ok   while being moved to another server the pull is refused, and stays
+ok   and it can be used over there, once
+STARTER GIFT 37 checks, 0 failed
+== mon_data.luau
+ok   event hero not in Standard, not a valid target  [CurseTyrant]
+ok   orb odds add up to 100%  [0.9999999999999998]
+ok   shown odds add up to 100% in all 16 situations
+ok   Epic: target 0.6675 of draws (theory 0.6667), never missed twice, rest even
+ok   Legendary: target 0.6678 of draws (theory 0.6667), never missed twice, rest even
+ok   Mythic: target 0.6679 of draws (theory 0.6667), never missed twice, rest even
+ok   Prism: target 0.6647 of draws (theory 0.6667), never missed twice, rest even
+ok   a fresh 50/50 misses half the time  [0.4988]
+ok   guaranteed Epic gives the target and only clears Epic
+ok   guarantee moves to a new target at once
+ok   no target: the drawn hero stays, the guarantee waits
+ok   Common and Rare are never touched
+ok   60000 summons: 5870 Epics never reset the counter, Legendary+ at the latest after 40  [0]
+ok   the event banner ignores targets
+ok   save with an event hero or a wrong rarity as target is cleaned
+ok   setting and changing keeps counter and guarantee
+ok   event hero, wrong rarity and junk are refused
+ok   rate limited  [16]
+ok   first bonus still open
+ok   first pack doubled, same receipt twice pays once, second pack normal  [3400 3400 4150]
+ok   bonus stays used after a rejoin  [4900]
+ok   starter pack: 1500 coins and one Rare or Epic orb style  [1500 Void Spiral Star]
+ok   starter pack does not use up the first coin bonus
+ok   second starter pack: exactly 1500 coins  [3000]
+ok   all styles owned: 1650 coins  [1650]
+ok   VIP +100 and one ticket on arrival  [100 1]
+ok   same day again: nothing more  [100 1]
+ok   ticket pays for one summon  [100]
+ok   no ticket left: 150 coins needed
+ok   next UTC day pays again  [200 1]
+ok   a clock set back pays nothing
+ok   ten at once leave the ticket alone
+ok   no perks: no gifts, no tags
+ok   automatic summon refused without the pass, also with a faked attribute
+ok   and works with it
+ok   restricted: attribute set, no new ticket
+ok   restricted: earned coins summon normally, the ticket is not used  [150]
+ok   restricted: bought coins cannot be gambled  [1500 1500]
+ok   VIP daily coins: 100 allowed, 0 restricted, both keep the tag  [100 0]
+ok   VIP match bonus: 22 allowed, 20 restricted  [22 20]
+ok   no answer yet: nothing is told
+ok   no answer after three tries: treated as restricted
+ok   allowed player
+ok   allowed: bought coins are spent first  [0]
+ok   BallTrailPack is gone
+DATA 45 checks, 0 failed
+  console: [PlayerDataManager] 920012 bought Coins1 although paid random items are restricted
+  console: [PlayerDataManager] could not read 939001: ServerScriptService.CsData:11: store is down
+  console: [PlayerDataManager] could not read 939001: ServerScriptService.CsData:11: store is down
+  console: [PlayerDataManager] could not read 939001: ServerScriptService.CsData:11: store is down
+  console: [PlayerDataManager] could not read 939001: ServerScriptService.CsData:11: store is down
+  console: [PlayerDataManager] could not read 939001: ServerScriptService.CsData:11: store is down
+PUSHED ServerScriptService.Server.PlayerDataManager (63857 chars)
+  compiles

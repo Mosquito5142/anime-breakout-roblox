@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Awakening = require(Shared:WaitForChild("Awakening"))
 local BannerTarget = require(Shared:WaitForChild("BannerTarget"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local StarterGift = require(Shared:WaitForChild("StarterGift"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local Thumb = require(script.Parent:WaitForChild("Thumb"))
 
@@ -24,7 +25,7 @@ end
 
 local GachaPanel = {}
 
-export type State = { Targets: BannerTarget.Targets, Guaranteed: BannerTarget.Guaranteed, Pity: { [string]: number } }
+export type State = { Targets: BannerTarget.Targets, Guaranteed: BannerTarget.Guaranteed, Pity: { [string]: number }, Gift: boolean?, GiftTickets: number? }
 
 function GachaPanel.Percent(n: number): string
 	local s = string.format("%.6f", n)
@@ -88,6 +89,24 @@ function GachaPanel.Details(modal: GuiObject, tab: string, state: State)
 			LobbyShow.Rarity(l, rarity, "TextColor3")
 		end
 		text(r, value, strong and 14 or 13, GOLD, UDim2.new(1, -160, 0, 0), UDim2.new(0, 150, 1, 0), { FontFace = BLACK, TextXAlignment = RIGHT })
+	end
+
+	-- การสุ่มการันตีของขวัญ มีโอกาสของตัวเอง
+	if state.Gift and tab == StarterGift.BANNER then
+		heading("สุ่มของขวัญผู้เล่นใหม่ (ฟรี 1 ครั้ง) โอกาสจริง")
+		for i = #StarterGift.Tiers, 1, -1 do
+			local t = StarterGift.Tiers[i]
+			row(string.upper(t.Rarity), "รวม " .. GachaPanel.Percent(t.Chance), COLOR[t.Rarity], true, t.Rarity)
+			for _, o in StarterGift.Odds do
+				if o.Hero.Rarity == t.Rarity then
+					row(o.Hero.Name, GachaPanel.Percent(o.Chance), WHITE, false)
+				end
+			end
+		end
+		line("ได้ Legendary ขึ้นไปแน่นอน ไม่รวมตัวอีเวนต์และตัวพรีเมียม ไม่เปลี่ยนตัวนับการันตี และไม่ใช้ตัวเป้าหมาย ข้างล่างคือโอกาสของการสุ่มปกติ", 13, WHITE)
+	end
+	if (state.GiftTickets or 0) > 0 and tab == StarterGift.BANNER then
+		line(`มีตั๋วฟรี {state.GiftTickets} ใบ ใช้ทีละ 1 ครั้งที่ตู้นี้ โอกาสปกติและนับการันตีเหมือนใช้เหรียญ ปุ่ม x10 ไม่ใช้ตั๋ว`, 13, GREEN)
 	end
 
 	type Entry = { Name: string, Rarity: string, Chance: number }

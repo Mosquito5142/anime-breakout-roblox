@@ -84,8 +84,10 @@ local Thumb = require(script.Parent:WaitForChild("Thumb"))
 local SkillArt = require(script.Parent:WaitForChild("SkillArt"))
 local GachaPanel = require(script.Parent:WaitForChild("GachaPanel"))
 -- what the summon panel knows besides coins, and the automatic summon. One table: this script is close to its limit of locals
-local shrine: any = { Targets = {}, Guaranteed = {}, Pity = pity, Tickets = 0, stopAt = 1, run = nil, note = nil }
+local shrine: any = { Targets = {}, Guaranteed = {}, Pity = pity, Tickets = 0, Gift = false, GiftTickets = 0, stopAt = 1, run = nil, note = nil }
 shrine.STOPS = { { Rank = GameConfig.RarityRank.Legendary, Text = "Legendary+" }, { Rank = GameConfig.RarityRank.Mythic, Text = "Mythic+" }, { Rank = GameConfig.RarityRank.Prism, Text = "Prism" }, { Rank = math.huge, Text = "จนเหรียญหมด" } }
+shrine.StarterGift = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StarterGift"))
+shrine.Popup = require(script.Parent:WaitForChild("StarterPopup"))
 local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
 local LobbyDock = require(script.Parent:WaitForChild("LobbyDock"))
 local CombatHud = require(script.Parent:WaitForChild("CombatHud"))
@@ -1294,6 +1296,27 @@ resultSubLbl.Parent = resultOverlay
 function shrine.ticket(): boolean
 	return shrine.Tickets > 0 and localPlayer:GetAttribute("PaidRandomRestricted") == false
 end
+-- ครั้งหน้า (สุ่มเดี่ยวด้วยมือ) เป็นการสุ่มการันตีของขวัญไหม: ตู้ตัวละคร หรือตู้ฮีโร่ไหนก็ได้ถ้ายังไม่มีใครเลย
+function shrine.gift(): boolean
+	return shrine.Gift and gachaTab ~= "Orb" and (gachaTab == shrine.StarterGift.BANNER or firstFree)
+end
+-- ตั๋วของขวัญใช้ได้ทุกคน แต่เฉพาะตู้ตัวละคร
+function shrine.giftTicket(): boolean
+	return shrine.GiftTickets > 0 and gachaTab == shrine.StarterGift.BANNER
+end
+-- คำบนปุ่มเมื่อครั้งหน้าไม่เสียเหรียญ
+function shrine.freeText(): string?
+	if gachaTab == "Orb" then
+		return nil
+	end
+	return if shrine.gift() then "ของขวัญ Legendary+ ฟรี" elseif firstFree then "สุ่มฟรี" elseif shrine.giftTicket() then `ใช้ตั๋วฟรี (มี {shrine.GiftTickets})` else nil
+end
+function shrine.offer()
+	if shrine.popup then
+		shrine.popup.Update(profileKnown and shrine.Gift and lobbyContainer.Visible and not LobbyShow.Active and not LobbyShow.InMatch, shrine.GiftTickets)
+	end
+	dock.ShowGift(if shrine.Gift then "ของขวัญ!" elseif shrine.GiftTickets > 0 then `ตั๋วฟรี {shrine.GiftTickets}` else nil)
+end
 function shrine.draw()
 	local run = shrine.run
 	local stop = shrine.STOPS[shrine.stopAt].Text
@@ -1304,6 +1327,14 @@ function shrine.draw()
 	if run then
 		shrine.barText.Text = string.format("สุ่มอัตโนมัติ ครั้งที่ %d · %s", run.n, shrine.stopBtn.Text)
 	end
+end
+
+-- ตั๋วที่มี: ตั๋วฟรีของขวัญแยกจากตั๋วของพาสรายเดือน
+function shrine.wallet(): string
+	if shrine.GiftTickets > 0 then
+		return `ตั๋วฟรี {shrine.GiftTickets} ใบ` .. (shrine.Tickets > 0 and ` · พาส {shrine.Tickets}` or "")
+	end
+	return `ตั๋วสุ่ม {shrine.Tickets} ใบ`
 end
 
 local function updateProfileUI()
@@ -1329,16 +1360,20 @@ local function updateProfileUI()
 	shrine.draw()
 	if not isRollingGacha then
 		local free = heroTab and firstFree
-		local ticket = heroTab and not free and shrine.ticket()
+		local gift = shrine.gift()
+		local ticket = heroTab and not free and (gift or shrine.giftTicket() or shrine.ticket())
 		local cost = free and 0 or heroTab and GameConfig.HeroBanner.ROLL_COST or GameConfig.GachaPool.ROLL_COST
-		rollGachaBtn.Text = free and "สุ่มฟรี" or ticket and "สุ่มฟรีด้วยตั๋ว" or string.format("สุ่ม   %d", cost)
+		rollGachaBtn.Text = shrine.freeText() or ticket and "สุ่มฟรีด้วยตั๋ว" or string.format("สุ่ม   %d", cost)
 		rollGachaBtn.Size = UDim2.new(0, free and 504 or 246, 0, 48) -- the free one comes alone
 		rollTenBtn.Visible = not free
 		rollTenBtn.Text = string.format("สุ่ม x10   %d", cost * 10)
 		rollTenBtn.BackgroundColor3 = profileCoins >= cost * 10 and COLORS.Purple or COLORS.BgCard
-		gachaResultBanner.Text = heroTab and string.format("%d เหรียญ   |   ตั๋วสุ่ม %d ใบ\n%s", profileCoins, shrine.Tickets, pityText(GameConfig.BannerById[gachaTab])) or string.format("มี %d เหรียญ", profileCoins)
+		gachaResultBanner.Text = heroTab and string.format("%d เหรียญ | %s\n%s", profileCoins, shrine.wallet(), pityText(GameConfig.BannerById[gachaTab])) or string.format("มี %d เหรียญ", profileCoins)
 		if free then
 			gachaResultBanner.Text = "สุ่มตัวแรกฟรี!\n" .. pityText(GameConfig.BannerById[gachaTab])
+		end
+		if gift then
+			gachaResultBanner.Text = `ของขวัญ: ได้ Legendary ขึ้นไปแน่นอน\nดูโอกาสได้ที่ปุ่มรายละเอียดโอกาส`
 		end
 		if shrine.note then
 			gachaResultBanner.Text = shrine.note .. "\n" .. string.format("%d เหรียญ", profileCoins)
@@ -1352,6 +1387,7 @@ local function updateProfileUI()
 	dock.ShowHero(heroCfg and heroCfg.Id, profileKnown)
 	dock.ShowStage(play.stage, play.cleared)
 	dock.ShowFirst(profileKnown and heroCfg == nil)
+	shrine.offer()
 
 	for styleId, btn in pairs(loadoutRowButtons) do
 		local isUnlocked = unlockedSet[styleId] == true
@@ -1407,6 +1443,10 @@ local function applyProfileData(data: any)
 		shrine.Targets, shrine.Guaranteed = data.BannerTarget, data.TargetGuaranteed
 	end
 	shrine.Tickets = tonumber(data.HeroTickets) or shrine.Tickets
+	shrine.GiftTickets = tonumber(data.GiftTickets) or shrine.GiftTickets
+	if type(data.StarterPull) == "boolean" then
+		shrine.Gift = data.StarterPull
+	end
 	play.cleared = tonumber(data.Cleared) or play.cleared
 
 	if type(data.UnlockedHeroes) == "table" then
@@ -1628,7 +1668,12 @@ local function openLoadoutModal()
 end
 
 dock.Hero.MouseButton1Click:Connect(openHeroModal)
-dock.Gacha.MouseButton1Click:Connect(openGachaModal)
+dock.Gacha.MouseButton1Click:Connect(function()
+	if shrine.Gift or shrine.GiftTickets > 0 then
+		gachaTab, gachaHero = shrine.StarterGift.BANNER, nil -- ของฟรีอยู่ที่ตู้นี้
+	end
+	openGachaModal()
+end)
 dock.Ball.MouseButton1Click:Connect(openLoadoutModal)
 gachaCloseBtn.MouseButton1Click:Connect(leaveScene)
 loadoutCloseBtn.MouseButton1Click:Connect(leaveScene)
@@ -1699,17 +1744,21 @@ coinPill.MouseButton1Click:Connect(function()
 end)
 
 -- What one press costs right now.
-function shrine.cost(count: number): number
+function shrine.cost(count: number, auto: boolean?): number
 	if gachaTab == "Orb" then
 		return count * GameConfig.GachaPool.ROLL_COST
 	end
-	return if count == 1 and (firstFree or shrine.ticket()) then 0 else count * GameConfig.HeroBanner.ROLL_COST
+	return if count == 1 and (firstFree or shrine.giftTicket() or shrine.ticket() or not auto and shrine.gift()) then 0 else count * GameConfig.HeroBanner.ROLL_COST
 end
 -- Asks the server for a summon. Returns its answer when it worked, or what to tell the player.
 function shrine.ask(count: number, auto: boolean?): (any, string?, any)
 	local bannerId = gachaTab
+	local gift = count == 1 and not auto and shrine.gift()
 	isRollingGacha = true
 	local ok, res = pcall(function()
+		if gift then -- เซิร์ฟเวอร์เลือกเองทั้งหมด
+			return (Remotes.ClaimStarterPull :: RemoteFunction):InvokeServer()
+		end
 		if bannerId ~= "Orb" then
 			return RollHero:InvokeServer(bannerId, count, auto)
 		end
@@ -1717,6 +1766,9 @@ function shrine.ask(count: number, auto: boolean?): (any, string?, any)
 	end)
 	isRollingGacha = false
 	if ok and type(res) == "table" and res.Success == true then
+		if res.StarterPull then -- ต่อไปคือตั๋วฟรี ซึ่งใช้ที่ตู้นี้
+			gachaTab, gachaHero = shrine.StarterGift.BANNER, nil
+		end
 		applyProfileData(res.Profile or res)
 		return res, nil, res
 	end
@@ -1727,6 +1779,7 @@ function shrine.options(count: number): any
 	local heroRoll = gachaTab ~= "Orb"
 	return {
 		cost = shrine.cost(count),
+		free = count == 1 and shrine.freeText() or nil,
 		equipped = function(): string
 			return heroRoll and equippedHeroId or equippedStyleId
 		end,
@@ -1770,6 +1823,21 @@ local function rollGacha(count: number)
 	end
 end
 
+-- จากป๊อปอัปของขวัญ: เปิดตู้ตัวละครแล้วสุ่มการันตีให้เลย
+shrine.popup = shrine.Popup.new(playerGui, function()
+	if LobbyShow.InMatch or not shrine.Gift then
+		return
+	end
+	gachaTab, gachaHero = shrine.StarterGift.BANNER, nil
+	openGachaModal()
+	task.wait(0.4) -- ให้เห็นตู้ก่อน
+	if gachaModal.Visible and shrine.gift() then
+		rollGacha(1)
+	end
+end)
+lobbyContainer:GetPropertyChangedSignal("Visible"):Connect(shrine.offer)
+shrine.offer()
+
 -- The automatic summon: one after the other until the wished rarity comes, the coins run out, or the player has enough.
 -- With the show switched off the panel stays open and tells the results; otherwise every ball gets its show.
 function shrine.start()
@@ -1791,7 +1859,7 @@ function shrine.start()
 				shrine.stop() -- closed, or a raid has begun
 				return
 			end
-			if profileCoins < shrine.cost(1) then
+			if profileCoins < shrine.cost(1, true) then
 				break
 			end
 			local roller = performer()

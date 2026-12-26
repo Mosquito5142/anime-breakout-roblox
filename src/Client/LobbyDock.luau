@@ -27,6 +27,7 @@ export type Dock = {
 	ShowBall: (id: string, color: Color3) -> (),
 	ShowStage: (selected: number, cleared: number) -> (),
 	ShowFirst: (first: boolean) -> (),
+	ShowGift: (label: string?) -> (),
 }
 
 local function corner(o: Instance, r: UDim)
@@ -95,6 +96,15 @@ function LobbyDock.new(parent: Instance, heroColor: (string) -> Color3, pick: (n
 		HudIcons.Draw(art, "Gacha")
 	end)
 	gacha.ring.Color = GOLD
+	-- ป้ายเล็กบนปุ่มสุ่ม: ของขวัญหรือตั๋วฟรีที่ยังไม่ได้ใช้
+	local badge = Instance.new("TextLabel")
+	badge.Name, badge.Visible, badge.ZIndex = "GiftBadge", false, 3
+	badge.AnchorPoint, badge.Position, badge.Size = V2(0.5, 0.5), UDim2.new(0.5, 0, 0, -4), UDim2.fromOffset(84, 22)
+	badge.BackgroundColor3, badge.TextColor3 = GOLD, INK
+	badge.Font, badge.TextSize = Enum.Font.GothamBlack, 13
+	badge.Parent = gacha.btn
+	corner(badge, UDim.new(0.5, 0))
+	stroke(badge, INK, 2)
 
 	local playCorner = Instance.new("Frame")
 	playCorner.Name, playCorner.BackgroundTransparency, playCorner.Size = "PlayCorner", 1, UDim2.fromOffset(PLAY_W, PILL_H + 10 + PLAY_H)
@@ -196,6 +206,10 @@ function LobbyDock.new(parent: Instance, heroColor: (string) -> Color3, pick: (n
 			said += 1
 			picker.show(selected, cleared)
 			tell()
+		end,
+		ShowGift = function(label: string?)
+			badge.Visible = label ~= nil
+			badge.Text = label or ""
 		end,
 		ShowFirst = function(isFirst: boolean) -- nobody summoned yet: the button leads to the free summon
 			first = isFirst

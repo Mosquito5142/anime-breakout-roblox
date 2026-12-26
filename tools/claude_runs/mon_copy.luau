@@ -10,6 +10,7 @@ s = swap(s, "MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.PassId
 s = swap(s, "MarketplaceService:GetUserSubscriptionStatusAsync(player, sub.SubscriptionId)", "{ IsSubscribed = " .. me .. ".sub[player.UserId] == true }")
 s = swap(s, "PolicyService:GetPolicyInfoForPlayerAsync(player)", "{ ArePaidRandomItemsRestricted = " .. me .. ".policy[player.UserId] }")
 s = swap(s, "(Remotes.Notice :: RemoteEvent):FireClient(player, message)", "table.insert(" .. me .. ".says, message)")
+s = swap(s, '(Remotes.Notice :: RemoteEvent):FireClient(player, "โหลด', 'table.insert(' .. me .. '.says, "โหลด')
 s = swap(s, 'os.date("!%Y-%m-%d") :: string', me .. ".day")
 s = swap(s, "Players.PlayerRemoving:Connect(", me .. ".onLeave(")
 s = swap(s, "MarketplaceService.PromptGamePassPurchaseFinished:Connect(", me .. ".onPass(")

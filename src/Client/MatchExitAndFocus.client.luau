@@ -1,7 +1,7 @@
 --!strict
 -- MatchExitAndFocus.client.luau
 -- 1) In-match Exit ("ออก") icon button with quick confirmation popup so players can leave cleanly for friends.
--- 2) Co-op Self-Paddle Focus: golden rim + bouncing "▼ คุณ" marker on own paddle, subtly dimming teammates' paddles.
+-- 2) Co-op: teammates' paddles turn grey on this screen only; the own one keeps its colours and a still golden rim.
 -- Zero-Neon cel-shaded style.
 
 local Players = game:GetService("Players")
@@ -153,124 +153,102 @@ confirmBtn.Activated:Connect(function()
 	end
 end)
 
------------------------------------------------------------------- 2) Co-op Self-Paddle Focus
+------------------------------------------------------------------ 2) โหมดทีม: ไม้ของเพื่อนเป็นสีเทา ไม้ของเราสีเดิม
+-- เปลี่ยนเฉพาะที่เครื่องนี้ ไม่มีอะไรกะพริบ เล่นคนเดียวไม่มีไม้เทา
+local MATE_BAR = Color3.fromRGB(150, 152, 158)
+local MATE_GLOW = Color3.fromRGB(112, 114, 120)
+local MATE_FADE = 0.3 -- จางลงเล็กน้อย
+local PREFIX = "EnergyPaddle_"
+
 local inMatch = false
-local ownPaddleName = "EnergyPaddle_" .. tostring(player.UserId)
+local ownPaddleName = PREFIX .. tostring(player.UserId)
 local ownHighlight: Highlight? = nil
-local ownMarker: BillboardGui? = nil
-local markerArrow: TextLabel? = nil
-local dimmedParts: { [BasePart]: number } = {}
+type Look = { was: { [string]: any }, now: { [string]: any } }
+local greyed: { [Instance]: Look } = {} -- ค่าเดิมไว้คืน และค่าที่เราตั้ง
 local mateTags: { [BasePart]: BillboardGui } = {}
+
+-- ถ้าเซิร์ฟเวอร์ตั้งค่าใหม่กลางแมตช์ ค่านั้นกลายเป็นค่าเดิมที่ต้องคืน แล้วทาเทาทับอีกครั้ง
+local function paint(o: Instance, prop: string, value: any)
+	local look = greyed[o]
+	if not look then
+		look = { was = {}, now = {} }
+		greyed[o] = look
+	end
+	local at = (o :: any)[prop]
+	if look.now[prop] == nil or at ~= look.now[prop] then
+		look.was[prop] = at
+		;(o :: any)[prop] = value
+		look.now[prop] = (o :: any)[prop] -- อ่านกลับ: ทศนิยมที่เก็บจริงอาจไม่ตรงกับที่ตั้ง
+	end
+end
+
+local function restore(o: Instance)
+	local look = greyed[o]
+	greyed[o] = nil
+	for prop, value in look.was do
+		if (o :: any)[prop] == look.now[prop] then
+			(o :: any)[prop] = value
+		end
+	end
+end
 
 local function clearFocusDecor()
 	if ownHighlight then
 		ownHighlight:Destroy()
 		ownHighlight = nil
 	end
-	if ownMarker then
-		ownMarker:Destroy()
-		ownMarker = nil
-		markerArrow = nil
+	for o in table.clone(greyed) do
+		restore(o)
 	end
-	for part, origTr in pairs(dimmedParts) do
-		if part.Parent then
-			part.Transparency = origTr
-		end
-	end
-	table.clear(dimmedParts)
-	for _, tag in pairs(mateTags) do
-		if tag.Parent then
-			tag:Destroy()
-		end
+	for _, tag in mateTags do
+		tag:Destroy()
 	end
 	table.clear(mateTags)
 end
 
-local function ensureOwnDecor(paddle: BasePart, showArrow: boolean)
-	if not ownHighlight or ownHighlight.Parent ~= paddle then
-		if ownHighlight then
-			ownHighlight:Destroy()
-		end
-		local hl = Instance.new("Highlight")
-		hl.Name = "SelfPaddleHighlight"
-		hl.FillTransparency = 1
-		hl.OutlineColor = GOLD
-		hl.OutlineTransparency = 0
-		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-		hl.Adornee = paddle
-		hl.Parent = paddle
-		ownHighlight = hl
+-- ขอบทองนิ่งๆ บนไม้ที่เครื่องนี้วาดเอง (ไม้ของเซิร์ฟเวอร์ถูกซ่อนไว้)
+local function outlineOwn()
+	local fx = Workspace:FindFirstChild("ClientVFX")
+	local mine = fx and fx:FindFirstChild("LocalPaddle")
+	local target = mine and mine:FindFirstChild("Bar")
+	if not target or ownHighlight and ownHighlight.Parent == target then
+		return
 	end
-
-	if showArrow then
-		if not ownMarker or ownMarker.Parent ~= paddle then
-			if ownMarker then
-				ownMarker:Destroy()
-			end
-			local bb = Instance.new("BillboardGui")
-			bb.Name = "SelfPaddleMarker"
-			bb.Size = UDim2.fromOffset(72, 42)
-			bb.StudsOffset = Vector3.new(0, 3.6, 0)
-			bb.AlwaysOnTop = true
-			bb.Adornee = paddle
-			bb.Parent = paddle
-
-			local pill = Instance.new("TextLabel")
-			pill.AnchorPoint = Vector2.new(0.5, 0)
-			pill.Position = UDim2.new(0.5, 0, 0, 0)
-			pill.Size = UDim2.fromOffset(52, 20)
-			pill.BackgroundColor3 = GOLD
-			pill.Font = Enum.Font.GothamBlack
-			pill.Text = "คุณ"
-			pill.TextColor3 = INK
-			pill.TextSize = 13
-			pill.Parent = bb
-			corner(pill, 10)
-			stroke(pill, INK, 2, 0)
-
-			local arr = Instance.new("TextLabel")
-			arr.BackgroundTransparency = 1
-			arr.AnchorPoint = Vector2.new(0.5, 1)
-			arr.Position = UDim2.new(0.5, 0, 1, 0)
-			arr.Size = UDim2.fromOffset(26, 20)
-			arr.Font = Enum.Font.GothamBlack
-			arr.Text = "▼"
-			arr.TextColor3 = GOLD
-			arr.TextStrokeColor3 = INK
-			arr.TextStrokeTransparency = 0
-			arr.TextSize = 16
-			arr.Parent = bb
-
-			ownMarker = bb
-			markerArrow = arr
-		end
-		if ownMarker then
-			local bob = math.sin(os.clock() * 6.5) * 0.45
-			ownMarker.StudsOffset = Vector3.new(0, 3.5 + bob, 0)
-		end
-	elseif ownMarker then
-		ownMarker:Destroy()
-		ownMarker = nil
-		markerArrow = nil
+	if ownHighlight then
+		ownHighlight:Destroy()
 	end
+	local hl = Instance.new("Highlight")
+	hl.Name = "SelfPaddleHighlight"
+	hl.FillTransparency = 1
+	hl.OutlineColor = GOLD
+	hl.OutlineTransparency = 0
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Adornee = target
+	hl.Parent = target
+	ownHighlight = hl
 end
 
-local function dimTeammatePaddle(paddle: BasePart)
-	if dimmedParts[paddle] == nil then
-		dimmedParts[paddle] = paddle.Transparency
+local function greyPart(p: BasePart, color: Color3)
+	if p:IsA("MeshPart") then
+		paint(p, "TextureID", "") -- สีของไม้อยู่ในรูปพื้นผิว
 	end
-	paddle.Transparency = math.clamp(dimmedParts[paddle] + 0.40, 0.35, 0.72)
+	paint(p, "Material", Enum.Material.SmoothPlastic)
+	paint(p, "Color", color)
+	paint(p, "Transparency", MATE_FADE)
+end
 
-	local glow = paddle:FindFirstChild("Glow")
-	if glow and glow:IsA("BasePart") then
-		if dimmedParts[glow] == nil then
-			dimmedParts[glow] = glow.Transparency
+local function greyMate(paddle: BasePart)
+	greyPart(paddle, MATE_BAR)
+	for _, d in paddle:GetDescendants() do
+		if d:IsA("BasePart") then
+			greyPart(d, MATE_GLOW)
+		elseif d:IsA("Light") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("ParticleEmitter") then
+			paint(d, "Enabled", false)
 		end
-		glow.Transparency = math.clamp(dimmedParts[glow] + 0.42, 0.42, 0.78)
 	end
 
-	if not mateTags[paddle] or mateTags[paddle].Parent ~= paddle then
-		local uid = tonumber(string.match(paddle.Name, "^EnergyPaddle_(%-?%d+)$"))
+	if not mateTags[paddle] then
+		local uid = tonumber(string.sub(paddle.Name, #PREFIX + 1))
 		local mate = uid and Players:GetPlayerByUserId(uid)
 		if mate then
 			local bb = Instance.new("BillboardGui")
@@ -310,25 +288,26 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 
-	local ownPaddle: BasePart? = nil
-	local mates: { BasePart } = {}
-	for _, child in fx:GetChildren() do
-		if child:IsA("BasePart") and string.sub(child.Name, 1, 13) == "EnergyPaddle_" then
-			if child.Name == ownPaddleName then
-				ownPaddle = child
-			else
-				table.insert(mates, child)
-			end
+	-- เพื่อนออกจากแมตช์หรือไม้ถูกสร้างใหม่: ลืมชิ้นที่หายไปแล้ว
+	for o in greyed do
+		if not o:IsDescendantOf(fx) then
+			greyed[o] = nil
+		end
+	end
+	for paddle, tag in mateTags do
+		if not paddle:IsDescendantOf(fx) then
+			tag:Destroy()
+			mateTags[paddle] = nil
 		end
 	end
 
-	local isTeam = #mates > 0
-	if ownPaddle then
-		ensureOwnDecor(ownPaddle, isTeam)
-	end
-	if isTeam then
-		for _, mp in mates do
-			dimTeammatePaddle(mp)
+	for _, child in fx:GetChildren() do
+		if child:IsA("BasePart") and string.sub(child.Name, 1, #PREFIX) == PREFIX then
+			if child.Name == ownPaddleName then
+				outlineOwn()
+			else
+				greyMate(child)
+			end
 		end
 	end
 end)

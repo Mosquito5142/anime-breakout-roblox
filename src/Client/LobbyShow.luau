@@ -676,7 +676,7 @@ local function resultCard(s: Session, style: any, res: any, opts: any)
 	text(card, res.IsDuplicate and (res.HeroId and copyText(res) or string.format("มีแล้ว คืนให้ %d เหรียญ", res.Refund or 50)) or style.Crew and "เข้าทีมคุณแล้ว" or "เพิ่มเข้าคลังแล้ว", 16, res.IsDuplicate and GOLD or hex("6BF0A8"), UDim2.fromOffset(146, 107), UDim2.fromOffset(450, 24), { FontFace = BOLD })
 	local cost = opts.cost or GameConfig.GachaPool.ROLL_COST
 	local rich = (res.Coins or 0) >= cost
-	local again = button(card, opts.auto and "หยุดสุ่ม" or cost == 0 and "สุ่มอีกครั้ง (ตั๋ว)" or rich and string.format("สุ่มอีกครั้ง (%d)", cost) or "+ เติมเหรียญ", rich and GOLD or hex("F5B82E"), UDim2.fromOffset(18, 152), UDim2.fromOffset(220, 48))
+	local again = button(card, opts.auto and "หยุดสุ่ม" or cost == 0 and (opts.free or "สุ่มอีกครั้ง (ตั๋ว)") or rich and string.format("สุ่มอีกครั้ง (%d)", cost) or "+ เติมเหรียญ", rich and GOLD or hex("F5B82E"), UDim2.fromOffset(18, 152), UDim2.fromOffset(220, 48))
 	local equip = button(card, "ใช้เลย", hex("2FB8FF"), UDim2.fromOffset(250, 152), UDim2.fromOffset(170, 48))
 	local close = button(card, "เสร็จ", hex("8A84A0"), UDim2.fromOffset(432, 152), UDim2.fromOffset(170, 48))
 	if opts.equipped() == style.Id then
@@ -812,7 +812,7 @@ end
 -- res is the server's answer to RollGacha; the show only dresses up what was already decided. Of ten, the
 -- machine hands out the best one, and the card shows them all.
 -- `auto`: one of many, the card offers to stop instead of another one; `shown` runs once the card is up.
-function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, equipped: () -> string, equip: (string) -> boolean, again: () -> (), close: () -> (), auto: boolean?, stop: (() -> ())?, shown: (() -> ())? })
+function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, free: string?, equipped: () -> string, equip: (string) -> boolean, again: () -> (), close: () -> (), auto: boolean?, stop: (() -> ())?, shown: (() -> ())? })
 	-- the prize is an orb style or, on the hero banner, a whole character
 	local prize: any = res.HeroId and GameConfig.HeroById[res.HeroId]
 	local style = prize or res.Style or GameConfig.GachaPool.ById[res.StyleId]

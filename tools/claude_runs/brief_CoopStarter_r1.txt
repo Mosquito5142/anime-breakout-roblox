@@ -1,0 +1,56 @@
+# Task: Co-op paddle readability + New-player starter gift (boss decisions, 26 Dec 2026 21:02)
+
+Read docs/AI_HANDOFF.md (sections 1-4) and tools/claude_runs/progress.md first. The game is now live and public ("Hero Brick Breaker", place 135855008121793).
+
+## Hard rules
+- Follow the repo's existing code style. Code comments in Thai.
+- Edit src/ and push to Studio's Edit DataModel with the existing push/sync helpers (e.g. tools/claude_runs/mon_push.py, tools/studiomcp/studio_sync.py, pull_chunked push). Every changed or new script must end with Studio == src/ byte-for-byte (verify with python tools/claude_runs/sync_check.py, which checks all scripts).
+- Keep GameConfig.TEST_MODE = false.
+- Do NOT touch the live DataStore "AnimeBreakout_PlayerData_Live1" in tests. Run data tests on a clone of PlayerDataManager with its own in-memory store, like tools/claude_runs/aw1_unit.py does.
+- Do NOT Publish. Do NOT git commit or push. Do NOT revert or commit the existing uncommitted changes (README.md, src/Server/Main.server.luau, src/Shared/GameConfig.luau GAME_TITLE, src/Shared/Remotes.luau, tools/claude_runs/progress.md, assets/promo/**): they are the title/promo work of another AI. Keep them.
+- Zero-Neon style (no Enum.Material.Neon). Strict Luau.
+- When done: stop Play mode, save the place to Roblox (save_place), append one line to tools/claude_runs/progress.md, and add a short section to docs/AI_HANDOFF.md.
+
+## Change 1: Co-op paddle readability (client only)
+Now in co-op (2-4 players) src/Client/MatchExitAndFocus.client.luau puts a bouncing/blinking "▼ คุณ" marker (SelfPaddleMarker) over the local player's paddle and a gold outline. The boss says the blinking marker strains the eyes and does not help.
+- Remove the blinking marker completely (the "▼ คุณ" BillboardGui and its bobbing). Do not add any other blinking/pulsing indicator.
+- On each client, in co-op only, render OTHER players' paddles as desaturated neutral grey (slightly transparent is OK). Their glow, trails and paddle VFX should be dimmed/greyed too if that is easy. Keep it client-side: change local visual properties only, never replicate.
+- The LOCAL player's paddle keeps its normal hero colors (a static gold outline is optional; no animation that blinks).
+- Solo play is unchanged (own paddle normal colors, no grey).
+- Clean up when returning to the lobby, leaving the match, or when a teammate leaves; restore original colors/transparency. Handle paddles that are recreated mid-match (server may reset colors) so the grey stays applied.
+- Keep the in-match "ออก" leave button working as before.
+
+## Change 2: New-player starter gift (retroactive for existing players)
+On a player's first join after this update (profile lacks a flag, e.g. StarterGiftV1), give:
+1. Guaranteed first summon:
+   - The player is prompted/guided to it (e.g. a popup or a "ของขวัญผู้เล่นใหม่" button that opens the summon flow on the Standard banner). Do NOT silently add the hero.
+   - It is free and guaranteed to give ONE random hero of rarity Legendary or higher, picked with the normal relative odds between Legendary, Mythic and Prism of the Standard banner (currently 2.2 : 0.65 : 0.15), uniform within a rarity.
+   - Exclude event-limited heroes (the Event banner featured hero, currently CurseTyrant; read it from config, don't hardcode only) and the premium Game Pass hero HauntedSwordsman.
+   - It plays the NORMAL gacha summon animation AND the hero's skill showcase cutscene (LobbyShow.PlayGacha already teases the R cutscene for Legendary+ pulls), exactly like a normal high-rarity pull.
+   - For a brand-new player the existing free first summon (UnlockedHeroes empty) should become this guaranteed Legendary+ gift pull. For existing players who already own heroes, the gift pull is an extra free Standard pull that is guaranteed Legendary+; if it is a duplicate, normal duplicate/shard rules apply.
+   - If the player closes the popup without pulling, the guaranteed pull stays available (pending) until used; it can never be used twice.
+2. 10 free summon tickets for the Standard banner at normal odds. They count toward pity like normal pulls. The UI must show the ticket count and let the player use them (single summons on Standard).
+   - Note: the existing HeroTickets are Monthly Hero Pass tickets and are only usable when the player is NOT PaidRandomRestricted (see RollHero and shrine.ticket()). The 10 gift tickets are free and must be usable by everyone, including restricted players, and must not be treated as paid random items. Prefer a separate additive field (e.g. GiftTickets) or another clean approach; do not change the rules of the paid Hero Pass tickets.
+   - Decide and document how gift tickets interact with the x10 button (single summons only is fine).
+3. Retroactive: existing profiles without the flag get the same gift once on their next join (the boss and one friend already have live saves in AnimeBreakout_PlayerData_Live1).
+- Atomic: the flag is set in the same server-side mutation (under the existing mutation lock) as granting the tickets/pending pull, so the gift cannot be claimed twice (rejoin, server hop, spam clicking). The guaranteed pull is consumed atomically (pending -> used) in the same locked mutation as the roll. Server-side only, validated, rate-limited, following the existing anti-cheat patterns in PlayerDataManager / Remotes. The client cannot choose the hero or banner.
+- Migration must be additive: missing fields default safely; no existing field is reset or lost.
+- If the profile failed to load or is read-only, do not grant.
+
+## Tests and evidence
+- Write or extend tests in the repo's existing patterns (tools/claude_runs/*_unit.py / luau unit tests). Cover at least:
+  - a fresh profile gets the gift exactly once, and the gift pull is Legendary+ and never CurseTyrant or HauntedSwordsman (run many rolls, report the rarity distribution);
+  - an existing profile (with heroes, coins, pity) gets it once, keeps all its old data, and does not get it again on rejoin/reload;
+  - spam/parallel requests cannot grant or use the gift twice;
+  - the 10 tickets are usable on Standard, decrement correctly, work for restricted players, and advance pity like normal pulls;
+  - normal paid pulls and Hero Pass tickets behave as before.
+- Playtest through MCP:
+  - fresh profile flow in Play: popup -> gift pull -> normal animation + cutscene; screenshot the first-pull cutscene;
+  - screenshot the ticket UI showing the tickets;
+  - 2-client co-op test (StudioTestService, see tools/claude_runs/spec_two.py for the pattern): on each client the other player's paddle is grey and the own paddle is colored, and no "▼ คุณ" marker exists; screenshot the co-op grey paddle from one client.
+- Check Output for 0 script errors (ignore Roblox's own DateTimeLocaleConfig message).
+- Save screenshots under tools/claude_runs/coop_starter/.
+- Save the place (save_place). Do NOT publish.
+
+## Report
+End with: files changed, test results with numbers, screenshot paths, place version after save, confirmation that it was not published, and anything not done or uncertain.

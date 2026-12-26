@@ -19,6 +19,7 @@ local BannerTarget = require(Shared:WaitForChild("BannerTarget"))
 local Daily = require(Shared:WaitForChild("Daily"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
+local StarterGift = require(Shared:WaitForChild("StarterGift"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local PlayerDataManager = {}
@@ -48,6 +49,9 @@ export type PlayerProfile = {
 	BannerTarget: { [string]: string }, -- rarity to the hero aimed for on the Standard banner
 	TargetGuaranteed: { [string]: boolean }, -- rarity to: missed the target last time. Outlives a change of target
 	AwakenVersion: number,
+	StarterGiftV1: boolean, -- ได้ของขวัญผู้เล่นใหม่ไปแล้ว ให้ครั้งเดียวต่อบัญชี
+	StarterPull: boolean, -- สุ่มการันตีของขวัญที่ยังไม่ได้ใช้
+	GiftTickets: number, -- ตั๋วสุ่มฟรี (ตู้ Standard) ไม่ได้มาจากการซื้อ ทุกคนจึงใช้ได้
 }
 
 -- Saves of the testing phase (99999 coins, everything unlocked) stay in their own store: launch starts clean.
@@ -79,6 +83,8 @@ local RATE_LIMITS: { [string]: RateConfig } = {
 	AwakenHero = { burst = 3, rate = 2.5 },
 	ConvertDupeToShards = { burst = 3, rate = 2.5 },
 	SetBannerTarget = { burst = 6, rate = 3 },
+	StarterGift = { burst = 5, rate = 1 }, -- เซิร์ฟเวอร์เรียกเองตอนเข้าเกม
+	ClaimStarterPull = { burst = 2, rate = 1 },
 	SetAudio = { burst = 6, rate = 2 },
 }
 
@@ -177,6 +183,9 @@ local function createDefaultProfile(): PlayerProfile
 		BannerTarget = {},
 		TargetGuaranteed = {},
 		AwakenVersion = AWAKEN_VERSION,
+		StarterGiftV1 = false,
+		StarterPull = false,
+		GiftTickets = 0,
 	}
 end
 
@@ -403,6 +412,9 @@ local function sanitizeProfile(raw: any): PlayerProfile
 	profile.PaidCoins = math.min(readCount(raw.PaidCoins), profile.Coins)
 	profile.VipDay, profile.HeroTicketDay = readDay(raw.VipDay), readDay(raw.HeroTicketDay)
 	profile.HeroTickets = readCount(raw.HeroTickets)
+	profile.StarterGiftV1 = raw.StarterGiftV1 == true -- เซฟเก่าไม่มีช่องนี้ จึงได้ของขวัญย้อนหลัง
+	profile.StarterPull = profile.StarterGiftV1 and raw.StarterPull == true
+	profile.GiftTickets = readCount(raw.GiftTickets)
 	for _, rarity in BannerTarget.RARITIES do
 		local want = type(raw.BannerTarget) == "table" and migrateHeroId(raw.BannerTarget[rarity])
 		if want and BannerTarget.IsValid(rarity, want) then -- not when they left the banner, say for the event
@@ -449,6 +461,9 @@ local function cloneProfile(profile: PlayerProfile): PlayerProfile
 		BannerTarget = table.clone(profile.BannerTarget),
 		TargetGuaranteed = table.clone(profile.TargetGuaranteed),
 		AwakenVersion = profile.AwakenVersion,
+		StarterGiftV1 = profile.StarterGiftV1,
+		StarterPull = profile.StarterPull,
+		GiftTickets = profile.GiftTickets,
 	}
 end
 
@@ -663,6 +678,11 @@ local function publish(player: Player, profile: PlayerProfile)
 		player:SetAttribute("StarterPackBought", true)
 	end
 	player:SetAttribute("FirstCoinBonusUsed", profile.FirstCoinBonusUsed)
+end
+
+-- Tells an open screen to fetch the profile again.
+local function refresh(player: Player)
+	player:SetAttribute("CopiesBought", (player:GetAttribute("CopiesBought") or 0) + 1)
 end
 
 -- Per-player mutex + rate limiter for mutating economy actions (prevents double-spend / dupe races).
@@ -982,6 +1002,65 @@ local function summon(profile: PlayerProfile, pool: any, random: () -> number): 
 end
 PlayerDataManager._Summon = summon -- target test hook
 
+-- ให้ของขวัญผู้เล่นใหม่ ต้องเรียกข้างใน withMutationLock เท่านั้น: ธงกับของขวัญเปลี่ยนพร้อมกันและไม่มีจุด yield
+-- เซฟที่โหลดไม่สำเร็จหรือเขียนไม่ได้ไม่ได้ของขวัญ (เข้าใหม่แล้วค่อยได้)
+local function giveStarterGift(player: Player, profile: PlayerProfile)
+	if profile.StarterGiftV1 or readOnly[player.UserId] then
+		return
+	end
+	profile.StarterGiftV1 = true
+	profile.StarterPull = true
+	profile.GiftTickets += StarterGift.TICKETS
+	requestSave(player.UserId)
+	refresh(player)
+end
+
+-- ตอนเข้าเกม และทุกรอบ autosave เผื่อครั้งแรกชนกับคำสั่งอื่น
+local function starterGiftOnJoin(player: Player)
+	local profile = profiles[player.UserId]
+	if not profile or profile.StarterGiftV1 or loading[player.UserId] or readOnly[player.UserId] then
+		return
+	end
+	withMutationLock(player, "StarterGift", function(p)
+		giveStarterGift(player, p)
+		return { Success = true }
+	end)
+end
+
+-- ส่วนท้ายของการสุ่มฮีโร่ทุกแบบ
+local function finishHeroRoll(player: Player, profile: PlayerProfile, res: any): any
+	profile.Coins += res.Refund
+	if profile.EquippedHero == "" then
+		profile.EquippedHero = res.HeroId
+		publish(player, profile)
+	end
+	requestSave(player.UserId)
+	res.Coins, res.Profile = profile.Coins, playerView(profile)
+	return res
+end
+
+-- ใช้สิทธิ์สุ่มการันตี (อยู่ใน withMutationLock แล้ว) ไม่แตะตัวนับการันตีและไม่ใช้ตัวเป้าหมายของตู้
+local function useStarterPull(player: Player, profile: PlayerProfile): any
+	local hero = StarterGift.Roll(math.random)
+	profile.StarterPull = false
+	local res = draw(1, function()
+		return receiveHero(profile, hero)
+	end)
+	res.UsedTicket, res.StarterPull = false, true
+	return finishHeroRoll(player, profile, res)
+end
+
+-- ผู้เล่นกดรับการสุ่มการันตี ไม่มีพารามิเตอร์: ไคลเอนต์เลือกตู้หรือตัวละครไม่ได้
+function PlayerDataManager.ClaimStarterPull(player: Player): { [string]: any }
+	return withMutationLock(player, "ClaimStarterPull", function(profile)
+		giveStarterGift(player, profile)
+		if not profile.StarterPull or readOnly[player.UserId] then
+			return { Success = false, Message = "ไม่มีการสุ่มของขวัญเหลืออยู่", Coins = profile.Coins, Profile = playerView(profile) }
+		end
+		return useStarterPull(player, profile)
+	end)
+end
+
 function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any, auto: any): { [string]: any }
 	return withMutationLock(player, "RollHero", function(profile)
 		if not isValidId(bannerId) then
@@ -1013,28 +1092,28 @@ function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any, a
 		local banner = GameConfig.HeroBanner
 		local n = count :: number
 		local free = #profile.UnlockedHeroes == 0 and n == 1 -- the first hero, and that one comes alone
+		giveStarterGift(player, profile) -- เผื่อกดสุ่มก่อนที่ของขวัญตอนเข้าเกมจะมาถึง
+		if free and profile.StarterPull and not readOnly[player.UserId] then -- ตัวแรกฟรีคือการสุ่มการันตีของขวัญ
+			return autoRefused(player, profile, auto) or useStarterPull(player, profile)
+		end
+		-- ตั๋วของขวัญใช้ก่อนตั๋วพาส เพราะใช้ได้แค่ตู้ Standard และใช้ได้ทุกภูมิภาค (ไม่ใช่ของที่ซื้อ) ปุ่ม x10 ไม่ใช้ตั๋ว
+		local gift = not free and n == 1 and pool.Id == StarterGift.BANNER and profile.GiftTickets > 0
 		-- a ticket is bought with the subscription, so it counts as a paid random item too
-		local ticket = not free and n == 1 and profile.HeroTickets > 0 and restricted[player.UserId] == false
-		local problem = autoRefused(player, profile, auto) or pay(player, profile, if free or ticket then 0 else banner.ROLL_COST * n)
+		local ticket = not free and not gift and n == 1 and profile.HeroTickets > 0 and restricted[player.UserId] == false
+		local problem = autoRefused(player, profile, auto) or pay(player, profile, if free or gift or ticket then 0 else banner.ROLL_COST * n)
 		if problem then
 			return problem
 		end
-		if ticket then
+		if gift then
+			profile.GiftTickets -= 1
+		elseif ticket then
 			profile.HeroTickets -= 1
 		end
 		local res = draw(n, function()
 			return receiveHero(profile, summon(profile, pool, math.random))
 		end)
-		res.UsedTicket = ticket
-		profile.Coins += res.Refund
-		if profile.EquippedHero == "" then
-			profile.EquippedHero = res.HeroId
-			publish(player, profile)
-		end
-		requestSave(player.UserId)
-
-		res.Coins, res.Profile = profile.Coins, playerView(profile)
-		return res
+		res.UsedTicket, res.UsedGiftTicket = ticket, gift
+		return finishHeroRoll(player, profile, res)
 	end)
 end
 
@@ -1251,11 +1330,6 @@ local function grantPerk(player: Player, id: string, on: boolean)
 	local mine = perks[player.UserId] or {}
 	perks[player.UserId] = mine
 	mine[id] = on or nil
-end
-
--- Tells an open screen to fetch the profile again.
-local function refresh(player: Player)
-	player:SetAttribute("CopiesBought", (player:GetAttribute("CopiesBought") or 0) + 1)
 end
 
 local function say(player: Player, message: string)
@@ -1476,6 +1550,7 @@ function PlayerDataManager.Init()
 	Players.PlayerAdded:Connect(function(player: Player)
 		local p = loadProfile(player)
 		publish(player, p)
+		starterGiftOnJoin(player)
 		syncPolicy(player)
 		syncGamePasses(player, p)
 		syncSubscription(player)
@@ -1533,6 +1608,7 @@ function PlayerDataManager.Init()
 		while true do
 			task.wait(AUTOSAVE)
 			for _, player in Players:GetPlayers() do
+				starterGiftOnJoin(player)
 				claimDaily(player) -- playing past midnight
 			end
 			for userId in table.clone(profiles) do
@@ -1544,6 +1620,7 @@ function PlayerDataManager.Init()
 	for _, player in ipairs(Players:GetPlayers()) do
 		local p = loadProfile(player)
 		publish(player, p)
+		starterGiftOnJoin(player)
 		syncPolicy(player)
 		syncGamePasses(player, p)
 		syncSubscription(player)
@@ -1606,6 +1683,9 @@ function PlayerDataManager.Init()
 		return PlayerDataManager.EquipHero(player, heroId)
 	end
 
+	;(Remotes.ClaimStarterPull :: RemoteFunction).OnServerInvoke = function(player: Player)
+		return PlayerDataManager.ClaimStarterPull(player)
+	end
 	;(Remotes.AwakenHero :: RemoteFunction).OnServerInvoke = function(player: Player, heroId: any)
 		return PlayerDataManager.AwakenHero(player, heroId)
 	end

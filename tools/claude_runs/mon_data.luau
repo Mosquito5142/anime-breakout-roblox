@@ -17,7 +17,7 @@ env.day = "2027-01-05"
 local D = require(V:FindFirstChild("MonPDM")) D.Init()
 local id = 920000
 local function join(save, opt)
-	opt = opt or {} id += 1 local uid = opt.uid or id
+	opt = opt or {} id += 1 local uid = opt.uid or id if save and save.StarterGiftV1 == nil then save.StarterGiftV1 = true end -- ของขวัญผู้เล่นใหม่เทสต์แยกใน cs_data.luau
 	if save then env.disk["Player_" .. uid] = Http:JSONEncode(save) end
 	env.policy[uid] = opt.policy
 	if env.policy[uid] == nil then env.policy[uid] = false end
