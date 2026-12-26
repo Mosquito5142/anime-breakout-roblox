@@ -169,6 +169,9 @@ local function button(parent: Instance, label: string, color: Color3, pos: UDim2
 	return b
 end
 
+-- for pages in modules of their own, see FusionCodex
+LobbyShow.UI = { make = make, round = round, text = text, button = button }
+
 -- With a controller in hand, a freshly opened page starts with something selected.
 function LobbyShow.Select(btn: Instance?)
 	local kind = UserInputService:GetLastInputType().Name
@@ -1082,15 +1085,15 @@ function LobbyShow.PlayGacha(heroId: string, res: any, opts: { cost: number?, eq
 end
 
 ------------------------------------------------------------------ SKILL PREVIEW
--- A practice street where any hero's skills can be tried before summoning. `back` reopens the page it came from.
-function LobbyShow.PreviewSkill(heroId: string, key: string, back: () -> ())
+-- Closes the curtain and opens the practice street behind it. `play` gets the session and the street, both ready but
+-- still covered. Without a street `back` runs instead.
+local function openStreet(label: string, heroId: string, partnerId: string?, back: () -> (), play: (Session, any) -> ())
 	if LobbyShow.InMatch or LobbyShow.Busy then
 		return
 	end
 	LobbyShow.Busy = true
-	local hero = GameConfig.HeroById[heroId]
 	task.spawn(function()
-		LobbyShow.Cover(string.upper(hero.Id), 0.3)
+		LobbyShow.Cover(label, 0.3)
 		-- low-memory devices may not hold the arena yet; give it a moment behind the curtain
 		local ready = false
 		task.spawn(function()
@@ -1107,7 +1110,7 @@ function LobbyShow.PreviewSkill(heroId: string, key: string, back: () -> ())
 		if LobbyShow.InMatch then
 			return
 		end
-		local stage = SkillPreview.Open(heroId)
+		local stage = SkillPreview.Open(heroId, partnerId)
 		if not stage then
 			back()
 			LobbyShow.Reveal(0.35)
@@ -1123,7 +1126,24 @@ function LobbyShow.PreviewSkill(heroId: string, key: string, back: () -> ())
 				look(origin + V(sin(t * 0.3) * 2, 42, 45), origin + V(0, 0, 1), 58, 7)
 			end
 		end
+		play(s, stage)
+	end)
+end
+-- Back to the page the preview came from, behind the curtain. `lights`: seconds the lobby needs to be itself again.
+local function leaveStreet(s: Session, back: () -> (), lights: number)
+	LobbyShow.Cover("", 0.28)
+	if session == s then
+		cut()
+		back()
+		task.wait(lights)
+	end
+	LobbyShow.Reveal(0.35)
+end
 
+-- A practice street where any hero's skills can be tried before summoning. `back` reopens the page it came from.
+function LobbyShow.PreviewSkill(heroId: string, key: string, back: () -> ())
+	local hero = GameConfig.HeroById[heroId]
+	openStreet(string.upper(hero.Id), heroId, nil, back, function(s, stage)
 		local root = keep(s, make("Frame", { Name = "PreviewBar", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui))
 		local bar = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(820, 126), BackgroundColor3 = INK, BackgroundTransparency = 0.1 }, root)
 		round(bar, 16, hero.Color, 2)
@@ -1160,13 +1180,7 @@ function LobbyShow.PreviewSkill(heroId: string, key: string, back: () -> ())
 				return
 			end
 			leaving = true
-			LobbyShow.Cover("", 0.28)
-			if session == s then
-				cut()
-				back()
-				task.wait(1.6) -- same wait for the lobby lights
-			end
-			LobbyShow.Reveal(0.35)
+			leaveStreet(s, back, 1.6) -- same wait for the lobby lights
 		end)
 		go(s, function()
 			while true do
@@ -1190,6 +1204,45 @@ function LobbyShow.PreviewSkill(heroId: string, key: string, back: () -> ())
 			cast(key)
 		end
 	end)
+end
+
+-- The scene of a pair's fusion on the practice street, once. Goes back by itself when it is over.
+function LobbyShow.PreviewFusion(pair: any, back: () -> ())
+	openStreet(string.upper(pair.NameEn), pair.A, pair.B, back, function(s, stage)
+		local root = keep(s, make("Frame", { Name = "FusionPreview", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui))
+		local bar = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(620, 72), BackgroundColor3 = INK, BackgroundTransparency = 0.1 }, root)
+		round(bar, 16, pair.Color, 2)
+		make("UIScale", { Scale = math.max(panelFit(620, 72, 0.92, 0.2), 0.56) }, bar)
+		text(bar, `{pair.NameEn}   {pair.Kanji}`, 20, pair.Color, UDim2.fromOffset(20, 10), UDim2.fromOffset(410, 26), { TextTruncate = Enum.TextTruncate.AtEnd })
+		text(bar, pair.NameTh, 16, hex("C9C2DC"), UDim2.fromOffset(20, 36), UDim2.fromOffset(410, 26), { FontFace = BOLD })
+		local exit = button(bar, "ข้าม / กลับ", hex("8A84A0"), UDim2.new(1, -12, 0.5, 0), UDim2.fromOffset(160, 52), Vector2.new(1, 0.5))
+		exit.Name = "PreviewBack"
+		LobbyShow.Select(exit)
+		local leaving = false
+		local function leave()
+			if not leaving and session == s then
+				leaving = true
+				leaveStreet(s, back, 0.3)
+			end
+		end
+		exit.MouseButton1Click:Connect(leave)
+		cut()
+		task.wait(2.6) -- the engine relights the street behind the curtain
+		if session ~= s or leaving then
+			return
+		end
+		task.spawn(LobbyShow.Reveal, 0.35)
+		stage.Fuse(pair, function()
+			task.wait(0.25)
+			leave()
+		end)
+	end)
+end
+
+-- An empty full-screen page for a module of its own to draw on. It goes when the next scene starts.
+function LobbyShow.Page(kind: string): Frame
+	local s = begin(kind)
+	return keep(s, make("Frame", { Name = kind, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui))
 end
 
 ------------------------------------------------------------------ LOADOUT
@@ -1342,7 +1395,9 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 		}
 		rows[k].watch.TextSize, rows[k].watch.Name = 13, "Watch" .. k
 	end
-	local pick = button(panel, "เลือก", WHITE, UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(364, 54), Vector2.new(0.5, 1))
+	local duo = button(panel, "ท่าคู่", GOLD, UDim2.new(0, 18, 1, -20), UDim2.fromOffset(116, 54), Vector2.new(0, 1))
+	duo.Name = "FusionBtn"
+	local pick = button(panel, "เลือก", WHITE, UDim2.new(1, -18, 1, -20), UDim2.fromOffset(238, 54), Vector2.new(1, 1))
 	pick.TextSize = 20
 	pick.Name, panel.Name, root.Name = "PickBtn", "HeroPanel", "HeroSelect"
 	LobbyShow.Select(pick)
@@ -1487,6 +1542,15 @@ function LobbyShow.HeroSelect(equipped: string, blurbs: { [string]: string }, un
 		end)
 	end
 	pick.MouseButton1Click:Connect(confirm)
+	duo.MouseButton1Click:Connect(function()
+		if not acting then
+			-- asked for here: the Codex itself builds on this module
+			local codex = (require :: any)(script.Parent:WaitForChild("FusionCodex"))
+			codex.Open(heroes[focus].Id, unlocked, function(heroId: string)
+				LobbyShow.HeroSelect(equipped, blurbs, unlocked, choose, close, heroId)
+			end)
+		end
+	end)
 	back.MouseButton1Click:Connect(function()
 		if not acting then
 			close()

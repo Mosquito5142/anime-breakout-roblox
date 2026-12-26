@@ -453,7 +453,7 @@ end
 -- Shadow soldiers in play. The server only says "one of them is here now" a few times a second; each report is
 -- matched to the soldier that should be about there, so it runs on instead of blinking. Painted, never lit.
 local SH_INK, SH_SMOKE, SH_DEEP, SH_LILAC = Color3.fromHex("120C1E"), Color3.fromHex("2A1B3D"), Color3.fromHex("5B3FA8"), Color3.fromHex("C9B3FF")
-local SH_BODY, SH_PLATE, SH_EYE = Color3.fromHex("14141C"), Color3.fromHex("4A4170"), Color3.fromHex("4FC3FF")
+local SH_BODY, SH_PLATE, SH_EYE = Color3.fromHex("14141C"), Color3.fromHex("4A4170"), Color3.fromHex("5CFFB0")
 -- { shape, colour, size, where, stays flat on the street } for a soldier about 5.5 studs tall, front = -Z
 local SH_PARTS: { any } = {
 	{ "disc", SH_DEEP, V(3.9, 0.06, 3.9), CFrame.new(0, 0.1, 0), true }, { "disc", SH_INK, V(3.4, 0.06, 3.4), CFrame.new(0, 0.15, 0), true },
@@ -772,42 +772,125 @@ function kinds.rushPunch(at, color, d) -- หมัดรัว Phantom Fighter 
 	FX.Sound("hit", 1.35 + rng:NextNumber(0, 0.35), 0.75)
 end
 
--- ชุดที่ 3: CheckeredBlade, SleepyThunder, Proud Royal Prince, OrangeReaper, SnowMaiden, Shouting Anti-Magic Boy, WindProdigy (Zero-Neon)
-function kinds.icering(at, color, d) -- วงน้ำแข็ง SnowMaiden Q
-	local r = d.Radius or 9
-	local c = up(at, 0.5)
-	local plate = FX.Box(CFrame.new(c), V(r * 2, 0.35, r * 2), color, 0.38, Enum.Material.Ice)
-	FX.Ring(c, 1, r * 1.1, Color3.fromHex("8FBED6"), 0.5)
-	FX.Burst(c + V(0, 1.5, 0), "spark", 18, WHITE, color, 28, 1.1, 0.45)
-	FX.Sound("zap", 1.7, 0.85)
-	task.delay(0.65, function()
-		if plate.Parent then FX.Fade(plate, 0.4, { Size = V(0.1, r * 2.1, r * 2.1) }) end
-	end)
-end
+-- The Snow Dance Soul Maiden in play: the frost seal and the faceted ice of her cutscenes, painted, no Neon anywhere.
+-- These kinds are only hers; what lands during a cutscene is already in that picture.
+do
+	local P = (require(script.Parent:WaitForChild("AnimeScenesSnowMaiden")) :: any).Props
+	-- runs fn(seconds) for t seconds with a bag of props of its own, then throws the bag away
+	local function staged(t: number, make: (any) -> ((number) -> ()))
+		local bag = { trash = {} }
+		local fn = make(bag)
+		local function clear()
+			for _, q in bag.trash do q:Destroy() end
+			table.clear(bag.trash)
+		end
+		play(t, function(_, e)
+			if SkillShow.Active then -- the next picture has begun: off the stage
+				clear()
+			elseif #bag.trash > 0 then
+				fn(e)
+			end
+		end, clear)
+	end
+	local function part(e: number, a: number, b: number): number return math.clamp((e - a) / (b - a), 0, 1) end
+	local function rise(k: number): number return k <= 0 and 0 or 1 - (1 - k) ^ 3 * math.cos(k * 7) end
+	-- crystals that stand up one after another, hold, and break: list = { { u = when, s = spire } }
+	local function stand(bag: any, list: { any }, up: number, snap: number, power: number): (number) -> ()
+		local ice = P.crystals(bag, #list)
+		local load, splinter = P.shards(bag, math.min(60, #list * 3))
+		local all = {}
+		for i, q in list do all[i] = q.s end
+		load(all, power)
+		local broken = false
+		return function(e)
+			for i, q in list do ice(i, q.s, e < snap and rise(part(e, q.u * up, q.u * up + 0.16)) or 0) end
+			splinter(e > snap and e - snap or nil, 0.4)
+			if e > snap and not broken then
+				broken = true
+				FX.Sound("iceCrack", 1.4, 0.8)
+			end
+		end
+	end
 
-function kinds.icewave(at, color, d) -- คลื่นน้ำแข็ง SnowMaiden E
-	local a = up(at, 1.4)
-	local b = d.To and up(d.To, 1.4) or (a + V(0, 0, -24))
-	local w = d.Width or 4
-	local dist = math.max(1, (b - a).Magnitude)
-	local mid = a:Lerp(b, 0.5)
-	local slab = FX.Box(CFrame.lookAt(mid, b + V(0, 0, 0.001)), V(w * 1.1, 1.4, dist), color, 0.22, Enum.Material.Ice)
-	FX.Fade(slab, 0.48, { Size = V(w * 1.4, 0.2, dist) })
-	FX.Burst(b, "spark", 16, WHITE, Color3.fromHex("8FBED6"), 30, 1.2, 0.4)
-	FX.Sound("slash", 1.4, 0.9)
-end
+	function kinds.icering(at, _, d) -- Q
+		if SkillShow.Active then
+			return
+		end
+		local r = d.Radius or 9
+		local c = up(at, 0.3)
+		local list = {}
+		for i = 1, 15 do
+			local a = i / 15 * math.pi * 2
+			local way = V(math.cos(a), 0, math.sin(a))
+			list[i] = { u = (i % 3) * 0.4, s = P.spire(c + way * r * rng:NextNumber(0.88, 1), rng:NextNumber(2.6, 5), rng:NextNumber(1.2, 1.8), way * rng:NextNumber(0.2, 0.5)) }
+		end
+		staged(1.05, function(bag)
+			local seal, ice = P.seal(bag), stand(bag, list, 0.08, 0.6, 14)
+			return function(e)
+				seal(CFrame.new(c), r, part(e, 0, 0.25), part(e, 0.6, 1), 0)
+				ice(e)
+			end
+		end)
+		P.gust(c, r * 1.3, 0.4)
+		P.spark(up(at, 2), 3)
+		FX.Sound("ice", 0.9, 1)
+		FX.Shake(0.8)
+	end
 
-function kinds.icefield(at, color, d) -- น้ำแข็งคลุมทั้งสนาม SnowMaiden R
-	local r = d.Radius or 36
-	local c = up(at, 0.35)
-	local sheet = FX.Box(CFrame.new(c), V(r * 2, 0.4, r * 2), color, 0.45, Enum.Material.Ice)
-	FX.Ring(c, 2, r, WHITE, 0.7)
-	FX.Burst(c + V(0, 3, 0), "spark", 34, WHITE, Color3.fromHex("8FBED6"), 50, 1.6, 0.65)
-	FX.Sound("blast", 1.25, 1.3)
-	FX.Shake(2.0)
-	task.delay(1.1, function()
-		if sheet.Parent then FX.Fade(sheet, 0.65, { Size = V(0.1, r * 2.05, r * 2.05) }) end
-	end)
+	function kinds.icewave(at, _, d) -- E
+		if SkillShow.Active then
+			return
+		end
+		local a = up(at, 0.2)
+		local b = d.To and up(d.To, 0.2) or (a + V(0, 0, -24))
+		local way = b - a
+		if way.Magnitude < 1 then
+			return
+		end
+		local dir, w = way.Unit, (d.Width or 4) / 2
+		local side = V(-dir.Z, 0, dir.X)
+		local n = math.clamp(math.floor(way.Magnitude / 2.4), 4, 18)
+		local list = {}
+		for i = 0, n do
+			local u = i / n
+			local h = 3 + 3.5 * u
+			table.insert(list, { u = u, s = P.spire(a:Lerp(b, u), h * rng:NextNumber(0.85, 1.2), 1.6, dir * 0.3) })
+			table.insert(list, { u = u, s = P.spire(a:Lerp(b, u) + side * (i % 2 == 0 and w or -w), h * 0.55, 1.2, dir * 0.2 + side * (i % 2 == 0 and 0.45 or -0.45)) })
+		end
+		staged(1.15, function(bag)
+			return stand(bag, list, 0.32, 0.7, 14)
+		end)
+		P.gust(a, 6, 0.32)
+		task.delay(0.32, P.spark, b + V(0, 4, 2), 4)
+		FX.Sound("ice", 0.8, 1.2)
+		FX.Sound("slash", 1.1, 0.8)
+		FX.Shake(1)
+	end
+
+	function kinds.icefield(at, _, d) -- R
+		if SkillShow.Active then
+			return
+		end
+		local r = d.Radius or 36
+		local c = up(at, 0.3)
+		local list = {}
+		for i = 1, 34 do
+			local k = math.sqrt(i / 34)
+			local way = V(math.cos(i * 2.4), 0, math.sin(i * 2.4))
+			list[i] = { u = k, s = P.spire(c + way * V(math.min(r, 27), 0, r * 0.94) * k, rng:NextNumber(3.5, 8), rng:NextNumber(1.6, 2.8), way * rng:NextNumber(0.1, 0.5)) }
+		end
+		staged(1.5, function(bag)
+			local seal, ice = P.seal(bag, 2.4), stand(bag, list, 0.25, 0.95, 20)
+			return function(e)
+				seal(CFrame.new(c), math.min(r, 27), part(e, 0, 0.35), part(e, 0.95, 1.4), 0)
+				ice(e)
+			end
+		end)
+		P.gust(c, r, 0.7)
+		FX.Sound("ice", 0.6, 1.6)
+		FX.Sound("blast", 1.1, 1)
+		FX.Shake(2)
+	end
 end
 
 -- The Wind Spirit Prodigy in play: the ribbons, the spirit and the arrow of his cutscenes, painted, no Neon anywhere.
@@ -1558,10 +1641,10 @@ do
 end
 
 -- The Silver Assassin's strikes, painted: three claw rips for Q, comic lightning for E and R.
--- The claw is his alone; bolts are shared, so that kind branches on his cyan.
+-- The claw is his alone; bolts are shared, so that kind branches on his violet.
 do
-	local CYAN, DEEP, PALE, STEEL = Color3.fromHex("BFE6FF"), Color3.fromHex("3F7FD6"), Color3.fromHex("EAF7FF"), Color3.fromHex("C9CED6")
-	local EDGE, SPLIT, DUST = Color3.fromHex("0C1330"), Color3.fromHex("141826"), Color3.fromHex("C9D2E2")
+	local VIOLET, DEEP, PALE, STEEL = Color3.fromHex("A87CFF"), Color3.fromHex("5B2FC9"), Color3.fromHex("F1E9FF"), Color3.fromHex("C9CED6")
+	local EDGE, SPLIT, DUST = Color3.fromHex("150C30"), Color3.fromHex("141826"), Color3.fromHex("C9D2E2")
 	local AWAY = CFrame.new(0, -120, 0)
 	local function group(life: number, ink: boolean): Model -- goes, with everything in it, when it is over
 		local m = Instance.new("Model")
@@ -1595,7 +1678,7 @@ do
 			local nxt = i == n and b or a:Lerp(b, (i + rng:NextNumber(-0.2, 0.2)) / n) + over * way * amp * rng:NextNumber(0.6, 1.1)
 			local from = last
 			last = nxt
-			for j, l in { { DEEP, 1 }, { CYAN, 0.66 }, { WHITE, 0.3 } } do
+			for j, l in { { DEEP, 1 }, { VIOLET, 0.66 }, { WHITE, 0.3 } } do
 				local p = solid(m, "box", l[1] :: Color3)
 				local lift = V(0, j * 0.09, 0)
 				play(life, function(_, t)
@@ -1620,7 +1703,7 @@ do
 		for i = -1, 1 do
 			local line = cf * CFrame.new(i * r * 0.34, 0, i * r * 0.16)
 			local half = r * (i == 0 and 1.05 or 0.86)
-			local layers = SkillShow.Active and {} or { { DEEP, 1, 1 }, { i == 0 and CYAN or STEEL, 0.7, 0.92 }, { WHITE, 0.32, 0.8 } } -- his cutscene draws its own rips
+			local layers = SkillShow.Active and {} or { { DEEP, 1, 1 }, { i == 0 and VIOLET or STEEL, 0.7, 0.92 }, { WHITE, 0.32, 0.8 } } -- his cutscene draws its own rips
 			for j, l in layers :: { any } do
 				for way = -1, 1, 2 do -- two blades end to end make one long lens
 					local p = solid(ink, "spike", l[1] :: Color3)
@@ -1643,7 +1726,7 @@ do
 			play(0.8, function(_, t)
 				span(gap, a, a:Lerp(b, math.clamp(t / 0.12, 0.05, 1)), 0.4 * (1 - math.clamp((t - 0.45) / 0.33, 0, 1)) + 0.02, 0.05)
 			end)
-			FX.Burst(line * V(0, 0, -half * 0.8), "spark", 5, WHITE, CYAN, 24, 0.9, 0.3)
+			FX.Burst(line * V(0, 0, -half * 0.8), "spark", 5, WHITE, VIOLET, 24, 0.9, 0.3)
 		end
 		FX.Sound("slash", 1.9, 0.7)
 		FX.Shake(0.35)
@@ -1651,7 +1734,7 @@ do
 
 	local shared = kinds.bolt
 	function kinds.bolt(at, color, d)
-		if d.Sky or not d.To or math.abs(color.R - CYAN.R) + math.abs(color.G - CYAN.G) + math.abs(color.B - CYAN.B) > 0.02 then
+		if d.Sky or not d.To or math.abs(color.R - VIOLET.R) + math.abs(color.G - VIOLET.G) + math.abs(color.B - VIOLET.B) > 0.02 then
 			shared(at, color, d)
 			return
 		end
@@ -1666,18 +1749,18 @@ do
 		zigzag(ink, a, b, corners, rush and 1.5 or 1.9, rush and 1.25 or 1.1, life)
 		if rush then
 			celStar(up(d.To, 3.4), 4.2, WHITE)
-			hoop(up(d.To, 0.5), 0.6, 4.6, CYAN, 0.28)
-			FX.Burst(up(d.To, 2.6), "spark", 7, WHITE, CYAN, 28, 1, 0.3)
+			hoop(up(d.To, 0.5), 0.6, 4.6, VIOLET, 0.28)
+			FX.Burst(up(d.To, 2.6), "spark", 7, WHITE, VIOLET, 28, 1, 0.3)
 		else -- two thinner strands run alongside
 			local dir = (b - a).Unit
 			local over = V(-dir.Z, 0, dir.X)
 			for x = -1, 1, 2 do
 				zigzag(ink, a + over * x * 1.9, a:Lerp(b, 0.72) + over * x * 1.5, corners, 0.9, 0.55, life * 0.85)
 			end
-			hoop(up(at, 0.5), 1, 7.5, CYAN, 0.36)
+			hoop(up(at, 0.5), 1, 7.5, VIOLET, 0.36)
 			hoop(up(at, 0.7), 0.6, 4.6, PALE, 0.28)
 			FX.Puffs(up(at, 0.6), 5, 4.5, 1, DUST, 0.4, 1.4)
-			FX.Burst(a, "spark", 10, WHITE, CYAN, 30, 1, 0.35)
+			FX.Burst(a, "spark", 10, WHITE, VIOLET, 30, 1, 0.35)
 		end
 		FX.Sound("zap", 1 + rng:NextNumber(0, 0.4), 0.7)
 		FX.Shake(0.3)
@@ -2495,12 +2578,12 @@ do
 	end
 end
 
--- The Orange Spike Soul Reaper in play: black crescents with a blazing edge, and the shapes he leaves behind when he blinks.
+-- The Orange Spike Soul Reaper in play: indigo crescents with a sky-blue rim, and the shapes he leaves behind when he blinks.
 -- No Neon anywhere; both kinds are only his, and during his own cutscene the scene draws the real ones.
 do
-	local CRIMSON, BLAZE, EDGE = Color3.fromHex("B01E2A"), Color3.fromHex("E83040"), Color3.fromHex("1A0A0C")
-	local ROSE, PALE, ROBE = Color3.fromHex("FF8A80"), Color3.fromHex("E8E8EE"), Color3.fromHex("1B1B1F")
-	local DUST, REDDUST = Color3.fromHex("CDBDB4"), Color3.fromHex("7A2A30")
+	local ROYAL, SKY, INDIGO, EDGE = Color3.fromHex("2C4FC4"), Color3.fromHex("56C8FF"), Color3.fromHex("1B2A6B"), Color3.fromHex("0B1130")
+	local FROST, PALE, ROBE = Color3.fromHex("C8EEFF"), Color3.fromHex("E8E8EE"), Color3.fromHex("1F2A4A")
+	local DUST, BLUEDUST = Color3.fromHex("C2C6D2"), Color3.fromHex("3C4A78")
 	local AWAY = CFrame.new(0, -120, 0)
 	-- goes, with everything in it, when it is over; paint = flat colour over the shading
 	local function group(life: number, paint: Color3, fill: number, ink: Color3?): Model
@@ -2521,7 +2604,7 @@ do
 	local function hoop(at: Vector3, r0: number, r1: number, color: Color3, t: number)
 		FX.Ring(at, r0, r1, color, t).Material = Enum.Material.SmoothPlastic
 	end
-	-- a flat streak of wind, black under white, that runs from a to b and thins out
+	-- a flat streak of wind, navy under white, that runs from a to b and thins out
 	local function gust(m: Model, a: Vector3, b: Vector3, w: number, life: number)
 		local cf, len = CFrame.lookAt(a, b + V(0, 0, 0.001)), (b - a).Magnitude
 		for j, l in { { ROBE, 1 }, { PALE, 0.6 } } do
@@ -2544,13 +2627,13 @@ do
 		local b = d.To and up(d.To, y) or (a + V(0, 0, -24))
 		local way = CFrame.lookAt(a, b + V(0, 0, 0.001))
 		local fly, fade = giant and 0.42 or 0.32, 0.18
-		local rim, core, wind = group(fly + fade + 0.1, BLAZE, 0.4, EDGE), group(fly + fade + 0.1, EDGE, 0.05), group(fly + fade + 0.1, PALE, 0.8, ROBE)
+		local rim, core, wind = group(fly + fade + 0.1, SKY, 0.4, EDGE), group(fly + fade + 0.1, INDIGO, 0.05), group(fly + fade + 0.1, PALE, 0.8, ROBE)
 		local n = giant and 26 or 18
 		local open = 1.2
 		local r, w = (d.Width or 5) / 2 / math.sin(open), giant and 3.6 or 2.1 -- as wide from horn to horn as the lane it clears
 		local list = {}
 		for i = 1, n do
-			list[i] = { solid(rim, CRIMSON), solid(core, EDGE), solid(rim, WHITE), i % 2 == 0 and solid(rim, i % 4 == 0 and EDGE or CRIMSON, true) or nil }
+			list[i] = { solid(rim, SKY), solid(core, INDIGO), solid(rim, WHITE), i % 2 == 0 and solid(rim, i % 4 == 0 and INDIGO or SKY, true) or nil }
 		end
 		play(fly + fade, function(_, t)
 			local go, gone = math.min(1, t / fly), math.clamp((t - fly) / fade, 0, 1)
@@ -2574,18 +2657,18 @@ do
 			gust(wind, a + way.RightVector * s * (d.Width or 5) * 0.42, b + way.RightVector * s * (d.Width or 5) * 0.42, giant and 0.8 or 0.45, fly + fade)
 		end
 		if giant then
-			local gap = group(0.95, CRIMSON, 0.85, EDGE)
+			local gap = group(0.95, ROYAL, 0.85, EDGE)
 			local last = up(at, 0.3)
 			for i = 1, 9 do -- the road splits under it
 				local nxt = up(at:Lerp(d.To or b, i / 9), 0.3) + way.RightVector * (i < 9 and (i % 2 == 0 and 0.8 or -0.8) or 0)
-				local black, red = solid(gap, EDGE), solid(gap, CRIMSON)
+				local black, blue = solid(gap, EDGE), solid(gap, SKY)
 				local from, to = last, nxt
 				task.delay(fly * i / 9, function()
 					play(0.5, function(k)
 						span(black, from, to, 2.6 * (1 - k * k) + 0.02, 0.12)
-						span(red, from + V(0, 0.08, 0), to + V(0, 0.08, 0), 0.9 * (1 - k * k) + 0.02, 0.12)
+						span(blue, from + V(0, 0.08, 0), to + V(0, 0.08, 0), 0.9 * (1 - k * k) + 0.02, 0.12)
 					end)
-					FX.Puffs(to + way.RightVector * (i % 2 == 0 and 4 or -4), 3, 4, 1.6, REDDUST, 0.55, 2.4)
+					FX.Puffs(to + way.RightVector * (i % 2 == 0 and 4 or -4), 3, 4, 1.6, BLUEDUST, 0.55, 2.4)
 				end)
 				last = nxt
 			end
@@ -2593,10 +2676,10 @@ do
 		FX.Sound("slash", giant and 0.65 or 1.1, giant and 1.4 or 1.0)
 		FX.Shake(giant and 2.2 or 1.0)
 		task.delay(fly, function()
-			hoop(up(b, 0.4), 1, giant and 17 or 9, CRIMSON, 0.4)
+			hoop(up(b, 0.4), 1, giant and 17 or 9, ROYAL, 0.4)
 			hoop(up(b, 0.55), 1, giant and 12 or 6, EDGE, 0.36)
-			FX.Burst(b, "spark", giant and 15 or 10, ROSE, BLAZE, 40, 1.3, 0.38)
-			FX.Puffs(up(b, 0.5), giant and 8 or 5, giant and 9 or 5, 1.5, giant and REDDUST or DUST, 0.5, 1.8)
+			FX.Burst(b, "spark", giant and 15 or 10, FROST, SKY, 40, 1.3, 0.38)
+			FX.Puffs(up(b, 0.5), giant and 8 or 5, giant and 9 or 5, 1.5, giant and BLUEDUST or DUST, 0.5, 1.8)
 		end)
 	end
 
@@ -3314,7 +3397,8 @@ end
 -- The Spotted Hat Surgeon in play: thin pale rings on the road and see-through lavender. No Neon anywhere.
 -- The shared kinds are only his in his own colours, and during a cutscene the scene draws the real ones.
 do
-	local ZONE, DEEP, GRID, SILVER, INKY = Color3.fromHex("B9A6F0"), Color3.fromHex("9F88E6"), Color3.fromHex("F3EEFF"), Color3.fromHex("DCE4EC"), Color3.fromHex("241A3A")
+	local ZONE, DEEP, GRID, SILVER, INKY = Color3.fromHex("B9A6F0"), Color3.fromHex("9F88E6"), Color3.fromHex("F3EEFF"), Color3.fromHex("DCE4EC"), Color3.fromHex("120C1E")
+	local MINT = Color3.fromHex("5CEEA8")
 	local DUST = Color3.fromHex("DDD6F0")
 	local AWAY = CFrame.new(0, -120, 0)
 	local TAU = math.pi * 2
@@ -3362,29 +3446,51 @@ do
 		end
 	end
 
-	kinds.warp = his("b9a6f0", function(at, _, d) -- Q: two rings, and the street between them ripples
+	-- a medical cross lying flat in cf
+	local function plus(m: Instance, color: Color3): (CFrame, number, number) -> ()
+		local a, b = solid(m, color), solid(m, color)
+		return function(cf: CFrame, size: number, w: number)
+			if size < 0.05 then
+				a.CFrame, b.CFrame = AWAY, AWAY
+				return
+			end
+			a.Size, b.Size = V(size, 0.16, w), V(w, 0.18, size)
+			a.CFrame, b.CFrame = cf, cf
+		end
+	end
+
+	kinds.warp = his("b9a6f0", function(at, _, d) -- Q: the ball he saves leaves in one straight streak, up to the boss
 		if SkillShow.Active then
 			return
 		end
 		local a, b = up(at, 0.5), up(d.To or at, 0.5)
-		for i, o in { a, b } do
-			hoop(o, 5.5, 1, GRID, 0.24)
-			hoop(o + V(0, 0.15, 0), 1, 7, DEEP, 0.36)
-			FX.Burst(o + V(0, 1.6, 0), "spark", 9, WHITE, ZONE, 26, 1, 0.32)
-			FX.Puffs(o, 4, 4, 0.8, DUST, 0.35, 1)
-			if i == 2 and (b - a).Magnitude < 1 then break end
-		end
+		hoop(a, 6, 1, GRID, 0.24)
+		hoop(a + V(0, 0.15, 0), 1, 8, MINT, 0.38)
+		FX.Puffs(a, 4, 4, 0.8, DUST, 0.35, 1)
 		if (b - a).Magnitude > 2 then
-			local m = group(0.5, GRID, 0.1)
-			local side = V(-(b - a).Z, 0, (b - a).X).Unit
-			local waves = {}
-			for i = 1, 3 do waves[i] = strokes(m, 18, i == 2 and GRID or ZONE) end
-			play(0.42, function(k)
-				for i, q in waves do
-					draw(q, function(u)
-						local swell = math.sin(u * math.pi)
-						return a:Lerp(b, u) + side * ((i - 2) * 1.2 + math.sin(u * 17 + k * 14 + i) * 0.5) * swell + V(0, 1 + swell, 0)
-					end, 0.3 * (1 - k * k), math.min(1, k * 5))
+			hoop(b, 7, 1.5, GRID, 0.28)
+			hoop(b + V(0, 0.15, 0), 1, 8.5, DEEP, 0.4)
+			FX.Burst(b + V(0, 1.6, 0), "spark", 12, WHITE, ZONE, 30, 1.1, 0.34)
+			local body, core, heal = group(0.6, ZONE, 0.1, INKY), group(0.6, WHITE, 0), group(0.6, MINT, 0.1, INKY)
+			local outer, inner = strokes(body, 14, ZONE), strokes(core, 14, WHITE)
+			local crosses = {}
+			for i = 1, 4 do crosses[i] = plus(heal, MINT) end
+			play(0.5, function(_, t)
+				local head, tail = math.min(1, t / 0.08), math.clamp((t - 0.1) / 0.24, 0, 1) ^ 2
+				for j, list in { outer, inner } do
+					for i, p in list do
+						local u0, u1 = tail + (head - tail) * (i - 1) / 14, tail + (head - tail) * i / 14
+						local w = 2.4 * (i / 14) ^ 0.7 * (i == 14 and 0.55 or 1) * (1 - 0.6 * tail) * (j == 1 and 1 or 0.42)
+						if head - tail < 0.02 then
+							p.CFrame = AWAY
+						else
+							span(p, a:Lerp(b, u0) + V(0, 1.6 + j * 0.14, 0), a:Lerp(b, u1) + V(0, 1.6 + j * 0.14, 0), w, 0.3)
+						end
+					end
+				end
+				for i, q in crosses do -- what heals stays behind where it left
+					local k, w = math.clamp(t / 0.5, 0, 1), i * TAU / 4 + 0.6
+					q(CFrame.new(a + V(math.cos(w) * (2 + 3.5 * k), 1 + 3 * k, math.sin(w) * (2 + 3.5 * k))), 1.9 * math.sin(k * math.pi), 0.6)
 				end
 			end)
 		end
@@ -3394,76 +3500,115 @@ do
 	end, kinds.warp)
 
 	local rooms = 0
-	local RINGS = { 0.17, 0.34, 0.69, 0.86 }
-	function kinds.piercezone(at, _, d) -- E: the plan of the zone lies on the road for as long as it works (R: the scene draws the dome)
+	local RINGS = { 0.3, 0.52, 0.92 }
+	local HIGHER = { 0.44, 0.86, 1.2 } -- the level rings on the wall of the dome, as angles
+	local TALL = 1.4
+	function kinds.piercezone(at, _, d) -- E and R: his theatre stands round the boss for as long as it works
 		local r, dur = d.Radius or 16, d.Duration or 6
-		if r > 30 and SkillShow.Active then
-			return
-		end
 		rooms += 1
 		local mine = rooms
 		local c = up(at, 0)
-		local m = group(dur + 0.5)
-		local lit = group(dur + 0.5, GRID, 0.1)
-		local plan = solid(m, DEEP, 0.78)
+		-- see-through skin and floor, pale lines, and the seals: mint is what heals
+		local m, lit, heal, lilac = group(dur + 0.5, nil, nil, GRID), group(dur + 0.5, GRID, 0.1), group(dur + 0.5, MINT, 0.08, INKY), group(dur + 0.5, ZONE, 0.1, INKY)
+		local skin, plan = solid(m, ZONE, 0.86), solid(m, DEEP, 0.76)
+		local round = Instance.new("SpecialMesh")
+		round.MeshType, round.Parent = Enum.MeshType.Sphere, skin
 		plan.Shape = Enum.PartType.Cylinder
-		plan.Size, plan.CFrame = V(0.06, r * 2, r * 2), CFrame.new(c + V(0, 0.12, 0)) * A(0, 0, math.pi / 2)
-		local rim, inner, ticks, lines = strokes(lit, 44, GRID), strokes(lit, 28, ZONE), {}, {}
-		for i = 1, 8 do ticks[i] = strokes(lit, 1, GRID) end
-		for i = 1, #RINGS do lines[i] = strokes(lit, 28, ZONE) end
+		local rim, lines, wall = strokes(lit, 44, GRID), {}, {}
+		for i = 1, #RINGS do lines[i] = strokes(lit, 32, i == 2 and GRID or ZONE) end
+		for i = 1, #HIGHER do wall[i] = strokes(lit, 32, GRID) end
+		local beatRing = strokes(heal, 36, MINT)
+		local ticks, seals, badges = {}, {}, {}
+		for i = 1, 12 do ticks[i] = strokes(lit, 1, GRID) end
+		for i = 1, 8 do seals[i] = plus(i % 2 == 0 and lilac or heal, i % 2 == 0 and ZONE or MINT) end
+		for i = 1, 6 do badges[i] = plus(i % 2 == 0 and lilac or heal, i % 2 == 0 and ZONE or MINT) end
 		play(dur, function(_, t)
 			local on = not SkillShow.Active and mine == rooms
-			m.Parent, lit.Parent = on and FX.Folder or nil, on and FX.Folder or nil -- never in the picture of somebody's cutscene
+			for _, q in { m, lit, heal, lilac } do
+				q.Parent = on and FX.Folder or nil -- never in the picture of somebody's cutscene
+			end
 			if not on then
 				return
 			end
 			local shut = math.clamp((t - dur + 0.35) / 0.35, 0, 1)
 			local s = r * (1 - shut * shut)
-			plan.Size = V(0.06, s * 2, s * 2)
-			draw(rim, ringPath(c + V(0, 0.25, 0), s, 0), 0.42, 1)
-			draw(inner, ringPath(c + V(0, 0.22, 0), s * 0.52, 0), 0.18, 1)
-			for i, q in ticks do
-				local dir = V(math.cos(t * 0.7 + i * TAU / 8), 0, math.sin(t * 0.7 + i * TAU / 8))
-				draw(q, function(u) return c + V(0, 0.27, 0) + dir * s * (0.92 + u * 0.14) end, 0.4, 1)
-			end
+			local z = s / 16
+			-- a heart: two beats, then rest
+			local b = (t * 1.35) % 1
+			local beat = math.max(0, 1 - b * 6, 0.7 * (1 - math.abs(b - 0.26) * 9))
+			skin.Size, skin.CFrame = V(s * 2, s * 2 * TALL, s * 2), CFrame.new(c)
+			plan.Size, plan.CFrame = V(0.06, s * 2, s * 2), CFrame.new(c + V(0, 0.12, 0)) * A(0, 0, math.pi / 2)
+			draw(rim, ringPath(c + V(0, 0.25, 0), s, 0), 0.46 + 0.14 * beat, 1)
 			for i, q in lines do
-				draw(q, ringPath(c + V(0, 0.2, 0), s * RINGS[i], 0), 0.14, 1)
+				draw(q, ringPath(c + V(0, 0.2, 0), s * RINGS[i], t * (i % 2 == 0 and -0.6 or 0.6)), i == 3 and 0.24 or 0.16, 1)
+			end
+			for i, q in wall do
+				draw(q, ringPath(c + V(0, math.sin(HIGHER[i]) * s * TALL, 0), s * math.cos(HIGHER[i]), 0), 0.17, 1)
+			end
+			draw(beatRing, ringPath(c + V(0, 0.3, 0), s * (0.1 + 0.9 * (1 - (1 - b) ^ 2)), 0), 0.6 * z * (1 - b), 1)
+			for i, q in ticks do
+				local w = t * 0.7 + i * TAU / 12
+				local dir = V(math.cos(w), 0, math.sin(w))
+				draw(q, function(u) return c + V(0, 0.27, 0) + dir * s * (0.95 + u * (i % 3 == 0 and 0.13 or 0.07)) end, i % 3 == 0 and 0.42 or 0.24, 1)
+			end
+			for i, q in seals do
+				local w = t * 0.7 + (i + 0.5) * TAU / 8
+				q(CFrame.new(c + V(math.cos(w) * s * 0.79, 0.36, math.sin(w) * s * 0.79)) * A(0, -w, 0), (i % 2 == 0 and 1.6 or 2.5) * z * (1 + 0.3 * beat), (i % 2 == 0 and 0.5 or 0.8) * z)
+			end
+			for i, q in badges do
+				local w, high = i * TAU / 6 - t * 0.55, 0.5
+				local dir = V(math.cos(w) * math.cos(high), math.sin(high) * TALL, math.sin(w) * math.cos(high))
+				local o = c + dir * s * 1.01
+				q(CFrame.lookAt(o, o + V(dir.X, dir.Y / TALL / TALL, dir.Z)) * A(math.pi / 2, 0, 0), 2.3 * z * (1 + 0.3 * beat), 0.7 * z)
 			end
 		end, function()
-			m:Destroy()
-			lit:Destroy()
+			for _, q in { m, lit, heal, lilac } do
+				q:Destroy()
+			end
 		end)
 		if not SkillShow.Active then
 			hoop(c + V(0, 0.4, 0), 1, r, GRID, 0.4)
+			hoop(c + V(0, 0.55, 0), 1, r * 0.8, MINT, 0.45)
 			FX.Sound("void", 1.35, 0.9, 0.45)
 		end
 	end
 
-	kinds.cut = his("9f88e6", function(at, _, d) -- R: one level silver cut across the whole street
+	-- R: three great cuts across the street, the last one paler and level
+	local shared = kinds.cut
+	local function dissect(at, _, d)
 		if SkillShow.Active then
 			return
 		end
 		local a, b = up(at, 3), up(d.To, 3)
 		local w = d.Width or 6
-		local body, core = group(0.5, DEEP, 0.2, INKY), group(0.5, WHITE, 0)
-		local outer, inside = strokes(body, 16, DEEP), strokes(core, 16, SILVER)
-		play(0.4, function(k)
-			local head, thin = math.min(1, k * 5), (1 - k) ^ 2
+		local bow = V((b - a).Z, 0, -(b - a).X)
+		bow = (bow.Magnitude > 0.01 and bow.Unit or Vector3.zero) * math.min(6, (b - a).Magnitude * 0.12)
+		if bow.Z > 0 then bow = -bow end -- always bowed towards the boss
+		local body, core = group(0.55, ZONE, 0.1, INKY), group(0.55, WHITE, 0)
+		local outer, inside = strokes(body, 22, ZONE), strokes(core, 22, SILVER)
+		local function f(u: number): Vector3
+			return a:Lerp(b, u) + bow * math.sin(u * math.pi)
+		end
+		play(0.46, function(_, t)
+			local head, thin = math.min(1, t / 0.07), (1 - math.clamp((t - 0.08) / 0.36, 0, 1)) ^ 1.6
 			for j, list in { outer, inside } do
 				for i, p in list do
-					local u0, u1 = (i - 1) / 16, i / 16
-					local wide = w * 0.4 * math.sin((i - 0.5) / 16 * math.pi) * thin * (j == 1 and 1 or 0.45)
-					if u1 > head or wide < 0.03 then
+					local wide = w * 0.5 * math.sin((i - 0.5) / 22 * math.pi) ^ 0.8 * thin * (j == 1 and 1 or 0.48)
+					if i / 22 > head or wide < 0.03 then
 						p.CFrame = AWAY
 					else
-						span(p, a:Lerp(b, u0) + V(0, j * 0.12, 0), a:Lerp(b, u1) + V(0, j * 0.12, 0), wide, 0.12)
+						span(p, f((i - 1) / 22) + V(0, j * 0.14, 0), f(i / 22) + V(0, j * 0.14, 0), wide, 0.16)
 					end
 				end
 			end
 		end)
+		for i = 1, 3 do
+			FX.Burst(f(i / 4), "spark", 6, WHITE, ZONE, 24, 1, 0.3)
+		end
 		FX.Sound("slash", 0.9, 1.1)
-		FX.Shake(0.8)
-	end, kinds.cut)
+		FX.Shake(0.9)
+	end
+	kinds.cut = his("9f88e6", dissect, his("c9baf5", dissect, shared))
 end
 
 -- The Spectacles Polearm Fighter in play: white strokes with a black border and spinning steel. No Neon anywhere.
@@ -4002,6 +4147,242 @@ do
 				end
 			end
 		end
+	end
+end
+
+-- What a hero pair's fusion leaves on the street (server: FusionSpecials). Painted with an ink edge, no Neon anywhere.
+do
+	local EDGE, BLACK = Color3.fromHex("140A1E"), Color3.fromHex("0B0712")
+	local FLAME, HOOP = (Kit:WaitForChild("FX_Flame") :: BasePart).Size, (Kit:WaitForChild("FX_Ring") :: BasePart).Size
+	local PAINT = Enum.Material.SmoothPlastic
+	local function mesh(bag: { BasePart }, name: string, color: Color3, tr: number): BasePart
+		local p = FX.Mesh(name, CFrame.new(0, -120, 0), 1, color, tr)
+		p.Material, p.Name = PAINT, "FusionFX"
+		table.insert(bag, p)
+		return p
+	end
+	local function box(bag: { BasePart }, color: Color3, tr: number): Part
+		local p = FX.Box(CFrame.new(0, -120, 0), V(1, 1, 1), color, tr)
+		p.Material, p.Name = PAINT, "FusionFX"
+		table.insert(bag, p)
+		return p
+	end
+
+	-- The server says twice a second that it is still there. When it stops saying so (time is up, a cutscene holds
+	-- the match, the match is over) the picture goes out by itself.
+	local HOLD, OUT = 0.95, 0.35
+	local seen: { [string]: number } = {}
+	local function lasting(id: string, make: ({ BasePart }) -> ((number, number) -> ())) -- draw(strength 0..1, seconds)
+		local known = seen[id] ~= nil
+		seen[id] = os.clock()
+		if known then
+			return
+		end
+		local bag: { BasePart } = {}
+		local draw = make(bag)
+		local t0 = os.clock()
+		local conn: RBXScriptConnection
+		conn = RunService.RenderStepped:Connect(function()
+			local now = os.clock()
+			local gone = math.clamp((now - seen[id] - HOLD) / OUT, 0, 1)
+			if gone >= 1 or CameraRig.Preview then
+				conn:Disconnect()
+				seen[id] = nil
+				for _, p in bag do
+					p:Destroy()
+				end
+				return
+			end
+			draw(math.min(1, (now - t0) / 0.3) * (1 - gone), now - t0)
+		end)
+	end
+	-- a turning hoop on the ground, `r` wide
+	local function hoop(p: BasePart, at: Vector3, r: number, turn: number)
+		p.Size = HOOP * V(math.max(r, 0.05), 3, math.max(r, 0.05))
+		p.CFrame = CFrame.new(at) * A(0, turn, 0)
+	end
+
+	function kinds.fusionLane(at, color, d) -- black flames along the way the arrow took
+		lasting(d.Id, function(bag)
+			local a: Vector3, b: Vector3 = up(at, 0.3), up(d.To, 0.3)
+			local mid, len, w = (a + b) / 2, (b - a).Magnitude, d.Width
+			local road = box(bag, BLACK, 0.3)
+			local rims = { box(bag, color, 0.1), box(bag, color, 0.1) }
+			local fires = {}
+			for i = 1, 14 do
+				local s = i % 2 == 0 and 1 or -1
+				fires[i] = {
+					at = a:Lerp(b, (i - 0.5) / 14) + V(s * w * rng:NextNumber(0.18, 0.42), 0, 0), h = rng:NextNumber(1.5, 2.6), beat = rng:NextNumber(0, 6),
+					heart = mesh(bag, "FX_Flame", color:Lerp(EDGE, 0.25), 0.1), black = mesh(bag, "FX_Flame", BLACK, 0.12),
+				}
+			end
+			return function(k, e)
+				road.Size, road.CFrame = V(math.max(0.05, w * k), 0.12, len), CFrame.new(mid)
+				for i, rim in rims do
+					rim.Size, rim.CFrame = V(0.28, 0.16, len), CFrame.new(mid + V((i * 2 - 3) * w * k / 2, 0.04, 0))
+				end
+				for _, f in fires do
+					local h = math.max(0.03, f.h * k * (1 + 0.18 * math.sin(e * 13 + f.beat)))
+					f.black.Size = FLAME * V(0.95 * k + 0.02, h, 0.95 * k + 0.02)
+					f.black.CFrame = CFrame.new(f.at + V(0, f.black.Size.Y * 0.48, 0)) * A(0, e * 5 + f.beat, 0)
+					f.heart.Size = FLAME * V(0.5 * k + 0.02, h * 0.62, 0.5 * k + 0.02)
+					f.heart.CFrame = CFrame.new(f.at + V(0, f.heart.Size.Y * 0.48, 0.75)) * A(0, -e * 6 + f.beat, 0)
+				end
+			end
+		end)
+	end
+
+	function kinds.fusionField(at, _, d) -- two domains pushing at each other
+		lasting(d.Id, function(bag)
+			local c, r = up(at, 0.28), d.Radius
+			local VIOLET, RED = Color3.fromHex("7A34D6"), Color3.fromHex("C4202E")
+			local floor = box(bag, EDGE, 0.45)
+			floor.Shape = Enum.PartType.Cylinder
+			local ink, rim = mesh(bag, "FX_Shock", EDGE, 0), mesh(bag, "FX_Shock", Color3.fromHex("E0489A"), 0)
+			local rings = { mesh(bag, "FX_Ring", VIOLET, 0.05), mesh(bag, "FX_Ring", RED, 0.05), mesh(bag, "FX_Ring", VIOLET, 0.25), mesh(bag, "FX_Ring", RED, 0.25) }
+			return function(k, e)
+				floor.Size, floor.CFrame = V(0.1, r * 2 * k + 0.05, r * 2 * k + 0.05), CFrame.new(c) * A(0, 0, math.pi / 2)
+				hoop(ink, c + V(0, 0.05, 0), r * k * 1.03, 0)
+				hoop(rim, c + V(0, 0.12, 0), r * k * 0.99, e)
+				for i, q in rings do -- violet rolls in while red rolls out, over and over
+					local u = (e * 0.7 + (i > 2 and 0.5 or 0)) % 1
+					hoop(q, c + V(0, 0.16 + i * 0.03, 0), r * k * (i % 2 == 1 and 1 - u or u), e * (i % 2 == 1 and 3 or -3))
+					q.Transparency = 0.1 + 0.8 * math.abs(u - 0.5) * 2 * 0.9
+				end
+			end
+		end)
+	end
+
+	function kinds.fusionMark(at, color, d) -- the boss is open, or held back
+		lasting(d.Id, function(bag)
+			local c = up(at, 0.5) + V(0, 0, 4)
+			local ink, rim = mesh(bag, "FX_Ring", EDGE, 0), mesh(bag, "FX_Ring", color, 0)
+			return function(k, e)
+				local r = d.Radius * k * (1 + 0.04 * math.sin(e * 6))
+				hoop(ink, c, r * 1.06, -e * 2)
+				hoop(rim, c + V(0, 0.1, 0), r, e * 2)
+			end
+		end)
+	end
+
+	function kinds.fusionDrill(at, color, d) -- nine blades went through here
+		local a: Vector3, b: Vector3 = up(at, 0.4), up(d.To, 0.4)
+		local cf, len = CFrame.new((a + b) / 2), (b - a).Magnitude
+		for i, l in { { d.Width * 1.12, EDGE, 0 }, { d.Width, color, 0.08 }, { d.Width * 0.3, WHITE, 0 } } do
+			local p = FX.Box(cf + V(0, i * 0.06, 0), V(l[1] :: number, 0.12, len), l[2] :: Color3, l[3] :: number)
+			p.Material, p.Name = PAINT, "FusionFX"
+			FX.Fade(p, 0.75 - i * 0.12, { Size = V(0.05, 0.12, len) }, "Quad", "In")
+		end
+		for i = 1, 5 do
+			task.delay(i * 0.05, function()
+				celRing(CFrame.new(up(a:Lerp(b, i / 5), 2.6)) * A(math.pi / 2, 0, 0), 1, d.Width * 0.75, i % 2 == 0 and WHITE or color, 0.32)
+			end)
+		end
+		FX.Rubble(up(a:Lerp(b, 0.6), 0.2), 8, d.Width * 1.4, INK:Lerp(color, 0.25))
+		FX.Sound("cleave", 0.8, 1.2)
+		FX.Shake(1.2)
+	end
+
+	function kinds.fusionBlast(at, color, d)
+		for i = 1, 3 do
+			task.delay((i - 1) * 0.07, function()
+				celRing(CFrame.new(up(at, 0.4 + i * 0.12)), 2, d.Radius * (1.08 - i * 0.16), i == 2 and WHITE or color, 0.4 + i * 0.06)
+			end)
+		end
+		celStar(up(at, 4), d.Radius * 0.45, WHITE)
+		FX.Puffs(up(at, 1), 8, d.Radius * 0.8, 2.4, INK:Lerp(color, 0.5), 0.7, 3)
+		FX.Rubble(up(at, 0.2), 7, d.Radius * 0.7, INK:Lerp(color, 0.3))
+		FX.Sound("punch", 0.7, 1.3)
+		FX.Shake(1.6)
+	end
+
+	function kinds.fusionGlint(at, color, d) -- small and silent: a block changed places, a ball still carries something
+		celRing(CFrame.new(up(at, 2.6)), 0.4, d.Radius, color, 0.4)
+		celStar(up(at, 3.4), d.Radius * 0.35, color:Lerp(WHITE, 0.5))
+	end
+
+	function kinds.fusionCracks(at, color, d) -- the whole street gives way under one blow
+		local c = up(at, 0.25)
+		for i = 1, 14 do
+			local a, from = i / 14 * math.pi * 2 + rng:NextNumber(-0.12, 0.12), c
+			for step = 1, 5 do
+				a += rng:NextNumber(-0.4, 0.4)
+				local far = c + V(math.cos(a), 0, math.sin(a) * 0.72) * d.Radius * step / 5
+				local mid, len, w, start = (from + far) / 2, (far - from).Magnitude, 0.95 - step * 0.14, from
+				for j, l in { { 1.8, EDGE }, { 0.8, color } } do
+					local p = FX.Box(CFrame.lookAt(start, far), V(0.05, 0.1, 0.05), l[2] :: Color3, 0)
+					p.Material, p.Name = PAINT, "FusionFX"
+					task.delay((step - 1) * 0.05, function()
+						FX.Tween(p, 0.09, { Size = V(w * (l[1] :: number), 0.1, len + w), CFrame = CFrame.lookAt(mid + V(0, j * 0.05, 0), far + V(0, j * 0.05, 0)) })
+					end)
+					task.delay(0.9, function()
+						FX.Fade(p, 0.6, { Size = V(0.05, 0.1, len) }, "Quad", "In")
+					end)
+				end
+				from = far
+			end
+		end
+		kinds.fusionBlast(at, color, { Radius = d.Radius * 0.8 })
+	end
+
+	function kinds.fusionHearth(at, color, d) -- a stove as wide as the street
+		lasting(d.Id, function(bag)
+			local c, r = up(at, 0.28), d.Radius
+			local EMBER, PALE = Color3.fromHex("FF8A3C"), color:Lerp(WHITE, 0.55)
+			local floor = box(bag, EDGE, 0.5)
+			floor.Shape = Enum.PartType.Cylinder
+			local ink, rim, coil = mesh(bag, "FX_Shock", EDGE, 0), mesh(bag, "FX_Shock", color, 0), mesh(bag, "FX_Ring", EMBER, 0.1)
+			local fires = {}
+			for i = 1, 20 do
+				local a = i / 20 * math.pi * 2
+				local wide = i % 4 == 0 and 0.45 or 0.95 -- most of them stand on the rim
+				fires[i] = {
+					at = c + V(math.cos(a), 0, math.sin(a)) * r * wide, h = rng:NextNumber(1.6, 2.8) * (wide < 0.9 and 0.7 or 1), beat = rng:NextNumber(0, 6),
+					outer = mesh(bag, "FX_Flame", i % 5 == 0 and EMBER or color, 0.12), heart = mesh(bag, "FX_Flame", PALE, 0.05),
+				}
+			end
+			return function(k, e)
+				floor.Size, floor.CFrame = V(0.1, r * 2 * k + 0.05, r * 2 * k + 0.05), CFrame.new(c) * A(0, 0, math.pi / 2)
+				hoop(ink, c + V(0, 0.05, 0), r * k * 1.04, -e)
+				hoop(rim, c + V(0, 0.12, 0), r * k, e)
+				hoop(coil, c + V(0, 0.16, 0), r * k * (0.62 + 0.03 * math.sin(e * 5)), -e * 2)
+				for _, f in fires do
+					local h = math.max(0.03, f.h * k * (1 + 0.2 * math.sin(e * 12 + f.beat)))
+					f.outer.Size = FLAME * V(0.9 * k + 0.02, h, 0.9 * k + 0.02)
+					f.outer.CFrame = CFrame.new(f.at + V(0, f.outer.Size.Y * 0.48, 0)) * A(0, e * 5 + f.beat, 0)
+					f.heart.Size = FLAME * V(0.45 * k + 0.02, h * 0.6, 0.45 * k + 0.02)
+					f.heart.CFrame = CFrame.new(f.at + V(0, f.heart.Size.Y * 0.48, 0.7)) * A(0, -e * 6 + f.beat, 0)
+				end
+			end
+		end)
+	end
+
+	-- wave 3 and later: a module of its own, this script is close to the size limit
+	require(script.Parent:WaitForChild("FusionStreet"))({
+		kinds = kinds, seen = seen, lasting = lasting, hoop = hoop, mesh = mesh, box = box, play = play, up = up, celRing = celRing, celStar = celStar,
+	})
+
+	function kinds.fusionCheer(at, color, d) -- somebody got something out of it
+		celRing(CFrame.new(up(at, 0.5)), 0.6, d.Radius, color, 0.45)
+		celRing(CFrame.new(up(at, 1.2)), 0.4, d.Radius * 0.7, WHITE, 0.35)
+		celStar(up(at, 3), d.Radius * 0.4, color:Lerp(WHITE, 0.4))
+		FX.Sound("charge", 1.2, 0.6)
+	end
+end
+
+-- A launch leaves the moment the match runs on, and the scene on this screen may close a frame or two later: it
+-- waits for that instead of being taken for something that would stand in the picture (see HeroPowers, launch).
+for kind, fn in table.clone(kinds) do
+	kinds[kind] = function(at, color, d)
+		if not (d and d.Launch and SkillShow.Active) then
+			fn(at, color, d)
+			return
+		end
+		task.spawn(function()
+			local from = os.clock()
+			while SkillShow.Active and os.clock() - from < 0.6 do task.wait() end
+			if not SkillShow.Active then fn(at, color, d) end
+		end)
 	end
 end
 

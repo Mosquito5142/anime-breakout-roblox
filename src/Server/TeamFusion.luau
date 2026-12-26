@@ -8,6 +8,7 @@ local Fusion = require(Shared:WaitForChild("Fusion"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local FusionSpecials = require(script.Parent:WaitForChild("FusionSpecials"))
 local UltimateQueue = require(script.Parent:WaitForChild("UltimateQueue"))
 
 local TeamFusion = {}
@@ -110,24 +111,7 @@ end
 
 function TeamFusion.Clear(self: any)
 	self.untilT, self.booked, self.joined = nil, false, {}
-end
-
--- What the title card says, and when.
-local function titles(move: Fusion.Move, heroes: { any }): { any }
-	local list = {}
-	if move.Tier == 1 then
-		for i, key in { "Q", "E", "R" } do
-			local skill = heroes[1].Skills[key]
-			table.insert(list, { At = i == 1 and 0 or move.Hits[i - 1].At + 0.1, Kanji = skill.Kanji, Name = skill.Name, Color = skill.Color })
-		end
-		return list
-	end
-	for i, hero in heroes do
-		local at = move.Tier == 2 and (i - 1) * 0.85 or (i - 1) * 0.8
-		table.insert(list, { At = at, Kanji = hero.Skills.R.Kanji, Name = hero.Name, Color = hero.Color })
-	end
-	table.insert(list, { At = move.Tier == 2 and 2.0 or move.Tier * 0.8 + 0.4, Kanji = move.Kanji, Name = move.Name, Color = move.Color })
-	return list
+	FusionSpecials.Clear(self.e)
 end
 
 -- Holds the match for the scene; the hits land when the picture says so.
@@ -159,7 +143,7 @@ function TeamFusion.Play(self: any, members: { Player }, chain: number)
 	local castId = e:FreezeForCutscene(move.Duration)
 	;(Remotes.CutsceneEvent :: RemoteEvent):FireAllClients({
 		Fusion = { Id = move.Id, Tier = move.Tier, Beats = beats, Members = cast },
-		Titles = titles(move, heroes),
+		Titles = Fusion.Titles(move, heroes),
 		HeroId = ids[1],
 		SkillKey = "F",
 		SkillId = move.Id,
@@ -199,40 +183,7 @@ function TeamFusion.Play(self: any, members: { Player }, chain: number)
 end
 
 ------------------------------------------------------------------ what it does to the street
-local function fx(e: any, kind: string, x: number, z: number, color: Color3, more: { [string]: any }?)
-	local d: { [string]: any } = more or {}
-	d.Kind, d.Color = kind, color
-	d.Position = Vector3.new(e.arenaOrigin.X + x, e.arenaOrigin.Y, e.arenaOrigin.Z + z)
-	;(Remotes.VFXEvent :: RemoteEvent):FireAllClients("Power", d)
-end
-
--- Everybody who joined and is still here gets their share of the energy the blocks give back.
-local function breaker(e: any, members: { Player }): (block: any, damage: number) -> ()
-	local turn = 0
-	return function(block, damage)
-		if not e.running or block.destroyed then
-			return
-		end
-		local here = {}
-		for _, p in members do
-			if e.playerStates[p] then
-				table.insert(here, p)
-			end
-		end
-		turn += 1
-		e:DamageBlock(block, damage, here[(turn - 1) % math.max(1, #here) + 1], true)
-	end
-end
-
-local function standing(e: any): { any }
-	local list = {}
-	for _, b in e.blocks do
-		if not b.destroyed then
-			table.insert(list, b)
-		end
-	end
-	return list
-end
+local fx, breaker, standing = FusionSpecials.Fx, FusionSpecials.Breaker, FusionSpecials.Standing
 
 type Hurt = (any, number) -> ()
 local effect: { [string]: (e: any, hurt: Hurt, color: Color3, boost: boolean, castId: number, owner: Player) -> () } = {}
@@ -331,6 +282,9 @@ function TeamFusion.Land(self: any, move: Fusion.Move, members: { Player }, cast
 	end
 	for i, el in move.Elements do
 		effect[el.Kind](e, hurt, GameConfig.HeroById[el.Hero].Color, el.Boost, castId, members[i])
+	end
+	if move.Pair then
+		FusionSpecials.Apply(e, move.Pair, members, move.PairScale or 1, castId)
 	end
 	return e.running
 end

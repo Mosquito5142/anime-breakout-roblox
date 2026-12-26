@@ -9,13 +9,15 @@ local hex = Color3.fromHex
 export type Skill = { [string]: any }
 
 -- Per-rarity power: how hard ultimates hit the boss and how much everything else scales.
+-- Smooth geometric curve so each tier feels clearly stronger at A0 while leaving room for
+-- Awakened Common/Rare/Epic heroes to catch up to higher tiers later.
 local POWER: { [string]: { Boss: number, Mult: number } } = {
-	Common = { Boss = 260, Mult = 1.0 },
-	Rare = { Boss = 355, Mult = 1.12 },
-	Epic = { Boss = 460, Mult = 1.3 },
-	Legendary = { Boss = 500, Mult = 1.45 },
-	Mythic = { Boss = 600, Mult = 1.7 },
-	Prism = { Boss = 740, Mult = 1.95 },
+	Common = { Boss = 240, Mult = 1.00 },
+	Rare = { Boss = 345, Mult = 1.18 },
+	Epic = { Boss = 430, Mult = 1.32 },
+	Legendary = { Boss = 540, Mult = 1.52 },
+	Mythic = { Boss = 670, Mult = 1.75 },
+	Prism = { Boss = 800, Mult = 2.00 },
 }
 
 local CREWS = {
@@ -45,7 +47,7 @@ local function hero(id: string, crew: string, rarity: string, name: string, kanj
 		sk.Color = hex(sk.Color)
 		sk.Power = power.Mult
 		if key == "R" then
-			sk.BossDamage = power.Boss
+			sk.BossDamage = sk.BossDamage or power.Boss
 		end
 	end
 	return {
@@ -69,15 +71,15 @@ local HEROES = {
 		E = { Id = "InflatedGiantForm", Behavior = "InflatedGiantForm", Name = "Inflated Giant Form", Kanji = "膨張巨人", Cast = 2.9, Hit = 2.9, Color = "FFE678", RadiusMult = 2.4, Blurb = "กัด เป่า แล้วตัวใหญ่ยักษ์" },
 		R = { Id = "SkyfallGiantFist", Behavior = "SkyfallGiantFist", Name = "Skyfall Giant Fist", Kanji = "天降巨拳", Cast = 5.2, Hit = 4.35, Color = "FF4137", Blurb = "หมัดยักษ์ลงมาจากฟ้า" },
 	}),
-	hero("TriplePirate", "SeaRovers", "Mythic", "Triple Blade Pirate", "三剣海賊", "สามดาบ ไม่มีลังเล", "2DE173", "106E3A", {
+	hero("TriplePirate", "SeaRovers", "Legendary", "Triple Blade Pirate", "三剣海賊", "สามดาบ ไม่มีลังเล", "2DE173", "106E3A", {
 		Q = { Id = "BandanaTripleSlash", Behavior = "BandanaDashSlash", Name = "Bandana Triple Slash", Kanji = "鉢巻三連斬", Cast = 1.7, Hit = 1.7, Color = "2DE173", Blurb = "ชักดาบสามเล่ม ไล่ฟันไม่หยุด" },
 		E = { Id = "BladeCyclone", Behavior = "SwordTornado", Name = "Blade Cyclone", Kanji = "剣旋風", Cast = 2.1, Hit = 2.1, Color = "3CFFA5", Blurb = "หมุนเป็นพายุดาบฉีกทุกอย่าง" },
 		R = { Id = "PhantomNineBlade", Behavior = "PhantomNineBlades", Name = "Phantom Nine-Blade", Kanji = "幻影九剣", Cast = 5.0, Hit = 4.25, Color = "9B4BFF", Blurb = "ดาบเก้าเล่ม และหกคมที่ฟันต่อเนื่อง" },
 	}),
-	hero("FlameChef", "SeaRovers", "Common", "Flame Kick Chef", "青炎脚", "พ่อครัวไม่ใช้มือสู้", "37AFFF", "FF8228", {
-		Q = { Id = "BlazingHeelCrush", Name = "Blazing Heel Crush", Kanji = "炎踵砕", Cast = 1.6, Hit = 1.25, Color = "FF7D23", Blurb = "ส้นเท้าไฟฟาดลงมาตามทางจนถึงบอส" },
-		E = { Id = "BlueFlameSpinKick", Name = "Blue Flame Spin Kick", Kanji = "蒼炎回転脚", Cast = 1.8, Hit = 1.4, Color = "41C3FF", Blurb = "ไฟสีฟ้าหมุนกระจายออกทีละก้าว" },
-		R = { Id = "BlueFirestormPillar", Name = "Blue Firestorm Pillar", Kanji = "蒼炎柱", Cast = 4.6, Hit = 3.6, Color = "2DB9FF", Blurb = "เสาไฟสีฟ้าเดินหน้าเข้าหาบอส" },
+	hero("FlameChef", "SeaRovers", "Common", "Flame Kick Chef", "青炎脚", "พ่อครัวไม่ใช้มือสู้", "2ED1A0", "9AF5D6", {
+		Q = { Id = "BlazingHeelCrush", Name = "Blazing Heel Crush", Kanji = "炎踵砕", Cast = 1.6, Hit = 1.25, Color = "2ED1A0", Blurb = "ส้นเท้าไฟฟาดลงมาตามทางจนถึงบอส" },
+		E = { Id = "BlueFlameSpinKick", Name = "Blue Flame Spin Kick", Kanji = "蒼炎回転脚", Cast = 1.8, Hit = 1.4, Color = "4FE0B4", Blurb = "ไฟสีมรกตหมุนกระจายออกทีละก้าว" },
+		R = { Id = "BlueFirestormPillar", Name = "Blue Firestorm Pillar", Kanji = "蒼炎柱", Cast = 4.6, Hit = 3.6, Color = "2ED1A0", Blurb = "เสาไฟสีมรกตเดินหน้าเข้าหาบอส" },
 	}),
 	hero("BlazingBrother", "SeaRovers", "Rare", "Blazing Fist Brother", "炎拳兄弟", "ลุกโชนที่สุดในตอนท้าย", "FF6923", "FFC837", {
 		Q = { Id = "BlazingFist", Name = "Blazing Fist", Kanji = "炎拳兄弟", Cast = 1.6, Hit = 1.2, Color = "FF6E23", Blurb = "หมัดไฟกว้างเต็มทาง" },
@@ -90,17 +92,17 @@ local HEROES = {
 		E = { Id = "SpiralVoidPull", Name = "Spiral Void Pull", Kanji = "螺旋虚空", Cast = 1.8, Hit = 1.4, Color = "7D55DC", Blurb = "บิดบล็อกหายไปอีกมิติ" },
 		R = { Id = "WarpingGiantShuriken", Name = "Warping Giant Shuriken", Kanji = "歪曲大手裏剣", Cast = 4.6, Hit = 3.4, Color = "55BEFF", Blurb = "ดาวกระจายยักษ์แปดอันฟันเข้าไป" },
 	}),
-	hero("CrimsonAvenger", "LeafVillage", "Legendary", "Crimson Eye Avenger", "紅眼復讐", "สายฟ้าที่ฟันแม้แต่เทพ", "9146F5", "46B4FF", {
+	hero("CrimsonAvenger", "LeafVillage", "Epic", "Crimson Eye Avenger", "紅眼復讐", "สายฟ้าที่ฟันแม้แต่เทพ", "9146F5", "46B4FF", {
 		Q = { Id = "ChainLightningArc", Name = "Chain Lightning Arc", Kanji = "連鎖電弧", Cast = 1.6, Hit = 1.2, Color = "50C3FF", Blurb = "สายฟ้ากระโดดใส่สิบบล็อก" },
 		E = { Id = "EverblackFlame", Name = "Everblack Flame", Kanji = "不滅黒炎", Cast = 1.8, Hit = 1.4, Color = "7A3CC8", Blurb = "ไฟดำที่ไม่มีวันดับ" },
 		R = { Id = "StormforgedArrow", Name = "Stormforged Arrow", Kanji = "雷嵐の矢", Cast = 4.9, Hit = 3.8, Color = "9B5FFF", Blurb = "ธนูดอกเดียว ทะลุทุกอย่าง" },
 	}),
-	hero("FoxRascal", "LeafVillage", "Mythic", "Fox Spirit Rascal", "狐霊童子", "พูดแล้วไม่คืนคำ", "FFB923", "FF5F19", {
+	hero("FoxRascal", "LeafVillage", "Legendary", "Fox Spirit Rascal", "狐霊童子", "พูดแล้วไม่คืนคำ", "FFB923", "FF5F19", {
 		Q = { Id = "MirrorCloneRush", Name = "Mirror Clone Rush", Kanji = "鏡像分身", Cast = 1.6, Hit = 1.3, Color = "FFC332", Blurb = "ร่างแยกแปดลูก พุ่งใส่บอสพร้อมกัน" },
 		E = { Id = "SpiralBladeBurst", Name = "Spiral Blade Burst", Kanji = "螺旋刃爆", Cast = 1.8, Hit = 1.4, Color = "73EBFF", Blurb = "พุ่งเข้าไปแล้วระเบิดเป็นโดมคมดาบ" },
 		R = { Id = "FoxSpiritOrb", Name = "Fox Spirit Orb", Kanji = "狐霊玉", Cast = 4.9, Hit = 3.8, Color = "FF7823", Blurb = "จิ้งจอกยิงระเบิดพลังไปตามถนน" },
 	}),
-	hero("CrimsonMoon", "LeafVillage", "Prism", "Crimson Moon Legend", "紅月伝説", "ตำนานแห่งเนตรสีชาด", "C32D37", "784BDC", {
+	hero("CrimsonMoon", "LeafVillage", "Legendary", "Crimson Moon Legend", "紅月伝説", "ตำนานแห่งเนตรสีชาด", "C32D37", "D9A93A", {
 		Q = { Id = "GreatFireWave", Name = "Great Fire Wave", Kanji = "大火炎波", Cast = 1.8, Hit = 1.3, Color = "FF501E", Blurb = "คลื่นไฟกวาดขึ้นไปทั้งถนน" },
 		E = { Id = "TimberSerpent", Name = "Timber Serpent", Kanji = "木蛇", Cast = 1.9, Hit = 1.4, Color = "B0813F", Blurb = "มังกรไม้เลื้อยเข้าหาบอส" },
 		R = { Id = "TwinMeteorFall", Name = "Twin Meteor Fall", Kanji = "双隕石落", Cast = 5.2, Hit = 3.9, Color = "DC4B2D", Blurb = "อุกกาบาตลูกแรก แล้วตามด้วยลูกที่สอง" },
@@ -116,18 +118,18 @@ local HEROES = {
 		E = { Id = "DarkSparkCombo", Name = "Dark Spark Combo", Kanji = "黒光連撃", Cast = 1.8, Hit = 1.35, Color = "EB2337", Blurb = "ประกายดำสี่ครั้ง แรงขึ้นทุกครั้ง" },
 		R = { Id = "PerfectDarkStrike", Name = "Perfect Dark Strike", Kanji = "完璧黒撃", Cast = 4.5, Hit = 3.5, Color = "DC192D", Blurb = "หมัดเดียวสมบูรณ์แบบ ผ่าถนนทั้งสาย" },
 	}),
-	hero("ShadowSummoner", "CurseWardens", "Rare", "Shadow Beast Summoner", "影獣召喚", "เรียกพวกมันจากเงาตัวเอง", "5A78C8", "EBC34B", {
+	hero("ShadowSummoner", "CurseWardens", "Common", "Shadow Beast Summoner", "影獣召喚", "เรียกพวกมันจากเงาตัวเอง", "3E7A62", "EBC34B", {
 		Q = { Id = "TwinShadowWolves", Name = "Twin Shadow Wolves", Kanji = "双影狼", Cast = 1.7, Hit = 1.3, Color = "8CA0DC", Blurb = "หมาป่าเงาสองตัวเปิดทางให้" },
 		E = { Id = "ThunderbirdStrike", Name = "Thunderbird Strike", Kanji = "雷鳥撃", Cast = 1.8, Hit = 1.4, Color = "FFB937", Blurb = "นกสายฟ้าฟาดลงไปตลอดทาง" },
 		R = { Id = "EightTurnWheelGuardian", Name = "Eight-Turn Wheel Guardian", Kanji = "八転法輪", Cast = 4.9, Hit = 3.4, Color = "F0C84B", Blurb = "วงล้อหมุนแปดครั้ง ยิ่งหมุนยิ่งแกร่ง" },
 	}),
-	hero("CurseTyrant", "CurseWardens", "Prism", "Tattooed Curse Tyrant", "刺青呪王", "จงรู้ที่ของตัวเอง", "E12837", "2D141E", {
+	hero("CurseTyrant", "CurseWardens", "Mythic", "Tattooed Curse Tyrant", "刺青呪王", "จงรู้ที่ของตัวเอง", "E12837", "2D141E", {
 		Q = { Id = "InvisibleCrossCut", Name = "Invisible Cross Cut", Kanji = "見えぬ十字斬", Cast = 1.6, Hit = 1.2, Color = "EB2D3C", Blurb = "คมมองไม่เห็นไขว้กันหน้าบอล" },
 		E = { Id = "FlameArrowBlast", Name = "Flame Arrow Blast", Kanji = "炎矢爆", Cast = 1.9, Hit = 1.5, Color = "FF7323", Blurb = "ธนูไฟที่จบด้วยระเบิด" },
 		R = { Id = "CursedShrine", Name = "Cursed Shrine Domain", Kanji = "呪祠領域", Cast = 5.2, Hit = 3.7, Color = "D71E2D", Blurb = "ศาลเจ้าผุดขึ้น แล้วฟันไม่หยุด" },
 	}),
 	------------------------------------------------------------------ Hero Academy
-	hero("GreenHeir", "HeroAcademy", "Rare", "Green Spark Heir", "緑光継承", "ยิ้มไว้ แล้วค่อยต่อย", "2DE191", "E13741", {
+	hero("GreenHeir", "HeroAcademy", "Common", "Green Spark Heir", "緑光継承", "ยิ้มไว้ แล้วค่อยต่อย", "2DE191", "E9ECEF", {
 		Q = { Id = "DarkTendrilPull", Name = "Dark Tendril Pull", Kanji = "黒触手", Cast = 1.8, Hit = 1.3, Color = "23C391", Blurb = "แส้ดึงบล็อกมารวมกันแล้วบดขยี้" },
 		E = { Id = "StoredPowerFingerFlick", Name = "Stored-Power Finger Flick", Kanji = "蓄力指弾", Cast = 1.7, Hit = 1.3, Color = "55F5AF", Blurb = "ดีดนิ้วครั้งเดียว ลมแรงดั่งพายุ" },
 		R = { Id = "FullPowerGalePunch", Name = "Full-Power Gale Punch", Kanji = "全力烈風拳", Cast = 4.7, Hit = 3.6, Color = "32EB9B", Blurb = "พลังเต็มร้อย แค่แรงลมก็พังบล็อก" },
@@ -137,51 +139,51 @@ local HEROES = {
 		E = { Id = "StunGrenade", Name = "Stun Grenade", Kanji = "閃光弾", Cast = 1.6, Hit = 1.3, Color = "FFE15F", Blurb = "ระเบิดแสงสองลูก ที่นี่กับที่บอส" },
 		R = { Id = "SpinningFirestormDive", Name = "Spinning Firestorm Dive", Kanji = "回転炎嵐落", Cast = 4.7, Hit = 3.6, Color = "FF5F19", Blurb = "หมุนเป็นพายุไฟแล้วพุ่งลงไป" },
 	}),
-	hero("FrostfireProdigy", "HeroAcademy", "Epic", "Frostfire Prodigy", "氷炎", "พลังของเขาเอง ทั้งสองซีก", "5AD2FF", "FF5F28", {
+	hero("FrostfireProdigy", "HeroAcademy", "Rare", "Frostfire Prodigy", "氷炎", "พลังของเขาเอง ทั้งสองซีก", "7FD3F7", "E8782A", {
 		Q = { Id = "SkywardIceSpikes", Name = "Skyward Ice Spikes", Kanji = "昇天氷槍", Cast = 1.7, Hit = 1.2, Color = "73E1FF", Blurb = "แช่แข็งบล็อก แตกแล้วโดนตัวข้างๆ ด้วย" },
-		E = { Id = "SuddenHeatBurst", Name = "Sudden Heat Burst", Kanji = "急熱爆", Cast = 1.9, Hit = 1.4, Color = "FF7D41", Blurb = "ร้อนฉับพลัน ของที่แข็งอยู่ระเบิดหมด" },
+		E = { Id = "SuddenHeatBurst", Name = "Sudden Heat Burst", Kanji = "急熱爆", Cast = 1.9, Hit = 1.4, Color = "E8782A", Blurb = "ร้อนฉับพลัน ของที่แข็งอยู่ระเบิดหมด" },
 		R = { Id = "FrostFlameFlash", Name = "Frost and Flame Flash", Kanji = "氷炎一閃", Cast = 4.9, Hit = 3.7, Color = "55CDFF", Blurb = "น้ำแข็งกับไฟพร้อมกันในแวบเดียว" },
 	}),
-	hero("GoldenChampion", "HeroAcademy", "Legendary", "Golden Smile Champion", "黄金微笑", "ไม่ต้องกลัวแล้ว เพราะเขามาแล้ว!", "FFCD37", "2D7DF5", {
+	hero("GoldenChampion", "HeroAcademy", "Epic", "Golden Smile Champion", "黄金微笑", "ไม่ต้องกลัวแล้ว เพราะเขามาแล้ว!", "FFCD37", "D8434B", {
 		Q = { Id = "UpdraftPunch", Name = "Updraft Punch", Kanji = "上昇風拳", Cast = 1.5, Hit = 1.2, Color = "FFD746", Blurb = "หมัดเดียว ลมล้วนๆ พุ่งขึ้นไป" },
-		E = { Id = "CrossChopAirburst", Name = "Cross Chop Airburst", Kanji = "十字空裂", Cast = 1.7, Hit = 1.35, Color = "5A9BFF", Blurb = "สับไขว้กลางอากาศแล้วระเบิด" },
+		E = { Id = "CrossChopAirburst", Name = "Cross Chop Airburst", Kanji = "十字空裂", Cast = 1.7, Hit = 1.35, Color = "F0605A", Blurb = "สับไขว้กลางอากาศแล้วระเบิด" },
 		R = { Id = "AllOutFinalPunch", Name = "All-Out Final Punch", Kanji = "渾身最終拳", Cast = 5.0, Hit = 3.9, Color = "FFC82D", Blurb = "แรงทั้งหมดที่มี ในหมัดเดียว" },
 	}),
 	------------------------------------------------------------------ Wall Scouts
-	hero("SpinningCaptain", "WallScouts", "Legendary", "Spinning Blade Captain", "回転刃", "ทหารที่แข็งแกร่งที่สุดของมนุษยชาติ", "A68A5B", "3E5236", {
+	hero("SpinningCaptain", "WallScouts", "Epic", "Spinning Blade Captain", "回転刃", "ทหารที่แข็งแกร่งที่สุดของมนุษยชาติ", "7C8BA6", "8E1B2C", {
 		Q = { Id = "CableHookLaunch", Name = "Cable Hook Launch", Kanji = "鋼線射出", Cast = 1.6, Hit = 1.2, Color = "C5CBD1", Blurb = "ยิงสายเคเบิลเกาะบล็อกที่ไกลที่สุด แล้วดีดตัวไป" },
 		E = { Id = "SpinningSlash", Name = "Spinning Slash", Kanji = "回転斬り", Cast = 1.8, Hit = 1.4, Color = "DDE3E8", Blurb = "บอลหมุนเป็นใบมีด ชนผนังแล้วเลี้ยวไปหาบล็อกที่ใกล้ที่สุด" },
 		R = { Id = "SpinningSlashBarrage", Name = "Spinning Slash Barrage", Kanji = "回転斬り", Cast = 4.8, Hit = 3.6, Color = "9FB0BC", Blurb = "หมุนเป็นลูกข่าง ไล่ฟันบล็อกทั่วสนาม" },
 	}),
-	hero("WallBreaker", "WallScouts", "Epic", "Roaring Wall Breaker", "咆哮巨壁", "ฉันจะเดินหน้าต่อไป", "4A3326", "3E8C7A", {
+	hero("WallBreaker", "WallScouts", "Epic", "Roaring Wall Breaker", "咆哮巨壁", "ฉันจะเดินหน้าต่อไป", "4F5A32", "FFD040", {
 		Q = { Id = "LightningGiantForm", Name = "Lightning Giant Form", Kanji = "雷光巨化", Cast = 1.7, Hit = 1.3, Color = "F5D64A", RadiusMult = 1.35, Blurb = "สายฟ้าแปลงร่าง บอลใหญ่ขึ้นเล็กน้อยและชนแรงขึ้น" },
 		E = { Id = "Hardening", Name = "Hardening", Kanji = "硬質化", Cast = 1.8, Hit = 1.4, Color = "C9A27E", Blurb = "บล็อกที่แตก รอยร้าวลามไปทั้งแถว" },
 		R = { Id = "ColossusMarch", Name = "Colossus March", Kanji = "巨人群行進", Cast = 5.2, Hit = 3.9, Color = "D8B39A", Blurb = "ร่างยักษ์ในกำแพงเดินเป็นแถว เหยียบทั้งถนน" },
 	}),
 	------------------------------------------------------------------ Trial Hunters
-	hero("SpikyAngler", "TrialHunters", "Epic", "Green Spiky Angler", "緑棘釣人", "เป่ายิ้งฉุบ! ค้อน กรรไกร กระดาษ!", "3E8E41", "FFB02E", {
+	hero("SpikyAngler", "TrialHunters", "Rare", "Green Spiky Angler", "緑棘釣人", "เป่ายิ้งฉุบ! ค้อน กรรไกร กระดาษ!", "E07A2A", "FFB02E", {
 		Q = { Id = "FistGameRock", Name = "Fist Game: Rock", Kanji = "拳勝負 石", Cast = 1.6, Hit = 1.2, Color = "FFB02E", Blurb = "หมัดค้อนต่อยบอลให้พุ่งแรงขึ้น" },
 		E = { Id = "FistGameScissors", Name = "Fist Game: Scissors", Kanji = "拳勝負 鋏", Cast = 1.7, Hit = 1.3, Color = "FFC65A", Blurb = "ใบมีดกรรไกรตัดเฉียงไขว้กัน" },
 		R = { Id = "FistGamePaper", Name = "Fist Game: Paper", Kanji = "拳勝負 紙", Cast = 4.9, Hit = 3.7, Color = "FFD98A", Blurb = "ร่างผู้ใหญ่ ปล่อยลูกพลังใส่บอส" },
 	}),
-	hero("SilverAssassin", "TrialHunters", "Rare", "Silver Hair Heir Assassin", "銀髪暗殺", "เพื่อนของฉันมีแค่คนเดียว", "E6E8EE", "3B2A5C", {
+	hero("SilverAssassin", "TrialHunters", "Rare", "Silver Hair Heir Assassin", "銀髪暗殺", "เพื่อนของฉันมีแค่คนเดียว", "E6E8EE", "A87CFF", {
 		Q = { Id = "AssassinsClaw", Name = "Assassin's Claw", Kanji = "爪", Cast = 1.6, Hit = 1.2, Color = "C9CED6", Blurb = "กรงเล็บ ชนบล็อกแล้วฉีกบล็อกข้างเคียง" },
-		E = { Id = "LightningReflex", Name = "Lightning Reflex", Kanji = "銀髪暗殺", Cast = 1.7, Hit = 1.3, Color = "BFE6FF", Blurb = "เร็วขึ้นมาก เด้งเป็นมุมคมแบบซิกแซก" },
-		R = { Id = "LightningCrownRush", Name = "Lightning Crown Rush", Kanji = "雷冠疾走", Cast = 4.6, Hit = 3.4, Color = "3F7FD6", Blurb = "บอลเป็นสายฟ้า ซิกแซกไล่บล็อกทั่วสนาม" },
+		E = { Id = "LightningReflex", Name = "Lightning Reflex", Kanji = "銀髪暗殺", Cast = 1.7, Hit = 1.3, Color = "A87CFF", Blurb = "เร็วขึ้นมาก เด้งเป็นมุมคมแบบซิกแซก" },
+		R = { Id = "LightningCrownRush", Name = "Lightning Crown Rush", Kanji = "雷冠疾走", Cast = 4.6, Hit = 3.4, Color = "7B4DE0", Blurb = "บอลเป็นสายฟ้า ซิกแซกไล่บล็อกทั่วสนาม" },
 	}),
 	------------------------------------------------------------------ Shadow Risers
-	hero("ShadowSovereign", "ShadowRisers", "Mythic", "Shadow Army Sovereign", "影軍団", "จงลุกขึ้น", "1A1A1F", "8E5CFF", {
+	hero("ShadowSovereign", "ShadowRisers", "Legendary", "Shadow Army Sovereign", "影軍団", "จงลุกขึ้น", "1C2440", "8E5CFF", {
 		Q = { Id = "ShadowStep", Name = "Shadow Step", Kanji = "影歩", Cast = 1.6, Hit = 1.2, Color = "5B3FA8", Blurb = "บอลทิ้งเงาไว้ตามทาง เงาวิ่งตามและชนบล็อกซ้ำ" },
 		E = { Id = "RiseShadows", Name = "Rise, Shadows", Kanji = "影よ起て", Cast = 1.9, Hit = 1.4, Color = "8E5CFF", Blurb = "ปลุกทหารเงาสามตน ไปตีบล็อกที่เหลือ" },
 		R = { Id = "ShadowArmyMarch", Name = "Shadow Army March", Kanji = "影軍団", Cast = 5.0, Hit = 3.8, Color = "3B2566", Blurb = "กองทัพเงาโผล่จากพื้น บุกขึ้นไปหาบอสพร้อมกัน" },
 	}),
-	hero("GoldenDancer", "ShadowRisers", "Rare", "Golden Sword Dancer", "金剣舞", "ดาบที่เร็วที่สุด", "ECEAE4", "E8C86A", {
+	hero("GoldenDancer", "ShadowRisers", "Common", "Golden Sword Dancer", "金剣舞", "ดาบที่เร็วที่สุด", "D6E6F2", "B5653A", {
 		Q = { Id = "SwordDance", Name = "Sword Dance", Kanji = "剣舞", Cast = 1.6, Hit = 1.2, Color = "FFE9A8", Blurb = "ฟันเป็นวงโค้งรอบบอล" },
 		E = { Id = "SwiftStep", Name = "Swift Step", Kanji = "疾走", Cast = 1.6, Hit = 1.1, Color = "FFF4CC", Blurb = "ทั้งทีมเดินเร็วขึ้น ช่วยรับบอลที่ไปมุมไกล" },
 		R = { Id = "DanceOfLight", Name = "Dance of Light", Kanji = "光の舞", Cast = 4.7, Hit = 3.5, Color = "D9A23A", Blurb = "บอลทิ้งเส้นแสงตามทาง เส้นแสงตัดบล็อก" },
 	}),
 	------------------------------------------------------------------ Orb Seekers
-	hero("OrangeFighter", "OrbSeekers", "Prism", "Orange Gi Martial Artist", "橙衣武道家", "พลังของทุกคน รวมเป็นลูกเดียว", "3FB8E6", "F07C1E", {
+	hero("OrangeFighter", "OrbSeekers", "Mythic", "Orange Gi Martial Artist", "橙衣武道家", "พลังของทุกคน รวมเป็นลูกเดียว", "3FB8E6", "F07C1E", {
 		Q = { Id = "CrimsonPowerSurge", Name = "Crimson Power Surge", Kanji = "紅蓮増幅", Cast = 1.6, Hit = 1.2, Color = "E0312B", Blurb = "บอลแดง เร็วขึ้นและชนแรงขึ้น" },
 		E = { Id = "BlinkStep", Name = "Blink Step", Kanji = "瞬間跳躍", Cast = 1.7, Hit = 1.2, Color = "BFEFFF", Blurb = "บอลหายตัวไปโผล่หน้าบอส" },
 		R = { Id = "GatheredWishesOrb", Name = "Gathered Wishes Orb", Kanji = "橙衣武道家", Cast = 5.2, Hit = 3.9, Color = "8FE0F7", Blurb = "ลูกพลังยักษ์กลิ้งขึ้นไปบดทั้งแถบ ยิ่งมีเพื่อนยิ่งแรง" },
@@ -192,24 +194,24 @@ local HEROES = {
 		E = { Id = "TwinCrescentSlash", Name = "Twin Crescent Slash", Kanji = "双月牙斬", Cast = 1.8, Hit = 1.4, Color = "F1EEE6", Blurb = "คลื่นดาบโค้งสองเส้นไปบรรจบหน้าบอส" },
 		R = { Id = "SkySplittingDiagonal", Name = "Sky-Splitting Diagonal", Kanji = "裂天斜斬", Cast = 5.0, Hit = 3.8, Color = "C4202A", Blurb = "ฟันครั้งเดียวเป็นแนวทแยงกว้างทั้งสนาม" },
 	}),
-	hero("SpottedSurgeon", "SeaRovers", "Common", "Spotted Hat Surgeon", "手術空間", "ในวงนี้ ฉันคือกฎ", "7C8A3A", "B9A6F0", {
-		Q = { Id = "PositionSwap", Name = "Position Swap", Kanji = "位置入替", Cast = 1.6, Hit = 1.2, Color = "B9A6F0", Blurb = "สลับที่บอลกับบล็อกที่ใกล้บอสที่สุด" },
-		E = { Id = "PiercingZone", Name = "手術空間", Kanji = "貫通領域", Cast = 1.8, Hit = 1.3, Color = "C9BAF5", Blurb = "บอลในวงวิ่งตรง ทะลุแทนการเด้ง" },
-		R = { Id = "LevitatingSlashZone", Name = "浮遊斬域", Kanji = "浮遊斬域", Cast = 4.8, Hit = 3.6, Color = "9F88E6", Blurb = "บล็อกทั้งสนามลอยขึ้น แล้วถูกฟันพร้อมกัน" },
+	hero("SpottedSurgeon", "SeaRovers", "Prism", "Spotted Hat Surgeon", "手術空間", "ในวงนี้ ฉันคือกฎ", "7C8A3A", "B9A6F0", {
+		Q = { Id = "PositionSwap", Name = "Position Swap", Kanji = "位置入替", Cast = 1.6, Hit = 1.2, Color = "B9A6F0", CastWhileStunned = true, Blurb = "กดหลุดสตั้น+ล้างดีบัฟทั้งทีม วาร์ปบอล 1 ลูกที่ใกล้ตกขึ้นไปอัดบอสตรง ๆ" },
+		E = { Id = "PiercingZone", Name = "手術空間", Kanji = "貫通領域", Cost = 65, Cast = 1.8, Hit = 1.3, Color = "C9BAF5", Blurb = "โดมครอบบอส 8.5 วิ เร่งบอลเด้งรัวรอบบอส + เปิดเกจฮีลหัวใจ +1 (ไม่จำกัดเวลา)" },
+		R = { Id = "LevitatingSlashZone", Name = "浮遊斬域", Kanji = "浮遊斬域", BossDamage = 440, Cast = 4.8, Hit = 3.6, Color = "9F88E6", Blurb = "ฟันทั้งสนาม 3 จังหวะ + ทิ้งโดมผ่าตัด 6 วิ และบอสรับดาเมจ +20%" },
 	}),
 	------------------------------------------------------------------ Curse Wardens (เพิ่มชุดที่ 2)
-	premium(hero("HauntedSwordsman", "CurseWardens", "Mythic", "Haunted Ring Swordsman", "憑霊指輪", "ช่วยฉันหน่อย วิญญาณผู้พิทักษ์", "E8E6E0", "CFE8FF", {
-		Q = { Id = "MimicCopy", Name = "Mimic", Kanji = "模倣", Cast = 0.75, Hit = 0.35, Color = "CFE8FF", Blurb = "สุ่มใช้ท่า Q หรือ E ของฮีโร่ตัวอื่น" },
+	premium(hero("HauntedSwordsman", "CurseWardens", "Prism", "Haunted Ring Swordsman", "憑霊指輪", "ช่วยฉันหน่อย วิญญาณผู้พิทักษ์", "9474DC", "D5DBE3", {
+		Q = { Id = "MimicCopy", Name = "Mimic", Kanji = "模倣", Cast = 0.75, Hit = 0.35, Color = "D5DBE3", Blurb = "สุ่มใช้ท่า Q หรือ E ของฮีโร่ตัวอื่น" },
 		E = { Id = "SwordDomain", Name = "Sword Domain", Kanji = "憑剣領域", Cast = 1.6, Hit = 0.8, Color = "B9A2EC", Blurb = "กางเขตดาบ บอลโดนดาบแล้วได้ใช้ท่าที่คัดลอก" },
-		R = { Id = "GuardianSpiritRampage", Name = "Ring Vow: Guardian Spirit Rampage", Kanji = "守護霊暴走", Cast = 2.5, Hit = 1.5, Color = "B9D8F0", Blurb = "สวมแหวน เรียกวิญญาณยิงลำแสงใส่บอส" },
+		R = { Id = "GuardianSpiritRampage", Name = "Ring Vow: Guardian Spirit Rampage", Kanji = "守護霊暴走", Cast = 2.5, Hit = 1.5, Color = "A9A3E0", Blurb = "สวมแหวน เรียกวิญญาณยิงลำแสงใส่บอส" },
 	})),
-	hero("PolearmFighter", "CurseWardens", "Common", "Spectacles Polearm Fighter", "眼鏡武闘", "ไม่ต้องมีพลังคำสาป ก็แข็งแกร่งได้", "2E4A3A", "2A2F45", {
-		Q = { Id = "ThreeSectionStaff", Name = "Three-Section Staff", Kanji = "三節棍", Cast = 1.6, Hit = 1.2, Color = "C8D0C0", Blurb = "ตีบอลให้พุ่งไปทางที่บล็อกเหลือมากที่สุด" },
+	hero("PolearmFighter", "CurseWardens", "Common", "Spectacles Polearm Fighter", "眼鏡武闘", "ไม่ต้องมีพลังคำสาป ก็แข็งแกร่งได้", "6B3A2A", "3B3F46", {
+		Q = { Id = "ThreeSectionStaff", Name = "Three-Section Staff", Kanji = "三節棍", Cast = 1.9, Hit = 1.2, Color = "C8D0C0", Blurb = "หวดบอลผ่านกลุ่มบล็อกที่หนาที่สุด แล้วพุ่งใส่บอส" },
 		E = { Id = "SoulCleavingBlade", Name = "Soul-Cleaving Blade", Kanji = "眼鏡武闘", Cast = 1.8, Hit = 1.4, Color = "E6E6EA", Blurb = "ฟันแนวนอนทั้งแถวที่บล็อกเหลือมากที่สุด" },
-		R = { Id = "RicochetBladeDance", Name = "Ricochet Blade Dance", Kanji = "跳刃乱舞", Cast = 4.6, Hit = 3.5, Color = "A8746A", Blurb = "ใบมีดหมุน ดีดหาบล็อกที่ใกล้ที่สุด" },
+		R = { Id = "RicochetBladeDance", Name = "Ricochet Blade Dance", Kanji = "跳刃乱舞", Cast = 4.6, Hit = 3.5, Color = "A8746A", Blurb = "ใบมีดหมุนพุ่งใส่บอส แล้วดีดเฉือนไปมารอบตัว" },
 	}),
 	------------------------------------------------------------------ Phantom Brawlers
-	hero("StarDelinquent", "PhantomBrawlers", "Legendary", "Star Cap Delinquent", "星帽不良", "น่าเบื่อชะมัด", "3A3D45", "2F8F8A", {
+	hero("StarDelinquent", "PhantomBrawlers", "Epic", "Star Cap Delinquent", "星帽不良", "น่าเบื่อชะมัด", "3A3D45", "2F8F8A", {
 		Q = { Id = "PhantomRushPunches", Name = "Phantom Rush Punches", Kanji = "幻影連打", Cast = 1.7, Hit = 1.3, Color = "55B3AC", Blurb = "นักสู้เงาต่อยรัวใส่บล็อกรอบบอล" },
 		E = { Id = "PiercingFingerShot", Name = "Piercing Finger Shot", Kanji = "貫通指弾", Cast = 1.7, Hit = 1.3, Color = "9ED9D3", Blurb = "นิ้วยืดเป็นเส้นตรงทะลุไปหาบอส" },
 		R = { Id = "FrozenMoment", Name = "Frozen Moment", Kanji = "停止の刻", Cast = 5.0, Hit = 3.8, Color = "2F8F8A", Blurb = "หยุดเวลา บอสหยุดนิ่ง บอลทะลุทุกอย่าง" },
@@ -231,29 +233,29 @@ local HEROES = {
 		E = { Id = "SunfireCircleDance", Name = "Sunfire Circle Dance", Kanji = "陽炎円舞", Cast = 1.8, Hit = 1.4, Color = "FF7A2A", Blurb = "ทุกครั้งที่บอลชน จะทิ้งวงไฟไว้บนถนน" },
 		R = { Id = "FigureEightFlameWyrm", Name = "Figure-Eight Flame Wyrm", Kanji = "八字炎龍", Cast = 4.8, Hit = 3.6, Color = "FFC04A", Blurb = "มังกรไฟพาบอลบินเป็นเลขแปดทะลุทุกอย่าง" },
 	}),
-	hero("SleepyThunder", "BladeCorps", "Rare", "Sleepy Thunder Blade", "眠雷", "หลับเมื่อไร เก่งที่สุดเมื่อนั้น", "F4C542", "F29A1F", {
+	hero("SleepyThunder", "BladeCorps", "Rare", "Sleepy Thunder Blade", "眠雷", "หลับเมื่อไร เก่งที่สุดเมื่อนั้น", "E8872B", "FFE45C", {
 		Q = { Id = "LightningLineDash", Name = "Lightning Line Dash", Kanji = "雷光直線", Cast = 1.5, Hit = 1.15, Color = "FFE45C", Blurb = "พุ่งเป็นเส้นตรงขึ้นไปหาบอส ทะลุบล็อกในแนว" },
 		E = { Id = "SixfoldLightningDash", Name = "Sixfold Lightning Dash", Kanji = "雷光六連", Cast = 1.8, Hit = 1.4, Color = "FFD23A", Blurb = "พุ่งตรงหกครั้ง แต่ละครั้งเล็งไปทางที่บล็อกหนาแน่น" },
 		R = { Id = "ThunderWyrmZigzag", Name = "Thunder Wyrm Zigzag", Kanji = "雷龍稲妻", Cast = 4.6, Hit = 3.4, Color = "F29A1F", Blurb = "มังกรสายฟ้าวิ่งขึ้นลงเป็นเส้นตรง ทะลุทุกอย่าง" },
 	}),
 	------------------------------------------------------------------ Soul Wardens
-	hero("OrangeReaper", "SoulWardens", "Mythic", "Orange Spike Soul Reaper", "橙髪死神", "ถ้าฉันไม่ปกป้อง ก็ไม่มีใครปกป้อง", "F07A1E", "1B1B1F", {
-		Q = { Id = "CrescentMoonWave", Name = "Crescent Moon Wave", Kanji = "弦月斬波", Cast = 1.6, Hit = 1.2, Color = "B01E2A", Blurb = "คลื่นดาบเสี้ยวจันทร์วิ่งตรงไปหาบอส" },
+	hero("OrangeReaper", "SoulWardens", "Legendary", "Orange Spike Soul Reaper", "橙髪死神", "ถ้าฉันไม่ปกป้อง ก็ไม่มีใครปกป้อง", "F07A1E", "1F2A4A", {
+		Q = { Id = "CrescentMoonWave", Name = "Crescent Moon Wave", Kanji = "弦月斬波", Cast = 1.6, Hit = 1.2, Color = "56C8FF", Blurb = "คลื่นดาบเสี้ยวจันทร์วิ่งตรงไปหาบอส" },
 		E = { Id = "TripleBlinkDash", Name = "Triple Blink Dash", Kanji = "三連瞬移", Cast = 1.6, Hit = 1.2, Color = "E8E8EE", Blurb = "บอลวาร์ปไปข้างหน้าสามครั้ง ทิศเดิม" },
-		R = { Id = "BlackMoonEclipseSlash", Name = "Black Moon Eclipse Slash", Kanji = "黒月蝕斬", Cast = 4.9, Hit = 3.7, Color = "1A0A0C", Blurb = "คลื่นจันทร์เสี้ยวดำแดงยักษ์ ผ่าถนนทั้งเส้น" },
+		R = { Id = "BlackMoonEclipseSlash", Name = "Black Moon Eclipse Slash", Kanji = "黒月蝕斬", Cast = 4.9, Hit = 3.7, Color = "2C4FC4", Blurb = "คลื่นจันทร์เสี้ยวสีครามขอบฟ้าขนาดยักษ์ ผ่าถนนทั้งเส้น" },
 	}),
-	hero("SnowMaiden", "SoulWardens", "Common", "Snow Dance Soul Maiden", "雪舞", "จงเต้นรำ ดาบหิมะขาว", "DDF4FF", "7A5AA8", {
+	hero("SnowMaiden", "SoulWardens", "Common", "Snow Dance Soul Maiden", "雪舞", "จงเต้นรำ ดาบหิมะขาว", "C4E4F7", "7A5AA8", {
 		Q = { Id = "FrostRingDance", Name = "Frost Ring Dance", Kanji = "霜輪の舞", Cast = 1.7, Hit = 1.3, Color = "DDF4FF", Blurb = "วงน้ำแข็ง ทำให้บล็อกในวงเปราะ" },
 		E = { Id = "GlacierWaveDance", Name = "Glacier Wave Dance", Kanji = "氷河波の舞", Cast = 1.8, Hit = 1.4, Color = "C4ECFF", Blurb = "คลื่นน้ำแข็งวิ่งตรงไปหาบอส ทำบล็อกเป็นแนวให้เปราะ" },
 		R = { Id = "AbsoluteZeroField", Name = "Absolute Zero Field", Kanji = "絶対零度域", Cast = 4.8, Hit = 3.6, Color = "EEF9FF", Blurb = "ทั้งสนามเป็นน้ำแข็ง บล็อกเปราะทั้งสนาม" },
 	}),
 	------------------------------------------------------------------ Grimoire Knights
-	hero("AntiMagicBoy", "GrimoireKnights", "Epic", "Shouting Anti-Magic Boy", "叫喚黒剣", "ไม่ยอมแพ้ คือเวทมนตร์ของฉัน", "1E1E22", "8E1B1B", {
+	hero("AntiMagicBoy", "GrimoireKnights", "Rare", "Shouting Anti-Magic Boy", "叫喚黒剣", "ไม่ยอมแพ้ คือเวทมนตร์ของฉัน", "3A3D45", "B82938", {
 		Q = { Id = "ArmorBreakingBlackBlade", Name = "Armor-Breaking Black Blade", Kanji = "砕鎧黒剣", Cast = 1.6, Hit = 1.2, Color = "2B2B30", Blurb = "ดาบดำ ทะลุเกราะของบล็อกทันที" },
 		E = { Id = "ReturnStrikeBlackBlade", Name = "Return-Strike Black Blade", Kanji = "返撃黒剣", Cast = 1.8, Hit = 1.4, Color = "8E1B1B", Blurb = "ตีการโจมตีของบอสที่ผ่านใกล้บอล กลับไปหาบอส" },
 		R = { Id = "GiantBlackBladeCharge", Name = "Giant Black Blade Charge", Kanji = "巨大黒剣突進", Cast = 4.9, Hit = 3.7, Color = "3A0F12", Blurb = "ดาบดำยักษ์พุ่งไปหาบอส ลบเกราะและโล่รูน" },
 	}),
-	hero("WindProdigy", "GrimoireKnights", "Common", "Wind Spirit Prodigy", "風精霊", "ฉันจะเป็นจักรพรรดิเวท", "EDEAE2", "A8E0B0", {
+	hero("WindProdigy", "GrimoireKnights", "Common", "Wind Spirit Prodigy", "風精霊", "ฉันจะเป็นจักรพรรดิเวท", "CFE3F0", "A8E0B0", {
 		Q = { Id = "ToweringTornado", Name = "Towering Tornado", Kanji = "昇塔竜巻", Cast = 1.7, Hit = 1.3, Color = "DFF5E1", Blurb = "ลมหมุนพาบอลโค้งเป็นวง แล้วเหวี่ยงขึ้นไปหาบอส" },
 		E = { Id = "TailwindRescue", Name = "Tailwind Rescue", Kanji = "追い風救助", Cost = 75, Cast = 1.7, Hit = 1.2, Color = "A8E0B0", Blurb = "กางม่านลม 20 วิ ช่วยพัดบอลที่กำลังจะหลุดกลับขึ้นไป 1 ครั้ง" },
 		R = { Id = "GaleArrowDive", Name = "Gale Arrow Dive", Kanji = "烈風矢", Cast = 4.7, Hit = 3.5, Color = "7FBF8A", Blurb = "ธนูลมเส้นตรง บอลตามไปทะลุบล็อก" },

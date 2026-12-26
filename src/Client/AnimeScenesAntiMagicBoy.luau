@@ -20,10 +20,11 @@ local rad, sin, cos, pi, clamp, abs, floor = math.rad, math.sin, math.cos, math.
 local hex = Color3.fromHex
 local WHITE = Color3.new(1, 1, 1)
 local CRIMSON, BLAZE, BLOOD, INK, BONE = hex("8E1B1B"), hex("C4252B"), hex("5E1014"), hex("141016"), hex("F0EEF0")
-local ROSE, PALE, ROBE = hex("F0655C"), hex("D8D4DC"), hex("1E1E22")
-local SKIN, GRIP = hex("E9BE96"), hex("5A4636")
+local ROSE, PALE, ROBE = hex("F0655C"), hex("D8D4DC"), hex("3A3D45")
+local SLEEVE, GRIP = hex("3A3D45"), hex("5A4636")
 local STEEL, SPINE, EDGE, NICK = hex("232326"), hex("686A70"), hex("A9ABB2"), hex("38383E") -- the broad blade
-local SLIM, FEATHER, QUILL = hex("28242E"), hex("16121A"), hex("2A222E")
+local SLIM, FEATHER, QUILL = hex("28242E"), hex("7A1424"), hex("2A222E")
+local COVERT = hex("4A0C18") -- the short feathers of the deep crimson wing
 local DUST, REDDUST, ROAD = hex("C9C2C4"), hex("4A2A30"), hex("4A4650")
 local AWAY = CFrame.new(0, -120, 0)
 local rng = FX.Rng
@@ -596,7 +597,7 @@ return function(kit: any): { [string]: (any) -> () }
 			return keep(c, solid(rig.model, shape, color))
 		end
 		local arms: { any } = {}
-		for i = 1, 2 do arms[i] = { up = part("tube", SKIN), fore = part("tube", SKIN), joint = part("ball", SKIN), now = Vector3.zero } end
+		for i = 1, 2 do arms[i] = { up = part("tube", SLEEVE), fore = part("tube", SLEEVE), joint = part("ball", SLEEVE), now = Vector3.zero } end
 		local broad, slim = weapon(c, rig.model, -0.42, broadPieces()), weapon(c, rig.model, -0.42, slimPieces())
 
 		-- the dark half: outlined in crimson, or black would drown in the night
@@ -605,7 +606,7 @@ return function(kit: any): { [string]: (any) -> () }
 		for i = 1, 3 do bones[i] = { rod = solid(dark, "tube", FEATHER), knob = solid(dark, "ball", FEATHER) } end
 		for i = 1, 20 do
 			local covert = i > 12
-			feathers[i] = { p = solid(dark, "spike", covert and QUILL or FEATHER), rim = not covert and solid(dark, "spike", CRIMSON) or nil,
+			feathers[i] = { p = solid(dark, "spike", covert and COVERT or FEATHER), rim = not covert and solid(dark, "spike", BLAZE) or nil,
 				u = covert and (i - 12.5) / 8 or (i - 0.5) / 12, covert = covert, jig = rng:NextNumber(0.9, 1.12) }
 		end
 		local claw = solid(dark, "spike", CRIMSON)
@@ -646,7 +647,7 @@ return function(kit: any): { [string]: (any) -> () }
 				arm.joint.Size, arm.joint.CFrame = Vector3.one * w * 1.22, CFrame.new(mid)
 				if i == 1 then
 					shoulder, elbow, wrist = a, mid, h.Position
-					local tone = SKIN:Lerp(hex("4A252C"), self.marks)
+					local tone = SLEEVE:Lerp(hex("4A252C"), self.marks)
 					arm.up.Color, arm.fore.Color, arm.joint.Color = tone, tone, tone
 				end
 			end

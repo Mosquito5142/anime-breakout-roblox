@@ -1,0 +1,43 @@
+# Fusion Wave 3 — Pairs 10–15 (Leaf Village + Curse Wardens)
+
+Read `docs/FUSION_DESIGN.md` Sections 2, 3.2 (Pairs 10–15), 7, and 8 thoroughly!
+Fusion Waves 1–2 (`Fusion.WAVE = 2`) are deployed and verified. Now implement **Fusion Wave 3** (`Fusion.WAVE = 3`, Pairs 10–15).
+
+## Pairs 10–15 Exact Specs (from `docs/FUSION_DESIGN.md` Section 3.2)
+1. **Pair 10 — `MaskedNinja` + `FoxRascal` (`Id = "TwinSpiral"`, `Wave = 3`):**
+   - `Name = "Twin Spiral Barrage"`, `NameTh = "เกลียวคู่ร่างแยก"`, `Kanji = "双螺旋乱舞"`, `Bonus = 120` (total **820**), `Color = hex("FF9838")`
+   - `Special`: `Kind = "TeamBuff"`, `Icon = "分"`, `Text = "หลังคัตซีนสร้างบอลโคลน 2 ลูกอยู่ในสนาม 8 วิ ทำดาเมจบล็อก 1 และไม่เสียหัวใจเมื่อตก"`
+   - Server special: spawn `math.max(1, math.floor(2 * scale + 0.5))` clone balls (`isClone = true`, `expiresAt = now + 8 * scale`) that deal 1 block dmg and never deduct hearts.
+2. **Pair 11 — `CrimsonMoon` + `CrimsonAvenger` (`Id = "CrimsonMoonfall"`, `Wave = 3`):**
+   - `Name = "Crimson Moonfall"`, `NameTh = "อุกกาบาตจันทราสีเลือด"`, `Kanji = "紅月天墜"`, `Bonus = 200` (total **900**), `Color = hex("C42847")`
+   - `Special`: `Kind = "Field"`, `Icon = "月"`, `Text = "หลุมอุกกาบาตไฟรัศมี 12 studs นาน 7 วิ บอลทุกคนที่ผ่านเร็ว x1.3 และบล็อกในหลุมรับดาเมจ 1/วิ"`
+   - Server special: center crater zone `(0, -10)` radius `12`, `untilT = now + 7 * scale`, ticks 1 dmg/s to blocks inside, and any ball passing through gets a short speed surge (`×1.3` capped safely).
+3. **Pair 12 — `BlindfoldMage` + `PinkBrawler` (`Id = "PerfectLesson"`, `Wave = 3`):**
+   - `Name = "Perfect Lesson"`, `NameTh = "บทเรียนสมบูรณ์แบบ"`, `Kanji = "完璧の教え"`, `Bonus = 100` (total **800**), `Color = hex("B45CFF")`
+   - `Special`: `Kind = "TeamBuff"`, `Icon = "黒"`, `Text = "ทุกครั้งที่บอลของใครก็ตามชนบอสภายใน 8 วิ เกิดหมัดสะท้อนใส่บอสเพิ่ม 60 ดาเมจ (สูงสุด 8 ครั้ง)"`
+   - Server special: register echo-punch buff (`untilT = now + 8 * scale`, `left = math.max(1, math.floor(8 * scale + 0.5))`, `dmg = math.floor(60 * scale + 0.5)`). On any ball boss-hit in `BreakoutEngine`, call `FusionSpecials.OnBossHit(self, ball, hitPos)` to trigger the delayed black-violet echo punch!
+4. **Pair 13 — `BlindfoldMage` + `HauntedSwordsman` (`Id = "RingCovenant"`, `Wave = 3`):**
+   - `Name = "Ring Domain Covenant"`, `NameTh = "พันธสัญญาอาณาเขตแหวน"`, `Kanji = "指輪領域盟約"`, `Bonus = 160` (total **860**), `Color = hex("8B6CE8")`
+   - `Special`: `Kind = "Refund"`, `Icon = "剣"`, `Text = "ดาบวิญญาณ 6 เล่มปักสนามนาน 12 วิ บอลของทุกคนเก็บได้ เล่มละ 50 ดาเมจบอส + คืนพลังงาน 10 ให้คนเก็บ"`
+   - Server special: place `math.max(1, math.floor(6 * scale + 0.5))` spectral swords across the arena (`untilT = now + 12 * scale`) with Zero-Neon VFX; when ANY player's ball passes within 4 studs of a sword, consume it, slash boss for `math.floor(50 * scale + 0.5)` dmg, and refund `math.floor(10 * scale + 0.5)` energy to that ball's owner (does NOT copy skills so cutscenes never overlap!).
+5. **Pair 14 — `HauntedSwordsman` + `ShadowSummoner` (`Id = "SpiritParade"`, `Wave = 3`):**
+   - `Name = "Spirit Parade"`, `NameTh = "ขบวนร้อยอสูร"`, `Kanji = "百鬼夜行"`, `Bonus = 120` (total **820**), `Color = hex("9682E0")`
+   - `Special`: `Kind = "TeamBuff"`, `Icon = "輪"`, `Text = "กงล้อผู้พิทักษ์เฝ้าหน้าโล่ 10 วิ ช่วยรับบอลที่กำลังจะตกได้ 2 ครั้งแล้วส่งกลับขึ้นไป"`
+   - Server special: guardian wheel safety net (`untilT = now + 10 * scale`, `savesLeft = math.max(1, math.floor(2 * scale + 0.5))`, non-chaining — only 1 save per drop near `Z >= 37` before `LOSE_Z`, bouncing ball cleanly upward toward blocks/boss with Zero-Neon ring VFX!).
+6. **Pair 15 — `CurseTyrant` + `PolearmFighter` (`Id = "RicochetCross"`, `Wave = 3`):**
+   - `Name = "Ricochet Cross Slash"`, `NameTh = "ฟันไขว้ใบมีดสะท้อน"`, `Kanji = "跳刃十字斬"`, `Bonus = 140` (total **840**), `Color = hex("D6384C")`
+   - `Special`: `Kind = "Field"`, `Icon = "斬"`, `Text = "รอยฟันไขว้ 4 จุดค้างบนสนาม 8 วิ บอลที่ผ่านจุดรอยฟันจะฟันบล็อกรอบตัวรัศมี 6 studs ดาเมจ 1"`
+   - Server special: place `math.max(1, math.floor(4 * scale + 0.5))` cross-slash marks across the block field (`untilT = now + 8 * scale`, 0.4s per-mark cooldown); any ball passing within 5 studs fires a cross-slash dealing 1 dmg to blocks within radius 6 (blocks only, not direct boss dmg).
+
+## Cutscenes (`Client/FusionShowW3.luau` wired into `Client/FusionShow.luau`)
+- Create a clean sibling module `StarterPlayer.StarterPlayerScripts.Client.FusionShowW3` (mirror to `src/Client/FusionShowW3.luau`) with crisp Zero-Neon cutscenes for all 6 pairs (`TwinSpiral`, `CrimsonMoonfall`, `PerfectLesson`, `RingCovenant`, `SpiritParade`, `RicochetCross`), merged into `FusionShow.luau`!
+
+## Hard Rules & Verification
+- Work in Roblox Studio via `Roblox_Studio` MCP; mirror EVERY created/edited script to `src/` byte-for-byte.
+- **Strict Zero-Neon:** NEVER add `Enum.Material.Neon`.
+- Do NOT publish, do NOT git commit or push.
+- Playtest:
+  1. Unit tests for all 15 pairs (Waves 1–3) in both orders + exact boss damages.
+  2. Live solo match testing all 6 new Wave 3 specials with 0 script errors.
+  3. Do NOT add a preview button to `FusionCodex` (Boss intentionally removed it so players discover animations in co-op!). Test all 6 new Wave 3 cutscenes directly via `LobbyShow.PreviewFusion(pair, ...)` with 0 errors & 0 leftover parts; save preview sheet in `tools/claude_runs/fusion_wave3/`.
+- Verify `Studio == src` byte-for-byte, 0 new script errors, call `save_place`, append summary line to `tools/claude_runs/progress.md`.

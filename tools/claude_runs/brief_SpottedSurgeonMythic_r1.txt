@@ -1,0 +1,29 @@
+# SpottedSurgeon — Prism-Tier Cutscene & VFX Upgrade (Flagship Quality!)
+
+`SpottedSurgeon` (Spotted Hat Surgeon) was just promoted to **Prism** (top flagship tier of the game alongside `HauntedSwordsman`!) with a brand-new Full-Support Q & E + Heavy-Damage R kit!
+Boss specifically asked to **re-polish his animations, cutscenes, and in-play VFX to true Prism/Flagship quality** so his presentation matches his new Prism status and new skills!
+
+## Scope
+- Upgrade `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesSpottedSurgeon` (mirror to `src/Client/AnimeScenesSpottedSurgeon.luau`) and his in-play VFX in `PowerFX.client.luau` (`piercezone`, `warp`, `cut`).
+- Keep ALL mechanics, damage numbers, cooldowns, energies, and exact `Cast` / `Hit` timings (`Q: 1.6/1.2`, `E: 1.8/1.3`, `R: 4.8/3.6`) UNCHANGED!
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER add `Enum.Material.Neon`! Use crisp lavender-violet (`#B9A6F0`, `#C9BAF5`, `#9F88E6`), emerald-mint surgical heal accents (`#5CEEA8`), dark ink (`#120C1E`), translucent `Glass`/`SmoothPlastic` concentric surgical rings, and sharp manga impact frames!
+- Use his current Originality Batch 2 look (slate-blue striped cap, olive-green hoodie, medical cross emblem, fingerless black gloves, long nodachi).
+
+## What to Upgrade (Mythic Flagship Polish!)
+1. **Q — `PositionSwap` (Cleanse + Urgent Ball Rescue Warp · Cast 1.6s, Hit 1.2s):**
+   - Raise two fingers in a razor-sharp Mythic close-up with rotating concentric lavender surgical rings around his fingertips, snap with a crisp **black-and-white manga impact frame** at Hit, expanding a cleansing mint-lavender shockwave across the player rail while visually snapping the orb in a crisp lavender warp streak straight up toward the boss!
+2. **E — `PiercingZone` (Boss-Covering Pinball Operating Room + Persistent Surgical Heal · Cast 1.8s, Hit 1.3s):**
+   - Sweep his palm outward as a **gorgeous Mythic concentric Operating Room Dome** blooms rapidly down the street to **envelop the Boss at `(0, -26)`** (NOT mid-road at `Z = 0` — match the real boss-covering dome position!), etched with rotating lavender-and-emerald surgical cross/ring seals that visibly pulse with healing energy!
+   - Also upgrade `kinds.piercezone` in `PowerFX.client.luau` so the live 8.5s dome around the boss looks crisp, translucent, unmistakable, and Zero-Neon (with subtle rotating concentric surgical rings + pulsing emerald-lavender medical cross ticks on the floor/rim around the boss!).
+3. **R — `LevitatingSlashZone` (Mythic 5-Shot Full-Arena 3-Wave Dissection · Cast 4.8s, Hit 3.6s):**
+   - Elevate all 5 shots to true **Mythic showcase cinema** (rivaling `HauntedSwordsman` & `BlindfoldMage`!):
+     - Shot 1: Dramatic low-angle palm-raise + towering concentric lavender-violet Surgical Dome swallowing the ENTIRE street & skyline!
+     - Shot 2: Zero-gravity levitation beat — blocks, cars, and debris visibly lift off the asphalt rotating slowly inside the floating surgical rings!
+     - Shot 3: Razor-sharp eye/sword-draw close-up with his long nodachi gleaming white-lavender + bold kanji title beat!
+     - Shot 4 (Hit): **Synchronized 3-wave full-arena dissection** (diagonal left → diagonal right → massive horizontal spatial cleave matching the 3 gameplay damage waves!) with crisp B&W manga impact frame, heavy camera shake, and towering lavender-white slash arcs!
+     - Shot 5: Every suspended slice separates & shatters simultaneously into tumbling cel-shaded fragments as the camera glides smoothly back to top-down play with the lingering boss dome pulsing cleanly!
+
+## Verification & Deliverables
+- Playtest `SpottedSurgeon` Q, E, and R in Studio (in-match solo vs Yomigura): confirm **0 new script errors**, **0 leftover parts**, **0 new Neon**, exact cast/hit timings preserved, and `Studio == src` byte-for-byte.
+- Capture Q/E/R contact sheet to `tools/claude_runs/frames_SpottedSurgeonMythic_r1/`.
+- Call `save_place` (NO publish, NO commit/push) and log summary to `tools/claude_runs/progress.md`.

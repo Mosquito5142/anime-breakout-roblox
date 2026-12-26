@@ -16,8 +16,8 @@ local FLOOR = GameConfig.ARENA_ORIGIN.Y
 local V, A = Vector3.new, CFrame.Angles
 local rad, sin, cos, pi, clamp, abs, floor = math.rad, math.sin, math.cos, math.pi, math.clamp, math.abs, math.floor
 local hex = Color3.fromHex
-local WHITE, EDGE = Color3.new(1, 1, 1), hex("0C1330")
-local CYAN, DEEP, PALE = hex("BFE6FF"), hex("3F7FD6"), hex("EAF7FF")
+local WHITE, EDGE = Color3.new(1, 1, 1), hex("150C30")
+local VIOLET, DEEP, PALE = hex("A87CFF"), hex("5B2FC9"), hex("F1E9FF")
 local STEEL, SHEEN, GROOVE = hex("C9CED6"), hex("F1F4F8"), hex("59627A")
 local DUST, ROAD = hex("C9D2E2"), hex("4A4650")
 local AWAY = CFrame.new(0, -120, 0)
@@ -85,7 +85,7 @@ return function(kit: any): { [string]: (any) -> () }
 		local lamp = keep(c, solid(FX.Folder, "box", color, 1))
 		lamp.Size = V(0.2, 0.2, 0.2)
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Parent = color:Lerp(DEEP, 0.35), 24, 0, lamp -- white hair burns out fast: small and blue
+		light.Color, light.Range, light.Brightness, light.Parent = color:Lerp(DEEP, 0.35), 24, 0, lamp -- white hair burns out fast: small and violet
 		return lamp, light
 	end
 	-- chips of street: thrown, bounced once, gone
@@ -116,7 +116,7 @@ return function(kit: any): { [string]: (any) -> () }
 
 	------------------------------------------------------------------ lightning
 	-- one straight piece of a ribbon: flat layers stacked towards the lens, each { colour, width }
-	local BOLT: { any } = { { DEEP, 1 }, { CYAN, 0.66 }, { WHITE, 0.3 } }
+	local BOLT: { any } = { { DEEP, 1 }, { VIOLET, 0.66 }, { WHITE, 0.3 } }
 	local TWO: { any } = { { DEEP, 1 }, { PALE, 0.5 } }
 	local function strip(m: Instance, layers: { any }, tip: boolean?): (Vector3?, Vector3?, number?) -> ()
 		local list = {}
@@ -444,7 +444,7 @@ return function(kit: any): { [string]: (any) -> () }
 	-- the ball: plain silver at power 0, a thunderbolt rolled up at power 1
 	local function sphere(c: any, name: string): (Vector3?, number?, number?, number?) -> ()
 		local m = inked(c, name)
-		local heart, shell, skin = solid(m, "ball", WHITE), solid(m, "ball", CYAN, 0.35), solid(m, "ball", STEEL)
+		local heart, shell, skin = solid(m, "ball", WHITE), solid(m, "ball", VIOLET, 0.35), solid(m, "ball", STEEL)
 		local shine, band = solid(m, "ball", WHITE), solid(m, "tube", DEEP)
 		local rays = {}
 		for i = 1, 9 do rays[i] = bolt(m, 3) end
@@ -487,7 +487,7 @@ return function(kit: any): { [string]: (any) -> () }
 		local hit = c.data.HitAt
 		local mid = V(0, 1.645 * S, 0)
 		local set, tip = claws(c)
-		local lamp, light = lantern(c, hex("DDEBFF"))
+		local lamp, light = lantern(c, hex("E9DDFF"))
 		local yaw0 = pi - 0.32
 		local UP, UPDIR = V(1.42, 0.12, -1.02), V(0.16, 1, -0.22)
 		local eye1, look1 = pos + mid + V(-3.4, -0.2, 10.4), pos + mid + V(-1.1, 0.7, 0)
@@ -527,7 +527,7 @@ return function(kit: any): { [string]: (any) -> () }
 				local at = front + over * (x + i * 1.55 + bulge * 0.62) + rise * (y - i * 1.45 + bulge * 0.72)
 				pts[j + 1] = V(at.X, math.max(at.Y, FLOOR + 0.3), at.Z)
 			end
-			rips[i + 2] = path(ripInk, pts, { { DEEP, 1 }, { i == 0 and CYAN or STEEL, 0.74 }, { WHITE, 0.3 } }, function(u: number) return 0.04 + sin(u * pi) ^ 0.9 end)
+			rips[i + 2] = path(ripInk, pts, { { DEEP, 1 }, { i == 0 and VIOLET or STEEL, 0.74 }, { WHITE, 0.3 } }, function(u: number) return 0.04 + sin(u * pi) ^ 0.9 end)
 		end
 		local BACK, BACKDIR = V(1.5, 1.2, 0.35), V(0.55, 1, 0.35)
 		local END, ENDDIR = V(-0.95, -0.62, -1.3), V(-0.75, -0.55, -0.7)
@@ -550,11 +550,11 @@ return function(kit: any): { [string]: (any) -> () }
 			local e = smooth(seg(k, 0, 0.36))
 			cam((eye1 - V(0, 0, 1.1)):Lerp(eye, e), look1:Lerp(look, e), lerp(46, 58, e), lerp(-4, 5, e))
 		end)
-		CameraRig.Hit(1.4); FX.ImpactFrame(CYAN); FX.Shake(1.8)
+		CameraRig.Hit(1.4); FX.ImpactFrame(VIOLET); FX.Shake(1.8)
 		FX.Sound("slash", 1.1, 1.6); FX.Sound("blast", 1.3, 0.8)
 		spark(front, 4.6, WHITE); hoop(pos + V(0, 0.3, -4), 1, 9, DUST, 0.36)
 		for i = -1, 1 do
-			FX.Burst(front + over * (i * 1.5 - 3.4) + rise * (-3 - i * 1.4), "spark", 9, WHITE, CYAN, 34, 0.9, 0.32)
+			FX.Burst(front + over * (i * 1.5 - 3.4) + rise * (-3 - i * 1.4), "spark", 9, WHITE, VIOLET, 34, 0.9, 0.32)
 			FX.Burst(front + over * i * 1.5, "spark", 6, WHITE, STEEL, 26, 0.8, 0.28)
 		end
 		chunks(V(front.X - 3, pos.Y + 0.3, front.Z), 7, 11, ROAD)
@@ -588,9 +588,9 @@ return function(kit: any): { [string]: (any) -> () }
 		local N = { onStreet(pos + V(-side * 7, 0, 8)), onStreet(pos + V(side * 7.5, 0, 4.2)), onStreet(pos + V(-side * 6.5, 0, 0.6)), pos }
 		local hair = bristle(c)
 		local zap = static(c, 9)
-		local lamp, light = lantern(c, CYAN)
+		local lamp, light = lantern(c, VIOLET)
 		local ghosts = {}
-		for i = 1, 3 do ghosts[i] = echo(c, i % 2 == 1 and CYAN or CYAN:Lerp(DEEP, 0.55)) end
+		for i = 1, 3 do ghosts[i] = echo(c, i % 2 == 1 and VIOLET or VIOLET:Lerp(DEEP, 0.55)) end
 		local A0 = N[1]
 		local face0 = V(side * 0.72, 0, 0.7)
 		local eye1, look1 = A0 + mid + V(side * 3.6, -1.2, 10.6), A0 + mid + V(side * 0.5, -0.35, 0)
@@ -615,9 +615,9 @@ return function(kit: any): { [string]: (any) -> () }
 			end)
 			if c.once("hum") then FX.Sound("charge", 1.4, 1); FX.Sound("zap", 1.1, 0.8) end
 			if k > 0.3 and c.once("lit") then
-				FX.Sound("zap", 0.8, 1.2); FX.Shake(0.6); hoop(A0 + V(0, 0.3, 0), 1, 9, CYAN, 0.4, "FX_Ring"); hoop(A0 + V(0, 0.45, 0), 0.6, 6, WHITE, 0.3, "FX_Ring")
+				FX.Sound("zap", 0.8, 1.2); FX.Shake(0.6); hoop(A0 + V(0, 0.3, 0), 1, 9, VIOLET, 0.4, "FX_Ring"); hoop(A0 + V(0, 0.45, 0), 0.6, 6, WHITE, 0.3, "FX_Ring")
 			end
-			if k > 0.35 and every(t, dt, 9) then hoop(A0 + V(0, 0.25, 0), 5, 1.4, floor(t * 9) % 2 == 0 and DEEP or CYAN, 0.24, "FX_Ring") end
+			if k > 0.35 and every(t, dt, 9) then hoop(A0 + V(0, 0.25, 0), 5, 1.4, floor(t * 9) % 2 == 0 and DEEP or VIOLET, 0.24, "FX_Ring") end
 			lamp.CFrame, light.Brightness = CFrame.new(A0 + V(side * 3, 5, 7)), 0.15 + 0.3 * k * (0.7 + 0.3 * sin(t * 50))
 			cam(eye1 - V(side * 0.4, 0, 1.2) * k, look1, 47, side * -5)
 		end)
@@ -642,7 +642,7 @@ return function(kit: any): { [string]: (any) -> () }
 			if k >= LEG[leg][1] and c.once("leg" .. leg) then
 				trail[leg] = path(ink, jag(from + up, to + up, 7, 1.15))
 				FX.Sound("zap", 1.2 + leg * 0.15, 1.2); FX.Sound("swing", 1.2, 0.9); FX.Shake(0.7)
-				spark(from + up, 2.6, WHITE); hoop(from + V(0, 0.3, 0), 1, 6.5, CYAN, 0.3)
+				spark(from + up, 2.6, WHITE); hoop(from + V(0, 0.3, 0), 1, 6.5, VIOLET, 0.3)
 				FX.Puffs(from + V(0, 0.4, 0), 5, 4, 0.9, DUST, 0.4, 1)
 				copy(ghosts[leg].pose, p); ghosts[leg].at = k
 				if leg == 1 then FX.SpeedLines(hit - t, PALE) end
@@ -665,10 +665,10 @@ return function(kit: any): { [string]: (any) -> () }
 			cam((eye1 - V(side * 0.4, 0, 1.2)):Lerp(eye - V(0, 0, 1.6 * k), e), look1:Lerp(look, e), lerp(47, 60, e), side * lerp(-5, 4, e))
 			local _ = dt
 		end)
-		CameraRig.Hit(1.4); FX.ImpactFrame(CYAN); FX.Shake(1.9)
+		CameraRig.Hit(1.4); FX.ImpactFrame(VIOLET); FX.Shake(1.9)
 		FX.Sound("thunder", 1.5, 1.2); FX.Sound("zap", 0.7, 1.4)
-		spark(pos + up, 5, WHITE); hoop(pos + V(0, 0.3, 0), 1, 13, CYAN, 0.42); hoop(pos + V(0, 0.5, 0), 1, 8, WHITE, 0.32)
-		FX.Burst(pos + up, "spark", 15, WHITE, CYAN, 36, 1, 0.35); chunks(pos + V(0, 0.3, 0), 7, 11, ROAD)
+		spark(pos + up, 5, WHITE); hoop(pos + V(0, 0.3, 0), 1, 13, VIOLET, 0.42); hoop(pos + V(0, 0.5, 0), 1, 8, WHITE, 0.32)
+		FX.Burst(pos + up, "spark", 15, WHITE, VIOLET, 36, 1, 0.35); chunks(pos + V(0, 0.3, 0), 7, 11, ROAD)
 		local slide = (N[4] - N[3]) * V(1, 0, 1)
 		slide = slide.Unit
 		watch(c, function(k, t)
@@ -713,14 +713,14 @@ return function(kit: any): { [string]: (any) -> () }
 		local hair = bristle(c)
 		local zap = static(c, 12)
 		local halo = crown(c)
-		local lamp, light = lantern(c, CYAN)
+		local lamp, light = lantern(c, VIOLET)
 		local ghosts: { any } = {}
-		FX.Mood(hex("3F7FD6"), -0.26, 0.35, -0.2)
+		FX.Mood(hex("6A3FD6"), -0.26, 0.35, -0.2)
 
 		-- 1. somebody who has already decided
 		run(c, 0.9, function(k, dt, t)
 			local i = 1 + floor(k * 6.5) -- his afterimages are made ready while nothing moves
-			if i <= 5 and not ghosts[i] then ghosts[i] = echo(c, i % 2 == 1 and CYAN or CYAN:Lerp(DEEP, 0.55)) end
+			if i <= 5 and not ghosts[i] then ghosts[i] = echo(c, i % 2 == 1 and VIOLET or VIOLET:Lerp(DEEP, 0.55)) end
 			face(p, "Shut", "Smirk")
 			local lean = rad(4 + 1.5 * sin(t * 2.4))
 			p.cf = body(pos, -0.16, S, 0, lean)
@@ -741,9 +741,9 @@ return function(kit: any): { [string]: (any) -> () }
 		end)
 
 		-- 2. his eyes open and the sky answers
-		CameraRig.Hit(1.1); FX.ImpactFrame(CYAN); FX.Flash(CYAN, 0.25, 0.2); FX.Shake(2)
+		CameraRig.Hit(1.1); FX.ImpactFrame(VIOLET); FX.Flash(VIOLET, 0.25, 0.2); FX.Shake(2)
 		FX.Sound("thunder", 1, 1.5); FX.Sound("energyBlast", 1.1, 1.2)
-		FX.Mood(hex("5E9BEA"), -0.2, 0.3, 0)
+		FX.Mood(hex("8F6AEA"), -0.2, 0.3, 0)
 		chunks(G + V(0, 0.3, 5), 8, 8, ROAD); FX.Puffs(G + V(0, 0.5, 6), 6, 9, 1.2, DUST, 0.5, 1)
 		run(c, 2.0, function(k, dt, t)
 			face(p, "Open", "Smirk")
@@ -756,7 +756,7 @@ return function(kit: any): { [string]: (any) -> () }
 			hair(0.12 + power * (0.95 + 0.25 * sin(t * 13)), t)
 			halo(head, S, (5.4 + 1.2 * sin(t * 11)) * power, t)
 			if k > 0.03 and c.once("eyes") then
-				for x = -1, 1, 2 do spark(p.cf * (V(x * 0.36, 0.08, -1.12) * S), 1.15, x == 1 and WHITE or CYAN) end
+				for x = -1, 1, 2 do spark(p.cf * (V(x * 0.36, 0.08, -1.12) * S), 1.15, x == 1 and WHITE or VIOLET) end
 				FX.Sound("tick", 1.4, 1.4)
 			end
 			zap(t, 0.85, 0.24, function(i)
@@ -768,8 +768,8 @@ return function(kit: any): { [string]: (any) -> () }
 			end)
 			if every(t, dt, 7) then
 				local n = floor(t * 7)
-				if k < 0.75 then hoop(facing(head - lensFrom(head) * S * 1.3), 1.4 * S, 5.6 * S, n % 3 == 0 and WHITE or n % 3 == 1 and CYAN or CYAN:Lerp(DEEP, 0.6), 0.36, "FX_Ring") end
-				hoop(G + V(0, 0.3, 0), 2, 15, n % 2 == 0 and CYAN or DEEP, 0.45)
+				if k < 0.75 then hoop(facing(head - lensFrom(head) * S * 1.3), 1.4 * S, 5.6 * S, n % 3 == 0 and WHITE or n % 3 == 1 and VIOLET or VIOLET:Lerp(DEEP, 0.6), 0.36, "FX_Ring") end
+				hoop(G + V(0, 0.3, 0), 2, 15, n % 2 == 0 and VIOLET or DEEP, 0.45)
 				FX.Sound("zap", 0.9 + k * 0.6, 0.7); FX.Shake(0.7)
 			end
 			lamp.CFrame, light.Brightness = CFrame.new(pos + V(0, 8, -7)), 0.5 + 0.25 * sin(t * 55)
@@ -780,7 +780,7 @@ return function(kit: any): { [string]: (any) -> () }
 
 		-- 3. a thunderclap where he was, and he is everywhere else
 		FX.Sound("thunder", 1.6, 1.6); FX.Sound("blast", 1.5, 1); FX.Shake(1.8); FX.SpeedLines(0.75, PALE)
-		FX.Mood(hex("5E9BEA"), -0.14, 0.15, 0)
+		FX.Mood(hex("8F6AEA"), -0.14, 0.15, 0)
 		hoop(G + V(0, 0.3, 0), 1, 14, WHITE, 0.4); FX.Puffs(G + V(0, 0.5, 0), 7, 6, 1.2, DUST, 0.5, 1.4)
 		local NODE = { G + V(-10.5, 0, 3.4), G + V(8.5, 0, 1.2), G + V(-9, 0, -6), G + V(11.5, 0, -9.5), G + V(-1, 0, -14) }
 		local HANDS = { -- one frozen moment each
@@ -811,10 +811,10 @@ return function(kit: any): { [string]: (any) -> () }
 				links[n] = { r = path(lineInk, jag(from + chest, NODE[n] + chest, 7, 1.1)), at = k }
 				if ghosts[n] then copy(ghosts[n].pose, p); ghosts[n].at = k end
 				FX.Sound("zap", 1 + n * 0.13, 1.1); FX.Shake(0.9)
-				spark(NODE[n] + chest + V(0, 1, 0), 3, WHITE); hoop(NODE[n] + V(0, 0.3, 0), 1, 7, n % 2 == 0 and DEEP or CYAN, 0.35)
+				spark(NODE[n] + chest + V(0, 1, 0), 3, WHITE); hoop(NODE[n] + V(0, 0.3, 0), 1, 7, n % 2 == 0 and DEEP or VIOLET, 0.35)
 			end
 			if k > 0.84 then -- and he is out of this picture before it ends
-				if c.once("out") then spark(NODE[5] + chest, 3.6, CYAN); FX.Sound("swing", 1.5, 1) end
+				if c.once("out") then spark(NODE[5] + chest, 3.6, VIOLET); FX.Sound("swing", 1.5, 1) end
 				p.cf = CFrame.new(G.X, -120, G.Z)
 			end
 			local going = inn(seg(k, 0.84, 1), 2)
@@ -859,7 +859,7 @@ return function(kit: any): { [string]: (any) -> () }
 		local yaw4 = yawTo(d4)
 		local base = V(B.X, FLOOR, B.Z) - d4 * 5.1
 		local eye4, look4 = B + V(-1.6, 0.6, 12.4), B + V(2, 1.1, 0)
-		FX.Mood(hex("5E9BEA"), -0.24, 0.12, -0.1)
+		FX.Mood(hex("8F6AEA"), -0.24, 0.12, -0.1)
 		p.scale = S
 		local function lunge(go: number, coil: number, t: number)
 			local lean = rad(lerp(4, -21, go))
@@ -878,7 +878,7 @@ return function(kit: any): { [string]: (any) -> () }
 			hair(0.9, t)
 			if c.once("here") then
 				spark(base - d4 * 3.4 + mid, 4, WHITE); FX.Sound("zap", 0.9, 1.3); FX.Sound("charge", 1.5, 1.2)
-				hoop(base - d4 * 3.4 + V(0, 0.3, 0), 1, 9, CYAN, 0.35)
+				hoop(base - d4 * 3.4 + V(0, 0.3, 0), 1, 9, VIOLET, 0.35)
 			end
 			local palm = c.rig:HandWorld(true).Position + d4 * 0.8 + V(0, 0.3, 0.3)
 			charge(palm, 1.5 * out(seg(k, 0.06, 0.4)), 1, t)
@@ -895,12 +895,12 @@ return function(kit: any): { [string]: (any) -> () }
 			cam(eye4 - V(0, 0, 1.4 * k), look4:Lerp(B + V(1.7, 1, 0), k), lerp(52, 49, k), lerp(-6, -2, k))
 		end)
 		charge()
-		CameraRig.Hit(1.8); FX.ImpactFrame(CYAN); FX.Flash(PALE, 0.35, 0.22); FX.Shake(3)
+		CameraRig.Hit(1.8); FX.ImpactFrame(VIOLET); FX.Flash(PALE, 0.35, 0.22); FX.Shake(3)
 		FX.Sound("thunder", 0.7, 1.9); FX.Sound("blastBig", 1, 1.6)
 		spark(B, 6.5, WHITE)
-		for i = 0, 2 do hoop(CFrame.lookAt(B - d4 * (1 - i * 1.6), B + d4 * 20) * A(-pi / 2, 0, 0), 1, 4.5 + i * 2.4, i == 1 and WHITE or i == 0 and CYAN or DEEP, 0.34 + i * 0.05) end
-		hoop(V(B.X, FLOOR + 0.3, B.Z), 2, 20, CYAN, 0.5)
-		FX.Burst(B, "spark", 24, WHITE, CYAN, 46, 1.2, 0.45); chunks(V(B.X, FLOOR + 0.3, B.Z), 11, 15, ROAD)
+		for i = 0, 2 do hoop(CFrame.lookAt(B - d4 * (1 - i * 1.6), B + d4 * 20) * A(-pi / 2, 0, 0), 1, 4.5 + i * 2.4, i == 1 and WHITE or i == 0 and VIOLET or DEEP, 0.34 + i * 0.05) end
+		hoop(V(B.X, FLOOR + 0.3, B.Z), 2, 20, VIOLET, 0.5)
+		FX.Burst(B, "spark", 24, WHITE, VIOLET, 46, 1.2, 0.45); chunks(V(B.X, FLOOR + 0.3, B.Z), 11, 15, ROAD)
 
 		-- 5. the ball goes off on its own: corner, corner, corner, sparks off everything it touches, and home
 		local stops: { Vector3 } = { B }
@@ -945,9 +945,9 @@ return function(kit: any): { [string]: (any) -> () }
 			while done < #strikes and k > 0 and k * total >= strikes[done + 1] - 0.5 do
 				done += 1
 				local at = stops[done + 1]
-				spark(at, done == #strikes and 5 or 7.5, done % 2 == 0 and CYAN or WHITE)
-				hoop(at, 1, done == #strikes and 8 or 7, done % 2 == 0 and WHITE or CYAN, 0.32)
-				FX.Burst(at, "spark", 10, WHITE, CYAN, 34, 1.4, 0.35)
+				spark(at, done == #strikes and 5 or 7.5, done % 2 == 0 and VIOLET or WHITE)
+				hoop(at, 1, done == #strikes and 8 or 7, done % 2 == 0 and WHITE or VIOLET, 0.32)
+				FX.Burst(at, "spark", 10, WHITE, VIOLET, 34, 1.4, 0.35)
 				FX.Sound("zap", 1 + done * 0.1, 1.1); FX.Shake(0.9)
 			end
 			if T > GO and c.once("off") then FX.Sound("thunder", 1.7, 1.2); clear(false) end

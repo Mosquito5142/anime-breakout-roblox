@@ -8,6 +8,13 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
 
 local HeroPowers = {}
+-- How much harder a skill hits a boss whom a pair's fusion has weakened. Server/FusionSpecials fills it in; the
+-- practice street has no fusions and leaves it empty.
+HeroPowers.GetFusionSkillMult = nil :: ((e: any) -> number)?
+local function fusionMult(e: any): number
+	local get = HeroPowers.GetFusionSkillMult
+	return get and get(e) or 1
+end
 -- an engine with its own `emit` (the preview) keeps its effects to itself
 local function emit(e: any, kind: string, d: any)
 	if e.emit then
@@ -41,13 +48,35 @@ local function later(c: C, t: number, fn: () -> ())
 		end
 	end, c.cast)
 end
+-- What travels with the ball belongs to play, not to the picture: while the scene runs the ball stands still and
+-- the client keeps play effects off the stage. Without a cast id the clock counts match time only, so this fires
+-- the moment the freeze ends (and right away when there is no scene, as in a team's Q and E).
+local RELEASE = 0.02
+local function release(c: C, fn: () -> ())
+	c.e.clock:After(RELEASE, function()
+		if c.e.running and c.ball.part and c.ball.part.Parent then
+			fn()
+		end
+	end)
+end
+-- the same for one effect at the ball. Launch = PowerFX waits for a scene that closes a frame late
+local function launch(c: C, kind: string, more: { [string]: any }?)
+	release(c, function()
+		local d = more or {}
+		d.Launch = true
+		fx(c, kind, c.ball.x, c.ball.z, d)
+	end)
+end
 -- lasting powers start counting when the cutscene lets go: match time stands still until then
 local function untilT(c: C, dur: number): number
 	return c.e.clock:Now() + dur
 end
 local function boss(c: C, amount: number)
 	if c.e.running and amount > 0 then
-		c.e.callbacks.onBossDamaged(floor(amount + 0.5), c.pl, BOSS + Vector3.new(0, 8, 0))
+		local st = c.e.playerStates and c.pl and c.e.playerStates[c.pl]
+		local styleSkillMult = (st and st.style and st.style.SkillDmgMult) or 1.0
+		local vulnMult = HeroPowers.GetBossVulnMult and HeroPowers.GetBossVulnMult(c.e) or 1.0
+		c.e.callbacks.onBossDamaged(floor(amount * styleSkillMult * vulnMult * fusionMult(c.e) + 0.5), c.pl, BOSS + Vector3.new(0, 8, 0))
 	end
 end
 local function ult(c: C, share: number?)
@@ -210,7 +239,9 @@ local function swarm(c: C, n: number, dur: number, spread: number)
 		end
 	end
 end
+local BURN = Color3.fromHex("A8746A") -- the Polearm Fighter's steel in R
 local BLUE, FIRE, INK = Color3.fromHex("41C3FF"), Color3.fromHex("FF7D23"), Color3.fromHex("1A1024")
+local MINT = Color3.fromHex("9AF5D6") -- the chef's emerald fire
 
 ------------------------------------------------------------------ TriplePirate: three swords, then nine
 function cast.BandanaTripleSlash(c)
@@ -314,7 +345,7 @@ function cast.BlueFlameSpinKick(c)
 			local a = i * 1.7
 			x += math.cos(a) * (2 + i * 0.6)
 			z += math.sin(a) * 2
-			fx(c, "flame", x, z, { Color = i % 2 == 0 and BLUE or FIRE })
+			fx(c, "flame", x, z, { Color = i % 2 == 0 and c.color or MINT })
 			boom(c, x, z, 5, 2)
 		end)
 	end
@@ -579,7 +610,7 @@ function cast.TwinShadowWolves(c)
 			later(c, (i - 1) * 0.12 + d * 0.06, function()
 				local x, z = along(c, i / 5)
 				x += (d == 0 and -1 or 1) * (i % 2 == 0 and 4 or 1.5) * (1 - i / 6)
-				throw(c, "P_Wolf", lx, lz, x, z, { Time = 0.13, Size = 1, Tint = d == 1 and Color3.fromHex("E8ECF4") or nil, Leap = 3 })
+				throw(c, d == 1 and "P_WolfPale" or "P_Wolf", lx, lz, x, z, { Time = 0.13, Size = 1, Leap = 3 })
 				lx, lz = x, z
 				circle(c, x, z, 3.6, 3)
 			end)
@@ -631,7 +662,7 @@ function cast.DarkTendrilPull(c)
 	end
 	later(c, 0.44, function()
 		boom(c, x, z, 9, 4)
-		boss(c, 65 * c.pow)
+		boss(c, 45 * c.pow)
 	end)
 end
 function cast.StoredPowerFingerFlick(c)
@@ -639,7 +670,7 @@ function cast.StoredPowerFingerFlick(c)
 		later(c, i * 0.16, function()
 			local x, z = along(c, 1)
 			cut(c, c.x0, c.z0, x, z, 2 + i, 1 + i, "echo")
-			boss(c, 24 * c.pow)
+			boss(c, 18 * c.pow)
 		end)
 	end
 end
@@ -789,9 +820,9 @@ end
 
 ------------------------------------------------------------------ shared primitives (Batch 1A)
 -- หาบล็อกที่ไกลที่สุดหรือใกล้ที่สุดในสนาม (ไม่จำกัด lane)
-local function farthestBlock(e: any, x: number, z: number): any
+local function farthestOf(list: { any }, x: number, z: number): any
 	local best, bd = nil, -1
-	for _, b in e.blocks do
+	for _, b in list do
 		if not b.destroyed then
 			local d = (b.x - x) ^ 2 + (b.z - z) ^ 2
 			if d > bd then
@@ -824,6 +855,46 @@ local function aimBallToward(ball: any, tx: number, tz: number, speedMult: numbe
 	end
 	local spd = max(GameConfig.BALL_BASE_SPEED, sqrt(ball.vx * ball.vx + ball.vz * ball.vz)) * (speedMult or 1)
 	ball.vx, ball.vz = dx / d * spd, dz / d * spd
+end
+
+-- the blocks between z and the boss: what a launch may aim at without turning back to the player
+local function blocksAhead(e: any, z: number): { any }
+	local list = {}
+	for _, b in e.blocks do
+		if not b.destroyed and b.z < z - 1.5 then
+			table.insert(list, b)
+		end
+	end
+	return list
+end
+-- Where a homing ball turns next: the nearest block further up the street, else the boss. Only once it is up
+-- there with him may it come back down for what is left.
+local function nextTarget(e: any, x: number, z: number): (number, number)
+	local bx, bz = BOSS.X - e.arenaOrigin.X, BOSS.Z - e.arenaOrigin.Z
+	local b = nil
+	if z <= bz + HALF.Z + 6 then
+		b = nearestBlock(e, x, z)
+	else
+		b = nearestTo(blocksAhead(e, z), x, z)
+	end
+	if b then
+		return b.x, b.z
+	end
+	return bx, bz + 5
+end
+-- The flight that follows every skill (see BeginStrike) first passes through this point, then goes on to the boss.
+local function flyVia(c: C, x: number, z: number, arrive: (() -> ())?)
+	c.ball.strikeVia = { x = x, z = z, arrive = arrive, at = c.e.clock:Now() }
+end
+-- the ball has something to do before that flight: hold it for `dur` seconds of play
+local function holdStrike(c: C, dur: number)
+	c.ball.strikeHold = untilT(c, dur)
+end
+-- a ball on its way down turns round before it is sent anywhere along its own path
+local function faceUp(ball: any)
+	if ball.vz > 0 then
+		ball.vz = -ball.vz
+	end
 end
 
 -- ปัดมุมสะท้อนให้เป็นมุมคมแบบซิกแซก แต่กันไม่ให้วิ่งแนวนอนค้าง (SilverAssassin E)
@@ -867,9 +938,13 @@ end
 ------------------------------------------------------------------ Wall Scouts: SpinningCaptain
 function cast.CableHookLaunch(c)
 	-- ยิงสายเคเบิลเกาะบล็อกที่ไกลที่สุด (ถ้าไม่มีบล็อก เกาะบอสแทน) แล้วดีดตัวไป ×1.6 นานไม่เกิน 1.2 วิ
-	local target = farthestBlock(c.e, c.ball.x, c.ball.z)
+	-- เลือกเฉพาะบล็อกที่อยู่ข้างหน้า ไม่ดึงบอลย้อนกลับมาทางผู้เล่น แล้วพุ่งต่อไปหาบอส
+	local target = farthestOf(blocksAhead(c.e, c.ball.z), c.ball.x, c.ball.z)
 	local tx, tz = target and target.x or (BOSS.X - c.e.arenaOrigin.X), target and target.z or (BOSS.Z - c.e.arenaOrigin.Z + 5)
-	fx(c, "wire", c.ball.x, c.ball.z, { To = world(c, tx, tz), Time = 0.7 })
+	launch(c, "wire", { To = world(c, tx, tz), Time = 0.7 })
+	if target then
+		flyVia(c, tx, tz)
+	end
 	c.ball.wire = {
 		c = c, target = target, tx = tx, tz = tz,
 		untilT = untilT(c, 1.2), speed = max(GameConfig.BALL_BASE_SPEED, c.ball.speed) * 1.6,
@@ -882,7 +957,7 @@ function cast.SpinningSlash(c)
 	-- หมุนเป็นใบมีด 5 วิ ความเร็ว ×1.2 ดาเมจ ×1.4 ทะลุบล็อก ชนผนังแล้วเลี้ยวหาบล็อกใกล้สุด (ดู WallBounce)
 	transform(c, 5, 1.2, 1.4)
 	c.ball.piercing = true
-	fx(c, "ring", c.ball.x, c.ball.z, { Radius = 6 })
+	launch(c, "ring", { Radius = 6 })
 end
 
 function cast.SpinningSlashBarrage(c)
@@ -894,6 +969,7 @@ function cast.SpinningSlashBarrage(c)
 	c.ball.homingInterval = 0.6
 	c.ball.homingFx = "wire"
 	c.ball.homingColor = c.color
+	launch(c, "wire", { To = world(c, along(c, 1)), Time = 0.45 })
 	ult(c, 0.5)
 	for i = 1, 5 do
 		later(c, i * 0.9, function()
@@ -948,8 +1024,8 @@ function cast.FistGameRock(c)
 	transform(c, 2.0, 1.7, 1.6)
 	local bx, bz = along(c, 1)
 	aimBallToward(c.ball, bx, bz, 1.0)
-	fx(c, "boom", c.ball.x, c.ball.z, { Radius = 6 })
-	fx(c, "gale", c.ball.x, c.ball.z, { To = world(c, bx, bz), Width = 4.5 })
+	launch(c, "boom", { Radius = 6 })
+	launch(c, "gale", { To = world(c, bx, bz), Width = 4.5 })
 end
 
 function cast.FistGameScissors(c)
@@ -982,7 +1058,7 @@ function cast.AssassinsClaw(c)
 	-- กรงเล็บ 5 วิ ดาเมจ ×1.1 ชนบล็อกแล้วฉีกบล็อกติดกัน 4 ทิศ ดาเมจ 1 (ดู BlockHit)
 	transform(c, 5.0, 1.0, 1.1)
 	lasting(c, "assassinclaw", 5.0)
-	fx(c, "claw", c.ball.x, c.ball.z, { Radius = 5.5 })
+	launch(c, "claw", { Radius = 5.5 })
 end
 
 function cast.LightningReflex(c)
@@ -990,7 +1066,7 @@ function cast.LightningReflex(c)
 	transform(c, 4.5, 1.8, 1.1)
 	lasting(c, "lightningReflex", 4.5)
 	sharpenAngle(c.ball)
-	fx(c, "bolt", c.ball.x, c.ball.z, { To = world(c, c.ball.x + c.ball.vx * 0.25, c.ball.z + c.ball.vz * 0.25) })
+	launch(c, "bolt", { To = world(c, along(c, 0.6)) }) -- the way the ball really leaves
 end
 
 function cast.LightningCrownRush(c)
@@ -1001,7 +1077,8 @@ function cast.LightningCrownRush(c)
 	c.ball.homingNext = c.e.clock:Now() + 0.08
 	c.ball.homingInterval = 0.35
 	c.ball.homingFx = "bolt"
-	c.ball.homingColor = Color3.fromHex("BFE6FF")
+	c.ball.homingColor = Color3.fromHex("A87CFF")
+	launch(c, "bolt", { To = world(c, along(c, 1)), Time = 0.25, Color = Color3.fromHex("A87CFF") })
 	ult(c)
 end
 
@@ -1063,20 +1140,23 @@ function cast.SwordDance(c)
 	end)
 	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
 	if (bx - x) ^ 2 + (bz - z) ^ 2 <= 20 * 20 then
-		boss(c, 45 * c.pow)
+		boss(c, 85 * c.pow)
 	else
-		boss(c, 45 * c.pow) -- ถ้าอยู่ในแนวปะทะหลัง strike บอสรับดาเมจ
+		boss(c, 75 * c.pow) -- ถ้าอยู่ในแนวปะทะหลัง strike บอสรับดาเมจ
 	end
 end
 
 function cast.SwiftStep(c)
-	-- ก้าวเร็ว: ผู้เล่นทุกคนในทีมเดินเร็วขึ้น 30% นาน 8 วิ (PADDLE_MOVE_SPEED 24 -> 31.2)
+	-- ก้าวเร็ว: ผู้เล่นทุกคนในทีมเดินเร็วขึ้น 30% นาน 8 วิ (PADDLE_MOVE_SPEED 24 -> 31.2) + ฟันลมเบาใส่แนวหน้า
 	fx(c, "speedbuff", 0, GameConfig.PADDLE_Z, { Duration = 8.0, Mult = 1.3 })
+	local bx, bz = along(c, 0.85)
+	cut(c, c.x0, c.z0, bx, bz, 2.6, 2, "cut")
+	boss(c, 55 * c.pow)
 end
 
 function cast.DanceOfLight(c)
 	-- ระบำดาบแสง 5 วิ บอลทิ้งเส้นแสงทุกช่วงยาว 6 ค้าง 1.5 วิ แล้วตัดบล็อกที่พาดผ่านดาเมจ 3 + BossDamage
-	transform(c, 5.0, 1.25, 1.2)
+	transform(c, 5.0, 1.32, 1.3)
 	lasting(c, "dancelight", 5.0, {
 		ball = c.ball, lastX = c.ball.x, lastZ = c.ball.z,
 	})
@@ -1092,13 +1172,7 @@ local function activateTimeStop(c: C, dur: number, tone: string)
 end
 
 -- หาจุดศูนย์กลางของกลุ่มบล็อกที่หนาแน่นที่สุดในรัศมี r (PolearmFighter Q)
-local function densestCluster(e: any, r: number): (number?, number?)
-	local list = {}
-	for _, b in e.blocks do
-		if not b.destroyed then
-			table.insert(list, b)
-		end
-	end
+local function densestCluster(list: { any }, r: number): (number?, number?)
 	if #list == 0 then
 		return nil, nil
 	end
@@ -1153,8 +1227,8 @@ end
 function cast.CrimsonPowerSurge(c)
 	-- เร่งพลังสีแดง: แปลงบอลเป็นสีแดง 5 วิ ความเร็ว x1.6 ดาเมจ x1.5 (ไม่ทะลุ)
 	transform(c, 5.0, 1.6, 1.5)
-	fx(c, "boom", c.ball.x, c.ball.z, { Radius = 6, Color = Color3.fromHex("E0312B") })
-	fx(c, "ring", c.ball.x, c.ball.z, { Radius = 8, Color = Color3.fromHex("E0312B") })
+	launch(c, "boom", { Radius = 6, Color = Color3.fromHex("E0312B") })
+	launch(c, "ring", { Radius = 8, Color = Color3.fromHex("E0312B") })
 end
 
 function cast.BlinkStep(c)
@@ -1246,70 +1320,201 @@ function cast.SkySplittingDiagonal(c)
 	ult(c, mult)
 end
 
------------------------------------------------------------------- Sea Rovers: Spotted Hat Surgeon
+------------------------------------------------------------------ Sea Rovers: Spotted Hat Surgeon (Full Support Q/E + Damage R)
+local function surgeonTargetCharge(e: any): number
+	local count = 0
+	if e.playerStates then
+		for _ in pairs(e.playerStates) do
+			count += 1
+		end
+	end
+	return 120 + 45 * math.max(0, count - 1)
+end
+
+local function emitHealGauge(e: any, heal: any)
+	local pct = math.clamp(math.floor(heal.charge / math.max(1, heal.target) * 100 + 0.5), 0, 100)
+	emit(e, "SurgeonHeal", {
+		Pct = pct,
+		Ready = heal.charge >= heal.target,
+	})
+end
+
+function HeroPowers.TryAutoHeal(e: any)
+	if not e or not e.running or not e.powers then
+		return
+	end
+	local heal = e.powers._surgeonHeal
+	if not heal or not heal.active then
+		return
+	end
+	local now = e.clock:Now()
+	if heal.charge >= heal.target and now >= (heal.nextHealAt or 0) and e.hearts and e.maxHearts and e.hearts < e.maxHearts and e.HealHeart then
+		heal.charge = 0
+		heal.nextHealAt = now + 35.0
+		e:HealHeart(1)
+		emitHealGauge(e, heal)
+	end
+end
+
+function HeroPowers.AddHealCharge(e: any, amount: number, inDome: boolean?)
+	if not e or not e.running or not e.powers or amount <= 0 then
+		return
+	end
+	local heal = e.powers._surgeonHeal
+	if not heal or not heal.active then
+		return
+	end
+	heal.target = surgeonTargetCharge(e)
+	local gain = inDome and math.floor(amount * 1.6 + 0.5) or amount
+	local prev = heal.charge
+	heal.charge = math.min(heal.target, heal.charge + gain)
+	if heal.charge ~= prev then
+		emitHealGauge(e, heal)
+	end
+	HeroPowers.TryAutoHeal(e)
+end
+
 function cast.PositionSwap(c)
-	-- ชัมเบิลส์: สลับที่บอลหลักกับบล็อกที่ใกล้บอสที่สุด (ถ้าไม่มีบล็อก วาร์ปไปหน้าบอส)
-	HeroPowers.EndStrike(c.ball)
-	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
-	local target = nearestBlock(c.e, bx, bz)
-	if target then
-		local oldBallX, oldBallZ = c.ball.x, c.ball.z
-		local oldBlkX, oldBlkZ = target.x, target.z
-		fx(c, "warp", oldBallX, oldBallZ, { To = world(c, oldBlkX, oldBlkZ), Color = Color3.fromHex("B9A6F0") })
-		local destX = math.clamp(oldBallX, -c.e.halfWidth + 3, c.e.halfWidth - 3)
-		local destZ = math.clamp(oldBallZ, -c.e.halfDepth + 12, GameConfig.PADDLE_Z - 12)
-		for _, other in c.e.blocks do
-			if not other.destroyed and other ~= target and abs(other.x - destX) < 4 and abs(other.z - destZ) < 2.5 then
-				destZ = math.clamp(destZ + 3, -c.e.halfDepth + 12, GameConfig.PADDLE_Z - 12)
-				break
+	-- ดีดนิ้วสลับมิติ (กดได้แม้โดนสตั้น):
+	-- 1) ล้างสตั้น/สโลว์/กลับซ้ายขวา/เถาวัลย์ให้ทุกคนในทีม + กันสตั้น 2 วิ
+	-- 2) วาร์ปบอลหลัก 1 ลูกที่ใกล้ตกที่สุด (Z > 22 กำลังลง) หรือบอลของตัวเอง ไปหน้าบอสแล้วพุ่งอัดบอสตรง ๆ (เร็ว x1.25 นาน 1.5 วิ)
+	local now = c.e.clock:Now()
+	local lav = Color3.fromHex("B9A6F0")
+	if c.e.playerStates then
+		for player, pState in pairs(c.e.playerStates) do
+			local hadDebuff = (pState.stunUntil or 0) > now or (pState.slowUntil or 0) > now or pState.mirrorUntil ~= nil or pState.vineUntil ~= nil
+			pState.stunUntil = 0
+			pState.slowUntil = 0
+			pState.mirrorUntil = nil
+			pState.vineUntil = nil
+			pState.cleanseImmuneUntil = math.max(pState.cleanseImmuneUntil or 0, now + 2.0)
+			if hadDebuff then
+				fx(c, "ring", pState.x or 0, GameConfig.PADDLE_Z, { Radius = 6.5, Color = lav })
+			end
+			if player == c.pl and c.e.AddEnergy then
+				c.e:AddEnergy(player, 10)
 			end
 		end
-		target.x, target.z = destX, destZ
-		c.e:UpdateBlockCFrame(target)
-		c.ball.x = math.clamp(oldBlkX, -c.e.halfWidth + c.ball.radius + 0.2, c.e.halfWidth - c.ball.radius - 0.2)
-		c.ball.z = math.clamp(oldBlkZ, -c.e.halfDepth + c.ball.radius + 0.2, GameConfig.PADDLE_Z - c.ball.radius - 2)
-		if c.ball.vz > 0 then
-			c.ball.vz = -c.ball.vz
+	end
+	if c.e.AddTeamGauge then
+		c.e:AddTeamGauge(8, c.pl)
+	end
+
+	-- เลือกบอลหลักเพียง 1 ลูกที่อันตรายที่สุด (ไม่โกงขึ้นตามจำนวนคนในทีม 3-4 คน)
+	local rescueBall = c.ball
+	local worstZ = -math.huge
+	if c.e.balls then
+		for _, b in ipairs(c.e.balls) do
+			if not b.isClone and b.part and b.part.Parent and b.z > 22 and b.vz > 0 and b.z > worstZ then
+				worstZ = b.z
+				rescueBall = b
+			end
 		end
-	else
-		local ax, az = HeroPowers.Aim(c.e)
-		fx(c, "warp", c.ball.x, c.ball.z, { To = world(c, ax, az), Color = Color3.fromHex("B9A6F0") })
-		c.ball.x, c.ball.z = ax, az
-		aimBallToward(c.ball, bx, bz, 1.0)
+	end
+	if rescueBall then
+		HeroPowers.EndStrike(rescueBall)
+		local oldX, oldZ = rescueBall.x, rescueBall.z
+		local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
+		local destX = math.clamp(oldX * 0.35, -10, 10)
+		local destZ = bz + 11
+		rescueBall.x, rescueBall.z = destX, destZ
+		rescueBall.swapBoostUntil = now + 1.5
+		if rescueBall.part then
+			rescueBall.part.CFrame = CFrame.new(c.e.arenaOrigin.X + destX, c.e.arenaOrigin.Y + rescueBall.radius + 0.25, c.e.arenaOrigin.Z + destZ)
+		end
+		aimBallToward(rescueBall, bx, bz, 1.25)
+		if rescueBall.owner and rescueBall.owner ~= c.pl and c.e.AddEnergy then
+			c.e:AddEnergy(rescueBall.owner, 10)
+		end
+		release(c, function()
+			fx(c, "warp", oldX, oldZ, { To = world(c, destX, destZ), Color = lav })
+		end)
 	end
 end
 
 function cast.PiercingZone(c)
-	-- Piercing Zone: วงรัศมี 16 กลางสนาม นาน 6 วิ บอลของผู้ร่ายในวงทะลุบล็อกแทนการเด้ง
-	local rx = 0
-	local rz = (GameConfig.PADDLE_Z + (BOSS.Z - c.e.arenaOrigin.Z)) * 0.5
-	lasting(c, "piercezone", 6.0, { x = rx, z = rz, r = 16 })
-	fx(c, "piercezone", rx, rz, { Radius = 16, Duration = 6.0, Color = Color3.fromHex("C9BAF5") })
+	-- โดมห้องผ่าตัดครอบบอส (ระดับ Mythic สายซัพพอร์ตเต็มตัว):
+	-- 1) กางโดมรัศมี 16 ครอบตัวบอส (0, -26) นาน 8.5 วิ: บอลทุกคนในทีมที่เข้าโดมเร็ว x1.45 เด้งรัวรอบบอส (ฮิตละ 55% ดาเมจ),
+	--    ได้พลังงาน +30% และตี Armored แรง x2
+	-- 2) เปิดระบบเกจฮีลหัวใจแบบไม่จำกัดเวลา (สะสมจากการตีบอส/ตีบล็อก/รับบอล/หลบพริบตา/เปิดโดมซ้ำ) เต็ม 100% ฮีลหัวใจทีม +1 ดวง!
+	local rx, rz, rad = 0, -26, 16
+	local lav = Color3.fromHex("C9BAF5")
+	lasting(c, "piercezone", 8.5, { x = rx, z = rz, r = rad, c = c, pinball = true })
+	if not c.e.powers._surgeonHeal then
+		c.e.powers._surgeonHeal = {
+			active = true,
+			charge = 0,
+			target = surgeonTargetCharge(c.e),
+			nextHealAt = 0,
+		}
+	else
+		c.e.powers._surgeonHeal.active = true
+	end
+	HeroPowers.AddHealCharge(c.e, 12, false)
+	release(c, function()
+		fx(c, "piercezone", rx, rz, { Radius = rad, Duration = 8.5, Color = lav })
+	end)
 end
 
 function cast.LevitatingSlashZone(c)
-	-- Levitating Slash Zone: โดมคลุมทั้งสนาม บล็อกทุกก้อนลอยแล้วถูกฟันพร้อมกัน ดาเมจ 4 + BossDamage เต็ม
-	local midZ = (GameConfig.PADDLE_Z + (BOSS.Z - c.e.arenaOrigin.Z)) * 0.5
-	fx(c, "piercezone", 0, midZ, { Radius = 36, Duration = 1.6, Color = Color3.fromHex("9F88E6") })
-	later(c, 0.2, function()
-		fx(c, "cut", -c.e.halfWidth, midZ, { To = world(c, c.e.halfWidth, midZ - 14), Width = 6, Color = Color3.fromHex("9F88E6") })
-		c.e:DamageWhere(c.pl, 4, function(_b)
+	-- Levitating Slash Zone (อัลติทำดาเมจหนัก): ฟันประสาน 3 จังหวะ (รวม 6 ดาเมจ + เจาะ Armored)
+	-- + โบนัสดาเมจบอสตามจำนวนบล็อกที่ฟัน + ทิ้งโดมครอบบอส 6 วิ และติดมาร์กบอสรับดาเมจ +20% นาน 6 วิ
+	local midZ = -8
+	local col = Color3.fromHex("9F88E6")
+	local hw = c.e.halfWidth
+	local slicedCount = 0
+	fx(c, "cut", -hw, midZ + 12, { To = world(c, hw, midZ - 16), Width = 6, Color = col })
+	for _, b in live(c) do
+		slicedCount += 1
+		local cfg = GameConfig.BlockTypes[b.typeId]
+		local isArmored = (cfg and cfg.Kind or b.typeId) == "Armored"
+		c.e:DamageBlock(b, isArmored and math.max(3, b.hp) or 2, c.pl, true)
+	end
+	ult(c, 0.35)
+	later(c, 0.18, function()
+		fx(c, "cut", hw, midZ + 12, { To = world(c, -hw, midZ - 16), Width = 6, Color = col })
+		c.e:DamageWhere(c.pl, 2, function(_b)
 			return true
 		end)
-		ult(c)
+		ult(c, 0.35)
+	end)
+	later(c, 0.36, function()
+		fx(c, "cut", -hw, midZ, { To = world(c, hw, midZ), Width = 8, Color = Color3.fromHex("C9BAF5") })
+		c.e:DamageWhere(c.pl, 2, function(_b)
+			return true
+		end)
+		ult(c, 0.30)
+		local bonus = math.min(100, slicedCount * 10) * c.pow
+		if bonus > 0 then
+			boss(c, bonus)
+		end
+	end)
+	lasting(c, "piercezone", 6.0, { x = 0, z = -26, r = 18, c = c, pinball = true })
+	c.e.powers._surgicalMarkUntil = untilT(c, 6.0)
+	release(c, function()
+		fx(c, "piercezone", 0, -26, { Radius = 18, Duration = 6.0, Color = col })
+		fx(c, "ring", 0, BOSS.Z - c.e.arenaOrigin.Z + 4, { Radius = 11, Color = col })
 	end)
 end
 
 ------------------------------------------------------------------ Curse Wardens: Spectacles Polearm Fighter
 function cast.ThreeSectionStaff(c)
-	-- พลองสามท่อน: ตีบอลพุ่งไปกลุ่มบล็อกหนาแน่นที่สุด ความเร็ว x1.3 นาน 2.5 วิ
+	-- พลองสามท่อน: ตีบอลพุ่งไปกลุ่มบล็อกหนาแน่นที่สุด "ข้างหน้า" แล้วพุ่งต่อใส่บอส ความเร็ว x1.3 นาน 2.5 วิ
+	-- ไม่มีบล็อกข้างหน้า = ตีตรงใส่บอส ลูกจริงกับเอฟเฟกต์ออกตอนคัตซีนปล่อย ไม่ซ้อนกับลูกในคัตซีน
 	transform(c, 2.5, 1.3, 1.0)
-	local cx, cz = densestCluster(c.e, 10)
+	local grey = Color3.fromHex("C8D0C0")
+	local cx, cz = densestCluster(blocksAhead(c.e, c.ball.z), 10)
 	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
 	local tx, tz = cx or bx, cz or bz
 	aimBallToward(c.ball, tx, tz, 1.0)
-	fx(c, "boom", c.ball.x, c.ball.z, { Radius = 5, Color = Color3.fromHex("C8D0C0") })
-	fx(c, "gale", c.ball.x, c.ball.z, { To = world(c, tx, tz), Width = 3.5, Color = Color3.fromHex("C8D0C0") })
+	launch(c, "boom", { Radius = 5, Color = grey })
+	launch(c, "gale", { To = world(c, tx, tz), Width = 3.5, Color = grey })
+	if cx and cz then
+		flyVia(c, cx, cz, function()
+			fx(c, "boom", c.ball.x, c.ball.z, { Radius = 5, Color = grey })
+			fx(c, "gale", c.ball.x, c.ball.z, { To = world(c, bx, bz), Width = 3.5, Color = grey })
+		end)
+	end
 end
 
 function cast.SoulCleavingBlade(c)
@@ -1328,12 +1533,70 @@ function cast.SoulCleavingBlade(c)
 end
 
 function cast.RicochetBladeDance(c)
-	-- นักรบหอกร่างตื่น: ใบมีดหมุน 5 วิ ทะลุบล็อก เร็ว x1.4 ดาเมจ x1.5 ชนผนังหรือบล็อกดีดหาบล็อกใกล้สุด + BossDamage
+	-- นักรบหอกร่างตื่น: ใบมีดหมุน 5 วิ ทะลุบล็อก เร็ว x1.4 พุ่งตรงใส่บอสทันที แล้วดีดไปมารอบตัวบอส (ดู stepBladeDance)
+	-- ดาเมจบอสจากสกิล: 60% ตอนลง + โบนัสต่อครั้งที่เฉือน 16% ลดทีละ 0.6 เท่า (รวมไม่เกิน 40%) = BossDamage พอดี
 	transform(c, 5.0, 1.4, 1.5)
 	c.ball.piercing = true
-	c.ball.makiBossBonus = floor(c.sk.BossDamage * 0.4 + 0.5)
+	c.ball.polearmBossBonus = floor(c.sk.BossDamage * 0.16 + 0.5)
+	c.ball.bladeDance = { c = c, out = false, side = c.ball.x > 0 and -1 or 1, slashes = 0, bounces = 0, tx = 0, tz = 0, untilT = 0, struck = false }
+	aimBallToward(c.ball, BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z, 1.0)
 	ult(c, 0.6)
-	fx(c, "ring", c.ball.x, c.ball.z, { Radius = 8, Color = Color3.fromHex("A8746A") })
+	launch(c, "ring", { Radius = 8, Color = BURN })
+end
+-- the wheel turns off towards one side of the boss: at a block standing near him, or into the open next to him
+local function danceOut(e: any, ball: any, bd: any, toBlock: boolean, but: any)
+	local bx, bz = BOSS.X - e.arenaOrigin.X, BOSS.Z - e.arenaOrigin.Z
+	local best, bestD = nil, 24 * 24
+	if toBlock then
+		for _, b in e.blocks do
+			local d = (b.x - bx) ^ 2 + (b.z - bz) ^ 2
+			if not b.destroyed and b ~= but and (b.x - bx) * bd.side >= -2 and d < bestD then
+				best, bestD = b, d
+			end
+		end
+	end
+	bd.out = true
+	bd.untilT = e.clock:Now() + 0.55
+	bd.tx = best and best.x or bx + bd.side * (HALF.X + 6)
+	bd.tz = best and best.z or bz + HALF.Z + rng:NextNumber(1, 7)
+	bd.side = -bd.side -- the other side next time, so its way back leads across him
+	aimBallToward(ball, bd.tx, bd.tz, 1.0)
+end
+local function danceRing(e: any, ball: any, bd: any)
+	fx(bd.c, "ring", ball.x, ball.z, { Radius = 3.5, Color = BURN })
+end
+-- in at the boss, a slash, out to a flank, and in again, for as long as the form lasts
+local function stepBladeDance(e: any, ball: any, bd: any, now: number)
+	if ball.transformBehavior ~= "RicochetBladeDance" then
+		ball.bladeDance = nil
+		return
+	end
+	if ball.strike then
+		bd.struck = true -- the first blow is the flight every skill ends with
+		return
+	end
+	ball.steerAt = now + 0.2
+	local bx, bz = BOSS.X - e.arenaOrigin.X, BOSS.Z - e.arenaOrigin.Z
+	if bd.out then
+		if now >= bd.untilT or (ball.x - bd.tx) ^ 2 + (ball.z - bd.tz) ^ 2 <= 2.2 ^ 2 then
+			bd.out = false
+			danceRing(e, ball, bd)
+		else
+			aimBallToward(ball, bd.tx, bd.tz, 1.0)
+			return
+		end
+	end
+	local nx, nz = math.clamp(ball.x, bx - HALF.X, bx + HALF.X), math.clamp(ball.z, bz - HALF.Z, bz + HALF.Z)
+	if bd.struck or (ball.x - nx) ^ 2 + (ball.z - nz) ^ 2 <= ball.radius ^ 2 then
+		bd.struck = false
+		bd.slashes += 1
+		bd.bounces = 0
+		local s, z = bd.side, bz + HALF.Z + 1
+		fx(bd.c, "cut", bx - s * 9, z + 2.5, { To = world(bd.c, bx + s * 9, z - 1), Width = 1.7, Color = Color3.fromHex("E6E6EA") })
+		danceOut(e, ball, bd, bd.slashes % 2 == 0, nil) -- every other time by way of a block
+	else
+		aimBallToward(ball, bx, bz, 1.0)
+	end
 end
 
 ------------------------------------------------------------------ Phantom Brawlers: Star Cap Delinquent
@@ -1368,7 +1631,7 @@ end
 function cast.FrozenMoment(c)
 	-- หยุดเวลา 3 วิ: บอสและโปรเจกไทล์หยุด บอลทุกลูกทะลุบล็อก (99) และชนบอสได้ทุก 0.3 วิ + ต่อยบอส 6 หมัด
 	activateTimeStop(c, 3.0, "invert")
-	c.e.powers._jotaroStopUntil = max(c.e.powers._jotaroStopUntil or 0, untilT(c, 3.0))
+	c.e.powers._timeStopPierceUntil = max(c.e.powers._timeStopPierceUntil or 0, untilT(c, 3.0))
 	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
 	for i = 1, 6 do
 		later(c, i * 0.38, function()
@@ -1544,7 +1807,7 @@ function cast.RipplingWaterSlash(c)
 		hitCd = {},
 		c = c,
 	}
-	fx(c, "water", c.x0, c.z0, { Radius = 5.5, Color = Color3.fromHex("3FA9F5") })
+	launch(c, "water", { Radius = 5.5, Color = Color3.fromHex("3FA9F5") })
 end
 
 function cast.SunfireCircleDance(c)
@@ -1586,23 +1849,29 @@ function cast.LightningLineDash(c)
 	if dist <= 24 then
 		boss(c, 60 * c.pow)
 	end
-	c.ball.x, c.ball.z = ex, ez
-	local spd = max(c.ball.speed, 24)
-	c.ball.vx = (dx / dist) * spd * 0.35
-	c.ball.vz = abs(spd * 0.94)
+	c.ball.x, c.ball.z = ex, ez -- where his cutscene leaves him; from here he goes on at the boss
+	aimBallToward(c.ball, bx, bz, 1.0)
+	launch(c, "thunderdash", { To = world(c, bx, bz), Width = 3, Color = Color3.fromHex("FFE45C") })
 end
 
 function cast.SixfoldLightningDash(c)
 	-- E: พุ่งตรง 6 ครั้ง ห่างกัน 0.18 วิ ยาว 14 studs เล็งไปทางบล็อกหนาแน่นสุดในกรวย 60° ข้างหน้า
+	-- ลูกจริงเริ่มพุ่งตอนคัตซีนปล่อย (คัตซีนจบที่จุดเดิมของบอล) ครบแล้วค่อยพุ่งชนบอส
 	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z + HALF.Z + 1.5
+	local free: C = table.clone(c)
+	free.cast = 0 -- play time only
+	holdStrike(c, RELEASE + 6 * 0.18)
 	for i = 1, 6 do
-		later(c, (i - 1) * 0.18, function()
+		later(free, RELEASE + (i - 1) * 0.18, function()
 			local ball = c.ball
 			if not ball or not ball.part or not ball.part.Parent then
 				return
 			end
 			local ax, az = ball.x, ball.z
 			local toBossX, toBossZ = bx - ax, bz - az
+			if toBossX ^ 2 + toBossZ ^ 2 < 9 * 9 then -- already there: cross in front of him, to and fro
+				toBossX, toBossZ = i % 2 == 0 and 14 or -14, 5
+			end
 			local baseAngle = math.atan2(toBossZ, toBossX)
 			-- หาทิศทางที่มีบล็อกหนาแน่นสุดในกรวย 60° (±30°)
 			local bestAngle, bestCount = baseAngle, 0
@@ -1627,7 +1896,7 @@ function cast.SixfoldLightningDash(c)
 			end
 			local ex = clampArenaX(c.e, ax + math.cos(bestAngle) * 14, ball.radius + 1)
 			local ez = clampArenaZ(c.e, az + math.sin(bestAngle) * 14, ball.radius + 2, 4)
-			fx(c, "thunderdash", ax, az, { To = world(c, ex, ez), Width = 2.6, Color = Color3.fromHex("FFD23A") })
+			fx(c, "thunderdash", ax, az, { To = world(c, ex, ez), Width = 2.6, Launch = true, Color = Color3.fromHex("FFD23A") })
 			stripBlocks(c, ax, az, ex, ez, 1.4, 99)
 			-- ตรวจว่าเส้นทางผ่านบอสไหม
 			local segDx, segDz = ex - ax, ez - az
@@ -1654,7 +1923,7 @@ function cast.ThunderWyrmZigzag(c)
 		nextBossHit = 0,
 		c = c,
 	}
-	fx(c, "thunderdash", c.x0, c.z0, { To = world(c, c.x0, BOSS.Z - c.e.arenaOrigin.Z + HALF.Z), Width = 4.5, Color = Color3.fromHex("F29A1F") })
+	launch(c, "thunderdash", { To = world(c, along(c, 1)), Width = 4.5, Color = Color3.fromHex("F29A1F") })
 end
 
 ------------------------------------------------------------------ Orb Seekers: Proud Royal Prince
@@ -1701,15 +1970,20 @@ end
 function cast.CrescentMoonWave(c)
 	-- Q: คลื่นเสี้ยวจันทร์เส้นตรงจากบอลหาบอส กว้าง 5 (ครึ่งกว้าง 2.5) ดาเมจ 3 · บอส 65*pow
 	local bx, bz = along(c, 1.0)
-	fx(c, "crescent", c.x0, c.z0, { To = world(c, bx, bz), Width = 5, Color = Color3.fromHex("B01E2A") })
+	fx(c, "crescent", c.x0, c.z0, { To = world(c, bx, bz), Width = 5, Color = Color3.fromHex("56C8FF") })
 	stripBlocks(c, c.x0, c.z0, bx, bz, 2.5, 3)
 	boss(c, 65 * c.pow)
 end
 
 function cast.TripleBlinkDash(c)
 	-- E: บอลวาร์ปไปข้างหน้าตามทิศเดิม 3 ครั้ง ห่างกัน 0.25 วิ ครั้งละ 9 studs ทะลุบล็อกระหว่างทาง (ดาเมจ 3) ทิศไม่เปลี่ยน
+	-- "ข้างหน้า" = ขึ้นหาบอสเสมอ และเริ่มตอนคัตซีนปล่อย (คัตซีนจบที่จุดเดิมของบอล) ครบแล้วค่อยพุ่งชนบอส
+	local free: C = table.clone(c)
+	free.cast = 0 -- play time only
+	faceUp(c.ball)
+	holdStrike(c, RELEASE + 3 * 0.25)
 	for i = 1, 3 do
-		later(c, (i - 1) * 0.25, function()
+		later(free, RELEASE + (i - 1) * 0.25, function()
 			local ball = c.ball
 			if not ball or not ball.part or not ball.part.Parent then
 				return
@@ -1727,7 +2001,7 @@ function cast.TripleBlinkDash(c)
 			if abs(ex - bossX) < HALF.X + ball.radius and ez < bossZ + HALF.Z + ball.radius then
 				ez = bossZ + HALF.Z + ball.radius + 1.0
 			end
-			fx(c, "tripleBlink", ax, az, { To = world(c, ex, ez), Color = Color3.fromHex("E8E8EE") })
+			fx(c, "tripleBlink", ax, az, { To = world(c, ex, ez), Launch = true, Color = Color3.fromHex("E8E8EE") })
 			stripBlocks(c, ax, az, ex, ez, ball.radius + 0.8, 3)
 			ball.x, ball.z = ex, ez
 		end)
@@ -1737,7 +2011,7 @@ end
 function cast.BlackMoonEclipseSlash(c)
 	-- R: คลื่นจันทร์เสี้ยวดำแดงยักษ์ ผ่าถนนจากบอลถึงบอส กว้าง 9 (ครึ่งกว้าง 4.5) บล็อกในแนวแตกหมด (99) · บอสได้ BossDamage เต็ม
 	local bx, bz = along(c, 1.0)
-	fx(c, "crescent", c.x0, c.z0, { To = world(c, bx, bz), Width = 9, Giant = true, Color = Color3.fromHex("1A0A0C") })
+	fx(c, "crescent", c.x0, c.z0, { To = world(c, bx, bz), Width = 9, Giant = true, Color = Color3.fromHex("1B2A6B") })
 	stripBlocks(c, c.x0, c.z0, bx, bz, 4.5, 99)
 	ult(c)
 end
@@ -1793,7 +2067,7 @@ function cast.ArmorBreakingBlackBlade(c)
 	-- Q: แปลงบอลเป็นดาบดำ 5 วิ ทำลาย Armored ทันที · ดาเมจต่อโล่รูน Verdan x2 · ดาเมจทั่วไป x1.2
 	transform(c, 5, 1.15, 1.2)
 	c.ball.antiMagicUntil = untilT(c, 5)
-	fx(c, "antimagic", c.x0, c.z0, { Radius = 6, Color = Color3.fromHex("8E1B1B") })
+	launch(c, "antimagic", { Radius = 6, Color = Color3.fromHex("8E1B1B") })
 end
 
 function cast.ReturnStrikeBlackBlade(c)
@@ -1820,6 +2094,8 @@ end
 function cast.ToweringTornado(c)
 	-- Q: บอลโค้งเป็นวงรอบจุด 8 studs ข้างหน้า 1 รอบ (1.2 วิ) ชนบล็อกรอบวง แล้วเหวี่ยงขึ้นหาบอสเร็ว x1.4
 	local ball = c.ball
+	faceUp(ball)
+	holdStrike(c, 1.2) -- once round first, then the loop throws it at the boss
 	local mag = sqrt(ball.vx * ball.vx + ball.vz * ball.vz)
 	local dx, dz = 0, -1
 	if mag > 0.01 then
@@ -1854,7 +2130,7 @@ end
 function cast.GaleArrowDive(c)
 	-- R: ยิงธนูลมเส้นตรงจากบอลหาบอส กว้าง 4 (ครึ่งกว้าง 2) ทะลุบล็อก · บอลตามไป 4 วิ ทะลุบล็อก เร็ว x1.5 · บอสได้ BossDamage เต็ม
 	local bx, bz = along(c, 1.0)
-	fx(c, "windarrow", c.x0, c.z0, { To = world(c, bx, bz), Width = 4, Color = Color3.fromHex("7FBF8A") })
+	launch(c, "windarrow", { To = world(c, bx, bz), Width = 4, Color = Color3.fromHex("7FBF8A") }) -- the ball rides behind it
 	stripBlocks(c, c.x0, c.z0, bx, bz, 2.0, 3)
 	ult(c)
 	if c.e.running then
@@ -1959,6 +2235,7 @@ local function copyCast(c: any, pool: { any }, wait: number, after: (() -> ())?)
 			return
 		end
 		-- a team raid has no scenes for Q and E, whoever casts them
+		ball.strikeHold = nil -- the copy is here; it may set a hold of its own
 		local ax, az = HeroPowers.Aim(c.e)
 		local ok, err = pcall(cast[sk.Id], {
 			e = c.e, pl = c.pl, sk = sk, color = sk.Color, x = ax, z = az, x0 = ball.x, z0 = ball.z,
@@ -1978,8 +2255,7 @@ function cast.MimicCopy(c)
 	-- the strike waits for the copy, just as it follows every other technique
 	c.ball.strikeHold = c.e.clock:Now() + max(0, COPY_WINDUP - c.e.clock.frozen) + 0.05
 	copyCast(c, (copyPools()), COPY_WINDUP, function()
-		HeroPowers.EndStrike(c.ball)
-		c.ball.strikeHold = nil
+		c.ball.strike = nil -- not EndStrike: the copy may have set a hold or a way point for this flight
 		HeroPowers.BeginStrike(c.e, c.ball, c.pl, c.sk, c.color)
 	end)
 end
@@ -2164,6 +2440,11 @@ function HeroPowers.BeginStrike(e: any, ball: any, player: Player, skill: any, c
 		damage = 40 * (skill.Power or 1),
 		from = max(e.clock:Now(), ball.strikeHold or 0),
 	}
+	local via = ball.strikeVia
+	ball.strikeVia = nil
+	if via and e.clock:Now() - via.at < 0.1 then -- set by this very cast, see flyVia
+		ball.strike.via = via
+	end
 	if ball.transformUntil and ball.transformUntil > 0 then
 		ball.transformUntil += 1 -- the flight does not eat into a lasting form
 	end
@@ -2172,7 +2453,7 @@ function HeroPowers.BeginStrike(e: any, ball: any, player: Player, skill: any, c
 end
 
 function HeroPowers.EndStrike(ball: any)
-	ball.strike = nil
+	ball.strike, ball.strikeVia, ball.strikeHold = nil, nil, nil
 	if ball.part then
 		ball.part:SetAttribute("Strike", nil)
 	end
@@ -2189,13 +2470,21 @@ function HeroPowers.StepStrike(e: any, ball: any, now: number, dt: number): bool
 	end
 	if not s.launched then
 		s.launched = true
-		emit(e, "SkillLaunch", { BallId = ball.id, Color = s.color, Position = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y, e.arenaOrigin.Z + ball.z), To = BOSS })
+		emit(e, "SkillLaunch", { BallId = ball.id, Color = s.color, Position = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y, e.arenaOrigin.Z + ball.z), To = s.via and Vector3.new(e.arenaOrigin.X + s.via.x, BOSS.Y, e.arenaOrigin.Z + s.via.z) or BOSS })
 	end
 	local bx, bz = BOSS.X - e.arenaOrigin.X, BOSS.Z - e.arenaOrigin.Z
 	local dist = STRIKE_SPEED * dt
 	local n = max(1, math.ceil(dist / 1.3))
 	for _ = 1, n do
-		local dx, dz = bx - ball.x, bz - ball.z
+		local via = s.via
+		if via and (via.x - ball.x) ^ 2 + (via.z - ball.z) ^ 2 <= 1.5 ^ 2 then
+			s.via = nil
+			if via.arrive then
+				via.arrive()
+			end
+			via = nil
+		end
+		local dx, dz = (via and via.x or bx) - ball.x, (via and via.z or bz) - ball.z
 		local d = max(0.01, sqrt(dx * dx + dz * dz))
 		ball.vx, ball.vz = dx / d * STRIKE_SPEED, dz / d * STRIKE_SPEED
 		ball.x += dx / d * dist / n
@@ -2221,7 +2510,7 @@ function HeroPowers.StepStrike(e: any, ball: any, now: number, dt: number): bool
 			ball.steerAt, ball.lastBossHitAt = now + 0.4, now
 			local at = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y + 5, e.arenaOrigin.Z + bz + HALF.Z)
 			emit(e, "SkillStrike", { BallId = ball.id, Color = s.color, Position = at })
-			e.callbacks.onBossDamaged(floor(s.damage * max(1, ball.transformDamageMult or 1) + 0.5), s.player, at)
+			e.callbacks.onBossDamaged(floor(s.damage * max(1, ball.transformDamageMult or 1) * fusionMult(e) + 0.5), s.player, at)
 			return true
 		end
 	end
@@ -2233,13 +2522,33 @@ local function active(e: any, key: string, player: Player?): any
 	return s and e.clock:Now() < s.untilT and s or nil
 end
 
--- ตรวจว่าบอลของผู้ร่ายอยู่ในวง Piercing Zone (SpottedSurgeon E) หรือไม่
-function HeroPowers.InRoom(e: any, ball: any): boolean
-	local r = active(e, "piercezone", ball.owner)
-	if not r then
-		return false
+-- คืนข้อมูลโดมผ่าตัดที่ครอบจุดของบอลอยู่ (ทำงานให้บอลของทุกคนในทีม!)
+function HeroPowers.GetSurgeonDome(e: any, ball: any): any?
+	if not e or not e.powers or not e.clock then
+		return nil
 	end
-	return (ball.x - r.x) ^ 2 + (ball.z - r.z) ^ 2 <= r.r * r.r
+	local now = e.clock:Now()
+	for k, s in pairs(e.powers) do
+		if type(k) == "string" and string.sub(k, 1, 10) == "piercezone" and type(s) == "table" and now < (s.untilT or 0) then
+			if (ball.x - s.x) ^ 2 + (ball.z - s.z) ^ 2 <= s.r * s.r then
+				return s
+			end
+		end
+	end
+	return nil
+end
+
+-- ตรวจว่าบอลอยู่ในโดมผ่าตัดของ SpottedSurgeon (E/R) หรือไม่ (รองรับทั้งทีม)
+function HeroPowers.InRoom(e: any, ball: any): boolean
+	return HeroPowers.GetSurgeonDome(e, ball) ~= nil
+end
+
+-- ตัวคูณดาเมจที่บอสได้รับจากดีบัฟสกิล (SpottedSurgeon R: เครื่องหมายผ่าตัด +20% นาน 6 วิ)
+function HeroPowers.GetBossVulnMult(e: any): number
+	if e and e.powers and e.powers._surgicalMarkUntil and e.clock and e.clock:Now() < e.powers._surgicalMarkUntil then
+		return 1.20
+	end
+	return 1.0
 end
 
 -- ตรวจการสะท้อนการโจมตีของบอสด้วยดาบล่าปีศาจ (Shouting Anti-Magic Boy E) รัศมี 8 จากบอลหลัก
@@ -2344,6 +2653,9 @@ function HeroPowers.Step(e: any, now: number, dt: number)
 			local d = max(0.1, sqrt(dx * dx + dz * dz))
 			ball.vx += dx / d * 60 * dt
 			ball.vz += dz / d * 60 * dt
+		end
+		if ball.bladeDance then -- PolearmFighter R
+			stepBladeDance(e, ball, ball.bladeDance, now)
 		end
 		-- คลื่นน้ำ CheckeredBlade Q: บิดทิศบอลซ้ายขวาสลับกันทุก 0.25 วิ และเฉี่ยวบล็อกรัศมี +2.0
 		local wp = ball.wavePath
@@ -2501,11 +2813,9 @@ function HeroPowers.Step(e: any, now: number, dt: number)
 		end
 		-- ติดตามเป้าต่อเนื่อง (SpinningCaptain R ทุก 0.6 วิ / SilverAssassin R ทุก 0.35 วิ)
 		if ball.homingUntil and now < ball.homingUntil then
-			if now >= (ball.homingNext or 0) then
+			if now >= (ball.homingNext or 0) and not ball.strike then -- the opening flight at the boss comes first
 				ball.homingNext = now + (ball.homingInterval or 0.6)
-				local nb = nearestBlock(e, ball.x, ball.z)
-				local tx = nb and nb.x or (BOSS.X - e.arenaOrigin.X)
-				local tz = nb and nb.z or (BOSS.Z - e.arenaOrigin.Z + 5)
+				local tx, tz = nextTarget(e, ball.x, ball.z)
 				aimBallToward(ball, tx, tz, 1.0)
 				if ball.homingFx then
 					local col = ball.homingColor or Color3.new(1, 1, 1)
@@ -2632,6 +2942,33 @@ function HeroPowers.Step(e: any, now: number, dt: number)
 			end
 		end
 	end
+	-- SpottedSurgeon E/R โดมครอบบอส: บอลที่อยู่ในโดมเด้งกลับเข้าหาบอสรัว ๆ สูงสุด 4 ครั้งต่อรอบการเข้าโดม
+	if e.balls then
+		local bx, bz = BOSS.X - e.arenaOrigin.X, BOSS.Z - e.arenaOrigin.Z
+		for _, ball in ipairs(e.balls) do
+			if ball.part and ball.part.Parent and not ball.strike then
+				local dome = HeroPowers.GetSurgeonDome(e, ball)
+				if dome and dome.pinball then
+					local dx, dz = ball.x - dome.x, ball.z - dome.z
+					local dist = sqrt(dx * dx + dz * dz)
+					if dist >= dome.r * 0.72 and ball.vz > 0 and (ball._domeBounces or 0) < 4 and now >= (ball._domeBounceAt or 0) then
+						ball._domeBounces = (ball._domeBounces or 0) + 1
+						ball._domeBounceAt = now + 0.22
+						local flankX = bx + ((ball._domeBounces % 2 == 0) and 4.5 or -4.5)
+						aimBallToward(ball, flankX, bz + 2, 1.0)
+						emit(e, "Power", {
+							Kind = "ring",
+							Color = Color3.fromHex("C9BAF5"),
+							Position = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y + 2, e.arenaOrigin.Z + ball.z),
+							Radius = 4.0,
+						})
+					end
+				elseif ball._domeBounces and ball._domeBounces > 0 then
+					ball._domeBounces = 0
+				end
+			end
+		end
+	end
 	for _, b in e.blocks do -- shoved blocks slide back to where they stood
 		if b.shovedAt and not b.destroyed and now > b.shovedAt + 0.5 then
 			local dx, dz = b.homeX - b.x, b.homeZ - b.z
@@ -2684,6 +3021,7 @@ function HeroPowers.BlockHit(e: any, ball: any, block: any)
 			circle(d.c, x, z, 5, 2)
 		end)
 	end
+	-- (SpottedSurgeon E/R: เกจฮีลและโบนัสในโดมถูกคำนวณใน BreakoutEngine)
 	-- กรงเล็บ SilverAssassin Q: ฉีกบล็อกข้างเคียง 4 ทิศ ดาเมจ 1 ต่อก้อน
 	local kl = not ball.isClone and not e._clawSpread and active(e, "assassinclaw", ball.owner)
 	if kl then
@@ -2704,23 +3042,16 @@ function HeroPowers.BlockHit(e: any, ball: any, block: any)
 		end
 		e._clawSpread = false
 	end
-	-- PolearmFighter R (RicochetBladeDance): ชนบล็อกแล้วดีดไปหาบล็อกใกล้สุดถัดไป (มีคูลดาวน์สั้นๆ กันวนติดมุม)
-	if ball.transformBehavior == "RicochetBladeDance" and (ball.transformUntil or 0) > e.clock:Now() then
-		local now = e.clock:Now()
-		if now >= (ball._makiNextRedirect or 0) then
-			ball._makiNextRedirect = now + 0.18
-			local best, bestD = nil, math.huge
-			for _, b in e.blocks do
-				if not b.destroyed and b ~= block then
-					local d = (b.x - ball.x) ^ 2 + (b.z - ball.z) ^ 2
-					if d < bestD then
-						best, bestD = b, d
-					end
-				end
-			end
-			if best then
-				aimBallToward(ball, best.x, best.z, 1.0)
-			end
+	-- PolearmFighter R (RicochetBladeDance): ระหว่างเฉือนบอสแต่ละครั้ง บล็อกแรกที่ชนดีดไปบล็อกข้างบอส บล็อกถัดไปดีดกลับเข้าบอสเสมอ
+	local bd = ball.bladeDance
+	if bd and not ball.strike and e.clock:Now() >= (bd.nextTurn or 0) then
+		bd.nextTurn = e.clock:Now() + 0.18
+		bd.bounces += 1
+		danceRing(e, ball, bd)
+		if bd.bounces == 1 then
+			danceOut(e, ball, bd, true, block)
+		else
+			bd.out = false -- see stepBladeDance: straight back in
 		end
 	end
 end
@@ -2774,16 +3105,18 @@ end
 
 -- หลังบอลชนผนัง (SpinningCaptain E เลี้ยวหาบล็อกใกล้สุด, SilverAssassin E เด้งมุมคม)
 function HeroPowers.WallBounce(e: any, ball: any)
-	if (ball.transformBehavior == "SpinningSlash" or ball.transformBehavior == "RicochetBladeDance") and (ball.transformUntil or 0) > e.clock:Now() then
-		local nb = nearestBlock(e, ball.x, ball.z)
-		if nb then
-			aimBallToward(ball, nb.x, nb.z, 1.0)
-			emit(e, "Power", {
-				Kind = "ring", Color = ball.transformColor or Color3.fromHex("DDE3E8"),
-				Position = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y, e.arenaOrigin.Z + ball.z),
-				Radius = 3.5,
-			})
-		end
+	local bd = ball.bladeDance
+	if bd then
+		bd.out = false -- off the rail and straight back into the boss
+		danceRing(e, ball, bd)
+	elseif ball.transformBehavior == "SpinningSlash" and (ball.transformUntil or 0) > e.clock:Now() then
+		local tx, tz = nextTarget(e, ball.x, ball.z)
+		aimBallToward(ball, tx, tz, 1.0)
+		emit(e, "Power", {
+			Kind = "ring", Color = ball.transformColor or Color3.fromHex("DDE3E8"),
+			Position = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y, e.arenaOrigin.Z + ball.z),
+			Radius = 3.5,
+		})
 	end
 	if not ball.isClone and active(e, "lightningReflex", ball.owner) then
 		sharpenAngle(ball)

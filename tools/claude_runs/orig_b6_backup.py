@@ -1,0 +1,7 @@
+"""orig_b6_backup.py - copies the untouched kit parts of the batch 6 heroes into their own backup folder (only if it does not exist) and lists them"""
+import os,sys
+R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')); sys.path.insert(0,R+'/tools/studiomcp'); import mcp_helper
+m=mcp_helper.MCP(); m.init()
+print(mcp_helper.text_of(m.tool("execute_luau",{"datamodel_type":"Edit","code":'''local S,Kit=game.ServerStorage,game.ReplicatedStorage.Kit local N="Backup_2026-12-25_OriginalityBatch6" local o={} for _,c in S:GetChildren() do o[#o+1]=c.Name.." "..#c:GetChildren() end
+local F=S:FindFirstChild(N) if not F then F=Instance.new("Folder") F.Name=N for _,h in {"ShadowSovereign","ShadowSummoner","PolearmFighter","WindProdigy","SnowMaiden","GoldenDancer"} do for _,p in Kit:GetChildren() do if p.Name:sub(1,#h+1)==h.."_" then p:Clone().Parent=F end end end F.Parent=S end
+for _,p in F:GetChildren() do local s={p.Name,p.ClassName,tostring(p.Size),p.Color:ToHex(),p.Material.Name,"C="..tostring(p:GetAttribute("C")),p.Reflectance} if p:IsA("MeshPart") then s[#s+1]=p.MeshId s[#s+1]=p.TextureID elseif p:IsA("UnionOperation") then s[#s+1]="usePart "..tostring(p.UsePartColor).." tris "..p.TriangleCount end for _,d in p:GetChildren() do s[#s+1]=d.ClassName..":"..d.Name end for i,v in s do s[i]=tostring(v) end o[#o+1]=table.concat(s," | ") end return table.concat(o,"\\n")'''}))); m.close()

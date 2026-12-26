@@ -1,0 +1,54 @@
+# PolearmFighter Q/R Rework + Global Skill Delivery & Boss-Hit Timing Audit
+
+Boss playtested and gave critical, direct gameplay & visual feedback that must be fixed thoroughly:
+1. **PolearmFighter R (`RicochetBladeDance`) — Currently bouncing BACKWARDS and barely hitting!**
+   - **Cutscene bug (`src/Client/AnimeScenesPolearmFighter.luau` ~line 1054):**
+     `local way = { AT, V(-24, FLOOR + 1.9, 7), V(23, FLOOR + 1.9, -3), V(-15, FLOOR + 1.9, 19), HOME }`
+     The boss is at `Z = -34`! Those waypoints shoot the blade-orb BACKWARDS (`Z = +7, -3, +19`) toward the player instead of slamming into the boss!
+   - **Fix Cutscene R Shot 5:**
+     After the crossed X-slash launches the blade-orb at `AT`, fire it **STRAIGHT UP THE STREET INTO THE BOSS** (`Z = -34`), and have it **ricochet furiously back-and-forth around and through the boss** (e.g. `AT -> Boss front-center (0, y, -29) -> Boss right flank (11, y, -32) -> Boss left flank (-11, y, -31) -> Boss center slam (0, y, -33) -> Boss upper-right (9, y, -25) -> smooth return to top-down view`) with blazing ink slash arcs, steel sparks, and impact hoops right on the boss!
+   - **Gameplay bug (`src/Shared/HeroPowers.luau` `cast.RicochetBladeDance` & `HeroPowers.BlockHit` ~line 2707):**
+     - On R activation, `cast.RicochetBladeDance` never aimed the ball toward the boss! If the ball was moving downward (`vz > 0`), it kept going backwards away from the boss!
+     - On block hit, it only redirected to `nearestBlock` (often behind or far from the boss), never toward the boss!
+   - **Fix Gameplay R (`RicochetBladeDance`):**
+     - Immediately upon activation, launch/snap the ball STRAIGHT TOWARD THE BOSS (`aimBallToward(c.ball, bx, bz, 1.0)` with guaranteed strong upward velocity toward boss!).
+     - During the 5s `RicochetBladeDance` duration:
+       - Make the ball **ricochet aggressively around the boss**! When it hits the boss (or top wall near the boss), instead of flying all the way back down to the paddle, have it ricochet sharply to a flank/nearby block near the boss (or bounce horizontally/diagonally around the boss zone `Z = -18..-34` for 2–3 rapid ricochets before returning naturally, or alternate: hit boss → bounce to nearby block / flank → snap right back into the boss!).
+       - When it hits a block during `RicochetBladeDance`: alternate between snapping directly at the **Boss** (every other bounce or whenever a block isn't right next to the boss) and snapping to the nearest block near the boss, so the blade-orb genuinely shreds both blocks AND repeatedly slashes the boss reliably!
+       - Make sure `BreakoutEngine` boss hit cooldown during `RicochetBladeDance` allows crisp multi-hits (e.g. `0.35s`–`0.45s` during R) while keeping total damage balanced around `BossDamage` (do NOT make it infinitely 1-shot, keep `makiBossBonus` decaying properly so total damage feels strong and consistent!).
+
+2. **PolearmFighter Q (`ThreeSectionStaff` — Baseball Swing) & Global Skill Launch-Timing Audit:**
+   - Boss's exact feedback:
+     *"สกิล Q ในการตีเบสบอลให้ลูก มันไปถึงตัวบอสก่อนแล้วค่อยพุ่ง มันมีหลาย ๆ ตัวเลยที่ควรจะเป็นอย่างงั้น กลายเป็นมันพุ่งไปพร้อมกัน เลยทำให้ไม่เห็นสกิลที่พุ่งไปใส่บอส"*
+   - **Why this happens right now:**
+     In `BreakoutEngine.luau` (`TriggerUltimate` / `LandSkill`, ~line 1096), `LandSkill` runs at `HitAt` (`1.2s` for Q) WHILE the cutscene is STILL frozen until `CastTime` (`1.6s`)!
+     For **PolearmFighter Q**:
+     - At `1.2s`, `cast.ThreeSectionStaff` spawns `fx("gale", ball → target)` AND aims the real ball WHILE the cutscene camera is still zoomed on PolearmFighter's batting follow-through (`1.2s–1.6s`) AND the cutscene is playing its own flying decoy orb at the same time — so the in-play `gale` effect + real ball fire simultaneously with / hidden behind the cutscene, and players never clearly see the baseball shot blast across the street into the target/boss!
+     - **Fix PolearmFighter Q:**
+       1. In `AnimeScenesPolearmFighter.luau` Q Shot 4 (`hit` to `Cast`), ensure the camera tracks/opens up cleanly down the street so you clearly see the struck home-run orb rocket ALL THE WAY down the lane into the target/boss with crisp shock-cones and impact burst AT the target/boss before handing back to top-down arena view!
+       2. In `HeroPowers.luau` `cast.ThreeSectionStaff`: aim toward the densest cluster OR boss (`bx, bz`) if cluster is behind the ball (never bat the ball BACKWARDS toward the player!). And ensure the in-play ball launch / `gale` VFX happens cleanly right as the cutscene releases (not hidden underneath the frozen cutscene freeze window!).
+   - **Global Audit of Launch / Projectile / Dash / Homing Skills Across All 36 Heroes:**
+     Audit `src/Shared/HeroPowers.luau` + `src/Server/BreakoutEngine.luau` + `src/Shared/Roster.luau` for ALL skills where:
+     a) A ball-transform / dash / homing launch (`aimBallToward`, `BeginStrike`, `transform`, `piercing`, etc.) fires during `HitAt` while `CastTime - HitAt` is still long (0.4s–1.2s), causing the in-play `fx` (`beam`, `gale`, `cut`, `slash`, `bolt`, `strike`) to fire simultaneously behind/under the cutscene so the player misses seeing the shot travel to the boss!
+     b) A skill aims the ball backwards (`vz > 0`) when the target cluster or nearest block is behind the ball (e.g. `ThreeSectionStaff`, `RicochetBladeDance`, `LightningStrike`, `ThunderSprint`, `WireGrapple`, `RockHammer`, etc.).
+     - Fix cleanly without breaking existing approved cutscene timings or R frame alignment:
+       - Ensure in-play ball movement/dash VFX that belong AFTER the cutscene release cleanly when the freeze ends (or add a small clean `afterUnfreeze` / `e.clock:After(0.02, ...)` in match-time — remember `e.clock:After(dt, fn)` WITHOUT `castId` automatically fires right after the cutscene unfreezes in match time!! Look at `TeamFusion.luau:233` — `e.clock:After(delay, fn)` without `castId` ALREADY runs in match time right when the cutscene unfreezes!!).
+       - Check which skills in `HeroPowers.luau` spawn projectile/dash/beam VFX at `HitAt` during freeze vs match-time:
+         - Skills whose cutscene ALREADY renders the visual strike during `HitAt..Cast` should keep damage landing cleanly at `HitAt`, while **in-play ball launches / post-cutscene dashes / arena-wide travelling shots** (`ThreeSectionStaff`, `RicochetBladeDance`, and any other transform/dash/homing Q/E/R whose travel VFX was being eaten by the freeze window) should trigger their travelling launch VFX & forward aim right as the arena unfreezes (match time `0.02s`), AND guarantee upward/boss-directed aim instead of firing backwards!
+       - Document EVERY hero/skill touched in your audit table so Boss can see exact before/after behavior!
+
+## Hard Rules
+- Work in Roblox Studio via `Roblox_Studio` MCP (place "ทดสอบ", placeId 135855008121793). Studio is the source of truth.
+- Mirror EVERY modified script in Studio to `src/` byte-for-byte.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER add `Enum.Material.Neon`.
+- Use ONLY original hero names from `docs/ROSTER.md`.
+- Do NOT publish, do NOT git commit or push.
+
+## Playtest & Verification
+1. Playtest **PolearmFighter** Q, E, and R in Studio (in-match solo vs Yomigura):
+   - Verify Q baseball swing visibly hits the orb straight down the lane into blocks/boss, and the real ball continues cleanly forward (NEVER backwards) with clear visible launch VFX!
+   - Verify R (`RicochetBladeDance`) cutscene fires the blade-orb STRAIGHT INTO THE BOSS and ricochets rapidly around the boss (NOT backwards to Z=+7/+19!), AND verify in-play R launches straight into the boss and bounces repeatedly around the boss dealing reliable boss damage!
+   - Capture Q & R keyframe sheets to `tools/claude_runs/frames_SkillDeliveryFix_r1/`.
+2. Spot-test at least 4–5 other launch/dash heroes touched by the timing audit (e.g., `SpikyAngler`, `SpinningCaptain`, `SilverAssassin`, `SleepyThunder`, `OrangeReaper`) confirming Q/E/R have 0 errors and visible forward launches!
+3. Confirm `get_console_output` has 0 new script errors, 0 leftover parts, 0 new Neon, and `Studio == src` byte-for-byte.
+4. Call `save_place` (NO publish, NO commit/push) and append summary line to `tools/claude_runs/progress.md`.

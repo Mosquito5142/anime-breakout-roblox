@@ -15,13 +15,33 @@ local PLAIN: { [string]: Color3 } = { Blue = Color3.fromHex("2F8CFF"), Red = Col
 -- extra meshes per style: { kit name, scale, transparency, spin (x, y, z), tilt, whitened }
 local GIMMICK: { [string]: { any } } = {
 	SpiralOrb = { { "FX_Swirl", 0.62, 0.35, V(3, 11, 2), V(0, 0, 0), 0.6 }, { "FX_Swirl", 0.75, 0.6, V(-2, -8, 1), V(1, 0, 0), 0 }, { "FX_Ring", 0.95, 0.35, V(0, 6, 0), V(0.5, 0, 0.3), 0.3 } },
+	-- Common
 	CrimsonFireball = { { "FX_Flame", 0.62, 0.25, V(0, 3, 0), V(0, 0, 0), 0 }, { "FX_Flame", 0.46, 0.1, V(0, -4, 0), V(0, 1, 0), 0.45 } },
+	GaleBreezeOrb = { { "FX_Swirl", 0.72, 0.3, V(0, 12, 0), V(0.3, 0, 0), 0.5 }, { "FX_Ring", 0.95, 0.45, V(0, -9, 0), V(-0.6, 0, 0.4), 0.2 } },
+	IronGuardOrb = { { "FX_Ring", 0.92, 0.15, V(0, 4, 0), V(0.2, 0, 0.2), 0.35 }, { "FX_Ring", 0.92, 0.25, V(0, -4, 0), V(1.3, 0, -0.2), 0.1 } },
+	AquaFlowOrb = { { "FX_Swirl", 0.68, 0.28, V(2, 9, -2), V(0.2, 0, 0), 0.55 }, { "FX_Shock", 0.85, 0.45, V(0, -6, 0), V(0.8, 0, 0.3), 0.25 } },
+	-- Rare
 	ThunderSparkOrb = { { "FX_Star", 0.75, 0.35, V(0, 14, 0), V(pi / 2, 0, 0), 0.6 }, { "FX_Swirl", 0.6, 0.6, V(9, 5, 7), V(0, 0, 0), 0.4 } },
+	EmeraldPulseOrb = { { "FX_Ring", 1.0, 0.25, V(0, 7, 0), V(0.6, 0, 0.5), 0.45 }, { "FX_Star", 0.68, 0.3, V(0, -10, 0), V(pi / 2, 0, 0), 0.3 } },
+	MagmaCoreOrb = { { "FX_Flame", 0.7, 0.2, V(0, 4, 0), V(0, 0, 0), 0.1 }, { "FX_Shock", 0.92, 0.35, V(0, -5, 0), V(0.4, 0, 0.2), 0.5 } },
+	FrostShardOrb = { { "FX_Star", 0.85, 0.22, V(0, 8, 0), V(pi / 2, 0, 0), 0.65 }, { "FX_Star", 0.72, 0.32, V(0, -8, 0), V(0.2, 0, 0.5), 0.3 } },
+	-- Epic
 	VoidSpiralStar = {
 		{ "FX_Slash", 0.95, 0.1, V(0, 12, 0), V(1.05, 0, 0), 0.5, 1.0 }, { "FX_Slash", 0.95, 0.1, V(0, 12, 0), V(1.05, pi / 2, 0), 0.5, 1.0 },
 		{ "FX_Slash", 0.95, 0.1, V(0, 12, 0), V(1.05, pi, 0), 0.5, 1.0 }, { "FX_Slash", 0.95, 0.1, V(0, 12, 0), V(1.05, -pi / 2, 0), 0.5, 1.0 },
 	},
+	SolarFlareOrb = { { "FX_Flame", 0.78, 0.18, V(0, 6, 0), V(0, 0, 0), 0.2 }, { "FX_Ring", 1.12, 0.2, V(0, -8, 0), V(0.9, 0, 0.4), 0.55 }, { "FX_Star", 0.72, 0.25, V(0, 11, 0), V(pi / 2, 0, 0), 0.7 } },
+	PlasmaVoltOrb = { { "FX_Swirl", 0.78, 0.25, V(8, 14, 4), V(0, 0, 0), 0.5 }, { "FX_Ring", 1.05, 0.25, V(0, -12, 0), V(1.1, 0, 0.6), 0.35 }, { "FX_Star", 0.7, 0.3, V(0, 16, 0), V(pi / 2, 0, 0), 0.7 } },
+	ShadowVortexOrb = { { "FX_Swirl", 0.85, 0.2, V(-4, 13, 3), V(0.4, 0, 0), 0.15 }, { "FX_Slash", 0.95, 0.15, V(0, -11, 0), V(0.8, 0, 0), 0.4, 0.9 }, { "FX_Slash", 0.95, 0.15, V(0, -11, 0), V(0.8, pi, 0), 0.4, 0.9 } },
+	-- Legendary
+	DragonEmberOrb = { { "FX_Flame", 0.85, 0.15, V(0, 5, 0), V(0, 0, 0), 0.15 }, { "FX_Slash", 1.02, 0.12, V(0, 10, 0), V(0.9, 0, 0), 0.5, 0.95 }, { "FX_Slash", 1.02, 0.12, V(0, 10, 0), V(0.9, pi, 0), 0.5, 0.95 }, { "FX_Ring", 1.15, 0.22, V(0, -6, 0), V(0.5, 0, -0.5), 0.4 } },
+	TempestCrownOrb = { { "FX_Tornado", 0.65, 0.32, V(0, 15, 0), V(0.15, 0, 0), 0.4 }, { "FX_Ring", 1.15, 0.18, V(0, -9, 0), V(0.8, 0, 0.4), 0.55 }, { "FX_Ring", 1.0, 0.24, V(0, 11, 0), V(-0.9, 0, 0.3), 0.2 } },
+	StarlightAegisOrb = { { "FX_Ring", 1.12, 0.14, V(0, 5, 0), V(1.0, 0, 0.2), 0.5 }, { "FX_Ring", 1.22, 0.22, V(0, -4, 0), V(-0.8, 0, 0.9), 0.25 }, { "FX_Star", 0.9, 0.18, V(0, 12, 0), V(pi / 2, 0, 0), 0.75 } },
+	-- Mythic
 	GoldenSpiritOrb = { { "FX_Ring", 1.0, 0.1, V(0, 2, 0), V(1.1, 0, 0), 0.4 }, { "FX_Ring", 1.18, 0.25, V(0, -1.6, 0), V(-0.9, 0, 0.7), 0.1 }, { "FX_Swirl", 0.6, 0.45, V(2, 5, 1), V(0, 0, 0), 0.7 } },
+	EclipseNovaOrb = { { "FX_Ring", 1.12, 0.1, V(0, 8, 0), V(1.1, 0, 0.3), 0.3 }, { "FX_Slash", 1.08, 0.1, V(0, -13, 0), V(1.0, 0, 0), 0.5, 1.05 }, { "FX_Slash", 1.08, 0.1, V(0, -13, 0), V(1.0, 2 * pi / 3, 0), 0.5, 1.05 }, { "FX_Slash", 1.08, 0.1, V(0, -13, 0), V(1.0, 4 * pi / 3, 0), 0.5, 1.05 } },
+	-- Prism
+	PrismaticInfinityOrb = { { "FX_Ring", 1.08, 0.1, V(0, 6, 0), V(1.05, 0, 0.2), 0.5 }, { "FX_Ring", 1.24, 0.16, V(0, -5, 0), V(-0.95, 0, 0.8), 0.25 }, { "FX_Star", 0.88, 0.18, V(0, 13, 0), V(pi / 2, 0, 0), 0.7 }, { "FX_Swirl", 0.72, 0.35, V(4, 10, 3), V(0, 0, 0), 0.55 } },
 }
 
 function StyleOrb.new(styleId: string, small: boolean?)
@@ -75,7 +95,16 @@ function StyleOrb:Set(pos: Vector3, d: number)
 		self.motes.Speed = NumberRange.new(d * 1.1, d * 2.4)
 		self.light.Range = 6 + d * 6
 	end
-	if self.id == "ThunderSparkOrb" and t > self.zap then
+	if self.id == "PrismaticInfinityOrb" then
+		local rc = Color3.fromHSV((t * 0.28) % 1, 0.65, 1)
+		self.glow.Color = rc
+		self.halo.Color = rc
+		self.light.Color = rc
+		for i, e in self.extras do
+			e.p.Color = Color3.fromHSV(((t * 0.28) + i * 0.18) % 1, 0.55, 1)
+		end
+	end
+	if (self.id == "ThunderSparkOrb" or self.id == "PlasmaVoltOrb") and t > self.zap then
 		self.zap = t + (self.small and 0.35 or 0.09)
 		local r = FX.Rng
 		local dir = V(r:NextNumber(-1, 1), r:NextNumber(-1, 1), r:NextNumber(-1, 1))

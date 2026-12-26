@@ -4,10 +4,12 @@
 --   whose technique plays next, and how long the chain is (shown during cutscenes too)
 --   a small portrait in the corner whenever somebody uses Q or E
 --   the call to press F too, while a fusion is open for joining
+--   the question of a wish (WishBeam), for whoever plays alone too
 --   the table of who did what, on the end screen
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Fusion = require(Shared:WaitForChild("Fusion"))
@@ -234,6 +236,74 @@ local function showCall(p: any)
 	end
 end
 
+------------------------------------------------------------------ what shall it be?
+-- Never in the way: no answer is an answer too (energy, see FusionSpecials), and play goes on meanwhile.
+local WISH_W, WISH_LOW = 372, 182 -- below the call to press F when both are up
+local CHOICES = {
+	{ id = "Heart", icon = "❤", color = Color3.fromHex("FF6B7E"), key = Enum.KeyCode.One, name = "1", pad = Enum.KeyCode.DPadUp, padName = "▲" },
+	{ id = "Energy", icon = "⚡", color = Color3.fromHex("FFD23A"), key = Enum.KeyCode.Two, name = "2", pad = Enum.KeyCode.DPadDown, padName = "▼" },
+}
+local wish = Instance.new("Frame")
+wish.Name, wish.Visible, wish.AnchorPoint, wish.Size = "FusionWish", false, Vector2.new(0.5, 0), UDim2.fromOffset(WISH_W, 86)
+wish.BackgroundColor3, wish.BackgroundTransparency = INK, 0.08
+wish.Parent = hud
+callCorner:Clone().Parent = wish
+callEdge:Clone().Parent = wish
+local wishTitle = label(wish, 0, 3, WISH_W, 21, 15, GOLD)
+wishTitle.Text, wishTitle.TextXAlignment = "ขอพรให้ทีม เลือก 1 อย่าง", Enum.TextXAlignment.Center
+local wishTime = timeBar:Clone()
+wishTime.Position, wishTime.Size = UDim2.fromOffset(14, 77), UDim2.fromOffset(WISH_W - 28, 4)
+wishTime.Parent = wish
+local answers: { [string]: { button: TextButton, edge: UIStroke, text: TextLabel, votes: TextLabel } } = {}
+local function ask(id: string)
+	if wish.Visible and hud.Visible then
+		(Remotes.FusionVote :: RemoteEvent):FireServer(id)
+	end
+end
+for i, choice in CHOICES do
+	local b = Instance.new("TextButton")
+	b.Name, b.Text, b.AutoButtonColor = choice.id, "", false
+	b.Position, b.Size = UDim2.fromOffset(14 + (i - 1) * 176, 26), UDim2.fromOffset(168, 46)
+	b.BackgroundColor3, b.Parent = choice.color, wish
+	callCorner:Clone().Parent = b
+	local edge = Instance.new("UIStroke")
+	edge.ApplyStrokeMode, edge.Color, edge.Thickness, edge.Parent = Enum.ApplyStrokeMode.Border, choice.color, 2, b
+	local text, votes = label(b, 10, 0, 130, 46, 15, choice.color), label(b, 132, 0, 28, 46, 15, choice.color)
+	votes.TextXAlignment = Enum.TextXAlignment.Right
+	answers[choice.id] = { button = b, edge = edge, text = text, votes = votes }
+	b.Activated:Connect(function()
+		ask(choice.id)
+	end)
+end
+UserInputService.InputBegan:Connect(function(input, typed)
+	if typed then
+		return
+	end
+	for _, choice in CHOICES do
+		if input.KeyCode == choice.key or input.KeyCode == choice.pad then
+			ask(choice.id)
+		end
+	end
+end)
+
+local function showWish(w: any)
+	wish.Visible = w ~= nil
+	if not w then
+		return
+	end
+	wish.Position = UDim2.new(0.5, 0, 0, call.Visible and WISH_LOW or 78)
+	wishTime.Size = UDim2.fromOffset((WISH_W - 28) * math.clamp(w.Left / 5, 0, 1), 4)
+	local input = UserInputService.PreferredInput
+	for _, choice in CHOICES do
+		local a, mine = answers[choice.id], w.Mine == choice.id
+		local hint = input == Enum.PreferredInput.KeyboardAndMouse and `[{choice.name}] ` or input == Enum.PreferredInput.Gamepad and `[{choice.padName}] ` or ""
+		a.text.Text = `{hint}{choice.icon} ` .. (choice.id == "Heart" and "หัวใจทีม +1" or `พลังงาน +{w.Gain}`)
+		a.votes.Text = w[choice.id] > 0 and `x{w[choice.id]}` or ""
+		a.button.BackgroundTransparency = mine and 0 or 0.82
+		a.text.TextColor3, a.votes.TextColor3 = mine and INK or choice.color, mine and INK or choice.color
+	end
+end
+
 ------------------------------------------------------------------ the end screen
 local overlay = (hud.Parent :: Instance):WaitForChild("ResultOverlay") :: Frame
 local overlaySub = overlay:WaitForChild("Sub") :: TextLabel
@@ -301,11 +371,15 @@ end
 	local on = p.State == "Playing" and p.Team == true and type(p.Players) == "table"
 	list.Visible = on
 	showNext(on and p.UpNext or {})
-	if not on then
+	if on then
+		showCall(p)
+	else
 		call.Visible = false
+	end
+	showWish(p.State == "Playing" and p.Wish or nil)
+	if not on then
 		return
 	end
-	showCall(p)
 	local here: { [number]: any } = {}
 	for id, d in p.Players do
 		warmUp(d.HeroId)

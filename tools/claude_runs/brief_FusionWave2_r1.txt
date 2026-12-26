@@ -1,0 +1,49 @@
+# Fusion Wave 2 — Pairs 5–9 (Sea Rovers + Leaders)
+
+Read `docs/FUSION_DESIGN.md` Sections 2, 3.2 (Pairs 5–9), 7, and 8 thoroughly!
+Fusion Wave 1 (`Shared/Fusion.luau`, `Server/FusionSpecials.luau`, `Server/TeamFusion.luau`, `Client/FusionCodex.luau`, `Client/FusionShow.luau`, `Client/LobbyShow.luau`, `Client/SkillPreview.luau`) is already deployed and working cleanly at `Fusion.WAVE = 1`.
+
+## Goal
+Implement **Fusion Wave 2** (bump `Fusion.WAVE = 2`, add Pairs 5–9 data, server special effects, bespoke Zero-Neon cutscenes or crisp styled Duo scenes in `FusionShow`, and verify in Fusion Codex + live match playtest!).
+
+## Pairs 5–9 Exact Specs (from `docs/FUSION_DESIGN.md` Section 3.2)
+1. **Pair 5 — `GoldenChampion` + `CrimsonCaptain` (`Id = "GoldenPressure"`, `Wave = 2`):**
+   - `Name = "Golden Pressure Smile"`, `NameTh = "รอยยิ้มแรงกดดันทอง"`, `Kanji = "黄金威圧笑"`, `Bonus = 140` (total **840**), `Color = hex("FFB833")`
+   - `Desc`: "บอลของ Golden Smile Champion ทุบลงจากฟ้าพร้อมแรงกดดันของ Crimson Hair Captain กดบล็อกทั้งสนาม"
+   - `Special`: `Kind = "BossDebuff"`, `Icon = "威"`, `Text = "บล็อกทุกก้อนในสนามติดรอยร้าว 8 วิ รับดาเมจบอล +1 (Armored เสียเกราะทันทีเมื่อโดนครั้งแรก) และบอสชะงัก 1.5 วิ"`
+   - Server special (`FusionSpecials.luau`): mark all live blocks `crackedUntil = now + 8 * scale` (in `BreakoutEngine:DamageBlock` / `FusionSpecials`, cracked blocks take `+1` ball damage and cracked Armored loses armor / drops to 1 HP on first hit), AND stagger boss (`bossAI` pauses cadence timer by `1.5 * scale` without canceling an already-telegraphed attack!).
+2. **Pair 6 — `RubberCaptain` + `CrimsonCaptain` (`Id = "TwinCaptains"`, `Wave = 2`):**
+   - `Name = "Twin Captains' Command"`, `NameTh = "คำสั่งสองกัปตัน"`, `Kanji = "双船長号令"`, `Bonus = 140` (total **840**), `Color = hex("E84855")`
+   - `Desc`: "บอลทั้งสองพุ่งสวนกันเป็นกากบาทกลางสนาม ปล่อยคลื่นแรงกดดันสองกัปตันคลุมทั้งสนาม"
+   - `Special`: `Kind = "ArmorBreak"`, `Icon = "覇"`, `Text = "บล็อกทั้งสนามรับดาเมจจากบอล x2 นาน 8 วิ และบล็อก Armored แตกในครั้งเดียวตลอดช่วงนั้น"`
+   - Server special: activate team-wide conqueror pressure (`untilT = now + 8 * scale`, reusing/extending `_conquerorUntil` or `fusionState.twinCaptainsUntil`) so ALL players' balls deal 2× to blocks and break Armored in 1 hit!
+3. **Pair 7 — `TriplePirate` + `SpottedSurgeon` (`Id = "OpRoomBlades"`, `Wave = 2`):**
+   - `Name = "Operating Room Blades"`, `NameTh = "สามดาบห้องผ่าตัด"`, `Kanji = "手術三刀"`, `Bonus = 100` (total **800**), `Color = hex("9E86F0")`
+   - `Desc`: "วงผ่าตัดกางคลุมครึ่งบนสนาม บอลทั้งสองสลับตำแหน่งฟันเป็นตาราง"
+   - `Special`: `Kind = "Field"`, `Icon = "術"`, `Text = "สลับตำแหน่งบล็อกพลังงานและบล็อก HP ต่ำลงมาแถวล่าง 6 ก้อน และบอลของทั้งคู่ทะลุบล็อกได้ 5 วิ"`
+   - Server special: swap positions of up to `math.max(1, math.floor(6 * scale + 0.5))` Energy / low-HP blocks from upper rows with blocks in lower rows (calling `e:UpdateBlockCFrame`), AND grant the two fusion members' primary balls piercing (`fusionPierceUntil = now + 5 * scale`)!
+4. **Pair 8 — `FlameChef` + `BlazingBrother` (`Id = "BlueFlameFeast"`, `Wave = 2`):**
+   - `Name = "Blue Flame Feast"`, `NameTh = "งานเลี้ยงเปลวไฟคราม"`, `Kanji = "蒼炎宴"`, `Bonus = 80` (total **780**), `Color = hex("2ED1A0")`
+   - `Desc`: "บอลทั้งสองลุกเป็นไฟวิ่งวนรอบกลางสนาม 3 รอบ จุดเตาไฟกลางสนาม"
+   - `Special`: `Kind = "Field"`, `Icon = "炎"`, `Text = "วงไฟรัศมี 14 studs กลางสนามนาน 10 วิ เผาบล็อก 1/วิ และบอลทุกคนที่ผ่านวงติดไฟ 4 วิ (+1 ดาเมจบล็อก)"`
+   - Server special: add center burning zone `(0, -10)` radius `14`, `untilT = now + 10 * scale`, ticks 1 dmg/s to blocks in radius, and any player ball passing inside gets `fireBuffUntil = math.max(ball.fireBuffUntil or 0, now + 4 * scale)`!
+5. **Pair 9 — `CrimsonCaptain` + `SpottedSurgeon` (`Id = "RedDiagnosis"`, `Wave = 2`):**
+   - `Name = "Red-Haired Diagnosis"`, `NameTh = "วินิจฉัยผมแดง"`, `Kanji = "紅髪診断"`, `Bonus = 100` (total **800**), `Color = hex("D93B4E")`
+   - `Desc`: "ทำเครื่องหมายจุดอ่อนบนบล็อก 6 ก้อน แล้วฟันเฉียงผ่านทุกเป้าพร้อมกัน"
+   - `Special`: `Kind = "BossDebuff"`, `Icon = "診"`, `Text = "ทำลายบล็อกที่ถูกมาร์ก 6 ก้อนทันที (เลือก Armored ก่อน) และบอสรับดาเมจจากสกิล +20% นาน 8 วิ"`
+   - Server special: pick up to `math.max(1, math.floor(6 * scale + 0.5))` live blocks prioritizing Armored first, fire `cut` FX through them and destroy them immediately (`999` dmg), AND apply `SkillVuln = 0.20 * scale` on Boss for `8 * scale` seconds (apply in `FusionSpecials.GetBossDamageMult(engine, true)` and ensure `HeroPowers` `boss()` multiplies by `FusionSpecials.GetBossDamageMult(c.e, true)`!).
+
+## Cutscenes (`Client/FusionShow.luau` or split `Client/FusionShowW2.luau` if `FusionShow` grows large)
+- Add clean, dynamic **Zero-Neon** cutscenes for Pairs 5–9 (`GoldenPressure`, `TwinCaptains`, `OpRoomBlades`, `BlueFlameFeast`, `RedDiagnosis`) matching the 4-beat storyboards in `docs/FUSION_DESIGN.md` Section 3.2! Keep `FusionShow.luau` well under 180k chars (split into `FusionShowW2.luau` if helpful).
+- Verify all 5 play smoothly via Fusion Codex **"ดูตัวอย่าง"** with 0 leftover parts and 0 Neon!
+
+## Hard Rules & Verification
+- Work in Roblox Studio via `Roblox_Studio` MCP; mirror EVERY created/edited script to `src/` byte-for-byte.
+- **Strict Zero-Neon:** NEVER add `Enum.Material.Neon`.
+- Do NOT publish, do NOT git commit or push.
+- Playtest:
+  1. Unit tests: `Fusion.PairOf` finds all 9 pairs (Waves 1–2) in both orders, exact damages (`840, 840, 800, 780, 800`), anti-abuse half-scale repeat.
+  2. Live solo match: trigger `TeamFusion:Land` / `FusionSpecials.Apply` for all 5 new Wave 2 pairs verifying every special effect executes with 0 script errors.
+  3. Open Fusion Codex → preview all 5 new Wave 2 cutscenes → verify clean return & 0 leftovers.
+  4. Capture contact sheet of Wave 2 previews in `tools/claude_runs/fusion_wave2/`.
+- Check `get_console_output`: 0 new script errors, `Studio == src` byte-for-byte, call `save_place`, append summary line to `tools/claude_runs/progress.md`.

@@ -21,6 +21,7 @@ local REMOTE_EVENTS = {
 	"SetAudio",
 	"Notice",
 	"TestEnergy",
+	"FusionVote",
 }
 
 local REMOTE_FUNCTIONS = {

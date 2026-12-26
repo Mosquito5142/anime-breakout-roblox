@@ -11,11 +11,13 @@ local Workspace = game:GetService("Workspace")
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Fusion = require(Shared:WaitForChild("Fusion"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
 local MatchClock = require(Shared:WaitForChild("MatchClock"))
 local TeamRules = require(Shared:WaitForChild("TeamRules"))
 local UltimateQueue = require(script.Parent:WaitForChild("UltimateQueue"))
+local FusionSpecials = require(script.Parent:WaitForChild("FusionSpecials"))
 local TeamFusion = require(script.Parent:WaitForChild("TeamFusion"))
 
 local BreakoutEngine = {}
@@ -25,6 +27,8 @@ local MAX_TOTAL_BALLS = 50
 local ENERGY_BLOCK_GAIN = 25
 local BOSS_HIT_COOLDOWN = 0.16
 local PIERCE_BLOCK_COOLDOWN = 0.18
+local DANCE_HIT_COOLDOWN, DANCE_HIT_SHARE = 0.4, 0.3 -- PolearmFighter R comes back at the boss again and again: many small cuts
+local HOMING_HIT_COOLDOWN = 0.9 -- a homing ball keeps coming back up to the boss: not every pass is a hit
 local HITSTOP_TIMESCALE = 0.06
 local QUICK_CAST = 0.25 -- a team's Q and E connect this long after the key
 local BLOCK_FLIP = CFrame.Angles(0, math.pi, 0)
@@ -114,6 +118,17 @@ type BallObj = {
 	heldUntil: number?, -- waiting inside a gate (LV3)
 	gateAt: number?, -- when it last went through one
 	fireBuffUntil: number?,
+	fusionFireUntil: number?, -- lit by a pair's hearth: +1 to blocks, see FusionSpecials
+	fusionPierceUntil: number?, -- goes through blocks after a pair's fusion
+	fusionSurge: number?, -- faster after a pair's crater, until fusionSurgeUntil
+	fusionSurgeUntil: number?,
+	fusionSavedAt: number?, -- when a pair's wheel last caught it
+	fusionWetAt: number?, -- when it last let lightning out of a pair's water
+	fusionArmorUntil: number?, -- flung by a pair's reel: goes through armour and breaks it
+	fusionLeader: any?, -- a pair's shadow: the ball it runs after, see FusionSpecials.StepShadow
+	fusionTrack: any?, -- where that ball has been
+	noTeamGauge: boolean?, -- nothing it does fills the team's gauge
+	fusionBlockDmg: number?, -- a pair's clone: always this much to a block, whatever its owner's orb does
 	antiMagicUntil: number?,
 	wavePath: any?,
 	figure8: any?,
@@ -226,6 +241,7 @@ function BreakoutEngine.new(playerStates: { [Player]: PlayerPaddleState }, callb
 	self.heldKeys = {} :: { [Player]: string } -- Q or E pressed during somebody's scene, used when it ends
 	self.landing = 0 -- quick casts between key and impact
 	self.fusion = TeamFusion.new(self) -- the F technique
+	self.fusionState = nil :: any -- what a pair's special left behind, see FusionSpecials
 
 	return self
 end
@@ -286,7 +302,31 @@ function BreakoutEngine:DeductHeart(amount: number)
 	})
 	if self.hearts <= 0 then
 		self.callbacks.onDefeat()
+	elseif HeroPowers.TryAutoHeal then
+		self.clock:After(0.35, function()
+			if self.running then
+				HeroPowers.TryAutoHeal(self)
+			end
+		end)
 	end
+end
+
+function BreakoutEngine:HealHeart(amount: number)
+	if not self.running or amount <= 0 or self.hearts >= self.maxHearts then
+		return
+	end
+	self.hearts = math.min(self.maxHearts, self.hearts + amount)
+	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
+	vfxEvent:FireAllClients("HeartRestored", {
+		Hearts = self.hearts,
+		MaxHearts = self.maxHearts,
+	})
+	vfxEvent:FireAllClients("Power", {
+		Kind = "ring",
+		Position = Vector3.new(self.arenaOrigin.X, self.arenaOrigin.Y + 2, self.arenaOrigin.Z),
+		Radius = 18,
+		Color = Color3.fromRGB(92, 238, 172),
+	})
 end
 
 function BreakoutEngine:Start()
@@ -353,6 +393,7 @@ function BreakoutEngine:ClearBallTransform(ball: BallObj)
 	ball.wavePath = nil
 	ball.figure8 = nil
 	ball.thunderVertical = nil
+	ball.bladeDance = nil
 	ball.radius = ball.baseRadius
 	ball.part:SetAttribute("Mode", "")
 
@@ -607,7 +648,7 @@ function BreakoutEngine:CreateBall(x: number, z: number, vx: number, vz: number,
 		style = self.playerStates[owner].style
 	end
 
-	local baseRadius = GameConfig.BALL_RADIUS * (isClone and 0.68 or 1.0)
+	local baseRadius = GameConfig.BALL_RADIUS * (isClone and 0.68 or (style.RadiusMult or 1.0))
 	local baseSpeed = GameConfig.BALL_BASE_SPEED * (style.SpeedMult or 1.0)
 	local ballColor = customColor or style.Color
 
@@ -770,11 +811,15 @@ function BreakoutEngine:AddEnergy(player: Player?, amount: number)
 	end
 end
 
-function BreakoutEngine:AddTeamGauge(amount: number)
-	if self.helperTurn then
+function BreakoutEngine:AddTeamGauge(amount: number, player: Player?)
+	if self.helperTurn or self.gaugeMuted then
 		return
 	end
-	self.teamGauge = math.clamp(self.teamGauge + amount * self.rules.GaugeMult, 0, GameConfig.TEAM_SYNC_MAX)
+	local styleMult = 1.0
+	if player and self.playerStates[player] and self.playerStates[player].style then
+		styleMult = self.playerStates[player].style.TeamSyncMult or 1.0
+	end
+	self.teamGauge = math.clamp(self.teamGauge + amount * self.rules.GaugeMult * styleMult, 0, GameConfig.TEAM_SYNC_MAX)
 end
 
 -- A ward takes one hit, whatever its strength, and is gone. The client draws it from the attribute.
@@ -815,6 +860,9 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 	end
 
 	block.hp -= damage
+	if kind == "Armored" and FusionSpecials.IsCracked(self, block) then
+		block.hp = math.min(block.hp, 1) -- cracked armour is gone with the first hit
+	end
 	local worldPos = Vector3.new(self.arenaOrigin.X + block.x, self.blockY, self.arenaOrigin.Z + block.z)
 
 	if block.hp <= 0 then
@@ -836,8 +884,13 @@ function BreakoutEngine:DamageBlock(block: BlockObj, damage: number, attacker: P
 		end
 		-- บล็อก Energy ที่ถูกมีดของ Golden Night Lord ปักไว้จะไม่ให้พลังงานเพิ่ม
 		local energyAward = (kind == "Energy") and (block.pinned and 0 or ENERGY_BLOCK_GAIN) or (cfg.EnergyGain or 4)
-		self:AddEnergy(attacker, energyAward)
-		self:AddTeamGauge(cfg.TeamSyncGain or 2)
+		local inDomeBlk = HeroPowers.GetSurgeonDome and HeroPowers.GetSurgeonDome(self, block) ~= nil or false
+		self:AddEnergy(attacker, energyAward * (inDomeBlk and 1.3 or 1.0) * FusionSpecials.GetEnergyDropMult(self))
+		FusionSpecials.OnBlockBroken(self, block)
+		self:AddTeamGauge(cfg.TeamSyncGain or 2, attacker)
+		if HeroPowers.AddHealCharge then
+			HeroPowers.AddHealCharge(self, 3, inDomeBlk)
+		end
 
 		local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 		vfxEvent:FireAllClients("BlockBreak", {
@@ -943,7 +996,7 @@ function BreakoutEngine:TriggerUltimate(player: Player, skillKeyOrId: string): b
 		return false
 	end
 
-	if self.clock:Now() < pState.stunUntil then
+	if self.clock:Now() < pState.stunUntil and not skill.CastWhileStunned then
 		return false
 	end
 
@@ -1298,6 +1351,10 @@ function BreakoutEngine:Step(dt: number)
 	if not self.running then
 		return
 	end
+	FusionSpecials.Step(self, now, simDt)
+	if not self.running then
+		return
+	end
 
 	local bossCfg = GameConfig.Boss.ShadowShogun
 	local bossLocalX = bossCfg.Position.X - self.arenaOrigin.X
@@ -1317,6 +1374,7 @@ function BreakoutEngine:Step(dt: number)
 	for i = #self.balls, 1, -1 do
 		local ball = self.balls[i]
 		self.helperTurn = ball.curl == true
+		self.gaugeMuted = ball.noTeamGauge == true
 
 		if ball.expiresAt and now >= ball.expiresAt then
 			ball.part:Destroy()
@@ -1337,6 +1395,15 @@ function BreakoutEngine:Step(dt: number)
 			ball.heldUntil = nil
 		end
 
+		-- A pair's shadow goes where its ball went
+		if FusionSpecials.StepShadow(self, ball, now) then
+			if not self.running then
+				return
+			end
+			ball.part.CFrame = CFrame.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
+			continue
+		end
+
 		-- A cast sends the ball straight at the boss before normal play resumes
 		if HeroPowers.StepStrike(self, ball, now, simDt) then
 			if not self.running then
@@ -1353,8 +1420,14 @@ function BreakoutEngine:Step(dt: number)
 		end
 
 		local isSupercharged = now < ball.superchargedUntil
-		local targetSpeed = math.min(ball.speed + self.pace, self.rules.BallMax) * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult
-		targetSpeed = math.min(targetSpeed, self.rules.BallMax * 1.25)
+		local inSurgeonDome = HeroPowers.GetSurgeonDome and HeroPowers.GetSurgeonDome(self, ball) ~= nil or false
+		local swapSpeedMult = (ball.swapBoostUntil and now < ball.swapBoostUntil) and 1.25 or 1.0
+		local domeSpeedMult = inSurgeonDome and 1.45 or 1.0
+		-- a fusion's team buff, on top of whatever else already strengthens this ball
+		local boosts = (isSupercharged and GameConfig.ALLEY_OOP_DMG_MULT or 1) * (ball.fireBuffUntil and now < ball.fireBuffUntil and 1.25 or 1)
+		local teamDmg = FusionSpecials.GetTeamBallDmgMult(self, boosts)
+		local targetSpeed = math.min(ball.speed + self.pace, self.rules.BallMax) * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult * swapSpeedMult * domeSpeedMult * FusionSpecials.GetBallSpeedMult(self, ball)
+		targetSpeed = math.min(targetSpeed, self.rules.BallMax * (inSurgeonDome and 1.45 or 1.25))
 
 		local curMag = math.sqrt(ball.vx * ball.vx + ball.vz * ball.vz)
 		if curMag > 0.001 then
@@ -1447,9 +1520,20 @@ function BreakoutEngine:Step(dt: number)
 				end
 			end
 
+			-- a pair's colossus sits behind the shields: every ball comes back, copies too
+			local walled = FusionSpecials.IsWalled(self)
+			if walled and ball.vz > 0 and ball.z >= Fusion.WALL_Z then
+				FusionSpecials.WallBounce(self, ball)
+			end
+
 			-- ภูตลมช่วย (WindProdigy E): บอลหลักที่หลุดหลังแป้น (Z >= 37) ก่อนเส้นแพ้ ถูกพัดกลับขึ้นไปหาบอสหนึ่งครั้ง
-			if not ball.isClone and ball.vz > 0 and ball.z >= 37 and ball.z <= GameConfig.LOSE_Z then
+			if not walled and not ball.isClone and ball.vz > 0 and ball.z >= 37 and ball.z <= GameConfig.LOSE_Z then
 				if HeroPowers.CheckSylphSave and HeroPowers.CheckSylphSave(self, ball) then
+					ball.z = math.min(ball.z, 36.5)
+					self:SnapBallTowardBoss(ball, 1.1)
+					break
+				end
+				if FusionSpecials.CheckSave(self, ball) then
 					ball.z = math.min(ball.z, 36.5)
 					self:SnapBallTowardBoss(ball, 1.1)
 					break
@@ -1544,7 +1628,10 @@ function BreakoutEngine:Step(dt: number)
 
 						ball.lastHitBy = player
 						self:AddEnergy(player, 4)
-						self:AddTeamGauge(2)
+						self:AddTeamGauge(2, player)
+						if HeroPowers.AddHealCharge then
+							HeroPowers.AddHealCharge(self, 2, false)
+						end
 					end
 				end
 			end
@@ -1562,21 +1649,28 @@ function BreakoutEngine:Step(dt: number)
 						block.halfD
 					)
 					if hit then
-						local jotaroStop = self.powers._jotaroStopUntil ~= nil and now < self.powers._jotaroStopUntil
+						local timeStopHit = self.powers._timeStopPierceUntil ~= nil and now < self.powers._timeStopPierceUntil
 						local inRoom = HeroPowers.InRoom and HeroPowers.InRoom(self, ball) or false
-						if ball.piercing or jotaroStop or inRoom then
+						local fusionPierce = ball.fusionPierceUntil ~= nil and now < ball.fusionPierceUntil
+						local fusionArmor = FusionSpecials.PiercesArmor(self, ball, block)
+						if ball.piercing or timeStopHit or inRoom or fusionPierce or fusionArmor then
 							local lastHit = ball.pierceCooldowns[block.id] or 0
 							if now - lastHit >= PIERCE_BLOCK_COOLDOWN then
 								ball.pierceCooldowns[block.id] = now
 								local styleMult = (ball.style and ball.style.BlockDmgMult) or 1.0
-								local normalDmg = (isSupercharged or styleMult >= 1.2 or ball.transformDamageMult >= 1.5) and 2 or 1
-								local pierceDmg = jotaroStop and 99 or (inRoom and not ball.piercing) and normalDmg or (ball.transformBehavior == "BandanaDashSlash" and 2 or 3)
+								local baseBlock = (isSupercharged or ball.transformDamageMult >= 1.5) and 2 or 1
+								local rawStyle = baseBlock * styleMult
+								local normalDmg = math.floor(rawStyle) + ((math.random() < (rawStyle - math.floor(rawStyle))) and 1 or 0)
+								local pierceDmg = (timeStopHit or fusionArmor) and 99 or (inRoom and not ball.piercing) and math.max(2, normalDmg * 2) or (fusionPierce and not ball.piercing) and normalDmg or (ball.transformBehavior == "BandanaDashSlash" and 2 or 3)
 								if ball.fireBuffUntil and now < ball.fireBuffUntil then
 									pierceDmg = pierceDmg * 1.25
 								end
+								pierceDmg = pierceDmg * teamDmg + FusionSpecials.GetBallDamageBonus(self, block, ball)
 								self._antiMagicHit = ball.antiMagicUntil ~= nil and now < ball.antiMagicUntil
 								self.slicing = ball.transformBehavior ~= nil
-								self:DamageBlock(block, pierceDmg, ball.lastHitBy, false)
+								if not FusionSpecials.KeepHit(self, block, pierceDmg, ball.lastHitBy) then
+									self:DamageBlock(block, pierceDmg, ball.lastHitBy, false)
+								end
 								self.slicing = false
 								self._antiMagicHit = false
 								HeroPowers.BlockHit(self, ball, block)
@@ -1617,15 +1711,20 @@ function BreakoutEngine:Step(dt: number)
 							end
 
 							local styleMult = (ball.style and ball.style.BlockDmgMult) or 1.0
-							local dmg = (isSupercharged or styleMult >= 1.2 or ball.transformDamageMult >= 1.5) and 2 or 1
+							local baseBlock = (isSupercharged or ball.transformDamageMult >= 1.5) and 2 or 1
+							local rawStyle = baseBlock * styleMult
+							local dmg = ball.fusionBlockDmg or math.floor(rawStyle) + ((math.random() < (rawStyle - math.floor(rawStyle))) and 1 or 0)
 							if HeroPowers.AfterBounce then
 								HeroPowers.AfterBounce(self, ball)
 							end
 							if ball.fireBuffUntil and now < ball.fireBuffUntil then
 								dmg = dmg * 1.25
 							end
+							dmg = dmg * teamDmg + FusionSpecials.GetBallDamageBonus(self, block, ball)
 							self._antiMagicHit = ball.antiMagicUntil ~= nil and now < ball.antiMagicUntil
-							self:DamageBlock(block, dmg, ball.lastHitBy, false)
+							if not FusionSpecials.KeepHit(self, block, dmg, ball.lastHitBy) then
+								self:DamageBlock(block, dmg, ball.lastHitBy, false)
+							end
 							self._antiMagicHit = false
 							HeroPowers.BlockHit(self, ball, block)
 							if not self.running then
@@ -1681,12 +1780,22 @@ function BreakoutEngine:Step(dt: number)
 					end
 				end
 
-				local jotaroStopBoss = self.powers._jotaroStopUntil ~= nil and now < self.powers._jotaroStopUntil
-				local bossCd = jotaroStopBoss and 0.3 or BOSS_HIT_COOLDOWN
+				local timeStopBoss = self.powers._timeStopPierceUntil ~= nil and now < self.powers._timeStopPierceUntil
+				local dancing = ball.transformBehavior == "RicochetBladeDance"
+				local homingBall = ball.homingUntil ~= nil and now < ball.homingUntil
+				local bossCd = timeStopBoss and 0.3 or inSurgeonDome and 0.26 or dancing and DANCE_HIT_COOLDOWN or homingBall and HOMING_HIT_COOLDOWN or BOSS_HIT_COOLDOWN
 				if now - ball.lastBossHitAt >= bossCd then
 					ball.lastBossHitAt = now
 					local styleBossMult = (ball.style and ball.style.BossDmgMult) or 1.0
 					local dmg = GameConfig.BALL_BASE_DAMAGE * styleBossMult * ball.transformDamageMult
+					if inSurgeonDome then
+						dmg *= 0.55 -- โดมหมอเด้งรัวมาก ลดดาเมจต่อฮิตลงเพื่อสมดุล
+					end
+					local isCrit = false
+					if not ball.isClone and ball.style and ball.style.CritChance and ball.style.CritChance > 0 and math.random() < ball.style.CritChance then
+						dmg *= 1.5
+						isCrit = true
+					end
 					if isSupercharged then
 						dmg *= GameConfig.ALLEY_OOP_DMG_MULT
 					end
@@ -1697,17 +1806,33 @@ function BreakoutEngine:Step(dt: number)
 						dmg *= 0.45
 					end
 					-- PolearmFighter R (RicochetBladeDance): ชนบอสระหว่างร่างตื่นเสริมดาเมจจากสกิล
-					if ball.transformBehavior == "RicochetBladeDance" and ball.makiBossBonus and ball.makiBossBonus > 0 then
-						dmg += ball.makiBossBonus
-						ball.makiBossBonus = math.floor(ball.makiBossBonus * 0.6)
+					if dancing then
+						dmg = dmg * DANCE_HIT_SHARE + (ball.polearmBossBonus or 0)
+						ball.polearmBossBonus = math.floor((ball.polearmBossBonus or 0) * 0.6)
 					end
+					local vulnMult = HeroPowers.GetBossVulnMult and HeroPowers.GetBossVulnMult(self) or 1.0
+					dmg *= teamDmg * FusionSpecials.GetBossDamageMult(self, false) * vulnMult
 					dmg = math.max(8, math.floor(dmg + 0.5))
 
 					self.combo += 1
-					self:AddEnergy(ball.lastHitBy, ball.isClone and 3 or 7)
-					self:AddTeamGauge(ball.isClone and 1 or 4)
+					local small = ball.isClone or dancing
+					local domeEnergy = inSurgeonDome and 1.3 or 1.0
+					self:AddEnergy(ball.lastHitBy, (small and 3 or 7) * domeEnergy)
+					self:AddTeamGauge(small and 1 or 4, ball.lastHitBy)
+					if HeroPowers.AddHealCharge then
+						HeroPowers.AddHealCharge(self, 3, inSurgeonDome)
+					end
 
 					local hitPos = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
+					if isCrit then
+						local vfxCrit = Remotes.VFXEvent :: RemoteEvent
+						vfxCrit:FireAllClients("Power", {
+							Kind = "ring",
+							Position = hitPos,
+							Radius = 6.5,
+							Color = Color3.fromRGB(255, 224, 92),
+						})
+					end
 					-- พลังต้านเวท (Shouting Anti-Magic Boy Q): ดาเมจต่อโล่รูนของ Verdan x2
 					if ball.antiMagicUntil and now < ball.antiMagicUntil and self.bossAI and self.bossAI.shield and self.bossAI.Absorb then
 						self.bossAI:Absorb(dmg)
@@ -1716,6 +1841,7 @@ function BreakoutEngine:Step(dt: number)
 					if not self.running then
 						return
 					end
+					FusionSpecials.OnBossHit(self, ball, hitPos)
 
 					if ball.transformBehavior == "InflatedGiantForm" then
 						self:TriggerBalloonShockwave(ball)
@@ -1738,7 +1864,7 @@ function BreakoutEngine:Step(dt: number)
 		end
 	end
 
-	self.helperTurn = false
+	self.helperTurn, self.gaugeMuted = false, false
 
 	if #self.blocks > 0 then
 		for j = #self.blocks, 1, -1 do

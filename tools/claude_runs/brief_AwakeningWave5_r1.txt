@@ -1,0 +1,17 @@
+# Awakening Wave 5 (FINAL — All 36 Heroes Complete!) — 8 Heroes
+
+Read `docs/AWAKENING_DESIGN.md` Section 5.9–5.12 for these final 8 heroes!
+Awakening Waves 1–4 (`Awakening.WAVE = 4`) are deployed and verified. Now bump `Awakening.WAVE = 5` and implement all A1–A6 Stat/Ability/Awakened upgrades + Zero-Neon A6 visuals for:
+1. **OrangeReaper** (Legendary): A1 +5% & Q width 5→6; A2 E blinks 3→4; A3 +11% & E blink dist 9→10; A4 R width 9→11; A5 +16% & Q line dmg 3→4; A6 **จันทราคราสดับ**: after R, 2 mini crescents split left/right from R end (width 4, 3 dmg) + dark-blue/crimson crescent aura.
+2. **SnowMaiden** (Common): A1 +5% & Q brittle dur 6→7s; A2 Q radius 9→11; A3 +10% & E brittle dur 6→7s; A4 E width 4→5; A5 +15% & R brittle dur 8→9s; A6 **ระบำศูนย์สัมบูรณ์**: SnowMaiden brittle multiplier ×1.5→×1.75 + frost snowflake aura.
+3. **SpinningCaptain** (Epic): A1 +5% & E dur 5→5.5s; A2 Q grapple max dur 1.2→1.6s; A3 +11% & E dmg mult 1.4→1.55; A4 R boss slice 10%→12% per tick; A5 +16% & R dur 4.5→5s; A6 **ใบมีดคู่หมุน**: during E & R, shadow blades orbit ball grazing blocks in r=4 for 1 dmg every 0.5s + silver cable aura.
+4. **WallBreaker** (Epic): A1 +5% & Q dur 5→5.5s; A2 E crack spread 3→4 blocks per side; A3 +11% & E dur 6→7s; A4 R colossus steps 4→5 (same total boss dmg); A5 +16% & Q size 1.35→1.45; A6 **เสียงคำรามทลายกำแพง**: R summons 4th colossus down center (same total boss dmg split across 4) + golden steam aura.
+5. **SpikyAngler** (Rare): A1 +5% & Q dur 2→2.5s; A2 E scissors length 18→22; A3 +10% & Q dmg mult 1.6→1.75; A4 R strip width 8→10; A5 +15% & R blast 14→16; A6 **เป่ายิ้งฉุบครบสามตา**: using Q, E, and R at least once in a match grants "Win Game" (+25% skill dmg) on the next skill cast, then resets + Rock/Paper/Scissors floating emblem aura.
+6. **SilverAssassin** (Rare): A1 +5% & Q dur 5→5.5s; A2 Q claw spread chains 1 extra layer (1 dmg); A3 +10% & E dur 4.5→5s; A4 R redirect interval 0.35→0.28s; A5 +15% & R dur 4→4.5s; A6 **สายฟ้านักฆ่า**: during R, every redirect strikes the last passed block with lightning (1 dmg) + violet-silver electric aura.
+7. **ShadowSovereign** (Legendary): A1 +5% & Q dur 6→6.5s; A2 E shadow soldiers 3→4; A3 +11% & E dur 7→8s; A4 R shadow army 8→10; A5 +16% & Q max shadows 8→10; A6 **จอมราชันเงา**: E & R shadow soldiers reaching the boss explode (r=5, 2 block dmg) + dark-violet floor shadow aura.
+8. **GoldenDancer** (Common): A1 +5% & Q radius 7→8; A2 E team speed buff +30%→+40%; A3 +10% & E dur 8→9s; A4 R light trail persist 1.5→2s; A5 +15% & R dur 5→5.5s; A6 **ระบำแสงทอง**: expiring R light trails reflect into a perpendicular 2nd trail (2 dmg) + sparkling golden light aura.
+
+## Rules & Final 36-Hero Verification
+- Studio == `src/` byte-for-byte, Zero-Neon, keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
+- **Full 36-Hero Awakening Audit:** verify `Awakening.IsReleased(h.Id) == true` and valid A1–A6 specs for ALL **36 / 36 heroes**!
+- Test all 8 new Wave 5 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest with 0 script errors & 0 leftover parts; capture A6 showcase frames in `tools/claude_runs/awakening_wave5/`, call `save_place`, append summary line to `tools/claude_runs/progress.md` marking **ALL 36 / 36 AWAKENING HEROES (WAVES 1–5) COMPLETE**!

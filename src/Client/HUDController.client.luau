@@ -395,21 +395,36 @@ local gachaCloseBtn = makeButton({
 	Parent = gachaModal,
 })
 
-local gachaList = Instance.new("Frame")
+local gachaList = Instance.new("ScrollingFrame")
 gachaList.Name = "OddsList"
 gachaList.BackgroundTransparency = 1
+gachaList.BorderSizePixel = 0
 gachaList.Position = UDim2.new(0, 18, 0, 56)
 gachaList.Size = UDim2.new(1, -36, 0, 255)
+gachaList.CanvasSize = UDim2.new(0, 0, 0, 0)
+gachaList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+gachaList.ScrollBarThickness = 5
+gachaList.ScrollBarImageColor3 = COLORS.StrokeSubtle
 gachaList.Parent = gachaModal
 
 local gachaListLayout = Instance.new("UIListLayout")
-gachaListLayout.Padding = UDim.new(0, 8)
+gachaListLayout.Padding = UDim.new(0, 7)
 gachaListLayout.Parent = gachaList
 
-for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
+local sortedOrbStyles = table.clone(GameConfig.GachaPool.BallStyles)
+table.sort(sortedOrbStyles, function(a, b)
+	local ra = GameConfig.RarityRank[a.Rarity] or 0
+	local rb = GameConfig.RarityRank[b.Rarity] or 0
+	if ra ~= rb then
+		return ra > rb
+	end
+	return a.Name < b.Name
+end)
+
+for _, style in ipairs(sortedOrbStyles) do
 	local row = Instance.new("Frame")
 	row.Name = style.Id
-	row.Size = UDim2.new(1, 0, 0, 44)
+	row.Size = UDim2.new(1, -8, 0, 44)
 	row.BackgroundColor3 = COLORS.BgCard
 	row.Parent = gachaList
 	addCorner(row, 10)
@@ -431,43 +446,48 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 	nameLbl.TextColor3 = COLORS.TextMain
 	nameLbl.TextSize = 14
 	nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+	nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	nameLbl.Parent = row
 
 	local bonusLbl = Instance.new("TextLabel")
 	bonusLbl.BackgroundTransparency = 1
 	bonusLbl.Position = UDim2.new(0, 46, 0, 23)
-	bonusLbl.Size = UDim2.new(0, 260, 0, 16)
+	bonusLbl.Size = UDim2.new(0, 275, 0, 16)
 	bonusLbl.Font = Enum.Font.GothamMedium
 	bonusLbl.Text = style.BonusText or ""
 	bonusLbl.TextColor3 = COLORS.TextMuted
-	bonusLbl.TextSize = 12
+	bonusLbl.TextSize = 11
 	bonusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	bonusLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	bonusLbl.Parent = row
 
 	local rarityBadge = Instance.new("TextLabel")
 	rarityBadge.AnchorPoint = Vector2.new(1, 0.5)
-	rarityBadge.Position = UDim2.new(1, -86, 0.5, 0)
-	rarityBadge.Size = UDim2.new(0, 76, 0, 24)
+	rarityBadge.Position = UDim2.new(1, -78, 0.5, 0)
+	rarityBadge.Size = UDim2.new(0, 78, 0, 24)
 	rarityBadge.BackgroundColor3 = RARITY_COLORS[style.Rarity] or COLORS.StrokeSubtle
 	rarityBadge.Font = Enum.Font.GothamBlack
 	rarityBadge.Text = string.upper(style.Rarity)
 	rarityBadge.TextColor3 = Color3.fromRGB(14, 18, 28)
-	rarityBadge.TextSize = 11
+	rarityBadge.TextSize = 10
 	rarityBadge.Parent = row
 	addCorner(rarityBadge, 6)
+	if GameConfig.RarityRank[style.Rarity] then
+		LobbyShow.Rarity(rarityBadge, style.Rarity, "BackgroundColor3")
+	end
 
 	local oddsText = if style.DropRate and style.DropRate > 0
-		then string.format("%d%%", math.floor(style.DropRate * 100 + 0.5))
+		then string.format("%.3g%%", style.DropRate * 100)
 		else "ฟรี"
 	local oddsLbl = Instance.new("TextLabel")
 	oddsLbl.AnchorPoint = Vector2.new(1, 0.5)
-	oddsLbl.Position = UDim2.new(1, -12, 0.5, 0)
-	oddsLbl.Size = UDim2.new(0, 64, 0, 24)
+	oddsLbl.Position = UDim2.new(1, -10, 0.5, 0)
+	oddsLbl.Size = UDim2.new(0, 62, 0, 24)
 	oddsLbl.BackgroundTransparency = 1
 	oddsLbl.Font = Enum.Font.GothamBlack
 	oddsLbl.Text = oddsText
 	oddsLbl.TextColor3 = COLORS.Gold
-	oddsLbl.TextSize = 14
+	oddsLbl.TextSize = 13
 	oddsLbl.TextXAlignment = Enum.TextXAlignment.Right
 	oddsLbl.Parent = row
 end
@@ -739,15 +759,20 @@ local loadoutCloseBtn = makeButton({
 	Parent = loadoutModal,
 })
 
-local loadoutList = Instance.new("Frame")
+local loadoutList = Instance.new("ScrollingFrame")
 loadoutList.Name = "LoadoutList"
 loadoutList.BackgroundTransparency = 1
+loadoutList.BorderSizePixel = 0
 loadoutList.Position = UDim2.new(0, 18, 0, 58)
 loadoutList.Size = UDim2.new(1, -36, 1, -74)
+loadoutList.CanvasSize = UDim2.new(0, 0, 0, 0)
+loadoutList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+loadoutList.ScrollBarThickness = 5
+loadoutList.ScrollBarImageColor3 = COLORS.StrokeSubtle
 loadoutList.Parent = loadoutModal
 
 local loadoutLayout = Instance.new("UIListLayout")
-loadoutLayout.Padding = UDim.new(0, 10)
+loadoutLayout.Padding = UDim.new(0, 8)
 loadoutLayout.Parent = loadoutList
 
 local loadoutRowButtons: { [string]: TextButton } = {}
@@ -870,6 +895,22 @@ comboBadge.Visible = false
 comboBadge.Parent = matchContainer
 addCorner(comboBadge, 8)
 addStroke(comboBadge, COLORS.Gold, 1.5, 0.2)
+
+-- Persistent Surgical Heal Gauge badge (visible once SpottedSurgeon opens E dome)
+local surgeonHealBadge = Instance.new("TextLabel")
+surgeonHealBadge.Name = "SurgeonHealBadge"
+surgeonHealBadge.Position = UDim2.new(0, 18, 0, 146)
+surgeonHealBadge.Size = UDim2.new(0, 174, 0, 30)
+surgeonHealBadge.BackgroundColor3 = COLORS.BgDark
+surgeonHealBadge.BackgroundTransparency = 0.12
+surgeonHealBadge.Font = Enum.Font.GothamBlack
+surgeonHealBadge.Text = "✚ ฮีลหัวใจ 0%"
+surgeonHealBadge.TextColor3 = Color3.fromRGB(130, 245, 190)
+surgeonHealBadge.TextSize = 14
+surgeonHealBadge.Visible = false
+surgeonHealBadge.Parent = matchContainer
+addCorner(surgeonHealBadge, 8)
+local surgeonHealStroke = addStroke(surgeonHealBadge, Color3.fromRGB(185, 166, 240), 1.5, 0.1)
 
 -- Stunned Warning Badge
 local stunnedBadge = Instance.new("TextLabel")
@@ -1453,11 +1494,11 @@ local function fetchProfileAsync()
 	end)
 end
 
--- Populate Loadout modal rows
-for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
+-- Populate Loadout modal rows (sorted highest rarity first, Starter at bottom)
+for _, style in ipairs(sortedOrbStyles) do
 	local row = Instance.new("Frame")
 	row.Name = style.Id
-	row.Size = UDim2.new(1, 0, 0, 50)
+	row.Size = UDim2.new(1, -8, 0, 54)
 	row.BackgroundColor3 = COLORS.BgCard
 	row.Parent = loadoutList
 	addCorner(row, 10)
@@ -1465,31 +1506,47 @@ for _, style in ipairs(GameConfig.GachaPool.BallStyles) do
 	local swatch = Instance.new("Frame")
 	swatch.AnchorPoint = Vector2.new(0, 0.5)
 	swatch.Position = UDim2.new(0, 4, 0.5, 0)
-	swatch.Size = UDim2.fromOffset(52, 52)
+	swatch.Size = UDim2.fromOffset(48, 48)
 	swatch.BackgroundTransparency = 1
 	swatch.Parent = row
 	Thumb.Orb(swatch, style.Id)
 
 	local nameLbl = Instance.new("TextLabel")
 	nameLbl.BackgroundTransparency = 1
-	nameLbl.Position = UDim2.new(0, 64, 0, 7)
-	nameLbl.Size = UDim2.new(0, 260, 0, 20)
+	nameLbl.Position = UDim2.new(0, 58, 0, 6)
+	nameLbl.Size = UDim2.new(0, 195, 0, 20)
 	nameLbl.Font = Enum.Font.GothamBlack
 	nameLbl.Text = style.Name
 	nameLbl.TextColor3 = COLORS.TextMain
 	nameLbl.TextSize = 14
 	nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+	nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	nameLbl.Parent = row
+
+	local rTag = Instance.new("TextLabel")
+	rTag.Position = UDim2.new(0, 256, 0, 7)
+	rTag.Size = UDim2.new(0, 76, 0, 18)
+	rTag.BackgroundColor3 = RARITY_COLORS[style.Rarity] or COLORS.StrokeSubtle
+	rTag.Font = Enum.Font.GothamBlack
+	rTag.Text = string.upper(style.Rarity)
+	rTag.TextColor3 = Color3.fromRGB(14, 18, 28)
+	rTag.TextSize = 10
+	rTag.Parent = row
+	addCorner(rTag, 5)
+	if GameConfig.RarityRank[style.Rarity] then
+		LobbyShow.Rarity(rTag, style.Rarity, "BackgroundColor3")
+	end
 
 	local bonusLbl = Instance.new("TextLabel")
 	bonusLbl.BackgroundTransparency = 1
-	bonusLbl.Position = UDim2.new(0, 64, 0, 27)
-	bonusLbl.Size = UDim2.new(0, 270, 0, 16)
+	bonusLbl.Position = UDim2.new(0, 58, 0, 28)
+	bonusLbl.Size = UDim2.new(0, 290, 0, 18)
 	bonusLbl.Font = Enum.Font.GothamMedium
 	bonusLbl.Text = style.BonusText or ""
 	bonusLbl.TextColor3 = COLORS.TextMuted
-	bonusLbl.TextSize = 12
+	bonusLbl.TextSize = 11
 	bonusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	bonusLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	bonusLbl.Parent = row
 
 	local equipBtn = makeButton({
@@ -1944,6 +2001,9 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	end
 
 	stunnedBadge.Visible = (state == "Playing") and stunnedFlag
+	if state ~= "Playing" then
+		surgeonHealBadge.Visible = false
+	end
 
 	local teamGauge = payload.teamGauge or payload.TeamGauge or 0
 	local energyRatio = math.clamp(personalEnergy / GameConfig.ENERGY_MAX, 0, 1)
@@ -1956,6 +2016,34 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 	syncText.Text = string.format("ท่ารวม %d%%", math.floor(syncRatio * 100))
 
 	updateSkillCardGlow(personalEnergy, teamGauge, dashCD)
+end)
+
+;(Remotes.VFXEvent :: RemoteEvent).OnClientEvent:Connect(function(kind: string, data: any)
+	if kind == "SurgeonHeal" and type(data) == "table" then
+		surgeonHealBadge.Visible = true
+		if data.Ready then
+			surgeonHealBadge.Text = "✚ ฮีลพร้อม! (100%)"
+			surgeonHealBadge.TextColor3 = COLORS.Gold
+			surgeonHealStroke.Color = COLORS.Emerald
+		else
+			surgeonHealBadge.Text = string.format("✚ ฮีลหัวใจ %d%%", tonumber(data.Pct) or 0)
+			surgeonHealBadge.TextColor3 = Color3.fromRGB(130, 245, 190)
+			surgeonHealStroke.Color = Color3.fromRGB(185, 166, 240)
+		end
+	elseif kind == "HeartRestored" and type(data) == "table" then
+		surgeonHealBadge.Visible = true
+		surgeonHealBadge.Text = "♥ ผ่าตัดฟื้นหัวใจ +1!"
+		surgeonHealBadge.TextColor3 = COLORS.Emerald
+		surgeonHealStroke.Color = COLORS.Gold
+		local hearts = data.Hearts
+		if type(hearts) == "number" then
+			local most = data.MaxHearts or GameConfig.TEAM_MAX_HEARTS
+			for i, lbl in ipairs(heartLabels) do
+				lbl.Visible = i <= most
+				lbl.TextColor3 = if i <= hearts then COLORS.Crimson else Color3.fromRGB(60, 65, 82)
+			end
+		end
+	end
 end)
 
 updateProfileUI()

@@ -1,0 +1,86 @@
+# Fusion Wave 1 — Shared Infrastructure + 4 Classic Duo Specials + Fusion Codex UI
+
+Read `docs/FUSION_DESIGN.md` thoroughly first (especially Sections 2, 3.1, 5, 6, 7, and 8).
+You are implementing **Fusion Wave 1** completely and cleanly in Roblox Studio (place "ทดสอบ", placeId 135855008121793) and mirroring every created/edited script byte-for-byte to `src/`.
+
+## Hard Rules
+- Studio is the source of truth; mirror EVERY new/edited script to `src/` byte-for-byte.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in new/modified code or VFX.
+- Use ONLY original hero names from `docs/ROSTER.md`.
+- Do NOT publish, do NOT git commit or push.
+- Keep Solo F (Tier 1, 350 dmg), generic Duo (600 dmg), Team 3/4 (800/1000 dmg), 3s F window, gauge refund on cancel, and UltimateQueue compatibility working cleanly.
+
+## Part 1 — Shared Fusion Data (`ReplicatedStorage.Shared.Fusion` / `src/Shared/Fusion.luau`)
+1. Expand `Fusion.ElementOf` so ALL 36 heroes in `Roster.luau` have a valid element (`"Fire" | "Lightning" | "Slash" | "Punch" | "Energy"`), preserving the 16 existing mappings and assigning sensible elements to the other 20 heroes (so `Fusion.Pick` never gets `nil` elements for any 2-hero combo!).
+2. Add `Fusion.WAVE = 1` (current released wave).
+3. Define types `FusionSpecial` and `FusionPair` as specified in `docs/FUSION_DESIGN.md` Section 8.1, and `Fusion.Pairs = { ... }` containing the 4 Wave 1 pairs (keeping exact existing `Id`, `Name` as Thai display name, `NameEn` / `NameTh`, `Kanji`, `Color`, `Scene`):
+   - **Pair 1 (`NineSwordFist`):** `RubberCaptain` + `TriplePirate`, `Bonus = 120` (total 820), `Wave = 1`, `Special.Kind = "ArmorBreak"`, `Text = "เจาะแนวตรงกว้าง 6 studs ทำลายทุกบล็อกรวม Armored และบอสรับดาเมจจากบอลทุกคน +15% นาน 6 วิ"`, `Params = { Width = 6, BossVuln = 0.15, Seconds = 6 }`
+   - **Pair 2 (`FoxSpiritArrow`):** `FoxRascal` + `CrimsonAvenger`, `Bonus = 100` (total 800), `Wave = 1`, `Special.Kind = "Refund"`, `Text = "เส้นทางลูกศรกว้าง 5 studs ติดไฟดำ 8 วิ บล็อกในเส้นรับดาเมจเพิ่ม +1 และทุกคนในทีมคืนพลังงาน +15"`, `Params = { Width = 5, BonusBlockDmg = 1, Seconds = 8, Energy = 15 }`
+   - **Pair 3 (`DomainClash`):** `BlindfoldMage` + `CurseTyrant`, `Bonus = 180` (total 880), `Wave = 1`, `Special.Kind = "Field"`, `Text = "วงปะทะกลางสนามรัศมี 18 studs นาน 6 วิ สร้างดาเมจบล็อก 1/วิ ทำลาย Armored ทันที และบอสโจมตีช้าลง 25% นาน 6 วิ"`, `Params = { Radius = 18, TickDmg = 1, Seconds = 6, BossSlow = 0.25 }`
+   - **Pair 4 (`DoubleSmash`):** `GreenHeir` + `GoldenChampion`, `Bonus = 80` (total 780), `Wave = 1`, `Special.Kind = "TeamBuff"`, `Text = "บอลทุกคนในทีมใหญ่ขึ้น 30% และดาเมจ +20% นาน 8 วิ พร้อมคลื่นกระแทกรัศมี 20 studs ดาเมจบล็อก 2"`, `Params = { SizeMult = 1.30, DmgMult = 1.20, Seconds = 8, Radius = 20, BlastDmg = 2 }`
+4. Add helper functions:
+   - `Fusion.PairOf(a: string, b: string): FusionPair?` — order-independent, returns `nil` if `a == b` or `pair.Wave > Fusion.WAVE`.
+   - `Fusion.PartnersOf(heroId: string): { FusionPair }` — returns all released pairs (`Wave <= Fusion.WAVE`) that include `heroId`.
+   - `Fusion.BestPairIn(heroes: { string }): FusionPair?` — finds the released pair with the highest `Bonus` among any 2 distinct heroes in `heroes` (used for 3–4 player teams).
+5. Update `Fusion.Pick(heroes)`:
+   - For `n == 2`: if `PairOf(a, b)` matches, set `Boss = 700 + pair.Bonus`, attach `Pair = pair`, `PairScale = 1`.
+   - For `n >= 3`: keep Tier 3/4 hits & duration; if `BestPairIn(heroes)` finds a pair, attach `Pair = bestPair`, `PairScale = 0.5`.
+   - Keep `Fusion.Special` backward-compatible if anything references it.
+
+## Part 2 — Server Match Specials (`ServerScriptService.Server.FusionSpecials` + `TeamFusion` + `BreakoutEngine` + `BossAI`)
+1. Create NEW ModuleScript `ServerScriptService.Server.FusionSpecials` (mirror to `src/Server/FusionSpecials.luau`):
+   - Maintain per-match state on `engine.fusionState` (initialized lazily & cleared on `Reset`/match end):
+     - `phaseUsed: { [string]: boolean }` — tracks which `pair.Id` has already fired at full strength in the current boss phase. Calling `FusionSpecials.OnBossPhaseChange(engine)` clears `phaseUsed`!
+     - `zones`: active lingering zones/lanes (black flame path, domain clash circle, etc.) stepped via `engine.clock:Now()`.
+     - `teamBuffs`: non-stacking team ball buffs (size mult, damage mult capped at `<= 1.6` combined with other buffs; higher value wins, refreshes duration).
+     - `bossDebuffs`: non-stacking boss vulnerability (`BossVuln`) and boss attack slow (`BossSlow`), tracked with `untilT` on `engine.clock:Now()`.
+   - `FusionSpecials.Apply(engine, pair, members, baseScale, castId)`:
+     - Compute `scale = baseScale`: if `phaseUsed[pair.Id]` is true, multiply `scale *= 0.5`; else mark `phaseUsed[pair.Id] = true`.
+     - Execute the pair's special cleanly using `engine.clock:Now()` and Zero-Neon VFX (`Power` / `VFXEvent`):
+       - `NineSwordFist`: lane from cast ball X (width `6`) up to boss, break ALL blocks in lane (Armored included — bypass armor/deal `999`), apply `BossVuln = 0.15 * scale` for `6 * scale` seconds.
+       - `FoxSpiritArrow`: add black-flame lane (width `5`, center X from cast ball, `untilT = now + 8 * scale`, bonus block dmg `1`) + refund `math.floor(15 * scale + 0.5)` energy to every active player in `engine.playerStates`.
+       - `DomainClash`: add center zone `(0, -10)` radius `18`, `untilT = now + 6 * scale`, every 1s deals `1` dmg to blocks in radius and destroys Armored blocks inside immediately; apply `BossSlow = 0.25 * scale` for `6 * scale` seconds.
+       - `DoubleSmash`: burst `2` dmg to blocks within radius `20` of aim point; apply team ball buff (`sizeMult = 1 + 0.30 * scale`, `dmgMult = 1 + 0.20 * scale`, `untilT = now + 8 * scale`, total team dmg mult capped at `1.6`).
+   - `FusionSpecials.Step(engine, now, dt)`: tick active zones, expire buffs/debuffs cleanly, restore ball sizes when team size buff expires.
+   - Helper query functions for `BreakoutEngine` & `BossAI`:
+     - `FusionSpecials.GetBossDamageMult(engine, isSkill: boolean): number`
+     - `FusionSpecials.GetBossCadenceMult(engine): number` (returns `1 / (1 - slow)` so boss attacks 25% slower!)
+     - `FusionSpecials.GetBallDamageBonus(engine, block): number` (checks active lane/field bonuses like black flame!)
+     - `FusionSpecials.GetTeamBallDmgMult(engine): number`
+     - `FusionSpecials.GetTeamBallSizeMult(engine): number`
+2. Wire into `Server/TeamFusion.luau`:
+   - In `Land`, after applying elemental effects, if `move.Pair`, call `FusionSpecials.Apply(e, move.Pair, members, move.PairScale or 1, castId)`.
+   - In `Clear`, clear `e.fusionState`.
+3. Wire cleanly into `Server/BreakoutEngine.luau` and `Server/BossAI.luau` (and `MatchManager.luau` where boss damage / phase transitions occur):
+   - Call `FusionSpecials.Step(self, now, dt)` during `BreakoutEngine:Step`.
+   - Apply `GetBossDamageMult` when ball hits boss, `GetBossCadenceMult` to boss attack cooldown/timer, `GetBallDamageBonus` + `GetTeamBallDmgMult` on ball block hits, and `GetTeamBallSizeMult` cleanly without breaking `ClearBallTransform`.
+   - Call `FusionSpecials.OnBossPhaseChange(engine)` on boss phase 2 / rage transition.
+
+## Part 3 — Check `FusionShow.luau` & Preview Support
+1. Verify `FusionShow.luau` `NineSwordFist`, `FoxSpiritArrow`, `DomainClash`, and `DoubleSmash` all run cleanly with 0 script errors (check `Sword_BladeM`/`Sword_BladeR`/`Sword_BladeL` in `ReplicatedStorage.Kit` in case Originality Batch 1 renamed anything; fix cleanly if needed!).
+2. Add a clean Fusion preview entry point (`LobbyShow.PreviewFusion(pair, back)` using `SkillPreview` + `SkillShow` / `FusionShow`):
+   - Opens the practice arena (same clean curtain wipe as `LobbyShow.PreviewSkill`), builds a 2-hero `Fusion` cutscene payload (`Fusion = { Id = pair.Scene or pair.Id, Tier = 2, Beats = { 4.1 }, Members = { castA, castB } }`, `Titles`, `Duration = 5`, `HitAt = 4.1`, etc.) and plays it through `FX.PlayCutscene` / `SkillShow` with a clean "ข้าม / กลับ" button, then cleans up all preview parts/camera and calls `back()`.
+   - Make sure `FusionShow` works cleanly in preview even when playing a pair where the scene name falls back to `"Duo"`!
+
+## Part 4 — Fusion Codex UI (`StarterPlayer.StarterPlayerScripts.Client.FusionCodex` / `src/Client/FusionCodex.luau`)
+1. Export any needed small UI helpers from `LobbyShow` (or build matching Zero-Neon shrine/ink cel-shaded helpers using `COLORS.BgDark` / `INK`, `LobbyShow.Rarity`, `LobbyShow.Juice`, `LobbyShow.Fit`).
+2. Create `StarterPlayer.StarterPlayerScripts.Client.FusionCodex` (mirror to `src/Client/FusionCodex.luau`) per `docs/FUSION_DESIGN.md` Section 6:
+   - Entry: add a crisp **"ท่าคู่"** button in `LobbyShow.HeroSelect` (`HeroPanel` — keep layout clean & balanced, no overlap with Q/E/R rows or `PickBtn`!) that opens `FusionCodex.Open(focusedHeroId, unlockedHeroes, onClose)`.
+   - **Desktop/Tablet (>= 900px):** 3-column balanced layout (Left 25%: selected hero `Thumb.Face` + name + rarity + `"ท่าคู่ X แบบ"` + prev/next hero arrows + crew filter pills; Middle 30%: scrolling partner list with partner `Thumb.Face`, partner name, rarity badge, fusion name, special kind tag, lock icon if unowned; Right 45%: Fusion detail card with English + Thai name, stylized Kanji backdrop, dual hero `Thumb.Face` with `"F"` badge between them, 2–3 line description, Special Effect box with kind label + Thai text, Boss Damage comparison `"820 (Duo ทั่วไป 600)"`, trigger rule `"โหมดทีม · เกจทีมเต็ม · สองคนกด F ภายใน 3 วิ"`, lock notice `"ยังไม่มี [ชื่อฮีโร่]"` when unowned while still letting user read and preview, and **"ดูตัวอย่าง"** button).
+   - **Mobile (< 900px):** Paged view (Hero → Partners → Detail Card) with top-left Back button, >= 44px touch targets, full-width Preview button, no clipped Thai text.
+   - Only show pairs where `Wave <= Fusion.WAVE` (in Wave 1, heroes with no Wave 1 pair show a clean empty-state message in the middle list, e.g., `"ยังไม่มีท่าคู่เฉพาะในเวฟนี้ (ใช้ Duo ทั่วไป 600)"`, while heroes with Wave 1 pairs show their pairs cleanly; quick filter or arrow skips/highlights heroes that have Wave 1 pairs!).
+   - Clicking **"ดูตัวอย่าง"** closes Codex temporarily, plays `LobbyShow.PreviewFusion(pair, reopenCodex)`, and reopens Codex right back to the same hero & pair!
+
+## Playtest & Verification
+1. Run Edit/Server unit tests via `execute_luau`:
+   - `Fusion.PairOf` matches all 4 Wave 1 pairs in both orders, returns `nil` for same hero or unlinked pair.
+   - `Fusion.Pick` returns `820 / 800 / 880 / 780` for pairs 1–4 and `600` for generic Duo, and `BestPairIn` works for 3–4p with `PairScale = 0.5`.
+   - `FusionSpecials` phase anti-abuse: 1st use = full scale, 2nd use in same phase = half scale, after `OnBossPhaseChange` = full scale again.
+2. Start Play Solo in Studio:
+   - Open Hero Select → click **"ท่าคู่"** → verify Fusion Codex renders cleanly on desktop AND simulate narrow mobile viewport check, verify switching heroes, lock status, and click **"ดูตัวอย่าง"** on `NineSwordFist`, `FoxSpiritArrow`, `DomainClash`, and `DoubleSmash` → verify all 4 cutscenes play cleanly and return to Codex with 0 errors and 0 leftover parts!
+   - Capture screenshots of Fusion Codex UI and a Fusion preview cutscene into `tools/claude_runs/fusion_wave1/`.
+   - Start a solo match (`QuickStartSolo(1)`) → verify Solo F still works cleanly, and invoke `TeamFusion:Land` / `FusionSpecials.Apply` for all 4 Wave 1 pairs in-match verifying each special executes with 0 errors!
+3. Check `get_console_output`: 0 new script errors.
+4. Verify NO `Enum.Material.Neon` added anywhere, and `Studio == src` byte-for-byte for every script.
+5. Call `save_place` (do NOT publish, do NOT commit/push).
+6. Append a concise entry to `tools/claude_runs/progress.md` and report changed/created files, test results, screenshots path, and saved place version.

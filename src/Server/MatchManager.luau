@@ -16,6 +16,7 @@ local Stages = require(Shared:WaitForChild("Stages"))
 local TeamRules = require(Shared:WaitForChild("TeamRules"))
 
 local BreakoutEngine = require(script.Parent:WaitForChild("BreakoutEngine"))
+local FusionSpecials = require(script.Parent:WaitForChild("FusionSpecials"))
 local MatchStats = require(script.Parent:WaitForChild("MatchStats"))
 local BOSSES: { [string]: any } = { -- by Stages.Boss
 	ShadowShogun = require(script.Parent:WaitForChild("BossAI")),
@@ -686,6 +687,7 @@ function MatchManager.BroadcastState()
 				Players = perPlayerSummary,
 				UpNext = upNext,
 				Fusion = fusion,
+				Wish = currentEngine and FusionSpecials.OpenVote(currentEngine, player),
 				Results = results,
 				Score = outcome and outcome.score,
 				NewBest = outcome and outcome.best[player],
@@ -848,6 +850,12 @@ function MatchManager.Init(pdm: any)
 
 	;(Remotes.TestEnergy :: RemoteEvent).OnServerEvent:Connect(function(player: Player, on: any)
 		endless[player] = GameConfig.TEST_MODE and on == true or nil
+	end)
+
+	;(Remotes.FusionVote :: RemoteEvent).OnServerEvent:Connect(function(player: Player, choice: any)
+		if matchState == "Playing" and currentEngine then
+			FusionSpecials.CastVote(currentEngine, player, choice)
+		end
 	end)
 
 	local triggerSyncRemote = Remotes.TriggerTeamSync :: RemoteEvent

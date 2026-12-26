@@ -790,5 +790,22 @@ return function(kit: any): { [string]: (any) -> () }
 		end)
 	end
 
+	-- the later waves have modules of their own and borrow what every scene here shares; W2 adds its paint to `stage`
+	local stage = { cam = cam, who = who, stand = stand, lunge = lunge, gather = gather, finish = finish, scatter = scatter }
+	for id, scene in require(script.Parent:WaitForChild("FusionShowW2"))(kit, stage) do
+		scenes[id] = scene
+	end
+	for id, scene in require(script.Parent:WaitForChild("FusionShowW3"))(kit, stage) do
+		scenes[id] = scene
+	end
+	for id, scene in require(script.Parent:WaitForChild("FusionShowW4"))(kit, stage) do
+		scenes[id] = scene
+	end
+	for id, scene in require(script.Parent:WaitForChild("FusionShowW5"))(kit, stage) do
+		scenes[id] = scene
+	end
+	for id, scene in require(script.Parent:WaitForChild("FusionShowW6"))(kit, stage) do
+		scenes[id] = scene
+	end
 	return scenes
 end

@@ -1,0 +1,15 @@
+# Awakening Wave 2 — 7 Heroes (Sea Rovers + Leaf Village)
+
+Read `docs/AWAKENING_DESIGN.md` Section 5.1 & 5.2 for these 7 heroes!
+Awakening Wave 1 (`Awakening.WAVE = 1`) is deployed and verified. Now bump `Awakening.WAVE = 2` and implement all A1–A6 Stat/Ability/Awakened upgrades + Zero-Neon A6 visuals for:
+1. **RubberCaptain** (Mythic): A1 +5% & Q/E dur +0.5s; A2 Q chain 9→11; A3 +11% & E size 2.4→2.55; A4 E giant knockback shockwave +30%; A5 +16% & R radius 20→23; A6 **ร่างหัวเราะตื่น**: after R, ball stays giant 3s with r=6 shockwave on every block hit + white-gold aura.
+2. **TriplePirate** (Legendary): A1 +5% & Q dur +0.5s; A2 Q pierce 9→12; A3 +11% & E spin radius 6→7; A4 R blade clones 6→8; A5 +16% & R clone dur +0.5s; A6 **เก้าดาบตื่น**: after R ends, 3 shadow blades slash densest block cluster (3 dmg each) + pale-green blade shadow aura.
+3. **SpottedSurgeon** (Prism — Full Support Q/E + Damage R): A1 +6% R dmg & Q cleanse immunity 2→2.5s; A2 Q swap speed boost 1.25→1.35 & energy refund 10→14; A3 +12% R dmg & E boss-dome dur 8.5→9.5s; A4 E dome pinball max deflections 4→5 & heal charge gain +15%; A5 +18% R dmg & E heal cooldown 35→28s; A6 **ห้องผ่าตัดไร้พ่าย**: healing +1 heart via E also grants the entire team +20 energy & 3s stun immunity + lavender-emerald surgical halo aura.
+4. **CrimsonCaptain** (Legendary): A1 +5% & Q dur 5→5.5s; A2 E adds 3rd center crescent wave (2 dmg); A3 +11% & E width 3→3.5; A4 R boss-line bonus ×1.2→×1.35; A5 +16% & Q dur 5.5→6.5s; A6 **แรงกดดันราชัน**: Q makes boss take +10% damage from everyone during Q + crimson pressure wave aura.
+5. **CrimsonAvenger** (Epic): A1 +5%; A2 Q chain lightning 10→12 blocks; A3 +11% & E burn ticks 6→7; A4 E burn targets 9→11 blocks; A5 +16% & R width 4.4→5.2; A6 **เนตรเพลิงดำ**: blocks hit by Q/E take +20% damage from all sources for 3s + crimson eye aura.
+6. **FoxRascal** (Legendary): A1 +5% & Q clone dur 7→7.5s; A2 Q clones 8→10; A3 +11% & E outer radius +2; A4 R boss blast 14→17; A5 +16% & Q clone dur +1s; A6 **จิ้งจอกเก้าหางจำแลง**: expiring Q clones rush into boss for 8 boss dmg each + 3 golden-orange tails aura.
+7. **CrimsonMoon** (Legendary): A1 +5%; A2 E wood serpent 8→10 segments; A3 +11% & E radius 4.6→5.4; A4 R 2nd meteor splits into 2 flanking boss (same total boss dmg split half); A5 +16% & R radius 14→16; A6 **จันทราสีเลือด**: after R, 3 mini meteors strike remaining block clusters (r=6, 3 dmg) + crimson moonlight aura.
+
+## Rules & Verification
+- Studio == `src/` byte-for-byte, Zero-Neon, keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
+- Test all 7 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest confirming upgrades fire cleanly with 0 script errors & 0 leftover parts; capture A6 showcase frames in `tools/claude_runs/awakening_wave2/`, call `save_place`, log to `progress.md`.

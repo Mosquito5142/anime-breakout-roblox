@@ -18,6 +18,7 @@ local rad, sin, cos, pi, clamp, floor, abs = math.rad, math.sin, math.cos, math.
 local hex = Color3.fromHex
 local WHITE, INK, ICE = Color3.new(1, 1, 1), hex("120C1E"), hex("BDEFFF")
 local HOT, FIRE, BLUE = hex("FFE27A"), hex("FF7A2A"), hex("41C3FF")
+local MINT = hex("9AF5D6") -- the chef's emerald fire, its hot edge
 local rng = FX.Rng
 
 return function(kit: any): { [string]: (any) -> () }
@@ -127,7 +128,7 @@ return function(kit: any): { [string]: (any) -> () }
 			p.cf = body(pos, pi - 0.5, S, 0, rad(6))
 			p.rf = foot(0.55, -1.4, -0.25 + sin(t * 26) * 0.25)
 			p.kick, p.fire, p.flow = true, seg(k, 0.5, 0.8) * 1.1, V(0, 1, 0)
-			if every(t, dt, 20) then FX.Burst(pos + V(1, 0.4, 1), "spark", 4, HOT, color, 14, 0.8, 0.35) end
+			if every(t, dt, 20) then FX.Burst(pos + V(1, 0.4, 1), "spark", 4, MINT, color, 14, 0.8, 0.35) end
 			cam(pos + V(3.6, 1.3, 7.6 - k), pos + V(0.4, 2.2, 0), 50, -6)
 		end)
 		FX.Sound("boom", 1.5, 0.7)
@@ -137,7 +138,7 @@ return function(kit: any): { [string]: (any) -> () }
 			p.cf = body(pos, 0, S, sin(k * pi) * 4) * A(-spin * pi * 2, 0, 0)
 			p.rf, p.lf = foot(0.42, -1.3 + sin(k * pi) * 0.2, -1.1 * sin(k * pi), 60), foot(-0.42, -1.2, 0.5)
 			p.boot, p.fire, p.flow = 1 + k, 1.5, V(0, 0.4, 1)
-			if c.once("lines") then FX.SpeedLines(0.5, HOT); FX.Sound("lunge", 0.9) end
+			if c.once("lines") then FX.SpeedLines(0.5, MINT); FX.Sound("lunge", 0.9) end
 			cam(pos + V(10, 4 + k * 2, 3), pos + V(0, 5, -1.5), 60, 10 - k * 6)
 			local _ = t
 		end)
@@ -178,12 +179,12 @@ return function(kit: any): { [string]: (any) -> () }
 	function scenes.BlueFirestormPillar(c)
 		local p, S, pos, color = begin(c, 2.3)
 		local fire = blaze(c, color, WHITE)
-		FX.Mood(hex("6E86C8"), -0.3, 0.4, -0.3)
+		FX.Mood(hex("6EC0A8"), -0.3, 0.4, -0.3)
 		run(c, 1.1, function(k, dt, t)
 			pockets(p); face(p, "Shut", k < 0.5 and "Smirk" or "Blow")
 			p.cf = body(pos, pi - 0.25, S, 0, rad(8 * smooth(k)))
 			p.kick, p.fire, p.flow = true, seg(k, 0.45, 0.7) * 1.3, V(0, 1, 0)
-			if k > 0.5 and every(t, dt, 9) then FX.Puffs(p.cf * (V(0, -0.3, -1.4) * S), 1, 1, 0.5, hex("DDE4F4"), 0.8, 2) end
+			if k > 0.5 and every(t, dt, 9) then FX.Puffs(p.cf * (V(0, -0.3, -1.4) * S), 1, 1, 0.5, hex("DDF4EC"), 0.8, 2) end
 			if k > 0.45 and c.once("lit") then FX.Sound("boom", 1.2, 1); FX.Flash(color, 0.4, 0.3); FX.Ring(pos + V(0, 0.3, 0), 1, 10, color, 0.5) end
 			cam(pos + V(-3, 2.4, 11 - k * 2.5), pos + V(0, 3.6, 0), 46, -4)
 		end)
@@ -1060,7 +1061,7 @@ return function(kit: any): { [string]: (any) -> () }
 	function scenes.TwinShadowWolves(c)
 		local p, S, pos, color = begin(c)
 		local pool = puddle(c)
-		local dogs = { prop(c, "P_Wolf"), prop(c, "P_Wolf", hex("E8ECF4")) }
+		local dogs = { prop(c, "P_Wolf"), prop(c, "P_WolfPale") }
 		run(c, 0.65, function(k) -- the dog, made of two hands
 			face(p, "Shut", "Smirk")
 			p.cf = body(pos, pi, S)
@@ -1310,7 +1311,7 @@ return function(kit: any): { [string]: (any) -> () }
 			cam(pos + V(-10 + k * 2, 2 + k * 1.4, -11 + k), pos + V(0.6, 4, 0.8), 58, -9 + k * 4)
 		end)
 		local fist = prop(c, "GiantFist", color, 0.05)
-		run(c, c.data.HitAt, function(k, dt, t) -- UNITED - STATES - OF -
+		run(c, c.data.HitAt, function(k, dt, t) -- three beats, a star on each
 			local go = out(seg(k, 0.55, 0.72), 2)
 			face(p, "Open", "Open")
 			p.cf = body(pos - V(0, 0, go * 2.4), 1.0 - go * 1.35, S, 0, rad(10 - 38 * go))
@@ -1533,7 +1534,7 @@ return function(kit: any): { [string]: (any) -> () }
 	end
 	function scenes.SuddenHeatBurst(c)
 		local p, S, pos, color = begin(c)
-		local ice, fire = shards(c, 6), blaze(c, FIRE, HOT, 0.1)
+		local ice, fire = shards(c, 6), blaze(c, color, HOT, 0.1)
 		run(c, 0.85, function(k, _, t) -- frost up one arm, fire up the other
 			face(p, "Open", "Smirk")
 			p.cf = body(pos, pi, S)
@@ -1629,7 +1630,7 @@ return function(kit: any): { [string]: (any) -> () }
 
 	------------------------------------------------------------------ Wall Scouts: SpinningCaptain
 	do -- everything he throws off is painted, never lit: steel cable, white gas, ink-edged blade arcs
-		local EDGE, STEEL, SILVER, GAS, CLOAK = hex("1A1A1D"), hex("7C868F"), hex("C5CBD1"), hex("F4F6F8"), hex("3E5236")
+		local EDGE, STEEL, SILVER, GAS, CLOAK = hex("1A1A1D"), hex("7C868F"), hex("C5CBD1"), hex("F4F6F8"), hex("1E2B4A")
 		local AWAY = CFrame.new(0, -120, 0)
 		local function cel(q: any): any
 			q.Material = Enum.Material.SmoothPlastic
@@ -1991,9 +1992,9 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 	end
 
-	-- Shadow Risers, the Green Spark Heir, the Roaring Wall Breaker, the Spiky Angler, the Silver Assassin, the Golden Sword Dancer, the Orange Gi Martial Artist, the Proud Royal Prince, the Crimson Hair Captain, the Orange Spike Soul Reaper, the Checkered Scar Swordsman, the Shouting Anti-Magic Boy, the Golden Night Lord, the Sleepy Thunder Blade, the Spotted Hat Surgeon, the Haunted Ring Swordsman, the Spectacles Polearm Fighter and the Wind Spirit Prodigy: modules of their own
+	-- Shadow Risers, the Green Spark Heir, the Roaring Wall Breaker, the Spiky Angler, the Silver Assassin, the Golden Sword Dancer, the Orange Gi Martial Artist, the Proud Royal Prince, the Crimson Hair Captain, the Orange Spike Soul Reaper, the Checkered Scar Swordsman, the Shouting Anti-Magic Boy, the Golden Night Lord, the Sleepy Thunder Blade, the Spotted Hat Surgeon, the Haunted Ring Swordsman, the Spectacles Polearm Fighter, the Wind Spirit Prodigy and the Snow Dance Soul Maiden: modules of their own
 	kit.begin, kit.watch, kit.cam, kit.street, kit.slam, kit.glint = begin, watch, cam, street, slam, glint
-	for _, name in { "AnimeScenesShadow", "AnimeScenesHeir", "AnimeScenesWallBreaker", "AnimeScenesSpikyAngler", "AnimeScenesSilverAssassin", "AnimeScenesGoldenDancer", "AnimeScenesOrangeFighter", "AnimeScenesRoyalPrince", "AnimeScenesCrimsonCaptain", "AnimeScenesOrangeReaper", "AnimeScenesCheckeredBlade", "AnimeScenesAntiMagicBoy", "AnimeScenesGoldenNightLord", "AnimeScenesSleepyThunder", "AnimeScenesSpottedSurgeon", "AnimeScenesHauntedSwordsman", "AnimeScenesPolearmFighter", "AnimeScenesWindProdigy" } do
+	for _, name in { "AnimeScenesShadow", "AnimeScenesHeir", "AnimeScenesWallBreaker", "AnimeScenesSpikyAngler", "AnimeScenesSilverAssassin", "AnimeScenesGoldenDancer", "AnimeScenesOrangeFighter", "AnimeScenesRoyalPrince", "AnimeScenesCrimsonCaptain", "AnimeScenesOrangeReaper", "AnimeScenesCheckeredBlade", "AnimeScenesAntiMagicBoy", "AnimeScenesGoldenNightLord", "AnimeScenesSleepyThunder", "AnimeScenesSpottedSurgeon", "AnimeScenesHauntedSwordsman", "AnimeScenesPolearmFighter", "AnimeScenesWindProdigy", "AnimeScenesSnowMaiden" } do
 		for id, scene in (require(script.Parent:WaitForChild(name)) :: any)(kit) do
 			scenes[id] = scene
 		end
@@ -2656,91 +2657,6 @@ return function(kit: any): { [string]: (any) -> () }
 				settle(c, seg(k, 0.26, 1), eye5, cut[3], cut[4], cut[5], true)
 			end)
 		end
-	end
-
-	------------------------------------------------------------------ Soul Wardens: Snow Dance Soul Maiden
-	function scenes.FrostRingDance(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.65, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh = reach(0.4, 1.4, -0.3)
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.4, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, -0.2)
-			p.rh = reach(0.2, -0.4, -1.2)
-			if c.once("frostRing") then FX.Ring(pos + V(0, 0.6, 0), 1, 14, color, 0.45); FX.Sound("zap", 1.6, 0.9) end
-			cam(pos + V(9, 6.5, 13), pos + V(0, 3, -4), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.GlacierWaveDance(c)
-		local p, S, pos, color = begin(c)
-		run(c, 0.65, function(k)
-			face(p, "Open", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh = reach(-1.1, 0.2, -0.8)
-			cam(pos + V(4.5, 3.8, 8.5), pos + V(0, 3.3, 0), 48)
-		end)
-		run(c, c.data.HitAt, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S, 0, rad(-12))
-			p.rh = reach(1.1, 0.2, -1.4)
-			if c.once("glacierWave") then FX.Ring(pos + V(0, 2, -3), 1, 11, color, 0.35); FX.Sound("slash", 1.4, 1.0) end
-			cam(pos + V(9, 6, 13), pos + V(0, 3, -8), 60)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
-	end
-	function scenes.AbsoluteZeroField(c)
-		local p, S, pos, color = begin(c, 2.1)
-		local aura = blaze(c, hex("8FBED6"), hex("EEF9FF"), 0.28)
-		FX.Mood(hex("DDF4FF"), -0.1, 0.3, -0.15)
-		run(c, 1.0, function(k) -- 0.0-1.0: ปักดาบลงพื้น
-			face(p, "Closed", "Smirk")
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh, p.lh = reach(0.3, -0.3, -0.9), reach(-0.3, -0.3, -0.9)
-			cam(pos + V(3.8, 3.6, 8.0 - k * 1.2), pos + V(0, 3.4, 0), 44)
-		end)
-		run(c, 2.2, function(k, dt, t) -- 1.0-2.2: น้ำแข็งลามจากดาบขึ้นตามตัว
-			face(p, "Open", "Smirk")
-			local e = out(k, 2)
-			p.swords = 1
-			p.cf = body(pos, pi, S)
-			p.rh = reach(0.3, 1.3 * e, -0.5)
-			aura(pos, 4.8 * e, 11 * e, t)
-			if c.once("hakkaice") then FX.Ring(pos + V(0, 0.8, 0), 1.5, 22, hex("DDF4FF"), 0.6); FX.Sound("zap", 1.5, 1.1) end
-			cam(pos + V(7 * sin(k * 1.8), 4.5 + e * 2, 8 * cos(k * 1.8)), pos + V(0, 3.5, 0), 52)
-		end)
-		run(c, 3.0, function(k) -- 2.2-3.0: อุณหภูมิลด ไอเย็นคลุมสนาม
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			p.rh = reach(0.2, 1.5, -0.3)
-			cam(pos + V(11, 9, 17), pos + V(0, 3, -8), 60)
-		end)
-		run(c, c.data.HitAt, function(k) -- 3.0-3.6 (Hit): น้ำแข็งคลุมทั้งสนาม บล็อกเป็นผลึก
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			if c.once("hakkahit") then slam(color, 2.6); FX.SpeedLines(0.5, WHITE) end
-			cam(pos + V(12, 11, 20), c.data.BossPosition + V(0, 4, 0), 64)
-		end)
-		watch(c, function(k)
-			p.swords = 1
-			p.cf = body(pos, 0, S)
-			street(c, k)
-		end)
 	end
 
 	return scenes

@@ -1,0 +1,76 @@
+# ORIGINALITY PASS — BATCH 3 (Round 1) — High-Risk & Key 6 Heroes
+
+Heroes in this batch (6):
+1. **OrangeReaper** (Orange Spike Soul Reaper — High Risk)
+2. **SpinningCaptain** (Spinning Blade Captain — High Risk)
+3. **SpikyAngler** (Green Spiky Angler — High Risk)
+4. **HauntedSwordsman** (Haunted Ring Swordsman — High Risk, Premium — MUST look unmistakably like our game's original hero!)
+5. **GoldenChampion** (Golden Smile Champion — Medium Risk)
+6. **FrostfireProdigy** (Frostfire Prodigy — Medium Risk)
+
+## Design Direction (APPROVED BY BOSS — Clear Round 1 Level!)
+Boss explicitly approved the **Batch 1 Round 1 & Batch 2** level of redesign: clear, unmistakable original color palettes/patterns/details while preserving the recognizable archetype and silhouette — NOT subtle minimal tweaks!
+Read `docs/COPYRIGHT_SAFE_PLAN.md` Section 4 for all 6 heroes above and apply EVERY feasible change cleanly!
+
+## Hard Rules
+- Work in Roblox Studio via `Roblox_Studio` MCP (place "ทดสอบ", placeId 135855008121793). Studio is the source of truth.
+- Local file upload permission IS enabled for `C:\Users\mos\Documents\GitHub\anime-breakout-roblox` — upload edited PNG textures via Open Cloud keeping original `MeshId`s untouched.
+- FIRST back up ALL untouched `ReplicatedStorage.Kit` parts for these 6 heroes into `ServerStorage.Backup_2026-12-25_OriginalityBatch3` (NEVER overwrite or delete `Backup_2026-12-25_OriginalityBatch1` or `Backup_2026-12-25_OriginalityBatch2`!).
+- Mirror EVERY modified script in Studio to `src/` byte-for-byte.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER add `Enum.Material.Neon`.
+- Keep ALL skill mechanics, damage numbers, cooldowns, energies, cast/hit timings, rigs, joints, and cutscene choreography/camera timing completely unchanged.
+- Use ONLY original hero names from `docs/ROSTER.md` in code, comments, logs, and reports.
+- Do NOT publish, do NOT git commit or push.
+
+## Per-Hero Changes (from `docs/COPYRIGHT_SAFE_PLAN.md` Section 4)
+Update `ReplicatedStorage.Kit` parts (new uploaded textures for MeshParts, color/material updates for Union/MeshParts), `Client/OrbHero.luau` `FORMS` colors (`arm`, `leg`, `fire`, `footColor`, `handColor`), `Shared/Roster.luau` hero accent colors ONLY if needed for readability (keep mechanics untouched), and matching prop/VFX colors in each hero's `AnimeScenes*.luau` / `HauntedProps.luau` / `PowerFX.client.luau`:
+
+1. **OrangeReaper** (`OrangeReaper_*`):
+   - Hair: keep iconic orange `#F07A1E` as the archetype cue (slight tone refinement ok).
+   - Robe/Outfit: black `#1B1B1F` → **deep midnight navy `#1F2A4A`** with **crisp white scarf/collar accent `#F2F4F8`** (update `OrbHero.luau` `arm`/`leg`).
+   - Greatblade: wrapped bandage black blade → **gleaming silver-steel blade with icy blue edge & dark chained hilt**.
+   - Crescent Waves (`AnimeScenesOrangeReaper.luau` / `PowerFX`): black-crimson → **deep royal indigo `#1B2A6B` with bright sky-cyan rim `#56C8FF`**.
+
+2. **SpinningCaptain** (`SpinningCaptain_*`):
+   - Scout Emblem: replace wing crest with a **compass / crossed-blades crest**.
+   - Cravat/Scarf: white/cream → **short deep crimson scarf `#8E1B2C`**.
+   - Jacket: tan/brown `#A68A5B` → **dark slate charcoal `#4A4F57`** (update `OrbHero.luau` `arm`).
+   - Cloak: forest green → **deep navy `#1E2B4A`**.
+   - Hair: dark black with slight cool slate sheen.
+
+3. **SpikyAngler** (`SpikyAngler_*`, plus `SpikyAngler_Adult*` if present):
+   - Jacket & Shorts: green `#3E8E41` with red/gold trim → **vibrant warm orange `#E07A2A` jacket with crisp white trim & dark charcoal shorts** (update `OrbHero.luau` `arm`/`leg`).
+   - Boots: green → **warm leather brown `#6E472B`**.
+   - Hair: dark spiky hair with a **crisp royal-blue headband accent** (keep spiky silhouette).
+   - Fishing Rod: **crimson red rod** (keep as signature prop).
+   - Awakened Adult Form (`AnimeScenesSpikyAngler.luau`): long black hair spire → **flowing silvery-white hair spire `#E6ECF5`**!
+
+4. **HauntedSwordsman** (`HauntedSwordsman_*` — PREMIUM HERO, TOP PRIORITY ORIGINALITY):
+   - Hair: black `#1A1A20` → **silvery white `#E3E6EE` with royal-violet tips `#7B52C4`**!
+   - Uniform/Coat: white high-collar uniform `#E8E6E0` → **regal deep plum-violet long coat `#3A2A5C` with high silver-trimmed collar** & charcoal trousers (update `OrbHero.luau` `arm`/`leg`).
+   - Katana & Scabbard: black scabbard → **ivory-white scabbard with royal-violet & silver wrap**.
+   - Ring & Guardian Spirit (`HauntedProps.luau` / `AnimeScenesHauntedSwordsman.luau` / `PowerFX`):
+     - Ring: gleaming **silver-amethyst ring** visible on finger/hand.
+     - Guardian Spirit: pale white-gray `#D8D6CF` → **ethereal blue-lavender `#A9A3E0`** with silver-indigo crest/horns.
+     - Sword Domain (E): **royal violet & silver** theme throughout!
+
+5. **GoldenChampion** (`GoldenChampion_*` — older Union/MeshPart hero):
+   - Hair: keep iconic golden blonde `#FFD23B` OR bright silver `#D8DCE6` — keep golden blonde `#FFD23B` as the archetype cue!
+   - Hero Suit: blue `#2452B8` → **bold heroic crimson `#B8323A` with gleaming gold trim `#FFD23B`** (update `OrbHero.luau` `arm`/`leg` and `GoldenChampion_Body` / parts!).
+   - Cape/accents: crisp white `#F2F4F8` if present.
+
+6. **FrostfireProdigy** (`FrostfireProdigy_*` — older Union/MeshPart hero):
+   - Keep the iconic half-and-half dual-element theme, shifted to original palette:
+     - Ice side hair: white `#F7F7FA` → **pale glacier sky-blue `#BFE3F5`**.
+     - Fire side hair: red `#E2393B` → **warm amber-gold `#E89A3A`**.
+   - Remove facial burn scar if present on face/body texture/parts.
+   - Suit: shift dark navy suit to **split glacier-slate `#344E6B` & warm bronze-amber `#6B3E26` mantle/trim** (update `OrbHero.luau` `arm`/`leg`).
+
+## Verification & Deliverables
+1. Capture **BEFORE** frames (idle turntable) and **AFTER** frames (idle turntable + R cutscene) for all 6 heroes in `tools/claude_runs/originality_batch3/`:
+   - `_sheet_before.jpg` and `_sheet_after.jpg` (3x2 contact sheets!)
+   - `<HeroId>_before.jpg`, `<HeroId>_after.jpg`, `<HeroId>_after_R.jpg`
+2. Playtest Q, E, and R on all 6 heroes in Studio — verify **0 script errors**, identical cast/hit timings, zero leftover parts, zero new `Enum.Material.Neon`, and `Studio == src` byte-for-byte!
+3. Call `save_place` (do NOT publish, do NOT commit/push).
+4. Append a summary line to `tools/claude_runs/progress.md` marked `done (Batch 3 frames ready for Boss review)`.
+5. Return a concise per-hero report: changes applied, new texture asset IDs, playtest error count (0), frame folder path, and saved place version.

@@ -1,7 +1,7 @@
 --!strict
 -- Soul Wardens. The Orange Spike Soul Reaper: CrescentMoonWave, TripleBlinkDash and BlackMoonEclipseSlash.
--- Black energy with a blazing crimson edge, painted in flat layers with an ink outline: SmoothPlastic only.
--- In the R his cleaver folds into a black katana and a tattered long coat unrolls from his shoulders.
+-- Deep indigo energy with a sky-blue edge, painted in flat layers with an ink outline: SmoothPlastic only.
+-- In the R his cleaver folds into a steel katana and a tattered long coat unrolls from his shoulders.
 -- AnimeScenes hands over its kit and merges what this returns.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -18,11 +18,11 @@ local V, A = Vector3.new, CFrame.Angles
 local rad, sin, cos, pi, clamp, abs, floor = math.rad, math.sin, math.cos, math.pi, math.clamp, math.abs, math.floor
 local hex = Color3.fromHex
 local WHITE = Color3.new(1, 1, 1)
-local CRIMSON, BLAZE, BLOOD, INK, BONE = hex("B01E2A"), hex("E83040"), hex("8A1420"), hex("1A0A0C"), hex("F0F0F2")
-local ROSE, PALE, ROBE = hex("FF8A80"), hex("E8E8EE"), hex("1B1B1F")
-local COAT, FOLD, LINING, SLEEVE = hex("141418"), hex("30303A"), hex("8A1420"), hex("26262C")
-local BLACKSTEEL, GUARD, EDGE = hex("17171C"), hex("4C4C58"), hex("C9CEDA")
-local DUST, REDDUST, ROAD = hex("CDBDB4"), hex("6E343A"), hex("4A4650")
+local ROYAL, SKY, INDIGO, INK, BONE = hex("2C4FC4"), hex("56C8FF"), hex("1B2A6B"), hex("0B1130"), hex("F0F0F2")
+local FROST, PALE, ROBE = hex("C8EEFF"), hex("E8E8EE"), hex("1F2A4A")
+local COAT, FOLD, LINING, SLEEVE = hex("17203A"), hex("2B3860"), hex("2C4FC4"), hex("26335A")
+local STEEL, GUARD, EDGE = hex("C9D5E3"), hex("3A4356"), hex("7FD0F5")
+local DUST, BLUEDUST, ROAD = hex("C2C6D2"), hex("3C4A78"), hex("4A4650")
 local AWAY = CFrame.new(0, -120, 0)
 local rng = FX.Rng
 
@@ -90,9 +90,9 @@ return function(kit: any): { [string]: (any) -> () }
 	end
 
 	type Tones = { any }
-	local VOLT: Tones, VOLT_HEART: Tones = { { BLAZE, 1.25 }, { INK, 0.8 } }, { { ROSE, 0.16 } }
-	local COIL: Tones, GALE: Tones = { { INK, 1.2 }, { BLAZE, 0.62 } }, { { INK, 1 }, { BLOOD, 0.66 }, { BLAZE, 0.22 } }
-	local ARC: Tones, WIND: Tones = { { BLAZE, 1 }, { INK, 0.72 }, { BONE, 0.14 } }, { { ROBE, 1 }, { PALE, 0.62 } }
+	local VOLT: Tones, VOLT_HEART: Tones = { { SKY, 1.25 }, { INK, 0.8 } }, { { FROST, 0.16 } }
+	local COIL: Tones, GALE: Tones = { { INK, 1.2 }, { SKY, 0.62 } }, { { INK, 1 }, { INDIGO, 0.66 }, { SKY, 0.22 } }
+	local ARC: Tones, WIND: Tones = { { SKY, 1 }, { INK, 0.72 }, { BONE, 0.14 } }, { { ROBE, 1 }, { PALE, 0.62 } }
 	local function min01(x: number): number
 		return clamp(x, 0, 1)
 	end
@@ -209,7 +209,7 @@ return function(kit: any): { [string]: (any) -> () }
 		local list: { any } = {}
 		for i = 1, count do
 			local at, v = born(i)
-			list[i] = { p = solid(m, "box", i % 4 == 0 and BLOOD or i % 2 == 0 and ROAD or hex("6B6470")), at = at, v = v, s = rng:NextNumber(0.5, 1.35), spin = rng:NextNumber(4, 11) }
+			list[i] = { p = solid(m, "box", i % 4 == 0 and INDIGO or i % 2 == 0 and ROAD or hex("6B6470")), at = at, v = v, s = rng:NextNumber(0.5, 1.35), spin = rng:NextNumber(4, 11) }
 		end
 		return function(T: number?)
 			for i, q in list do
@@ -251,9 +251,9 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 	end
 
-	-- jagged ink-black lightning with a crimson rim: a set of bolts that share two outlines
+	-- jagged ink-dark lightning with a sky-blue rim: a set of bolts that share two outlines
 	local function storm(c: any, name: string, count: number, n: number): (number, Vector3?, Vector3?, number?, number?, number?, number?) -> ()
-		local rim, heart = inked(c, name, INK), inked(c, name .. "Heart", nil, ROSE, 0.1)
+		local rim, heart = inked(c, name, INK), inked(c, name .. "Heart", nil, FROST, 0.1)
 		local list: { any } = {}
 		for i = 1, count do list[i] = { skin = ribbon(rim, n, VOLT, tapered), heart = ribbon(heart, n, VOLT_HEART, tapered, 2) } end
 		return function(i: number, a: Vector3?, b: Vector3?, w: number?, wild: number?, t: number?, head: number?)
@@ -263,11 +263,11 @@ return function(kit: any): { [string]: (any) -> () }
 			q.skin(line, 0, head or 1, w); q.heart(line, 0, head or 1, w)
 		end
 	end
-	local function shock(at: Vector3, r: number, t: number) -- three flat rings, black between the reds
-		hoop(at + V(0, 0.3, 0), r * 0.12, r, BLOOD, t); hoop(at + V(0, 0.45, 0), r * 0.08, r * 0.8, INK, t * 0.92); hoop(at + V(0, 0.6, 0), r * 0.05, r * 0.6, CRIMSON, t * 0.85)
+	local function shock(at: Vector3, r: number, t: number) -- three flat rings, dark between the blues
+		hoop(at + V(0, 0.3, 0), r * 0.12, r, INDIGO, t); hoop(at + V(0, 0.45, 0), r * 0.08, r * 0.8, INK, t * 0.92); hoop(at + V(0, 0.6, 0), r * 0.05, r * 0.6, ROYAL, t * 0.85)
 	end
 
-	-- what it leaves in the asphalt: a jagged black trench, crimson at the bottom
+	-- what it leaves in the asphalt: a jagged black trench, blue at the bottom
 	local function trench(c: any, a: Vector3, b: Vector3): (number?, number?) -> ()
 		local m = inked(c, "ReaperTrench")
 		local N = 26
@@ -276,7 +276,7 @@ return function(kit: any): { [string]: (any) -> () }
 		local pts: { Vector3 } = {}
 		for i = 0, N do pts[i + 1] = a:Lerp(b, i / N) + across * ((i % 2 == 0 and 1 or -1) * rng:NextNumber(0.25, 1.1)) end
 		local rows: { any } = {}
-		for i = 1, N do rows[i] = { solid(m, "box", INK), solid(m, "box", CRIMSON) } end
+		for i = 1, N do rows[i] = { solid(m, "box", INK), solid(m, "box", ROYAL) } end
 		return function(head: number?, w: number?)
 			for i, r in rows do
 				local live = head and w and w > 0.03 and i / N <= head + 0.001
@@ -291,14 +291,14 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 	end
 	------------------------------------------------------------------ black moons
-	-- a sculpted crescent of plates: blazing crimson body, a thick ink-black core, a white line of wind along the front and
-	-- tongues of black flame off its back. cf = the front of it, looking the way it flies; n = how many plates
+	-- a sculpted crescent of plates: sky-blue body, a thick indigo core, a white line of wind along the front and
+	-- tongues of indigo flame off its back. cf = the front of it, looking the way it flies; n = how many plates
 	local function crescent(c: any, name: string, n: number): (CFrame?, number?, number?, number?) -> ()
-		local rim, core = inked(c, name, INK, BLAZE, 0.72), inked(c, name .. "Core", nil, INK, 0.05)
+		local rim, core = inked(c, name, INK, SKY, 0.72), inked(c, name .. "Core", nil, INDIGO, 0.05)
 		local list: { any } = {}
 		for i = 1, n do
-			list[i] = { skin = solid(rim, "box", CRIMSON), core = solid(core, "box", INK), line = solid(rim, "box", WHITE) }
-			if i % 2 == 0 then list[i].tongue = solid(rim, "spike", i % 4 == 0 and INK or CRIMSON) end
+			list[i] = { skin = solid(rim, "box", SKY), core = solid(core, "box", INDIGO), line = solid(rim, "box", WHITE) }
+			if i % 2 == 0 then list[i].tongue = solid(rim, "spike", i % 4 == 0 and INDIGO or SKY) end
 		end
 		local shown = true
 		return function(cf: CFrame?, r: number?, w: number?, open: number?)
@@ -344,7 +344,7 @@ return function(kit: any): { [string]: (any) -> () }
 		for i = 1, n do
 			local s = i % 2 == 0 and 1 or -1
 			local u = (i - 0.5) / n
-			list[i] = { p = solid(m, "box", i % 5 == 0 and BLOOD or i % 3 == 0 and ROAD or hex("6B6470")), u = u, s = s, at = a:Lerp(b, u) + across * s * (wide * 0.5 + rng:NextNumber(0.5, 1.3)), size = V(rng:NextNumber(2.6, 4.2), 0.8, rng:NextNumber(2.2, 3.8)), yaw = rng:NextNumber(-0.4, 0.4), tilt = rng:NextNumber(0.5, 1) }
+			list[i] = { p = solid(m, "box", i % 5 == 0 and INDIGO or i % 3 == 0 and ROAD or hex("6B6470")), u = u, s = s, at = a:Lerp(b, u) + across * s * (wide * 0.5 + rng:NextNumber(0.5, 1.3)), size = V(rng:NextNumber(2.6, 4.2), 0.8, rng:NextNumber(2.2, 3.8)), yaw = rng:NextNumber(-0.4, 0.4), tilt = rng:NextNumber(0.5, 1) }
 		end
 		return function(head: number?, h: number?)
 			for _, q in list do
@@ -391,7 +391,7 @@ return function(kit: any): { [string]: (any) -> () }
 	end
 
 	-- what the ball rig does not have on its own: sleeves over bent arms, eyes that narrow, energy along the blade,
-	-- the black katana with its chain and the Eclipse coat
+	-- the steel katana with its chain and the Eclipse coat
 	local function gear(c: any): any
 		local rig, p0 = c.rig, c.pose
 		local self = {
@@ -411,7 +411,7 @@ return function(kit: any): { [string]: (any) -> () }
 			table.insert(sword, { p = part(shape, color), size = size, at = at, grows = grows })
 		end
 		piece("tube", ROBE, V(0.95, 0.13, 0.13), CFrame.new(0, 0, 0.17) * A(0, pi / 2, 0))
-		for i = 0, 4 do piece("tube", CRIMSON, V(0.055, 0.155, 0.155), CFrame.new(0, 0, -0.2 + i * 0.185) * A(0, pi / 2, 0)) end
+		for i = 0, 4 do piece("tube", ROYAL, V(0.055, 0.155, 0.155), CFrame.new(0, 0, -0.2 + i * 0.185) * A(0, pi / 2, 0)) end
 		piece("ball", GUARD, V(0.2, 0.2, 0.12), CFrame.new(0, 0, 0.66))
 		for i = 0, 3 do -- the notched cross: four arms, each with a hook
 			local turn = CFrame.new(0, 0, -0.34) * A(0, 0, i * pi / 2)
@@ -424,15 +424,15 @@ return function(kit: any): { [string]: (any) -> () }
 			local a, b = bow((i - 1) / SEG), bow(i / SEG)
 			local cf = CFrame.lookAt((a + b) / 2, b)
 			local tall = 0.23 - 0.05 * i / SEG
-			piece("box", BLACKSTEEL, V(0.07, tall, (b - a).Magnitude * 1.06), cf, true)
+			piece("box", STEEL, V(0.07, tall, (b - a).Magnitude * 1.06), cf, true)
 			piece("box", EDGE, V(0.05, 0.045, (b - a).Magnitude * 1.04), cf * CFrame.new(0, -tall / 2 - 0.012, 0), true)
 		end
-		piece("spike", BLACKSTEEL, V(0.2, 0.42, 0.07), CFrame.new(0, 0.225, -0.42 - LEN - 0.17) * A(-pi / 2 + 0.16, 0, 0), true)
+		piece("spike", STEEL, V(0.2, 0.42, 0.07), CFrame.new(0, 0.225, -0.42 - LEN - 0.17) * A(-pi / 2 + 0.16, 0, 0), true)
 		local chain: { any } = {}
 		for i = 1, 8 do chain[i] = part("box", i % 2 == 0 and GUARD or SLEEVE) end
 		local hang, tailAt = V(0, -1, 0), nil :: Vector3?
 
-		-- the coat: black outside, crimson inside, torn along the hem
+		-- the coat: navy outside, royal blue inside, torn along the hem
 		local COLS, ROWS = 14, 5
 		local cloth: { any } = {}
 		for i = 1, COLS do
@@ -443,10 +443,10 @@ return function(kit: any): { [string]: (any) -> () }
 		local coatOn = true
 
 		-- energy
-		local rim = inked(c, "ReaperEdge", INK, BLAZE, 0.75)
-		local halo = { flat = solid(rim, "box", CRIMSON), tip = solid(rim, "spike", CRIMSON) }
+		local rim = inked(c, "ReaperEdge", INK, SKY, 0.75)
+		local halo = { flat = solid(rim, "box", ROYAL), tip = solid(rim, "spike", ROYAL) }
 		local licks: { any } = {}
-		for i = 1, 9 do licks[i] = solid(rim, "spike", i % 3 == 0 and INK or CRIMSON) end
+		for i = 1, 9 do licks[i] = solid(rim, "spike", i % 3 == 0 and INK or ROYAL) end
 		local coils = { ribbon(rim, 16, COIL, tapered), ribbon(rim, 16, COIL, tapered) }
 		for _, a in c.crew do -- he paints his own arcs, the see-through ribbons that follow every hand stay off
 			for _, q in a.motion.ribbons do q.trail.Transparency = NumberSequence.new(1) end
@@ -480,6 +480,7 @@ return function(kit: any): { [string]: (any) -> () }
 			local sway = p.cf * A(r.sway.X, r.sway.Y, r.sway.Z)
 			local blade = r:HandWorld() * p.bladeR
 			r:_show("Stow", p.swords == 0 and self.katana <= 0)
+			r:_show("Hat", p.swords == 0 and self.katana <= 0) -- the steel plates and the chain of the sword on his back
 
 			-- the cleaver folds up into the fist
 			local big, e = p.swords > 0 and self.cleaver or 0, r.parts.BladeR
@@ -513,7 +514,7 @@ return function(kit: any): { [string]: (any) -> () }
 				link = nxt
 			end
 
-			-- crimson and black boiling along the steel
+			-- blue and indigo boiling along the steel
 			local long = big > 0.5 and 2.9 * big or 0.45 + LEN * kat
 			local tall = big > 0.5 and 0.5 or 0.2
 			local low = big > 0.5 and -0.05 or 0.05
@@ -603,16 +604,16 @@ return function(kit: any): { [string]: (any) -> () }
 		keep(c, { Destroy = function()
 			rig.Render = nil
 			rig.model.Parent = FX.Folder
-			rig:_show("ArmR", true); rig:_show("ArmL", true); rig:_show("Stow", true)
+			rig:_show("ArmR", true); rig:_show("ArmL", true); rig:_show("Stow", true); rig:_show("Hat", true)
 		end })
 		return self
 	end
-	-- red light on his back, so black cloth keeps an edge against the night
+	-- blue light on his back, so navy cloth keeps an edge against the night
 	local function backlight(c: any, name: string): (Vector3, number) -> ()
 		local q = keep(c, solid(FX.Folder, "box", INK))
 		q.Name, q.Transparency, q.Size, q.CFrame = name, 1, V(0.2, 0.2, 0.2), CFrame.new(c.pos + V(0, 5, 4))
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = hex("FF9A90"), 18, 0, false, q
+		l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = hex("9AD4FF"), 18, 0, false, q
 		return function(at: Vector3, power: number) q.CFrame, l.Brightness = CFrame.new(at), math.min(power, 2.2) * 0.4 end
 	end
 
@@ -628,10 +629,10 @@ return function(kit: any): { [string]: (any) -> () }
 		local clear = clearing(c, pos.Z - 24)
 		clear(true)
 		p.bladeR = CFrame.new()
-		local moon, ink = crescent(c, "ReaperMoon", 24), inked(c, "ReaperArc", INK, BLAZE, 0.75)
+		local moon, ink = crescent(c, "ReaperMoon", 24), inked(c, "ReaperArc", INK, SKY, 0.75)
 		local arc = ribbon(ink, 24, ARC)
 		local wakes = { ribbon(ink, 14, WIND), ribbon(ink, 14, WIND) }
-		FX.Mood(BLOOD, -0.08, 0.35, 0)
+		FX.Mood(INDIGO, -0.08, 0.35, 0)
 
 		-- 1. the weight comes down off the shoulder
 		local eye1, look1 = pos + mid + V(4.8, -0.7, -10.8), pos + mid + V(0.9, 0.25, 0)
@@ -653,7 +654,7 @@ return function(kit: any): { [string]: (any) -> () }
 			if drop > 0.75 and c.once("set") then
 				FX.Sound("land", 0.8, 0.9); FX.Shake(0.5); FX.Puffs(pos + V(1.5, 0.3, 2.5), 5, 3.5, 0.9, DUST, 0.45, 1)
 			end
-			if k > 0.5 and every(t, dt, 12) then hoop(pos + V(0, 0.25, 0), 6, 1.5, floor(t * 12) % 2 == 0 and CRIMSON or INK, 0.26) end
+			if k > 0.5 and every(t, dt, 12) then hoop(pos + V(0, 0.25, 0), 6, 1.5, floor(t * 12) % 2 == 0 and ROYAL or INK, 0.26) end
 			cam(eye1 + V(-0.6, 0, 1.7) * smooth(k), look1, lerp(48, 43, k), lerp(-5, -1, k))
 		end)
 
@@ -699,7 +700,7 @@ return function(kit: any): { [string]: (any) -> () }
 				if c.once("go") then
 					clear(false)
 					FX.Sound("energyBlast", 0.8, 1.2); FX.Shake(1.5)
-					hoop(CFrame.lookAt(from, to) * A(pi / 2, 0, 0), 0.8, 8, BLAZE, 0.3, INK, true)
+					hoop(CFrame.lookAt(from, to) * A(pi / 2, 0, 0), 0.8, 8, SKY, 0.3, INK, true)
 					for x = -1, 1, 2 do FX.Puffs(pos + V(x * 3.2, 0.4, -1.5), 3, 4.5, 1.1, DUST, 0.45, 1.3) end
 				end
 				wave(u, 3 * lerp(0.6, 1, out(u * 4)), 2.7 * lerp(0.5, 1, out(u * 4)))
@@ -707,7 +708,7 @@ return function(kit: any): { [string]: (any) -> () }
 				if every(t, dt, 18) then
 					local at = from:Lerp(to, u)
 					for x = -1, 1, 2 do FX.Puffs(V(at.X + x * 2.4, FLOOR + 0.5, at.Z + 1), 2, 2.6, 1, DUST, 0.4, 1.8) end
-					FX.Burst(at, "spark", 5, ROSE, CRIMSON, 16, 0.9, 0.3)
+					FX.Burst(at, "spark", 5, FROST, ROYAL, 16, 0.9, 0.3)
 				end
 			end
 			local e = smooth(seg(t, 0.68, hit))
@@ -715,12 +716,12 @@ return function(kit: any): { [string]: (any) -> () }
 		end)
 
 		-- 3. it arrives
-		CameraRig.Hit(1.6); FX.ImpactFrame(BLAZE); FX.Shake(2.3)
+		CameraRig.Hit(1.6); FX.ImpactFrame(SKY); FX.Shake(2.3)
 		FX.Sound("cleave", 0.85, 1.6); FX.Sound("blast", 0.8, 1.2); FX.Sound("sub", 0.8, 1)
-		local star = shockStar(c, "ReaperStar", INK, { INK, BLAZE, BONE }, 14)
+		local star = shockStar(c, "ReaperStar", INK, { INK, SKY, BONE }, 14)
 		local under = V(to.X, FLOOR, to.Z)
 		shock(under, 14, 0.42)
-		FX.Burst(to + V(0, 2, 1), "spark", 15, ROSE, CRIMSON, 42, 1.3, 0.42); FX.Puffs(under + V(0, 0.5, 0), 8, 9, 1.5, REDDUST, 0.45, 1.8)
+		FX.Burst(to + V(0, 2, 1), "spark", 15, FROST, ROYAL, 42, 1.3, 0.42); FX.Puffs(under + V(0, 0.5, 0), 8, 9, 1.5, BLUEDUST, 0.45, 1.8)
 		local chunks = rubble(c, "ReaperRubble", 10, function(): (Vector3, Vector3)
 			local a = rng:NextNumber(0, pi * 2)
 			return under + V(0, 0.4, 0), V(cos(a) * 12, rng:NextNumber(9, 17), sin(a) * 12)
@@ -734,7 +735,7 @@ return function(kit: any): { [string]: (any) -> () }
 			star(to + V(0, 3, 3), 9, seg(T, 0, 0.34)); chunks(T)
 			-- sparks still falling off the edge
 			local calm = smooth(seg(k, 0.12, 0.85))
-			if T > 0.04 and T < 0.26 and every(t, 1 / 60, 24) then FX.Burst(g.tip:Lerp(g.root, rng:NextNumber(0, 0.6)), "spark", 3, ROSE, CRIMSON, 9, 0.7, 0.35) end
+			if T > 0.04 and T < 0.26 and every(t, 1 / 60, 24) then FX.Burst(g.tip:Lerp(g.root, rng:NextNumber(0, 0.6)), "spark", 3, FROST, ROYAL, 9, 0.7, 0.35) end
 			face(p, "Open", "Smirk")
 			local lean = rad(9 * (1 - calm))
 			p.squash = Vector3.one
@@ -753,7 +754,7 @@ return function(kit: any): { [string]: (any) -> () }
 	end
 
 	------------------------------------------------------------------ E: three steps nobody sees
-	-- what stays in the air where he stood: his own silhouette, pale skin and black cloth, frozen mid-stance
+	-- what stays in the air where he stood: his own silhouette, pale skin and navy cloth, frozen mid-stance
 	-- cut out of him beforehand and kept out of sight, so the meshes are there when the picture is taken
 	local function afterimage(c: any, name: string): (() -> (), (number, Vector3) -> ())
 		local m = inked(c, name, INK, PALE, 0.7)
@@ -959,7 +960,7 @@ return function(kit: any): { [string]: (any) -> () }
 		star()
 	end
 
-	------------------------------------------------------------------ R: the moon goes black
+	------------------------------------------------------------------ R: the moon goes dark
 	function scenes.BlackMoonEclipseSlash(c)
 		local small, home = c.S, c.pos
 		local p, S, pos = begin(c, 2.1)
@@ -974,7 +975,7 @@ return function(kit: any): { [string]: (any) -> () }
 		p.bladeR = CFrame.new()
 		local light = backlight(c, "ReaperRim")
 		local bolts = storm(c, "ReaperVolt", 8, 10)
-		local gust = inked(c, "ReaperGale", INK, BLOOD, 0.7)
+		local gust = inked(c, "ReaperGale", INK, INDIGO, 0.7)
 		local winds: { any } = {}
 		for i = 1, 6 do winds[i] = ribbon(gust, 12, GALE) end
 		local function gale(at: Vector3?, wide: number, power: number, t: number)
@@ -987,7 +988,7 @@ return function(kit: any): { [string]: (any) -> () }
 				end, 0, 1, 0.55 * power, 1.4)
 			end
 		end
-		FX.Mood(BLOOD, -0.18, 0.35, 0)
+		FX.Mood(INDIGO, -0.18, 0.35, 0)
 
 		-- 1. the cleaver on his shoulder, and that scowl
 		local eye1, look1 = pos + mid + V(2.4, -0.9, -10.6), pos + mid + V(0.9, 1.05, 0)
@@ -1007,16 +1008,16 @@ return function(kit: any): { [string]: (any) -> () }
 			light(pos + mid + V(-3, 3, 4.5), 2.6 + 2 * glare)
 			if c.once("hush") then FX.Sound("wind", 0.6, 1, 1); FX.Sound("steel", 0.6, 1) end
 			if glare > 0.4 and c.once("glare") then
-				FX.Sound("sub", 0.9, 1.2); FX.Shake(0.9); hoop(pos + V(0, 0.3, 0), 2, 14, BLAZE, 0.45)
+				FX.Sound("sub", 0.9, 1.2); FX.Shake(0.9); hoop(pos + V(0, 0.3, 0), 2, 14, SKY, 0.45)
 				spark(g.tip, 2.6, BONE)
 			end
 			cam(eye1 + V(-0.6, 0.1, 2.3) * smooth(k), look1, lerp(47, 42, k), lerp(-5, -1, k))
 		end)
 
-		-- 2. it goes up like a chimney fire, and what steps out of it wears black
-		local flames = inked(c, "ReaperPillar", INK, BLOOD, 0.75)
+		-- 2. it goes up like a chimney fire, and what steps out of it wears navy
+		local flames = inked(c, "ReaperPillar", INK, INDIGO, 0.75)
 		local tongues: { any } = {}
-		for i = 1, 36 do tongues[i] = { p = solid(flames, "spike", i % 3 == 0 and BLAZE or i % 3 == 1 and INK or CRIMSON), a = i / 36 * pi * 2, r = i % 2 == 0 and 4.7 or 6.2, s = rng:NextNumber(0.7, 1.15) } end
+		for i = 1, 36 do tongues[i] = { p = solid(flames, "spike", i % 3 == 0 and SKY or i % 3 == 1 and INK or ROYAL), a = i / 36 * pi * 2, r = i % 2 == 0 and 4.7 or 6.2, s = rng:NextNumber(0.7, 1.15) } end
 		local function pillar(power: number, t: number)
 			local lens = lensFrom(pos + mid)
 			local flat = V(lens.X, 0, lens.Z).Unit
@@ -1030,7 +1031,7 @@ return function(kit: any): { [string]: (any) -> () }
 				q.p.CFrame = CFrame.lookAt(pos + d * q.r, pos + d * (q.r + 1)) * A(0.06, 0, 0.1 * sin(t * 13 + i)) * CFrame.new(0, h * 0.46, 0)
 			end
 		end
-		local star = shockStar(c, "ReaperStar", INK, { INK, BLAZE, BONE }, 16)
+		local star = shockStar(c, "ReaperStar", INK, { INK, SKY, BONE }, 16)
 		local TURN = 0.44
 		run(c, 2.2, function(k, dt, t)
 			local rise = out(seg(k, 0, 0.16), 2)
@@ -1057,15 +1058,15 @@ return function(kit: any): { [string]: (any) -> () }
 			if c.once("erupt") then
 				FX.Sound("void", 0.65, 1.4, 1); FX.Sound("blastBig", 0.8, 1.4); FX.Shake(2.2)
 				shock(pos, 20, 0.5)
-				for x = -1, 1, 2 do FX.Puffs(pos + V(x * 6, 0.4, 6), 5, 5, 1.6, REDDUST, 0.55, 2) end
+				for x = -1, 1, 2 do FX.Puffs(pos + V(x * 6, 0.4, 6), 5, 5, 1.6, BLUEDUST, 0.55, 2) end
 			end
-			if every(t, dt, 6) then FX.Shake(0.9); hoop(pos + V(0, 0.3, 0), 2, 12, floor(t * 6) % 2 == 0 and CRIMSON or INK, 0.36) end
+			if every(t, dt, 6) then FX.Shake(0.9); hoop(pos + V(0, 0.3, 0), 2, 12, floor(t * 6) % 2 == 0 and ROYAL or INK, 0.36) end
 			for i = 1, 5 do
 				local a = i * 1.26 + floor(t * 13) * 1.1
 				bolts(i, pos + V(cos(a) * 2.4, 0.2, sin(a) * 2.4), pos + V(cos(a) * 7, 0.5 + 2 * abs(sin(a * 3)), sin(a) * 7), 0.6 * (1 - settleIn), 0.9, t)
 			end
 			if k >= TURN and c.once("turn") then
-				CameraRig.Hit(1); FX.Flash(BLAZE, 0.3, 0.22); FX.Shake(2.4); FX.SpeedLines(0.3, ROSE)
+				CameraRig.Hit(1); FX.Flash(SKY, 0.3, 0.22); FX.Shake(2.4); FX.SpeedLines(0.3, FROST)
 				FX.Sound("thunder", 0.6, 1.5); FX.Sound("draw", 0.55, 1.6); FX.Sound("sub", 0.6, 1.3)
 				shock(pos, 24, 0.55)
 			end
@@ -1081,11 +1082,11 @@ return function(kit: any): { [string]: (any) -> () }
 		-- 3. both hands, all the way up; the night runs down the blade
 		local moonlets: { any } = {}
 		for i = 1, 3 do moonlets[i] = crescent(c, "ReaperSpark" .. i, 10) end
-		-- behind him the moon comes up crimson, and something slides across it
+		-- behind him the moon comes up blue, and something slides across it
 		local corona = inked(c, "ReaperCorona", INK)
-		local lune, shade = solid(corona, "tube", CRIMSON), solid(corona, "tube", INK)
+		local lune, shade = solid(corona, "tube", ROYAL), solid(corona, "tube", INK)
 		local rays: { any } = {}
-		for i = 1, 20 do rays[i] = solid(corona, "spike", i % 2 == 0 and BLOOD or CRIMSON) end
+		for i = 1, 20 do rays[i] = solid(corona, "spike", i % 2 == 0 and INDIGO or ROYAL) end
 		local function eclipse(r: number, cover: number, t: number)
 			if r < 0.1 then
 				lune.CFrame, shade.CFrame = AWAY, AWAY
@@ -1125,7 +1126,7 @@ return function(kit: any): { [string]: (any) -> () }
 			gale(pos, 6.6, 0.5 + 0.5 * load, t * 1.4)
 			light(p.cf.Position + V(3, 3.5, 4.5), 3 + 3 * load)
 			if c.once("lift") then FX.Sound("swing", 0.7, 1.2); FX.Sound("charge", 0.6, 1.4, 1) end
-			if k > 0.25 and c.once("rays") then FX.SpeedLines(0.75, BLAZE); FX.Sound("void", 0.8, 1.2, 0.8) end
+			if k > 0.25 and c.once("rays") then FX.SpeedLines(0.75, SKY); FX.Sound("void", 0.8, 1.2, 0.8) end
 			for i, moon in moonlets do -- small moons spiral in and are swallowed by the edge
 				local x = ((k - 0.22) * 2.6 + i / 3) % 1
 				if k < 0.24 or k > 0.93 then moon() continue end
@@ -1133,7 +1134,7 @@ return function(kit: any): { [string]: (any) -> () }
 				local far = 6.5 * (1 - x ^ 1.5) + 0.3
 				local at = g.root:Lerp(g.tip, 0.35 + 0.2 * i) + V(cos(a) * far, sin(a * 1.3) * far * 0.35, sin(a) * far * 0.6)
 				moon(CFrame.lookAt(at, at + V(-sin(a), -0.1, cos(a))) * A(0, 0, 0.9), lerp(2, 0.8, x), 1.1 * sin(min01(x * 1.05) * pi) ^ 0.5, 1.2)
-				if x > 0.94 and every(t, dt, 30) then spark(g.root:Lerp(g.tip, 0.35 + 0.2 * i), 1.6, ROSE) end
+				if x > 0.94 and every(t, dt, 30) then spark(g.root:Lerp(g.tip, 0.35 + 0.2 * i), 1.6, FROST) end
 			end
 			for i = 1, 8 do -- ink-black lightning finds the point
 				if load < 0.1 or i > 5 then bolts(i) continue end
@@ -1141,7 +1142,7 @@ return function(kit: any): { [string]: (any) -> () }
 				local to = g.root:Lerp(g.tip, 0.3 + 0.7 * ((i * 0.37) % 1))
 				bolts(i, to + V(cos(a) * 6, 1.5 + 3 * abs(sin(a * 2)), sin(a) * 3.5 + 1), to, 0.5 * load, 1, t)
 			end
-			if every(t, dt, 8) then FX.Shake(0.4 + load); hoop(pos + V(0, 0.3, 0), 9, 2, floor(t * 8) % 2 == 0 and BLAZE or INK, 0.3) end
+			if every(t, dt, 8) then FX.Shake(0.4 + load); hoop(pos + V(0, 0.3, 0), 9, 2, floor(t * 8) % 2 == 0 and SKY or INK, 0.3) end
 			cam(eye3 + V(1.2, 0.3, 1.6) * smooth(k), look3, lerp(64, 60, k), lerp(-4, 4, k))
 		end)
 		eclipse(0, 0, 0)
@@ -1151,13 +1152,13 @@ return function(kit: any): { [string]: (any) -> () }
 		clear(false)
 
 		-- 4. down
-		FX.Mood(BLOOD, -0.12, 0.15, 0)
+		FX.Mood(INDIGO, -0.12, 0.15, 0)
 		local a0, b0 = V(G.X, FLOOR, G.Z - 3), V(BOSS.X, FLOOR, BOSS.Z + 4)
 		local along = (b0 - a0).Unit
 		local across = V(-along.Z, 0, along.X)
 		local moon = crescent(c, "ReaperEclipse", 48)
 		local split, road = trench(c, a0, b0), slabs(c, a0, b0, 5.5, 34)
-		local ink = inked(c, "ReaperArc", INK, BLAZE, 0.75)
+		local ink = inked(c, "ReaperArc", INK, SKY, 0.75)
 		local arc, wakes = ribbon(ink, 24, ARC), { ribbon(ink, 16, WIND), ribbon(ink, 16, WIND), ribbon(ink, 16, WIND) }
 		local flip = G.X > 0 and -1 or 1
 		local eye4, look4 = G + V(flip * 6, 3.4, 11.5), G + V(flip * -0.6, 6.8, -10)
@@ -1188,7 +1189,7 @@ return function(kit: any): { [string]: (any) -> () }
 			light(p.cf.Position + V(-flip * 4, 5, 5), 4)
 			if cut > 0 and c.once("cut") then
 				swing = CFrame.new(p.cf.Position)
-				FX.Sound("cleave", 0.6, 1.9); FX.Sound("lunge", 0.5, 1.5); FX.SpeedLines(hit - t + 0.08, ROSE)
+				FX.Sound("cleave", 0.6, 1.9); FX.Sound("lunge", 0.5, 1.5); FX.SpeedLines(hit - t + 0.08, FROST)
 			end
 			if swing then
 				local tail = smooth(seg(k, 0.36, 0.72))
@@ -1199,7 +1200,7 @@ return function(kit: any): { [string]: (any) -> () }
 				if c.once("roar") then
 					FX.Sound("blastBig", 0.7, 1.7); FX.Sound("void", 0.5, 1.5, 0.8); FX.Shake(2.6)
 					shock(pos + V(0, 0, -3), 18, 0.42)
-					for x = -1, 1, 2 do FX.Puffs(pos + V(x * 4, 0.5, -1), 5, 6, 1.7, REDDUST, 0.55, 2) end
+					for x = -1, 1, 2 do FX.Puffs(pos + V(x * 4, 0.5, -1), 5, 6, 1.7, BLUEDUST, 0.55, 2) end
 				end
 				local grown = out(seg(k, 0.32, 0.55))
 				wave(u, lerp(5, 11, grown), lerp(2.5, 6.4, grown))
@@ -1214,8 +1215,8 @@ return function(kit: any): { [string]: (any) -> () }
 				end
 				if every(t, dt, 18) then
 					local at = a0:Lerp(b0, u)
-					for s = -1, 1, 2 do FX.Puffs(at + across * s * 6 + V(0, 0.6, 0), 2, 4, 1.3, REDDUST, 0.5, 2.4) end
-					FX.Burst(at + V(0, 5, 0), "spark", 6, ROSE, CRIMSON, 30, 1.3, 0.35); FX.Shake(2.2)
+					for s = -1, 1, 2 do FX.Puffs(at + across * s * 6 + V(0, 0.6, 0), 2, 4, 1.3, BLUEDUST, 0.5, 2.4) end
+					FX.Burst(at + V(0, 5, 0), "spark", 6, FROST, ROYAL, 30, 1.3, 0.35); FX.Shake(2.2)
 				end
 			end
 			local e = smooth(seg(k, 0.3, 0.95))
@@ -1223,10 +1224,10 @@ return function(kit: any): { [string]: (any) -> () }
 		end)
 
 		-- 5. the road lies open from end to end
-		CameraRig.Hit(1.9); FX.ImpactFrame(BLAZE); FX.Shake(3)
+		CameraRig.Hit(1.9); FX.ImpactFrame(SKY); FX.Shake(3)
 		FX.Sound("blastBig", 0.55, 1.9); FX.Sound("cleave", 0.6, 1.7); FX.Sound("sub", 0.5, 1.6); FX.Sound("rock", 0.7, 1.3)
 		for i = 1, 3 do shock(a0:Lerp(b0, i * 0.3 + 0.1), 14 + i * 3, 0.45 + i * 0.06) end
-		FX.Burst(b0 + V(0, 8, 0), "spark", 15, ROSE, CRIMSON, 60, 1.7, 0.5)
+		FX.Burst(b0 + V(0, 8, 0), "spark", 15, FROST, ROYAL, 60, 1.7, 0.5)
 		local chunks = rubble(c, "ReaperRubble", 36, function(i: number): (Vector3, Vector3)
 			local s = i % 2 == 0 and 1 or -1
 			return a0:Lerp(b0, clamp(i / 37 + rng:NextNumber(-0.02, 0.02), 0, 1)) + across * s * 1.5 + V(0, 0.5, 0), across * s * rng:NextNumber(4, 15) + V(0, rng:NextNumber(12, 26), 0) + along * rng:NextNumber(-3, 5)
@@ -1250,7 +1251,7 @@ return function(kit: any): { [string]: (any) -> () }
 			end
 			if T < 0.5 and c.once("ash" .. floor(T * 14)) then
 				local at = a0:Lerp(b0, (floor(T * 14) * 0.382 + 0.1) % 1)
-				FX.Puffs(at + across * (floor(T * 14) % 2 == 0 and 7 or -7) + V(0, 0.6, 0), 4, 5, 1.7, REDDUST, 0.6, 3); FX.Burst(at + V(0, 2, 0), "spark", 5, ROSE, BLOOD, 16, 1, 0.45, V(0, 8, 0))
+				FX.Puffs(at + across * (floor(T * 14) % 2 == 0 and 7 or -7) + V(0, 0.6, 0), 4, 5, 1.7, BLUEDUST, 0.6, 3); FX.Burst(at + V(0, 2, 0), "spark", 5, FROST, INDIGO, 16, 1, 0.45, V(0, 8, 0))
 				FX.Shake(1.8 * (1 - T))
 			end
 			-- the coat burns off on the way back to the ball
@@ -1262,7 +1263,7 @@ return function(kit: any): { [string]: (any) -> () }
 			plant(p, lerp(0.64, 0.42, hop), 0.62 * (1 - hop), 0.46 * (1 - hop), lean)
 			p.squash = Vector3.one
 			g.coat, g.katana = 1 - smooth(seg(T, 0.6, 0.92)), 1 - smooth(seg(T, 0.72, 0.94))
-			if T > 0.7 and c.once("fold") then FX.Burst(p.cf.Position, "spark", 12, ROSE, BLOOD, 18, 0.9, 0.35) end
+			if T > 0.7 and c.once("fold") then FX.Burst(p.cf.Position, "spark", 12, FROST, INDIGO, 18, 0.9, 0.35) end
 			p.swords = 0
 			p.rh = hold(DOWN):Lerp(hold(LOW_R), smooth(seg(T, 0.36, 0.62))):Lerp(reach(1.28, -0.3, -0.25), smooth(seg(T, 0.9, 1.1)))
 			p.lh = second(p.rh, 1 - smooth(seg(T, 0.3, 0.55)), reach(-1.28, -0.3, -0.25))

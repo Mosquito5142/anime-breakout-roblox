@@ -3,7 +3,7 @@
 -- gone and the score is the damage dealt. Every step of it (TeamRules.Step) he attacks more often and hides behind
 -- a rune shield that has to be broken first.
 -- He throws bolts, fans them over the whole line, closes a cage of roots with one way out, lets thorns burst out of
--- a lane (that one takes a heart) and opens two gates that swap balls.
+-- a lane (a short stun, never a heart: here only a lost ball costs one) and opens two gates that swap balls.
 -- His witches: Carmine mirrors left and right, Mauve drains energy and sends false balls, Fern ties shields down.
 -- What he lets grow out of the floor (Summon) includes rune stones: his shield wards them, and each one broken
 -- takes a piece of it along.
@@ -16,6 +16,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local BossAI = require(script.Parent:WaitForChild("BossAI"))
 local Shirogane = require(script.Parent:WaitForChild("Shirogane"))
+local FusionSpecials = require(script.Parent:WaitForChild("FusionSpecials"))
 
 local Verdan: any = setmetatable({}, { __index = Shirogane })
 Verdan.__index = Verdan
@@ -94,6 +95,7 @@ function Verdan:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 		self:WardStones(true)
 		if level >= 2 and self.phase == 1 then
 			self.phase = 2
+			FusionSpecials.OnBossPhaseChange(self.engine)
 			self:OnPhase2()
 		end
 	end
@@ -315,7 +317,9 @@ function Verdan:Step(dt: number)
 	if not self.running then
 		return
 	end
-	self:StepGhosts(dt)
+	if not FusionSpecials.IsTimeHeld(self.engine) then
+		self:StepGhosts(dt * FusionSpecials.GetProjectilePace(self.engine))
+	end
 	local now = self:Now()
 	if self.engine.portals and now >= self.gatesUntil then
 		self.engine.portals = nil

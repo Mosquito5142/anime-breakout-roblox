@@ -1,0 +1,42 @@
+# Fusion Wave 6 (FINAL — All 30 Pairs Complete!) — Pairs 25–30
+
+Read `docs/FUSION_DESIGN.md` Sections 2, 3.2 (Pairs 25–30), 4, 7, and 8 thoroughly!
+Fusion Waves 1–5 (`Fusion.WAVE = 5`) are deployed and verified. Now implement **Fusion Wave 6** (`Fusion.WAVE = 6`, Pairs 25–30 — completing ALL **30 / 30 pairs** covering ALL **36 / 36 heroes**!).
+
+## Pairs 25–30 Exact Specs (from `docs/FUSION_DESIGN.md` Section 3.2)
+1. **Pair 25 — `OrangeReaper` + `SnowMaiden` (`Id = "EclipseSnow"`, `Wave = 6`):**
+   - `Name = "Eclipse Snow Moon"`, `NameTh = "จันทราดับแดนหิมะ"`, `Kanji = "月蝕雪月"`, `Bonus = 140` (total **840**), `Color = hex("78B4F0")`
+   - `Special`: `Kind = "Field"`, `Icon = "雪"`, `Text = "แดนหิมะจันทรา 8 วิ ชะลอสิ่งกีดขวาง/ท่าบอส และบอลทุกคนทำดาเมจบล็อกเพิ่ม +1"`
+   - Server special: snow-eclipse field (`untilT = now + 8 * scale`): slows boss slash projectiles/obstacles by 30% and grants `+1` bonus block damage to all balls!
+2. **Pair 26 — `OrangeReaper` + `GoldenDancer` (`Id = "GoldenEclipse"`, `Wave = 6`):**
+   - `Name = "Golden Eclipse Dance"`, `NameTh = "ระบำจันทราสีทอง"`, `Kanji = "黄金月蝕舞"`, `Bonus = 120` (total **820**), `Color = hex("F2C85B")`
+   - `Special`: `Kind = "Field"`, `Icon = "舞"`, `Text = "ทุก 1.5 วิ นาน 9 วิ เกิดเส้นแสงฟันตัดแถวที่มีบล็อกมากที่สุด (ดาเมจ 3) และแต่ละบล็อกที่โดนคืนพลังงาน 2 ให้เจ้าของท่าคู่"`
+   - Server special: every `1.5s` for `9 * scale` seconds, find the row Z with the most live blocks, fire golden-indigo `cut` FX across the row dealing `3` dmg to blocks in that row, and grant `+2` energy per block hit (split to fusion members)!
+3. **Pair 27 — `SpinningCaptain` + `WallBreaker` (`Id = "ColossusSpin"`, `Wave = 6`):**
+   - `Name = "Colossus Cable Spin"`, `NameTh = "สลิงหมุนร่างยักษ์"`, `Kanji = "巨壁鋼線旋"`, `Bonus = 140` (total **840**), `Color = hex("C9A27E")`
+   - `Special`: `Kind = "TeamBuff"`, `Icon = "壁"`, `Text = "ร่างยักษ์นั่งเป็นกำแพงกันตกด้านหลังโล่ 10 วิ (รับบอลเด้งกลับไม่จำกัดครั้ง) แล้วลุกขึ้นทุบบอสปิดท้ายอีก 100 ดาเมจ"`
+   - Server special: activate rear safety wall at `Z = 37.5` for `10 * scale` seconds (any ball crossing `Z >= 37.5` bounces upward with Zero-Neon wall impact VFX instead of falling to `LOSE_Z`!), and when the 10s ends, trigger a final colossus slam for `math.floor(100 * scale + 0.5)` boss damage!
+4. **Pair 28 — `SpinningCaptain` + `CheckeredBlade` (`Id = "FlameWheel"`, `Wave = 6`):**
+   - `Name = "Whirlpool Flame Wheel"`, `NameTh = "กงล้อเพลิงน้ำวน"`, `Kanji = "渦炎車輪"`, `Bonus = 120` (total **820**), `Color = hex("38B8A8")`
+   - `Special`: `Kind = "Field"`, `Icon = "渦"`, `Text = "น้ำวนกลางสนามรัศมี 14 studs นาน 5 วิ บล็อกที่แตกดรอปพลังงาน x2 และบอลที่ผ่านน้ำวนโค้งพุ่งเข้าหาบอส"`
+   - Server special: center whirlpool zone `(0, -10)` radius `14`, `untilT = now + 5 * scale`: balls passing through curve gently toward the boss (never trapping the ball!) and blocks broken during the whirlpool grant 2× energy!
+5. **Pair 29 — `SpikyAngler` + `SilverAssassin` (`Id = "LightningReel"`, `Wave = 6`):**
+   - `Name = "Lightning Reel Hunt"`, `NameTh = "เบ็ดสายฟ้าล่าสังหาร"`, `Kanji = "雷釣暗殺"`, `Bonus = 100` (total **800**), `Color = hex("A87CFF")`
+   - `Special`: `Kind = "Refund"`, `Icon = "釣"`, `Text = "ตลอด 8 วิ บล็อกที่แตกมีโอกาสดรอปลูกพลังงานเล็ก (เก็บได้ +6 พลังงาน สูงสุด 10 ลูก) และบอลที่ถูกเหวี่ยงทะลุ Armored"`
+   - Server special: for `8 * scale` seconds, broken blocks drop up to `math.max(1, math.floor(10 * scale + 0.5))` mini energy orbs (50% chance) that grant `+6` energy when collected by any ball/paddle (or auto-reel to caster after 2s!), and grant the fusion members' primary balls Armored-pierce!
+6. **Pair 30 — `ShadowSovereign` + `GoldenDancer` (`Id = "ShadowLightDuet"`, `Wave = 6`):**
+   - `Name = "Shadow Light Duet"`, `NameTh = "ระบำคู่แสงและเงา"`, `Kanji = "影光二重奏"`, `Bonus = 120` (total **820**), `Color = hex("C2A8FF")`
+   - `Special`: `Kind = "TeamBuff"`, `Icon = "影"`, `Text = "บอลของทั้งคู่มีบอลเงาวิ่งตามหลัง 8 วิ ทำดาเมจบล็อกครึ่งหนึ่งของบอลจริง ไม่เสียหัวใจเมื่อตก และไม่เติมเกจทีม"`
+   - Server special: spawn 1 shadow-follower clone orb per fusion member (`isClone = true`, `noTeamGauge = true`, `expiresAt = now + 8 * scale`) that deals 1 block dmg, never deducts hearts, and doesn't fill Team Sync!
+
+## Cutscenes (`Client/FusionShowW6.luau` wired into `Client/FusionShow.luau`)
+- Create `StarterPlayer.StarterPlayerScripts.Client.FusionShowW6` (mirror to `src/Client/FusionShowW6.luau`) with Zero-Neon cutscenes for Pairs 25–30 (`EclipseSnow`, `GoldenEclipse`, `ColossusSpin`, `FlameWheel`, `LightningReel`, `ShadowLightDuet`), merged into `FusionShow.luau`.
+
+## Hard Rules & Full 30-Pair Verification
+- **IMPORTANT (`PowerFX` 200k-char limit!):** `PowerFX.client.luau` is ~194k / 200k chars — put ALL new Fusion street VFX into `StarterPlayer.StarterPlayerScripts.Client.FusionStreet` (`src/Client/FusionStreet.luau`), NOT `PowerFX.client.luau`!
+- Studio == `src/` byte-for-byte, Zero-Neon, NO publish, NO commit/push.
+- **Full 30-Pair Unit Test:**
+  - Verify `Fusion.Pairs` has **30** pairs, `Fusion.PairOf` finds all 30 in both orders, `Fusion.PartnersOf(h.Id)` returns `>= 1` pair for **ALL 36 / 36 heroes**!
+  - Verify exact boss damage `700 + Bonus` for all 30 pairs, generic Duo = 600, Solo = 350, Team 3/4 = 800/1000.
+- Live solo match test of all 6 new Wave 6 specials + test all 6 cutscenes directly via `LobbyShow.PreviewFusion` (do NOT re-add a preview button to `FusionCodex`; 0 new script errors, 0 leftover parts); save preview sheet to `tools/claude_runs/fusion_wave6/`.
+- Call `save_place`, append summary line to `tools/claude_runs/progress.md` marking **ALL 30 / 30 FUSION PAIRS (WAVES 1–6) COMPLETE**!

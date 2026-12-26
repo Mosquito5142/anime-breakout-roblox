@@ -1,0 +1,34 @@
+# Fusion Wave 5 — Pairs 20–24 (Orb Seekers + Grimoire + Phantom Brawlers)
+
+Read `docs/FUSION_DESIGN.md` Sections 2, 3.2 (Pairs 20–24), 7, and 8 thoroughly!
+Fusion Waves 1–4 (`Fusion.WAVE = 4`) are deployed and verified. Now implement **Fusion Wave 5** (`Fusion.WAVE = 5`, Pairs 20–24).
+
+## Pairs 20–24 Exact Specs (from `docs/FUSION_DESIGN.md` Section 3.2)
+1. **Pair 20 — `OrangeFighter` + `RoyalPrince` (`Id = "WishBeam"`, `Wave = 5`):**
+   - `Name = "Wish Upon the Golden Beam"`, `NameTh = "ลำแสงทองคำอธิษฐาน"`, `Kanji = "衆望黄金光線"`, `Bonus = 180` (total **880**), `Color = hex("FFD23A")`
+   - `Special`: `Kind = "Refund"`, `Icon = "願"`, `Text = "คำขอของทีม: คืนพลังงานทุกคน +30 หรือฟื้นหัวใจทีม +1 (โหวตเลือกภายใน 5 วิ ถ้าไม่เลือกหรือหัวใจเต็มจะได้พลังงาน +30)"`
+   - Server special: keep clean and robust! If team hearts `< maxHearts`, show a lightweight non-blocking 5s vote prompt via `Remotes` (or default cleanly: if `hearts < maxHearts` and a player votes Heart, heal +1 heart up to max; otherwise / timeout / solo-test fallback grants `+math.floor(30 * scale + 0.5)` energy to everyone!). Make sure even without clicking, timeout cleanly grants the energy refund with 0 errors!
+2. **Pair 21 — `OrangeFighter` + `CrimsonMoon` (`Id = "TwinLegend"`, `Wave = 5`):**
+   - `Name = "Twin Legend Nova"`, `NameTh = "โนวาสองตำนาน"`, `Kanji = "双伝説新星"`, `Bonus = 220` (total **920**), `Color = hex("FF6B5A")`
+   - `Special`: `Kind = "TeamBuff"`, `Icon = "星"`, `Text = "คลื่นโนวาทำดาเมจ 2 ทุกบล็อกในสนาม + ทั้งทีมได้ดาเมจบอล +25% นาน 10 วิ + คืนเกจทีม +20"`
+   - Server special: deal `2` dmg to every live block, apply team ball damage buff (`dmgMult = 1 + 0.25 * scale`, `untilT = now + 10 * scale`, capped `<= 1.6x`), AND add `math.floor(20 * scale + 0.5)` to `engine.teamGauge`!
+3. **Pair 22 — `AntiMagicBoy` + `WindProdigy` (`Id = "BlackBladeGale"`, `Wave = 5`):**
+   - `Name = "Black Blade Gale"`, `NameTh = "พายุดาบดำ"`, `Kanji = "黒剣烈風"`, `Bonus = 120` (total **820**), `Color = hex("5CE0A8")`
+   - `Special`: `Kind = "ArmorBreak"`, `Icon = "風"`, `Text = "ลบล้างเกราะ Armored ทุกก้อนในสนามให้เหลือ HP 1 และลมส่งท้ายช่วยกันบอลตกได้ 1 ครั้งภายใน 8 วิ"`
+   - Server special: for every live Armored block, strip its armor/ward and set `hp = 1` (update CFrame/visuals), AND grant a team safety-net wind save (`savesLeft = 1`, `untilT = now + 8 * scale`, non-chaining — 1 save per drop!).
+4. **Pair 23 — `StarDelinquent` + `GoldenNightLord` (`Id = "StoppedBarrage"`, `Wave = 5`):**
+   - `Name = "Stopped Moment Barrage"`, `NameTh = "รัวหมัดหยุดเวลา"`, `Kanji = "時停乱打"`, `Bonus = 140` (total **840**), `Color = hex("55B3AC")`
+   - `Special`: `Kind = "Field"`, `Icon = "時"`, `Text = "หยุดบล็อกและสิ่งกีดขวางที่บอสเรียกไว้นิ่ง 4 วิ บอลยังวิ่งเก็บคอมโบได้ปกติ และดาเมจที่สะสมระเบิดลงพร้อมกันเมื่อเวลาเดินต่อ"`
+   - Server special: freeze boss obstacle/projectile movement & store delayed burst damage on blocks hit during `4 * scale` seconds (or bonus burst `2` dmg to all blocks hit during the frozen window when the 4s ends!), keeping balls moving normally!
+5. **Pair 24 — `StarDelinquent` + `ShadowSovereign` (`Id = "ShadowLegion"`, `Wave = 5`):**
+   - `Name = "Shadow Legion Rush"`, `NameTh = "กองทัพเงาจู่โจม"`, `Kanji = "影軍団突撃"`, `Bonus = 160` (total **860**), `Color = hex("7852E0")`
+   - `Special`: `Kind = "Field"`, `Icon = "軍"`, `Text = "ทหารเงา 3 ตนยืนประจำสนาม 10 วิ บอลชนแล้วทหารหายพร้อมพุ่งทำดาเมจบอส 40 และช่วยเติมพลังตอนบล็อกเหลือน้อย"`
+   - Server special: place `math.max(1, math.floor(3 * scale + 0.5))` shadow soldier markers spaced >= 8 studs apart across open middle arena (`untilT = now + 10 * scale`) with Zero-Neon shadow VFX; when any player's ball passes within 4 studs, soldier vanishes, strikes boss for `math.floor(40 * scale + 0.5)` dmg, and grants `+8` energy!
+
+## Cutscenes (`Client/FusionShowW5.luau` wired into `Client/FusionShow.luau`)
+- Create `StarterPlayer.StarterPlayerScripts.Client.FusionShowW5` (mirror to `src/Client/FusionShowW5.luau`) with Zero-Neon cutscenes for Pairs 20–24 (`WishBeam`, `TwinLegend`, `BlackBladeGale`, `StoppedBarrage`, `ShadowLegion`), merged into `FusionShow.luau`.
+
+## Hard Rules & Verification
+- **IMPORTANT (`PowerFX` 200k-char limit!):** `PowerFX.client.luau` is ~194k / 200k chars — put ALL new Fusion street VFX into `StarterPlayer.StarterPlayerScripts.Client.FusionStreet` (`src/Client/FusionStreet.luau`), NOT `PowerFX.client.luau`!
+- Studio == `src/` byte-for-byte, Zero-Neon, NO publish, NO commit/push.
+- Playtest unit tests (24 pairs Waves 1–5), live match test of all 5 Wave 5 specials, test all 5 cutscenes directly via `LobbyShow.PreviewFusion` (do NOT re-add a preview button to `FusionCodex`), 0 new script errors, save preview sheet to `tools/claude_runs/fusion_wave5/`, call `save_place`, log to `progress.md`.

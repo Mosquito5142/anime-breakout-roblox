@@ -54,7 +54,16 @@ local function add(part: Instance)
 	part.LocalTransparencyModifier = 1
 	local v: View = { part = part, rig = nil, blade = nil, pos = part.Position, trail = FX.Ball(part.Position, 0.4, part.Color, 1) }
 	if part.Name:match("^Clone") then
-		local b = FX.Mesh("FX_Slash", CFrame.new(part.Position), Vector3.new(2.4, 5, 2.4), part.Color, 0.1)
+		local shadow = part:GetAttribute("Shadow") -- of a fusion too: a dark ball with a rim of light
+		local b = shadow and FX.Ball(part.Position, GameConfig.BALL_RADIUS * 1.7, Color3.fromHex("171026"), 0, Enum.Material.SmoothPlastic) or FX.Mesh("FX_Slash", CFrame.new(part.Position), Vector3.new(2.4, 5, 2.4), part.Color, 0.1)
+		if shadow then
+			local rim = Instance.new("Highlight")
+			rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = 1, part.Color, 0
+			rim.DepthMode, rim.Parent = Enum.HighlightDepthMode.Occluded, b
+		end
+		if part:GetAttribute("Painted") then -- a fusion's clone
+			b.Material = Enum.Material.SmoothPlastic
+		end
 		v.blade = b
 	else
 		v.rig = OrbHero.new(part:GetAttribute("Hero") or GameConfig.STARTER_HERO)

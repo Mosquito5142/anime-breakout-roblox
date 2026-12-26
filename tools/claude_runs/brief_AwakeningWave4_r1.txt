@@ -1,0 +1,16 @@
+# Awakening Wave 4 — 8 Heroes (Blade Corps + Orb Seekers + Grimoire + Phantom Brawlers)
+
+Read `docs/AWAKENING_DESIGN.md` Section 5.5–5.8 for these 8 heroes!
+Awakening Waves 1–3 (`Awakening.WAVE = 3`) are deployed and verified. Now bump `Awakening.WAVE = 4` and implement all A1–A6 Stat/Ability/Awakened upgrades + Zero-Neon A6 visuals for:
+1. **CheckeredBlade** (Epic): A1 +5% & Q dur 5→5.5s; A2 E max fire rings 4→5; A3 +11% & E ring dur 3→3.5s; A4 E ring radius 4.5→5.5; A5 +16% & R dur 4.5→5s; A6 **ระบำเพลิงสุริยัน**: during R figure-8, each half-loop drops an E fire ring + copper-gold flame aura.
+2. **SleepyThunder** (Rare): A1 +5% & Q dash dist 22→25; A2 E dashes 6→7; A3 +10% & E dash dist 14→16; A4 R max boss hits 3→4 (4th at 35%); A5 +15% & R dur 3.5→4s; A6 **อัสนีเทพเจ้าสายฟ้า**: Q endpoint strikes 2 nearest blocks with lightning (3 dmg) + golden thunder aura.
+3. **OrangeFighter** (Mythic): A1 +5% & Q dur 5→5.5s; A2 E warp radius 5→7; A3 +11% & Q dmg mult 1.5→1.65; A4 R strip width 16→19; A5 +16% & R max team bonus ×1.3→×1.4; A6 **พลังเทพสีชาด**: ball pierces blocks during Q + deep crimson spark aura.
+4. **RoyalPrince** (Rare): A1 +5% & E mine dur 8→9s; A2 E mines 3→4; A3 +10% & E blast radius 7→8; A4 Q cross-point blast 6→8; A5 +15% & R width 14→16; A6 **ลำแสงราชวงศ์**: R follows gold beam with a violet beam width 8 along the same line + violet-edged beam aura.
+5. **AntiMagicBoy** (Rare): A1 +5% & Q dur 5→5.5s; A2 E max reflects 3→4; A3 +10% & E dur 5→6s; A4 E reflect radius 8→10; A5 +15% & R width 6→7; A6 **ดาบสังหารเวท**: R cuts Rune Shield 50%→70% of remaining HP & shatters RuneStone blocks immediately + red rune-shatter black blade aura.
+6. **WindProdigy** (Common): A1 +5% & R follow dur 4→4.5s; A2 Q orbit radius 8→9.5; A3 +10% & E barrier dur 20→24s; A4 E saves 1→2 per cast (still 1 per drop, non-chaining); A5 +15% & E energy cost 75→68; A6 **ภูตลมพิทักษ์**: balls saved by E gain ×1.3 speed for 2s + mint-green wind swirl aura.
+7. **StarDelinquent** (Epic): A1 +5%; A2 Q rush punches 8→10; A3 +11% & Q target radius 8→9.5; A4 R time-stop 3→3.5s; A5 +16% & E width 1.8→2.4; A6 **ช่วงเวลาที่หยุดนิ่ง**: when R time-stop ends, stored punches detonate for +15% BossDamage + inverted star glow aura.
+8. **GoldenNightLord** (Rare): A1 +5%; A2 Q knives 5→7; A3 +10% & E punch dmg 3→4; A4 R frozen knives 12→15; A5 +15% & R time-stop 2.5→3s; A6 **โลกหยุดหมุน**: excess R knives with no block target fly into boss for 10 boss dmg each + gold-violet knife aura.
+
+## Rules & Verification
+- Studio == `src/` byte-for-byte, Zero-Neon, keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
+- Test all 8 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest with 0 script errors & 0 leftover parts; capture A6 showcase frames in `tools/claude_runs/awakening_wave4/`, call `save_place`, log to `progress.md`.

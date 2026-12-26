@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
+local FusionSpecials = require(script.Parent:WaitForChild("FusionSpecials"))
 
 local BossAI = {}
 BossAI.__index = BossAI
@@ -104,6 +105,7 @@ function BossAI.new(engine: any, playerStates: { [Player]: any }, callbacks: Bos
 	self.phase = 1
 	self.running = false
 	self.attackIndex = 0
+	self.carsDue = 0 -- a throw of cars comes when this reaches 1
 	self.nextAttackTimer = 2.5
 
 	self.effectsFolder = getEffectsFolder()
@@ -181,6 +183,7 @@ function BossAI:TakeDamage(amount: number, _attacker: Player?, hitPos: Vector3?)
 
 	if self.phase == 1 and self.hp > 0 and (self.hp / self.maxHP) <= self.config.Phase2Threshold then
 		self.phase = 2
+		FusionSpecials.OnBossPhaseChange(self.engine)
 		self:OnPhase2()
 	end
 
@@ -222,6 +225,9 @@ function BossAI:Spared(player: Player, pState: any): boolean
 	if pState.isDashing or now < pState.dashIFramesUntil then
 		local bonus = self.config.PerfectDodgeEnergy
 		self.engine:AddEnergy(player, bonus)
+		if HeroPowers.AddHealCharge then
+			HeroPowers.AddHealCharge(self.engine, 10, false)
+		end
 		if self.callbacks.onDodge then
 			self.callbacks.onDodge(player)
 		end
@@ -231,6 +237,9 @@ function BossAI:Spared(player: Player, pState: any): boolean
 			PlayerName = player.Name,
 			UserId = player.UserId,
 		})
+		return true
+	end
+	if now < (pState.cleanseImmuneUntil or 0) then
 		return true
 	end
 	return now < (pState.stunUntil or 0) + self.config.StunGrace
@@ -246,7 +255,8 @@ function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: bool
 	local vfxEvent = Remotes.VFXEvent :: RemoteEvent
 
 	-- HIT! Stun and drain 15 Energy. The beam takes a heart instead of a long stun: with both, one mistake
-	-- would cost the ball as well, and so a second heart.
+	-- would cost the ball as well, and so a second heart. A boss with HeartOnHeavy = false keeps the short stun only.
+	local takesHeart = isHeavyLaser and self.config.HeartOnHeavy ~= false
 	local stunDur = isHeavyLaser and self.config.LaserStunDuration or self.config.StunDuration
 	local drain = self.config.EnergyDrain or 15
 	pState.stunUntil = math.max(pState.stunUntil or 0, now + stunDur)
@@ -259,10 +269,10 @@ function BossAI:ResolvePlayerHit(player: Player, pState: any, isHeavyLaser: bool
 		PlayerName = player.Name,
 		UserId = player.UserId,
 		Cause = cause,
-		Heart = isHeavyLaser,
+		Heart = takesHeart,
 	})
 
-	if isHeavyLaser and self.engine then
+	if takesHeart and self.engine then
 		self.engine:DeductHeart(1)
 	end
 end
@@ -271,18 +281,31 @@ function BossAI:Step(dt: number)
 	local origin = GameConfig.ARENA_ORIGIN
 
 	-- 1. Attack cadence timer
-	self.nextAttackTimer -= dt
+	self.nextAttackTimer -= dt / FusionSpecials.GetBossCadenceMult(self.engine) -- a slowed boss waits longer, also for the attack already due
 	if self.nextAttackTimer <= 0 then
 		local again: number? = self:ExecuteNextAttack() -- a boss who could not attack just now says when to ask again
 		local cadence = (self.phase == 2) and (self.config.Phase2Cadence or 4.2) or (self.config.Phase1Cadence or 5.5)
 		self.nextAttackTimer = again or cadence
 	end
 
+	-- What is in the air hangs there while a fusion holds time (StoppedBarrage); he himself goes on
+	local held = FusionSpecials.IsTimeHeld(self.engine)
+	if self.wasHeld and not held then
+		self:WarnAgain()
+	end
+	self.wasHeld = held
+	-- and falls and flies slower through a fusion's snow (EclipseSnow)
+	local pace = FusionSpecials.GetProjectilePace(self.engine)
+	if pace < (self.wasPace or 1) and not held then
+		self:WarnAgain() -- the marks on the street would run out too early
+	end
+	self.wasPace = pace
+
 	-- 2. Move visible 3D Dark Katana Slash Waves
-	for i = #self.slashWaves, 1, -1 do
+	for i = held and 0 or #self.slashWaves, 1, -1 do
 		local wave = self.slashWaves[i]
-		wave.z += wave.speed * dt
-		wave.x += (wave.vx or 0) * dt
+		wave.z += wave.speed * dt * pace
+		wave.x += (wave.vx or 0) * dt * pace
 		if wave.part and wave.part.Parent then
 			wave.part.CFrame = CFrame.new(origin.X + wave.x, origin.Y + 2.0, origin.Z + wave.z)
 		end
@@ -326,9 +349,9 @@ function BossAI:Step(dt: number)
 	end
 
 	-- 3. Move visible 3D Falling Shadow Meteors (Y = 38 -> Y = 2 over 1.6s)
-	for i = #self.meteors, 1, -1 do
+	for i = held and 0 or #self.meteors, 1, -1 do
 		local m = self.meteors[i]
-		m.elapsed += dt
+		m.elapsed += dt * pace
 		local alpha = math.clamp(m.elapsed / m.duration, 0, 1)
 		local curY = m.startY + (m.endY - m.startY) * (alpha * alpha)
 		if m.part and m.part.Parent then
@@ -406,7 +429,7 @@ function BossAI:Step(dt: number)
 			local heartsBefore = self.engine.hearts
 			for player, pState in pairs(self.playerStates) do
 				if math.abs(pState.x - laser.centerX) <= halfW then
-					-- one shot costs the team one heart at most, however many it catches
+					-- one shot costs the team one heart at most, however many it catches (none with HeartOnHeavy = false)
 					self:ResolvePlayerHit(player, pState, self.engine.hearts == heartsBefore, self.config.LaserLook or "ShadowSlashLaser")
 					if not self.running then
 						return
@@ -428,6 +451,19 @@ function BossAI:Step(dt: number)
 	end
 end
 
+-- The marks on the street ran out while time stood still, or will before it lands: whatever is still coming down gets a new one.
+function BossAI:WarnAgain()
+	local origin = GameConfig.ARENA_ORIGIN
+	for _, m in self.meteors do
+		(Remotes.BossAttackWarning :: RemoteEvent):FireAllClients({
+			Type = "DarkMeteor",
+			Positions = { Vector3.new(origin.X + m.x, origin.Y + 0.4, origin.Z + m.z) },
+			Radius = m.radius,
+			Duration = math.max(0.1, m.duration - m.elapsed) / FusionSpecials.GetProjectilePace(self.engine),
+		})
+	end
+end
+
 function BossAI:ExecuteNextAttack(): number?
 	if not self.running then
 		return nil
@@ -436,6 +472,10 @@ function BossAI:ExecuteNextAttack(): number?
 	self.attackIndex += 1
 	-- The opening layout never grows back. Every second attack the boss also throws cars into the open middle.
 	if self.attackIndex % 2 == 0 then
+		self.carsDue += 1 / FusionSpecials.GetSummonCadenceMult(self.engine) -- held back by a fusion, it is every second time only
+	end
+	if self.carsDue >= 1 then
+		self.carsDue = 0
 		self:ThrowCars((self.phase == 2 or self.engine:GetActiveBlockCount() < 14) and 2 or 1)
 	end
 
@@ -598,7 +638,7 @@ function BossAI:TriggerFallingMeteors()
 		Type = "DarkMeteor",
 		Positions = positions,
 		Radius = radius,
-		Duration = fallDuration,
+		Duration = fallDuration / FusionSpecials.GetProjectilePace(self.engine),
 	})
 end
 
@@ -689,7 +729,7 @@ function BossAI:ThrowCars(count: number)
 		Type = "DarkMeteor",
 		Positions = positions,
 		Radius = 5,
-		Duration = flight,
+		Duration = flight / FusionSpecials.GetProjectilePace(self.engine),
 	})
 end
 

@@ -1,5 +1,5 @@
 --!strict
--- Server entry point for Anime Breakout: Shibuya Night
+-- Server entry point for Anime Breakout
 -- Assumes this Script lives under ServerScriptService.Server alongside the server modules,
 -- and Shared modules live under ReplicatedStorage.Shared.
 

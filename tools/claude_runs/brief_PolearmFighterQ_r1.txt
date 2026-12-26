@@ -1,0 +1,26 @@
+# PolearmFighter Round 2 — Q Cutscene Rework (Baseball Home-Run Swing)
+
+Boss reviewed `PolearmFighter` Q (`ThreeSectionStaff`) and felt the current downward overhead slam onto a white sphere on the road looked like "smashing an egg on the ground". Boss specifically requested changing Q into a **baseball / home-run swing** ("ท่าหวดเบสบอล").
+
+## Scope (ONLY Q — Do NOT touch E or R!)
+- Edit ONLY `scenes.ThreeSectionStaff` in `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesPolearmFighter` (and mirror to `src/Client/AnimeScenesPolearmFighter.luau`).
+- Keep `SoulCleavingBlade` (E), `RicochetBladeDance` (R), `OrbHero`, and `PowerFX` untouched unless a tiny tweak is needed for Q.
+- Zero-Neon cel-shaded style (`SmoothPlastic` only, razor-white + jet-black ink strokes, steel sparks, white vapour).
+
+## Required Q Beat-by-Beat Direction (`ThreeSectionStaff`, Cast = 1.6s, HitAt = 1.1s)
+1. **Stance & Windup (0.0s – 0.65s):**
+   - Hero drops into a crisp **baseball batting stance** facing sideways to the target direction (left/front shoulder pointed toward the boss/cluster, knees bent, torso coiled back).
+   - She whips the articulated **Three-Section Staff** behind her back shoulder like a heavy baseball bat, with the outer segments trailing in a tight whip arc and steel-white wind-up lines.
+   - Instead of a plain white egg sitting on the asphalt, float a **crisp energy-wrapped orb / speed-lined ball** at waist/chest height (`Y = FLOOR + 3.2`) right in the strike zone in front of her, spinning with faint white air-rings!
+2. **Home-Run Impact & Hit-Stop (0.65s – 1.15s):**
+   - Torso snaps around in a **full horizontal side-arm baseball swing** (`+160°` hip-to-shoulder rotation), the Three-Section Staff whipping straight across the strike zone and connecting squarely with the floating orb!
+   - **Brief hit-stop / manga impact frame** at contact (`~1.05s–1.12s`): huge horizontal white-and-ink brush slash arc sweeping across the screen + radial shock-cone rings (`hoop` tilted along the flight vector toward the boss/target) + flying steel sparks!
+3. **Follow-Through & Launch (1.15s – 1.60s):**
+   - The orb blasts forward down the street toward the dense block cluster with trailing speed-lines and expanding cone shockwaves.
+   - Hero holds a cool **high baseball follow-through pose** (staff wrapped over her far shoulder, looking downrange at the flying shot).
+
+## Verification
+1. Sync `src/Client/AnimeScenesPolearmFighter.luau` == Studio (`StarterPlayer.StarterPlayerScripts.Client.AnimeScenesPolearmFighter`).
+2. Playtest `PolearmFighter` Q, E, R in Studio: confirm `0` script errors and `0` leftover parts.
+3. Capture Q keyframe screenshot(s) showing the batting windup and horizontal home-run impact.
+4. Save place (NEVER publish, NEVER git commit/push).

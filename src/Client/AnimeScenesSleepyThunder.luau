@@ -20,7 +20,7 @@ local rad, sin, cos, pi, clamp, abs, floor = math.rad, math.sin, math.cos, math.
 local hex = Color3.fromHex
 local WHITE = Color3.new(1, 1, 1)
 local GOLD, AMBER, FLASH, INK = hex("FFE45C"), hex("F29A1F"), hex("FFFCE0"), hex("1A1410")
-local HAORI, CLOTH, WRAP, BAND, BROW = hex("F4C542"), hex("1F2326"), hex("F7F7F2"), hex("CFC8B6"), hex("B8661C")
+local HAORI, CLOTH, WRAP, BAND, BROW = hex("E8872B"), hex("1F2326"), hex("F7F7F2"), hex("CFC8B6"), hex("B8661C")
 local STEEL, RUST = hex("E8C33A"), hex("A85A12")
 local DUST, ROAD = hex("D9CDB0"), hex("5A5346")
 local AWAY = CFrame.new(0, -120, 0)
@@ -385,7 +385,7 @@ return function(kit: any): { [string]: (any) -> () }
 		local limbs: { any } = {}
 		for i = 1, 2 do
 			local teeth = {}
-			for j = 1, 6 do teeth[j] = part("spike", WRAP) end
+			for j = 1, 10 do teeth[j] = part("box", WRAP) end
 			limbs[i] = {
 				up = part("tube", HAORI), fore = part("tube", HAORI), joint = part("ball", HAORI), teeth = teeth, now = Vector3.zero,
 				thigh = part("tube", CLOTH), shin = part("tube", WRAP), knee = part("ball", CLOTH), bands = { part("tube", BAND), part("tube", BAND) }, bent = Vector3.zero,
@@ -419,11 +419,17 @@ return function(kit: any): { [string]: (any) -> () }
 				local w = p.armWidth * 2 * z
 				tube(l.up, a, mid, w * 1.35); tube(l.fore, mid, hand, w * 1.6)
 				l.joint.Size, l.joint.CFrame = Vector3.one * w * 1.5, CFrame.new(mid)
-				-- a row of white triangles round the hem of the sleeve, pointing to the elbow
+				-- one jagged white lightning line round the hem of the sleeve
 				local cuff = CFrame.lookAt(mid:Lerp(hand, 0.74), mid + V(0, 0, 0.0001))
+				local jag = 0.13 * (hand - mid).Magnitude
+				local function corner(j: number): Vector3
+					local a = j / 10 * pi * 2
+					return cuff * V(cos(a) * 0.88 * w, sin(a) * 0.88 * w, j % 2 == 0 and jag or -jag)
+				end
 				for j, q in l.teeth do
-					q.Size = V(0.62 * w, 0.42 * (hand - mid).Magnitude + 0.02, 0.22 * w)
-					q.CFrame = cuff * A(0, 0, j / 6 * pi * 2) * CFrame.new(0, 0.78 * w, 0) * A(-pi / 2, 0, 0)
+					local from, to = corner(j), corner(j + 1)
+					q.Size = V(0.2 * w, 0.2 * w, (to - from).Magnitude + 0.1 * w)
+					q.CFrame = CFrame.lookAt((from + to) / 2, to + V(0, 0, 0.0001))
 				end
 				local foot = r.parts[i == 1 and "FootR" or "FootL"].part.CFrame
 				local ankle = foot.Position + foot.UpVector * 0.1 * z

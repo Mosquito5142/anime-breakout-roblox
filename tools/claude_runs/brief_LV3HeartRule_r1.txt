@@ -1,0 +1,45 @@
+# LV3 Heart Rule — Hearts Only Deducted When Missing the Primary Ball
+
+## Goal
+In Stage LV3 (Verdan), boss/helper attacks must NEVER deduct team hearts. Hearts in LV3 may ONLY be deducted when a primary ball passes behind the paddle (`BreakoutEngine:DeductHeart` at ball loss).
+Keep LV1 (Yomigura) and LV2 (Shirogane) heavy laser / arm lance heart deduction UNCHANGED.
+
+## Exact Changes Required
+1. `ReplicatedStorage.Shared.GameConfig` (mirror to `src/Shared/GameConfig.luau`):
+   - In `GameConfig.Boss.Verdan`, add `HeartOnHeavy = false,` right next to `LaserLook = "Thorns",` and update the comment on `LaserLook = "Thorns"` so it accurately states that thorns stun & drain energy without deducting a heart.
+2. `ServerScriptService.Server.BossAI` (mirror to `src/Server/BossAI.luau`):
+   - In `BossAI:UpdatePendingLasers` (around line 406-411), change the heavy-laser heart check so `isHeavyLaser` is only `true` when `self.config.HeartOnHeavy ~= false and self.engine.hearts == heartsBefore`.
+   - Specifically:
+     ```lua
+     local canTakeHeart = self.config.HeartOnHeavy ~= false
+     local heartsBefore = self.engine.hearts
+     for player, pState in pairs(self.playerStates) do
+         if math.abs(pState.x - laser.centerX) <= halfW then
+             -- one shot costs the team one heart at most, however many it catches (unless disabled for this boss)
+             self:ResolvePlayerHit(player, pState, canTakeHeart and self.engine.hearts == heartsBefore, self.config.LaserLook or "ShadowSlashLaser")
+             if not self.running then
+                 return
+             end
+         end
+     end
+     ```
+   - Verify `BossAI:ResolvePlayerHit`: when `isHeavyLaser` is `false`, the player STILL receives `StunDuration` (Wait — check whether `LaserStunDuration` 0.6s or `StunDuration` 1.3s applies! Let's check `ResolvePlayerHit` lines 240-275 carefully: if `isHeavyLaser` controls BOTH heart deduction AND `LaserStunDuration` 0.6s, make sure Thorns STILL uses `LaserStunDuration` (0.6s short stun) + `EnergyDrain` (15) and only skips `DeductHeart(1)` and `Heart = true`! Check `ResolvePlayerHit` carefully before editing!).
+   - Verify no other move in `src/Server/Verdan.luau` or `src/Server/BossAI.luau` deducts hearts in LV3.
+   - Do NOT touch LV1 Yomigura or LV2 Shirogane behavior (their `HeartOnHeavy` defaults to `nil`, so `~= false` keeps them deducting 1 heart on heavy laser / ArmLance).
+
+## Hard Rules
+- Work in Roblox Studio via `Roblox_Studio` MCP (place "ทดสอบ", placeId 135855008121793). Studio is the source of truth.
+- Mirror EVERY modified script in Studio to `src/` byte-for-byte.
+- Zero-Neon rule: do NOT introduce `Enum.Material.Neon`.
+- Do NOT publish, do NOT git commit or push.
+
+## Playtest & Verification
+1. Start Play Solo in Studio and launch LV3 solo (`QuickStartSolo:FireServer(3)`).
+2. Verify in-match via `execute_luau` on Server/Client:
+   - Trigger Verdan `Thorns` (`TriggerHeavyShadowLaser` or wait/force hit) with the player standing inside the lane: verify hearts DO NOT decrease, player gets the short stun (`0.6s`) and energy drain.
+   - Verify letting the primary ball miss behind `LOSE_Z` DOES deduct 1 heart, and losing all hearts ends the match in defeat as normal.
+   - Also verify `BossAI` logic for LV1/LV2 still has `HeartOnHeavy ~= false` (`true`) so LV1/LV2 heavy laser still deducts 1 heart.
+3. Check `get_console_output`: confirm 0 script errors.
+4. Stop playtest, confirm `Studio == src`, and call `save_place`.
+5. Report exact lines changed, playtest verification results, console error count (0), and saved place version.
+

@@ -1,0 +1,30 @@
+# Fusion Wave 4 — Pairs 16–19 (Hero Academy + Ice/Fire + Blade Corps)
+
+Read `docs/FUSION_DESIGN.md` Sections 2, 3.2 (Pairs 16–19), 7, and 8 thoroughly!
+Fusion Waves 1–3 (`Fusion.WAVE = 3`) are deployed and verified. Now implement **Fusion Wave 4** (`Fusion.WAVE = 4`, Pairs 16–19).
+
+## Pairs 16–19 Exact Specs (from `docs/FUSION_DESIGN.md` Section 3.2)
+1. **Pair 16 — `GreenHeir` + `BlastHothead` (`Id = "GaleBlast"`, `Wave = 4`):**
+   - `Name = "Gale Blast Combo"`, `NameTh = "ลมหมัดระเบิดลูกโซ่"`, `Kanji = "烈風爆破"`, `Bonus = 80` (total **780**), `Color = hex("FF7A28")`
+   - `Special`: `Kind = "ArmorBreak"`, `Icon = "爆"`, `Text = "ระเบิดลูกโซ่สูงสุด 5 จุด รัศมี 7 studs ทำลายบล็อกและ Armored ทุกก้อนในรัศมีทันที"`
+   - Server special: pick up to `math.max(1, math.floor(5 * scale + 0.5))` live blocks (preferring Armored/clusters), detonate staggered explosions (`0.12s` apart) radius `7`, dealing `3` dmg to normal blocks and breaking Armored immediately (`999` dmg) with Zero-Neon `boom` FX!
+2. **Pair 17 — `FrostfireProdigy` + `BlastHothead` (`Id = "FlashFreeze"`, `Wave = 4`):**
+   - `Name = "Flash Freeze Burst"`, `NameTh = "แช่แข็งระเบิดฉับพลัน"`, `Kanji = "氷爆一閃"`, `Bonus = 100` (total **800**), `Color = hex("78D0FF")`
+   - `Special`: `Kind = "BossDebuff"`, `Icon = "凍"`, `Text = "แช่แข็งบล็อกครึ่งสนาม (ฝั่งที่มีบล็อกมากกว่า) นาน 4 วิ แล้วแตกพร้อมกันรวม Armored + บอสเรียกลูกน้อง/สิ่งกีดขวางช้าลง 50% นาน 8 วิ"`
+   - Server special: choose left (`x <= 0`) or right (`x > 0`) half with more live blocks; freeze all blocks on that half for `4 * scale` seconds (tint ice blue), then shatter them simultaneously (breaking Armored too!), AND slow boss summon/helper cadence by `50%` for `8 * scale` seconds (hook into `BossAI` / `Shirogane` / `Verdan` summon & visit timers cleanly)!
+3. **Pair 18 — `FrostfireProdigy` + `SnowMaiden` (`Id = "ZeroFlameWaltz"`, `Wave = 4`):**
+   - `Name = "Zero Flame Waltz"`, `NameTh = "ระบำเปลวไฟศูนย์องศา"`, `Kanji = "零度炎舞"`, `Bonus = 120` (total **820**), `Color = hex("AEE4FF")`
+   - `Special`: `Kind = "ArmorBreak"`, `Icon = "零"`, `Text = "ช็อกอุณหภูมิทำลายบล็อกที่โดนทั้งน้ำแข็งและไฟทันทีรวม Armored + สร้างทางน้ำแข็งลื่น 2 เส้น บอลที่ผ่านเร็ว x1.25 นาน 6 วิ"`
+   - Server special: figure-8 sweep across field shattering hit blocks (Armored included), plus 2 vertical ice lanes (`x = -12` and `x = 12`, width `5`, `untilT = now + 6 * scale`) that boost any passing ball's speed `×1.25`!
+4. **Pair 19 — `CheckeredBlade` + `SleepyThunder` (`Id = "ThunderWaterWyrm"`, `Wave = 4`):**
+   - `Name = "Thunder Water Wyrm"`, `NameTh = "มังกรสายน้ำอัสนี"`, `Kanji = "雷水龍"`, `Bonus = 120` (total **820**), `Color = hex("40B8D8")`
+   - `Special`: `Kind = "Field"`, `Icon = "龍"`, `Text = "ทางน้ำคดเคี้ยวกว้าง 5 studs นาน 8 วิ บอลที่ผ่านทางน้ำจะปล่อยสายฟ้ากระโดดใส่บล็อกใกล้สุด 3 ก้อน ก้อนละ 1 ดาเมจ"`
+   - Server special: winding water path zone down the arena center (`width = 5`, `untilT = now + 8 * scale`, 0.45s cooldown per ball); any ball passing over it arcs lightning (`bolt` FX) to up to `math.max(1, math.floor(3 * scale + 0.5))` nearest live blocks for 1 dmg each (blocks only, not boss).
+
+## Cutscenes (`Client/FusionShowW4.luau` wired into `Client/FusionShow.luau`)
+- Create `StarterPlayer.StarterPlayerScripts.Client.FusionShowW4` (mirror to `src/Client/FusionShowW4.luau`) with Zero-Neon cutscenes for Pairs 16–19 (`GaleBlast`, `FlashFreeze`, `ZeroFlameWaltz`, `ThunderWaterWyrm`), merged into `FusionShow.luau`.
+
+## Hard Rules & Verification
+- **IMPORTANT (`PowerFX` 200k-char limit!):** `PowerFX.client.luau` is ~194k / 200k chars — put ALL new Fusion street VFX into `StarterPlayer.StarterPlayerScripts.Client.FusionStreet` (`src/Client/FusionStreet.luau`), NOT `PowerFX.client.luau`!
+- Studio == `src/` byte-for-byte, Zero-Neon, NO publish, NO commit/push.
+- Playtest unit tests (19 pairs Waves 1–4), live match test of all 4 Wave 4 specials, test all 4 cutscenes directly via `LobbyShow.PreviewFusion` (do NOT re-add a preview button to `FusionCodex`), 0 new script errors, save preview sheet to `tools/claude_runs/fusion_wave4/`, call `save_place`, log to `progress.md`.

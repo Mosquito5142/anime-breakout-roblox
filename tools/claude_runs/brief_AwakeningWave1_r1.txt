@@ -1,0 +1,89 @@
+# Awakening Wave 1 — Core System + PlayerData + UI + 6 Wave-1 Heroes
+
+Read `docs/AWAKENING_DESIGN.md` thoroughly from top to bottom (Sections 1–12)!
+You are implementing **Awakening Wave 1** completely in Roblox Studio (place "ทดสอบ", placeId 135855008121793) and mirroring every created/edited script byte-for-byte to `src/`.
+
+## Hard Rules
+- Studio is the source of truth; mirror EVERY created/edited script to `src/` byte-for-byte.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER add `Enum.Material.Neon` anywhere in UI, A6 visuals, or effects. Keep ALL existing skill cutscenes & animation timings untouched (A6 adds aura/color/post-hit follow-up effects only!).
+- Use ONLY original hero names from `docs/ROSTER.md`.
+- Do NOT publish, do NOT git commit or push.
+- Keep `GameConfig.GachaPool.DUPLICATE_REFUND = 15` (Ball Styles) UNCHANGED!
+- **NEVER alter hero rarities in `Roster.luau`!** Always read each hero's rarity dynamically from `GameConfig.HeroById[id].Rarity` (note: current rarities are `9 Common / 8 Rare / 7 Epic / 6 Legendary / 4 Mythic / 2 Prism` — `HauntedSwordsman` and `SpottedSurgeon` are `Prism`, `GreenHeir` is `Common`, etc.).
+- Heroes NOT yet in an active Awakening wave (`Wave > Awakening.WAVE`) must NOT show the Awaken button and must NOT receive the A0 base skill damage nerf!
+
+## Part 1 — Shared Awakening Module (`ReplicatedStorage.Shared.Awakening` / `src/Shared/Awakening.luau`)
+Create NEW ModuleScript `Awakening.luau` with:
+1. `Awakening.WAVE = 1` and `Awakening.MAX_LEVEL = 6`.
+2. `Awakening.Costs`: exact dupe cost table per rarity & target level (A1..A6) from `docs/AWAKENING_DESIGN.md` Section 1.2:
+   - Common: `{ 1, 1, 2, 2, 3, 3 }` (12 total)
+   - Rare: `{ 1, 1, 1, 2, 2, 3 }` (10 total)
+   - Epic: `{ 1, 1, 1, 2, 2, 2 }` (9 total)
+   - Legendary: `{ 1, 1, 1, 1, 2, 2 }` (8 total)
+   - Mythic: `{ 1, 1, 1, 1, 1, 2 }` (7 total)
+   - Prism: `{ 1, 1, 1, 1, 1, 1 }` (6 total)
+3. `Awakening.ShardValue`: `{ Common = 1, Rare = 2, Epic = 3, Legendary = 5, Mythic = 8, Prism = 12 }` (Section 2.2).
+4. `Awakening.A0Nerf`: `{ Common = -0.05, Rare = -0.06, Epic = -0.07, Legendary = -0.08, Mythic = -0.08, Prism = -0.10 }` (Section 3 — applies ONLY to skill damage on released-wave heroes; never normal ball dmg or Solo F / Fusion!).
+5. `Awakening.PREMIUM_ITEM_COST = 400` (in-game coins for HauntedSwordsman Premium Awaken Item per Section 6).
+6. `Awakening.Heroes`: table of hero Awakening specs (Wave 1 = 6 heroes: `FlameChef`, `PinkBrawler`, `BlazingBrother`, `GreenHeir`, `MaskedNinja`, `HauntedSwordsman`), each containing `Wave = 1`, `Levels = { [1]..[6] }` with `Kind` (`"Stat" | "Ability" | "Awakened"`), `Title` (Thai upgrade name for A6), `Desc` (concise Thai description for UI), and exact stat/ability modifier values matching Section 5!
+7. Clean helper functions:
+   - `Awakening.IsReleased(heroId): boolean`
+   - `Awakening.GetMods(heroId, level): table` (returns cumulative `SkillDmgMult` combining `1 + A0Nerf + statDmgBonus`, plus all unlocked A1–A6 numeric/boolean flags cleanly! Returns neutral `{ SkillDmgMult = 1 }` if `not IsReleased(heroId)`!)
+   - `Awakening.FusionBonus(levelA, levelB): number` → `1 + 0.015 * ((levelA + levelB) * 0.5)` (capped at `1.09` when both A6, Section 7!).
+   - `Awakening.CostForNext(rarity, currentLevel): number?`
+   - `Awakening.CanUseShards(shardTier, rarity): boolean` (`shardTier >= RarityRank[rarity]`)
+
+## Part 2 — PlayerDataManager, Remotes, Gacha Dupe Flow & Server Validation
+1. `Shared/Remotes.luau`: add RemoteFunctions `AwakenHero`, `ConvertDupeToShards`, `BuyPremiumAwakenItem`.
+2. `Server/PlayerDataManager.luau`:
+   - Add profile fields (`Awaken = {}`, `Dupes = {}`, `Shards = 0`, `ShardTier = 0`, `AwakenVersion = 1`, `PremiumAwakenItems = 0`) to `createDefaultProfile`, `sanitizeProfile` (validating integer levels 0..6, non-negative dupes/shards/items, preserving legacy migration!), `cloneProfile`, and `playerView`!
+   - Update `RollHero` duplicate handling per Section 2.1:
+     - New hero → unlock at A0 as before (no dupe added).
+     - Duplicate of hero with `Awaken[id] < 6` → `Dupes[id] += 1`, NO coin refund, return `IsDupe = true`, `DupeAdded = 1`, `ShardsAdded = 0`, `CoinRefund = 0`.
+     - Duplicate of hero already at A6 → convert to `Shards += ShardValue[rarity]`, update `ShardTier = math.max(ShardTier, RarityRank[rarity])`; if the player has NO other hero of `rarity <= thisRarity` below A6, also refund `10` coins! Return `ShardsAdded`, `CoinRefund`.
+   - Implement `AwakenHero(player, heroId)` (per-player debounce lock, server-side validation: valid released heroId, owned, level < 6, deduct `Dupes[heroId]` first → then `PremiumAwakenItems` if `hero.Premium` → then `Shards` if `CanUseShards`, increment `Awaken[heroId]`, save & return `{ Success, Level, Profile }`).
+   - Implement `ConvertDupeToShards(player, heroId, count)` (server-validated, converts `Dupes[heroId]` to `Shards` & updates `ShardTier`).
+   - Implement `BuyPremiumAwakenItem(player)` (deducts `400` coins, increments `PremiumAwakenItems += 1`, saves & returns updated profile).
+   - Expose `PlayerDataManager.GetAwakenLevel(player, heroId): number` for server match start!
+
+## Part 3 — Match Mechanics (`BreakoutEngine`, `HeroPowers`, `TeamFusion`, `SkillPreview`)
+1. On match start (`MatchManager` / `BreakoutEngine`), store each player's server-authoritative `awakenLevel` (from `PlayerDataManager.GetAwakenLevel`) on `playerState` and pass `Awaken` attribute on primary ball (`ball.part:SetAttribute("Awaken", lvl)`) so `BallView` / `OrbHero` can render A6 Zero-Neon visual auras!
+2. In `HeroPowers.luau`:
+   - Create one central helper `local function aw(c)` returning `Awakening.GetMods(c.awakenHeroId or c.hero.Id, c.awakenLevel or 0)`. (Remember Section 4: when HauntedSwordsman copies a skill via Q/E, copied skills use **HauntedSwordsman's** awakening level `SkillDmgMult`, NOT the source hero's!).
+   - Apply `aw(c).SkillDmgMult` to skill block damage and skill boss damage (`boss(c, ...)` / `ult(c, ...)` / skill block hits — NOT normal ball bounce damage and NOT Solo F / Fusion!).
+   - Implement all **6 Wave-1 Heroes' A1–A6 upgrades** faithfully per `docs/AWAKENING_DESIGN.md` Section 5:
+     1. **FlameChef** (A1 +5% dmg & Q width 2.4→2.8; A2 E bursts 7→9; A3 +10% & E radius 5→5.8; A4 R pillars 5→6; A5 +15% & R radius +1; A6 **เปลวไฟสีคราม**: blocks hit by Q/E/R burn 2s for 1 dmg/s + deep indigo-white A6 aura/FX).
+     2. **PinkBrawler** (A1 +5% & Q dur 6→6.5s; A2 E punches 4→5; A3 +10% & Q mult 1.4→1.5; A4 Q delayed echo punch splashes 1 adjacent block; A5 +15% & R blast 13→15; A6 **ประกายดำสมบูรณ์แบบ**: every 4th hit during Q is a Black Flash ×2.5 dmg + crimson-black sparks A6 aura).
+     3. **BlazingBrother** (A1 +5% & Q blast 8→9; A2 E fireballs 8→10; A3 +10% & E dur 5→6s; A4 R burn ticks 3→4; A5 +15% & R outer radius 30→33; A6 **ดวงอาทิตย์ดวงที่สอง**: R leaves a mini sun at arena center 4s burning r=8 for 1 dmg/s + orange-white core A6 aura).
+     4. **GreenHeir** (A1 +5% & Q blast 9→10; A2 Q pull 7→9 blocks; A3 +10% & E flick width +0.5; A4 E flicks 3→4; A5 +15% & R wind width 9→10.5; A6 **พลังเต็มร้อย**: after R, ball enters 3s full-power fist form ×1.5 dmg + emerald lightning A6 aura).
+     5. **MaskedNinja** (A1 +5% & Q dur +0.5s; A2 Q pierce hits 6→8; A3 +11% & E pull 9→11 blocks; A4 R shuriken hits 8→10; A5 +16% & R radius 6→7; A6 **วาร์ปสายฟ้า**: after Q ends, ball warps in front of boss once and strikes boss + cyan-white lightning A6 aura).
+     6. **HauntedSwordsman** (A0 base: E starts **4** swords, max **6** [team 10], −8% skill dmg; A1 +5% & E dur 20→22s; A2 E start swords 4→6; A3 +11% & sword cast gap 0.6→0.5s; A4 E max swords 6→8 [team 12] & queue 3→4; A5 +16% & E dur 22→25s; A6 **แหวนคำสาปตื่น**: start 8 swords, max 10 [team 14], Q copies 2 skills in a row with 2nd at 60% power + violet-silver ring/spirit A6 aura).
+3. In `Server/TeamFusion.luau`: multiply Duo Fusion boss damage by `Awakening.FusionBonus(lvlA, lvlB)` (+1.5% per average level, max +9% at A6+A6; does NOT apply to Solo F or Team 3/4, and A0 nerf does NOT apply to F!).
+4. In `Client/SkillPreview.luau`: pass the player's current awakening level for the hero so practice street preview reflects real Awakening upgrades!
+5. In `Client/BallView.client.luau` / new dedicated `Client/AwakeningFX.luau` (do NOT bloat `PowerFX.client.luau`, which is near Studio's 200k-char limit!): render clean Zero-Neon A6 subtle hero-colored aura ring/particles when `ball:GetAttribute("Awaken") == 6`!
+
+## Part 4 — Awakening UI (`Client/AwakeningUI.luau`, `LobbyShow.luau`, `HUDController.client.luau`, `FusionCodex.luau`)
+1. Create NEW ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AwakeningUI` (mirror to `src/Client/AwakeningUI.luau`) per Section 8 (Zero-Neon shrine/ink style, `LobbyShow.Rarity`, `LobbyShow.Juice`, `LobbyShow.Fit`):
+   - **Hero Select (`LobbyShow.HeroSelect`)**:
+     - Show **6 Awakening stars** under hero name (gold for unlocked levels, dark gray for locked) + dupe counter `"สำเนา X/Y"` (plus usable shards count or `"ปลุกพลังเต็ม"` badge at A6) for released heroes.
+     - Add **"ปลุกพลัง"** button on `HeroPanel` (ONLY visible for heroes with `Awakening.IsReleased(h.Id)`!).
+   - **Awakening Panel (`AwakeningUI.Open`)**:
+     - Desktop: Left side hero Thumb + current stars + dupe/shard summary (+ `"ซื้อไอเทมปลุก (400)"` button for HauntedSwordsman); Right side scrollable A1–A6 list (checkmarks for done, gold border highlight for next level with Stat/Ability/Awakened badge & description), **"ปลุกพลัง"** button (grayed with `"ขาดอีก N ชิ้น"` if insufficient), and **"แลกสำเนาเป็นเศษ"** button with confirmation dialog!
+     - Mobile (< 900px): full-screen stacked layout, >= 44px buttons, no clipped Thai text.
+     - Awakening animations: A1–A5 crisp 0.8s card shine + star pop + SFX; A6 crisp 2.5s skippable Awakened celebration beat showing the A6 title!
+   - **Gacha Result (`LobbyShow.PlayGacha` / `HUDController`)**: when rolling a duplicate hero, show `"ได้สำเนา +1"` (or `"+N เศษปลุกพลัง"` / `"+10 เหรียญ"` if A6) instead of `"คืน 20 เหรียญ"`! Ball Style dupes still show 15 coins unchanged!
+   - **Fusion Codex (`Client/FusionCodex.luau`)**: show Awakening level badge on owned heroes and reflect the expected Fusion damage with Awakening bonus!
+
+## Playtest & Verification (Section 12 Checklist)
+1. Server unit tests via `execute_luau`:
+   - RollHero new hero (no dupe), RollHero dupe < A6 (+1 dupe, 0 coins), RollHero dupe at A6 (+shards, +10 coins only when no lower/equal unmaxed hero exists).
+   - AwakenHero A0→A6 exact dupe deductions, shard tier gating (cannot use Common shards on Mythic), insufficient/unowned/A6/invalid heroId rejections, debounce lock, Premium item purchase & use on HauntedSwordsman.
+   - Legacy save migration loads cleanly at A0 and round-trips new fields.
+   - A0 skill damage nerf applies ONLY to Wave 1 heroes, NOT unreleased heroes, NOT normal ball dmg, NOT Solo F.
+   - Wave 1 heroes' A2/A4/A6 upgrades verified (e.g., HauntedSwordsman A0=4 swords, A2=6, A4 max 8, A6 start 8 + double Q copy!).
+   - Fusion Awakening bonus = +1.5% per avg level, max +9%.
+   - Ball Style gacha dupe refund still = 15 coins.
+2. Live Play Solo UI + Match test:
+   - Open Hero Select → verify stars/dupes show ONLY on Wave 1 heroes → open Awakening Panel (desktop & mobile check) → awaken a hero & verify A1–A5 and A6 celebration animation → verify gacha duplicate card shows `"ได้สำเนา +1"` → playtest HauntedSwordsman + FlameChef at A6 in match with 0 errors and 0 Neon!
+   - Capture UI & A6 screenshots to `tools/claude_runs/awakening_wave1/`.
+3. Verify `get_console_output` 0 new script errors, 0 new Neon, `Studio == src` byte-for-byte, call `save_place`, append summary line to `tools/claude_runs/progress.md`.

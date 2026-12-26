@@ -11,13 +11,14 @@ local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Fusion = require(Shared:WaitForChild("Fusion"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local HeroPowers = require(Shared:WaitForChild("HeroPowers"))
 local MatchClock = require(Shared:WaitForChild("MatchClock"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 
 local V = Vector3.new
-local BALL_ID = -1 -- never used by the server
+local BALL_ID, PARTNER_ID = -1, 0 -- never used by the server
 local FLIP = CFrame.Angles(0, math.pi, 0)
 local TURN_Z = 21 -- an unseen, perfect paddle
 local ROWS = {
@@ -180,7 +181,7 @@ end
 function Engine:ClearBallTransform(ball: any)
 	ball.radius = ball.baseRadius
 	ball.part.Size = Vector3.one * ball.radius * 2
-	ball.transformBehavior, ball.transformUntil = nil, 0
+	ball.transformBehavior, ball.transformUntil, ball.bladeDance = nil, 0, nil
 	ball.transformSpeedMult, ball.transformDamageMult, ball.piercing = 1, 1, false
 	ball.part:SetAttribute("Mode", "")
 end
@@ -313,8 +314,8 @@ end
 
 local SkillPreview = {}
 
--- Opens the practice street for one hero. Returns nil when the arena is not there to be used.
-function SkillPreview.Open(heroId: string): any
+-- Opens the practice street for one hero, or for the two of a fusion. Returns nil when the arena is not there to be used.
+function SkillPreview.Open(heroId: string, partnerId: string?): any
 	local world = Workspace:FindFirstChild("World")
 	local arena = world and world:FindFirstChild("Arena") :: any
 	if not arena or not arena:FindFirstChild("Blocks") or not arena:FindFirstChild("Balls") or not arena:FindFirstChild("Effects") or CameraRig.Preview then
@@ -324,6 +325,12 @@ function SkillPreview.Open(heroId: string): any
 	local e = newEngine(arena, heroId)
 	e:Layout()
 	local ball = e:CreateBall(5, 16, 0.3, -1, false, nil, nil, nil)
+	if partnerId then
+		e.heroId = partnerId
+		local other = e:CreateBall(-5, 16, -0.3, -1, false, nil, nil, nil)
+		e.heroId, other.id = heroId, PARTNER_ID
+		other.part:SetAttribute("BallId", PARTNER_ID)
+	end
 	local current: any = nil
 	-- a raid that is really going on stays out of the picture
 	local hidden: { [BasePart]: boolean } = {}
@@ -387,6 +394,28 @@ function SkillPreview.Open(heroId: string): any
 		end
 		perform(skill, hero, false)
 		return true
+	end
+	-- The scene of a pair's fusion, for a street opened with both of them. `over` runs when it has ended or was cut off.
+	function handle.Fuse(pair: Fusion.FusionPair, over: () -> ())
+		local heroes = { GameConfig.HeroById[pair.A], GameConfig.HeroById[pair.B] }
+		local hitAt, duration = 4.1, 5
+		local members = {}
+		for i, b in { e.balls[1], e.balls[2] } do
+			members[i] = { HeroId = heroes[i].Id, Seat = i, BallId = b.id, BallPosition = b.part.Position }
+		end
+		local move: any = { Tier = 2, Hits = { { At = hitAt } }, Kanji = pair.Kanji, Name = pair.Name, Color = pair.Color }
+		current = {
+			Fusion = { Id = pair.Scene or pair.Id, Tier = 2, Beats = { hitAt }, Members = members },
+			Titles = Fusion.Titles(move, heroes), HeroId = pair.A, SkillKey = "F", SkillId = pair.Id, Name = pair.Name, Kanji = pair.Kanji,
+			Duration = duration, HitAt = hitAt, BallId = members[1].BallId, BallPosition = members[1].BallPosition,
+			BossPosition = GameConfig.Boss.ShadowShogun.Position, Color = pair.Color, SecondaryColor = heroes[1].SecondaryColor,
+			PlayerName = "", UserId = 0, Chain = 1,
+		}
+		e.clock:Freeze(duration)
+		task.spawn(function()
+			(FX :: any).PlayCutscene(current)
+			over()
+		end)
 	end
 	function handle.InCutscene(): boolean
 		return CameraRig.Override ~= nil

@@ -368,9 +368,9 @@ return function(kit: any): { [string]: (any) -> () }
 	end
 	local ALONG = function(_: number): CFrame return A(0, pi / 2, 0) end -- a tube laid down a limb
 
-	-- fifteen studs of bare muscle, long dark hair and far too many teeth
+	-- fifteen studs of bare muscle, long white hair and far too many teeth
 	local function assaultGiant(c: any): any
-		local M, HI, SINEW, DEEP, HAIR, SHEEN = hex("7E3029"), hex("9A443A"), hex("C97363"), hex("4C1C18"), hex("1E1816"), hex("3B2C25")
+		local M, HI, SINEW, DEEP, HAIR, SHEEN = hex("7E3029"), hex("9A443A"), hex("C97363"), hex("4C1C18"), hex("E6ECF2"), hex("C3CEDB")
 		local L = { hip = 4.62, torso = 1.8, neck = 1.55, sx = 1.5, sy = 0.82, upper = 1.75, fore = 1.7, hx = 0.55, thigh = 2.15, shin = 2.15, ankle = 0.45 }
 		return giant(c, "AssaultGiant", 1.5, L, function(g: any)
 			local add, both, limb, spike = g.add, g.both, g.limb, g.spike
@@ -422,7 +422,7 @@ return function(kit: any): { [string]: (any) -> () }
 			both("head", "ball", SINEW, V(0.42, 0.26, 0.34), V(0.36, 0.5, -0.47), function(x) return A(0, 0, rad(16 * x)) end)
 			for i = 0, 2 do both("head", "tube", DEEP, V(0.4, 0.05, 0.05), V(0.43, 0.42 - i * 0.1, -0.44 + i * 0.03), function(x) return A(0, rad(-48 * x), rad(20 * x)) end) end
 			both("head", "ball", EDGE, V(0.44, 0.3, 0.2), V(0.27, 0.74, -0.55), function(x) return A(0, rad(-18 * x), rad(14 * x)) end)
-			both("head", "ball", hex("3CE09B"), V(0.31, 0.2, 0.16), V(0.27, 0.73, -0.61), function(x) return A(0, rad(-18 * x), rad(14 * x)) end)
+			both("head", "ball", hex("FFD040"), V(0.31, 0.2, 0.16), V(0.27, 0.73, -0.61), function(x) return A(0, rad(-18 * x), rad(14 * x)) end)
 			both("head", "ball", EDGE, V(0.075, 0.15, 0.08), V(0.255, 0.73, -0.665))
 			both("head", "ball", WHITE, V(0.06, 0.06, 0.05), V(0.31, 0.775, -0.675))
 			both("head", "box", EDGE, V(0.5, 0.12, 0.2), V(0.28, 0.9, -0.58), function(x) return A(0, rad(-16 * x), rad(20 * x)) end)

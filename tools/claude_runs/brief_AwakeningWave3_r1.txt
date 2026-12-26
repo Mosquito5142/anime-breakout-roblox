@@ -1,0 +1,15 @@
+# Awakening Wave 3 — 7 Heroes (Curse Wardens + Hero Academy)
+
+Read `docs/AWAKENING_DESIGN.md` Section 5.3 & 5.4 for these 7 heroes!
+Awakening Waves 1–2 (`Awakening.WAVE = 2`) are deployed and verified. Now bump `Awakening.WAVE = 3` and implement all A1–A6 Stat/Ability/Awakened upgrades + Zero-Neon A6 visuals for:
+1. **BlindfoldMage** (Mythic): A1 +5% & Q dur 3.4→3.9s; A2 Q boss crush ticks 5→6; A3 +11% & E push radius 18→20; A4 R erasure width 10→12; A5 +16% & Q radius 16→18; A6 **ไร้ขีดจำกัด**: casting E within 6s of Q triggers a midpoint explosion (r=12, 4 dmg) + alternating blue/red aura.
+2. **ShadowSummoner** (Common): A1 +5% & Q radius 3.6→4.2; A2 Q wolf steps 5→6; A3 +10% & E radius 5→5.8; A4 R wheel turns 8→10 (same total boss dmg split); A5 +15% & R final radius +2; A6 **อสูรเงาตัวที่สาม**: Q summons 3 shadow wolves instead of 2 + violet-black shadow beast aura.
+3. **CurseTyrant** (Mythic): A1 +5%; A2 Q adds 2nd cross-slash set at 60% toward boss; A3 +11% & E blast radius 15→17; A4 R road slashes 14→18 (same total boss dmg); A5 +16% & R slash width 1.2→1.5; A6 **ศาลเจ้าต้องสาปเปิดเต็ม**: after R ends, 6 follow-up slashes hit remaining blocks (2 dmg each) + crimson-black shrine aura.
+4. **PolearmFighter** (Common): A1 +5% & Q dur 2.5→3s; A2 Q first block hit triggers r=4 shockwave (1 dmg); A3 +10% & R dur 5→5.5s; A4 E slashes 2nd densest row (2 dmg); A5 +15% & R dmg mult 1.5→1.65; A6 **ร่างตื่นสามอาวุธ**: during R, every wall bounce fires a blade toward nearest block (2 dmg) + crimson-brick blade aura.
+5. **BlastHothead** (Common): A1 +5% & Q width 1.8→2.2; A2 Q trail bursts 4→6; A3 +10% & E radius 11→12.5; A4 E blasts 2→3 (3rd at 55% path); A5 +15% & R big blast 15→17; A6 **ระเบิดต่อเนื่อง**: blocks broken by Q/E/R burst r=3 for 1 dmg (non-chaining) + orange-black smoke spark aura.
+6. **FrostfireProdigy** (Rare): A1 +5%; A2 Q freezes 16→20 blocks; A3 +10% & E frozen block dmg 5→6; A4 R freezes entire field; A5 +15% & R blast 13→15; A6 **สองขั้วหลอมรวม**: blocks ignited by E/R burst frost r=4 (1 dmg + freeze adjacent) + split ice/fire ball aura.
+7. **GoldenChampion** (Epic): A1 +5% & Q wind width 6→7; A2 E post-cross blast 8→10; A3 +11% & E slash width 2.4→2.8; A4 R shockwave 14→17; A5 +16% & R wind width 12→14; A6 **รอยยิ้มสุดท้าย**: R grants +15 energy to all teammates + golden smile aura.
+
+## Rules & Verification
+- Studio == `src/` byte-for-byte, Zero-Neon, keep existing cutscene/animation timings untouched, NO publish, NO commit/push.
+- Test all 7 heroes at A0/A2/A4/A6 in unit tests + live solo match playtest with 0 script errors & 0 leftover parts; capture A6 showcase frames in `tools/claude_runs/awakening_wave3/`, call `save_place`, log to `progress.md`.

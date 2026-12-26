@@ -1,0 +1,57 @@
+# ORIGINALITY PASS — BATCH 4 (Round 1) — 6 Medium-Risk Heroes
+
+Heroes in this batch (6):
+1. **FlameChef** (Flame Kick Chef — Medium Risk)
+2. **BlazingBrother** (Blazing Fist Brother — Medium Risk)
+3. **MaskedNinja** (Masked Book Ninja — Medium Risk)
+4. **CrimsonAvenger** (Crimson Eye Avenger — Medium Risk)
+5. **CrimsonMoon** (Crimson Moon Legend — Medium Risk)
+6. **PinkBrawler** (Pink Fist Brawler — Medium Risk)
+
+## Design Direction (APPROVED BY BOSS — Clear Round 1 Level!)
+Apply clear, unmistakable original palettes/details per `docs/COPYRIGHT_SAFE_PLAN.md` Section 4 while preserving each hero's recognizable archetype and silhouette.
+
+## Hard Rules
+- Work in Roblox Studio via `Roblox_Studio` MCP (place "ทดสอบ", placeId 135855008121793). Studio is the source of truth.
+- FIRST back up ALL untouched `ReplicatedStorage.Kit` parts for these 6 heroes into `ServerStorage.Backup_2026-12-25_OriginalityBatch4` (NEVER touch existing Batch 1–3 backups!).
+- Mirror EVERY modified script in Studio to `src/` byte-for-byte.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER add `Enum.Material.Neon`.
+- Keep ALL skill mechanics, damage numbers, cooldowns, energies, cast/hit timings, rigs, joints, and cutscene choreography/camera timing completely unchanged.
+- Use ONLY original hero names from `docs/ROSTER.md`. Do NOT publish, do NOT git commit or push.
+
+## Per-Hero Changes (from `docs/COPYRIGHT_SAFE_PLAN.md` Section 4)
+Note: These 6 heroes are older Union/MeshPart heroes (`UsePartColor = false` on Unions, plain MeshParts for Hair/Gear). Update `Kit` parts cleanly (recolor MeshParts directly; tint/recolor Union bodies or add clean Zero-Neon accent pieces/textures without clipping animations), update `Client/OrbHero.luau` `FORMS` (`arm`, `leg`, `fire`, `footColor`, `handColor`), and update matching VFX/scene accent colors where noted:
+
+1. **FlameChef** (`FlameChef_*`):
+   - Hair (`FlameChef_Hair`): blonde `#F6D76B` → **rich chestnut-auburn `#8A4B2A`**.
+   - Outfit (`FlameChef_Body`, `OrbHero` `arm`/`leg`): black suit → **crisp white chef coat `#F2EFE8`** with **crimson neckerchief `#B8323A`** & dark charcoal trousers.
+   - Kick Fire (`OrbHero` `fire` & matching FX): blue flame → **emerald-mint flame `#2ED1A0` / `#9AF5D6`**.
+
+2. **BlazingBrother** (`BlazingBrother_*`):
+   - Hat (`BlazingBrother_Hat`): orange `#FF8A2A` → **deep burgundy `#8C2A2A`** with dark leather cord accent.
+   - Body/Outfit: shift torso/trims to include **dark brown leather vest `#4A3226`** tones (update `OrbHero` if appropriate).
+   - Keep iconic orange flame as the archetype cue!
+
+3. **MaskedNinja** (`MaskedNinja_*`):
+   - Hair (`MaskedNinja_Hair`): silver `#DCE1EA` → **cool lavender-slate `#9C95B5`**.
+   - Mask/Scarf & Outfit (`MaskedNinja_Body`, `OrbHero` `arm`/`leg`): dark blue `#26304E` → **charcoal slate `#3A3D45`** with **forest-green vest/scarf `#2F4F3E`**; headband strip plain black with no village emblem.
+
+4. **CrimsonAvenger** (`CrimsonAvenger_*`):
+   - Hair (`CrimsonAvenger_Hair`): dark `#23243A` → **deep midnight blue `#1C2B5A`**.
+   - Outfit (`CrimsonAvenger_Body`, `OrbHero` `arm`/`leg`): gray/blue → **crisp ivory-white mantle `#E8E6EF` with royal-violet trim `#6A4BB5`**.
+   - Keep red eyes (plain clean ring, no copyrighted pattern) and electric blue lightning `#3B6BFF` as archetype cue!
+
+5. **CrimsonMoon** (`CrimsonMoon_*`):
+   - Hair (`CrimsonMoon_Hair`): black `#1F1C28` → **flowing silver-white `#D9DCE3`**.
+   - War Fan (`CrimsonMoon_Gunbai`): gray-purple `#8A7F9C` → **deep crimson `#8E2430` with gold trim `#D9A93A`**.
+   - Armor (`CrimsonMoon_Body`, `OrbHero` `arm`/`leg`): red/navy → **obsidian-black armor `#23232A` with crimson trim `#B82938`**.
+
+6. **PinkBrawler** (`PinkBrawler_*`):
+   - Hair (`PinkBrawler_Hair`): keep iconic pink `#F2938C` (slight vibrant rose shift ok) as the archetype cue.
+   - Outfit (`PinkBrawler_Body`, `OrbHero` `arm`/`leg`): navy uniform `#23273F` → **deep crimson jacket `#8E2B3A`** over **soft slate-gray hoodie `#6F7584`**.
+
+## Verification & Deliverables
+1. Capture BEFORE & AFTER frames (idle turntable + R cutscene) for all 6 heroes in `tools/claude_runs/originality_batch4/` (`_sheet_before.jpg`, `_sheet_after.jpg`, per-hero frames).
+2. Playtest Q, E, and R on all 6 heroes — confirm **0 script errors**, 0 leftover parts, 0 new Neon, and `Studio == src` byte-for-byte.
+3. Call `save_place` (do NOT publish, do NOT commit/push).
+4. Append summary line to `tools/claude_runs/progress.md` and return concise per-hero report + saved place version.

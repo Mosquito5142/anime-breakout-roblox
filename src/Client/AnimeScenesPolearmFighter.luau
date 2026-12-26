@@ -20,8 +20,8 @@ local rad, sin, cos, pi, clamp, floor = math.rad, math.sin, math.cos, math.pi, m
 local hex = Color3.fromHex
 local WHITE, INK, SLASH, SPARK, VAPOR = Color3.new(1, 1, 1), hex("141418"), hex("E6E6EA"), hex("C8D0C0"), hex("F4F4F8")
 local LACQUER, SHEEN, STEEL, SPINE, FULLER, WRAP = hex("1E1E24"), hex("4A4A58"), hex("E6E6EA"), hex("22242C"), hex("8D93A2"), hex("8E8472")
-local HAIR, SKIN, NAVY, NAVY2, GOLD, BURN, BURN2, FRAME = hex("2E4A3A"), hex("F0CBA8"), hex("2A2F45"), hex("3A4160"), hex("C9A44A"), hex("A8746A"), hex("7E4640"), hex("23262E")
-local DUST, PLATE = hex("D9DADF"), hex("CDD1DA")
+local HAIR, SKIN, CHARCOAL, CHARCOAL2, GOLD, BURN, BURN2, FRAME = hex("6B3A2A"), hex("F0CBA8"), hex("3B3F46"), hex("555B66"), hex("C9A44A"), hex("A8746A"), hex("7E4640"), hex("23262E")
+local DUST, PLATE, SCARF, BUTTON = hex("D9DADF"), hex("CDD1DA"), hex("A62B38"), hex("9AA1AD")
 local AWAY = CFrame.new(0, -120, 0)
 local TAU = pi * 2
 local rng = FX.Rng
@@ -172,7 +172,7 @@ return function(kit: any): { [string]: (any) -> () }
 	-- the ball she hits
 	local function shot(c: any): (Vector3?, number?, number?) -> ()
 		local m = inked(c, "StruckBall", INK)
-		local ball, band, cap = solid(m, "ball", SLASH), solid(m, "tube", NAVY2), solid(m, "ball", SPARK)
+		local ball, band, cap = solid(m, "ball", SLASH), solid(m, "tube", CHARCOAL2), solid(m, "ball", SPARK)
 		return function(at: Vector3?, size: number?, turn: number?)
 			if not at or not size or size < 0.05 then
 				ball.CFrame, band.CFrame, cap.CFrame = AWAY, AWAY, AWAY
@@ -302,8 +302,11 @@ return function(kit: any): { [string]: (any) -> () }
 		return ((a - b) * V(1, 0, 1)).Magnitude
 	end
 	-- the two places the server aims at, worked out the way it does it
-	local function thickest(): Vector3
-		local list, best, at = parkedBlocks(), 0, V(BOSS.X, FLOOR, BOSS.Z)
+	local function thickest(from: number): Vector3? -- only what stands further up the street than `from`
+		local list, best, at = {}, 0, nil :: Vector3?
+		for _, b in parkedBlocks() do
+			if b.Position.Z < from - 1.5 then table.insert(list, b) end
+		end
 		for _, a in list do
 			local n, sum = 0, Vector3.zero
 			for _, b in list do
@@ -362,7 +365,7 @@ return function(kit: any): { [string]: (any) -> () }
 			blade = 0, bladeRot = CFrame.new(), bladeLeft = false,
 			stiff = 34, -- how fast a weapon follows; huge = at once
 			bare = false, awake = false, -- bare = spectacles off, awake = short hair and the burns too
-			tip = AWAY.Position, joint = AWAY.Position, edge = AWAY,
+			staffParts = {} :: { any }, tip = AWAY.Position, joint = AWAY.Position, edge = AWAY,
 		}
 		local function part(shape: string, color: Color3): any
 			return keep(c, solid(rig.model, shape, color))
@@ -370,6 +373,9 @@ return function(kit: any): { [string]: (any) -> () }
 		local rods: { any }, links: { any } = {}, {}
 		for i = 1, 3 do rods[i] = { part("tube", LACQUER), part("box", SHEEN), part("tube", SPARK), part("tube", SPARK) } end
 		for i = 1, 6 do links[i] = part("tube", i % 3 == 2 and WHITE or SPARK) end
+		local all = table.clone(links)
+		for _, q in rods do table.move(q, 1, #q, #all + 1, all) end
+		self.staffParts = all
 		-- the blade: along -Z from the guard, edge down, square at the end
 		local bits: { any } = {}
 		local function bit(shape: string, color: Color3, size: Vector3, cf: CFrame)
@@ -396,12 +402,12 @@ return function(kit: any): { [string]: (any) -> () }
 			table.insert(bare.list, { p = part(shape, color), s = size, o = cf })
 		end
 		local function undress()
-			bare = { list = {}, collar = wire(group, 26, NAVY2) }
+			bare = { list = {}, collar = wire(group, 26, SCARF) }
 			local n = V(0, -1, 0.277).Unit -- the collar runs lower in front than at the back
 			on("ball", SKIN, V(2, 2, 2), CFrame.new())
-			on("ball", NAVY, Vector3.one * 1.915, CFrame.new(n * 0.12))
+			on("ball", CHARCOAL, Vector3.one * 1.915, CFrame.new(n * 0.12))
 			for s = -1, 1, 2 do on("ball", SKIN, V(0.2, 0.32, 0.24), CFrame.new(s * 1, -0.04, 0.03)) end
-			for _, e in { -49, -57 } do on("ball", GOLD, Vector3.one * 0.085, CFrame.new(onHead(4, e, 1.075))) end
+			for _, e in { -49, -57 } do on("ball", BUTTON, Vector3.one * 0.085, CFrame.new(onHead(4, e, 1.075))) end
 			bare.collarPath = CFrame.lookAt(n * 0.425, n * 2, V(0, 0, -1)) * A(pi / 2, 0, 0)
 		end
 		local function wake()
@@ -508,148 +514,290 @@ return function(kit: any): { [string]: (any) -> () }
 		g.staffRot, g.bend1, g.bend2 = ON_SHOULDER, 0.1 * sin(k * pi), -0.16 * sin(k * pi)
 	end
 
-	------------------------------------------------------------------ Q: whirl, and straight down
+	------------------------------------------------------------------ Q: a home run
+	-- The swing in numbers, seen from above for a batter with the ball on her right: degrees, 0 = down the street, minus = her right.
+	-- t, yaw = body, hh/hy/hr = where the hands are round the body, head/el = where the staff points, b1/b2 = fold of the chains
+	-- (plus = the outer rods trail), low = knees, step = towards the target, lean, kick = front foot off the ground
+	type Beat = { number }
+	local function between(a: Beat, b: Beat, k: number): Beat
+		local o = {}
+		for i, x in a do o[i] = lerp(x, b[i], k) end
+		return o
+	end
 	function scenes.ThreeSectionStaff(c)
-		local p, S, pos = begin(c)
-		local hit = c.data.HitAt
-		local goal = thickest()
+		local p, S = begin(c)
+		local home, hit = c.pos, c.data.HitAt
+		local side = home.X > 0 and -1 or 1 -- the ball hangs on the open side of the street; right of the middle she bats left-handed
+		local pos = V(clamp(home.X, -HALF + 8, HALF - 8), FLOOR, home.Z)
+		c.pos = pos
+		local target = V(BOSS.X, FLOOR + 6.5, BOSS.Z + 7) -- his chest: where every home run ends
+		local cluster = thickest(c.data.BallPosition.Z)
+		local goal = cluster or V(BOSS.X, FLOOR, BOSS.Z)
 		local way = (goal - pos) * V(1, 0, 1)
-		local yaw = clamp(math.atan2(-way.X, -way.Z), -1.15, 1.15)
-		local F = CFrame.new(pos) * A(0, yaw, 0)
-		local far = clamp(way.Magnitude, 16, 44)
-		local side = pos.X > 0 and -1 or 1
+		local F = CFrame.new(pos) * A(0, clamp(math.atan2(-way.X, -way.Z), -1.15, 1.15), 0)
 		local mid = OrbHero.STAND * S
 		local show = clearing(c)
 		local g, light = gear(c), backlight(c)
+		local rim = inked(c, "SlashInk", WHITE) -- black lacquer against the night: a white line round the staff
+		for _, q in g.staffParts do q.Parent = rim end
 		local w, ball = paints(c), shot(c)
-		local whirl = { brush(w, 22), brush(w, 16) }
-		local arc = brush(w, 22)
-		local waves, lines = {}, {}
+		local whirl = { brush(w, 20), brush(w, 14) }
+		local arc, wide = brush(w, 40), brush(w, 34)
+		local waves = {}
 		for i = 1, 3 do waves[i] = brush(w, 14) end
-		for i = 1, 4 do lines[i] = brush(w, 6) end
-		local AT = F * V(0.35, 1.25, -3.1 * S) -- where the ball lies
+		local rings, seams = {}, {}
+		local wrap = inked(c, "Chips", INK)
+		for i = 1, 2 do rings[i], seams[i] = wire(wrap, 22, WHITE), wire(wrap, 18, INK) end
 		FX.Mood(SPARK, -0.12, 0.25, -0.2)
 
-		-- 1. round and round over her head until the chains snap straight
-		local OVER = CFrame.new(0.42, 1.5, -0.25)
-		local eye1, look1 = F * V(-3.4 * side, 1.3, -13), F * V(0, mid + 1.5, 0)
-		run(c, 0.45, function(k, dt, t)
-			local e = out(seg(k, 0, 0.35), 2)
-			face(p, "Open", "Smirk")
-			p.cf = F * CFrame.new(0, mid + 0.2 * e, 0) * A(rad(5 * e), 0, 0)
-			brace(p, 0.35 * e, rad(5 * e))
-			p.rh, p.lh = CFrame.new(1.28, -0.3, -0.25):Lerp(OVER, e), CFrame.new(-1.28, -0.3, -0.25):Lerp(CFrame.new(-1.32, 0.25, -0.75), e)
-			local spin = t * (16 + 22 * k)
-			g.stiff, g.grip = 1e6, 0.35
-			g.staffRot = A(0, spin, 0) * A(rad(90), 0, 0):Lerp(CFrame.new(), e) * A(0, 0, pi / 2) -- folds sideways, in the plane it turns in
-			local loose = 1 - seg(k, 0.35, 0.72)
-			g.bend1, g.bend2 = -1.15 * loose, -1.5 * loose
-			if k > 0.72 and c.once("taut") then
-				FX.Sound("steel", 1.5, 0.9); FX.Sound("tick", 1.6, 1); FX.Shake(0.5); spark(g.tip, 1.8)
+		local CON = hit - 0.1 -- steel meets ball; then everything stands still until the server lets the ball go
+		local LOAD, GO, END = CON - 0.48, CON - 0.23, CON + 0.15
+		local HIGH = 3.2 -- of the strike zone
+		local level = (HIGH - (mid - 0.3 * S)) / S -- of the hands at contact, seen from her middle
+		local keys: { Beat } = {
+			--  t,        yaw,  hh,   hy,    hr,   head,  el,  b1,    b2,    low,  step, lean, kick
+			{ 0,          -30,  -70,  -0.2,  1.3,  -95,   -8,  0.9,   1.4,   0,    0,    0,    0 },
+			{ 0.34,       -74,  -116, 0.5,   1.34, -212,  66,  0.5,   0.75,  0.75, 0,    -4,   0 },
+			{ LOAD,       -78,  -120, 0.55,  1.34, -222,  60,  0.65,  0.9,   0.85, 0.12, -5,   0 },
+			{ GO,         -82,  -126, 0.45,  1.34, -226,  42,  0.9,   1.2,   0.8,  -0.35, -4,  1 },
+			{ CON,        -20,  -60,  level, 1.35, -90,   0,   0,     0,     1,    -0.95, -6,  0 },
+			{ END,        78,   112,  0.6,   1.3,  154,   28,  -0.35, -0.5,  0.6,  -1.1, 3,    0 },
+			{ END + 0.14, 56,   102,  0.7,   1.28, 168,   38,  -0.6,  -0.85, 0.45, -1.1, 4,    0 },
+		}
+		local curve = { 3, 1, 1.4, -2, 2, 2 } -- plus = quick start, minus = quick end
+		local function beat(t: number): Beat
+			for i = 1, #keys - 1 do
+				local a, b = keys[i], keys[i + 1]
+				if t < b[1] or i == #keys - 1 then
+					local k, e = seg(t, a[1], b[1]), curve[i]
+					return between(a, b, e < 0 and inn(k, -e) or out(k, e))
+				end
 			end
-			if c.once("in") then FX.Sound("swing", 1.1, 0.9); FX.Sound("steel", 1.7, 0.5) end
-			if every(t, dt, 9) then FX.Sound("swing", 1.5 + k * 0.5, 0.6) end
-			light(F * V(2.5, 7, 4), 1.2)
-			local o = p.cf * CFrame.new(OVER.Position * S)
-			local r = 2.75 * S * lerp(0.55, 1, 1 - loose)
-			local u = spin / TAU + 0.25
-			whirl[1](circle(o, r), p.cf.UpVector, 0.95 * e, u - 0.62, u)
-			whirl[2](circle(o * CFrame.new(0, -0.1, 0), r * 0.68), p.cf.UpVector, 0.5 * e, u - 0.45, u - 0.03)
-			cam(eye1 + F:VectorToWorldSpace(V(0.8 * side, 0.3, 1.8)) * smooth(k), look1, lerp(54, 49, k), side * lerp(-5, 1, k))
+			return keys[1]
+		end
+		local function flat(deg: number): Vector3
+			return V(-sin(rad(deg)) * side, 0, -cos(rad(deg)))
+		end
+		-- a beat as frames in F's space: body, hands, staff (out along -Z, folding towards +Y)
+		local function frames(q: Beat): (CFrame, Vector3, CFrame)
+			local bodyCf = CFrame.new(0, mid - 0.3 * S * q[10], q[11] * S) * A(0, rad(q[2]) * side, 0) * A(rad(q[12]), 0, 0)
+			local hands = bodyCf.Position + (flat(q[3]) * q[5] + V(0, q[4], 0)) * S
+			local dir = flat(q[6]) * cos(rad(q[7])) + V(0, sin(rad(q[7])), 0)
+			local trail = flat(q[6] - 90)
+			return bodyCf, hands, CFrame.fromMatrix(Vector3.zero, trail:Cross(-dir), trail, -dir)
+		end
+		local GRIP = 0.3
+		-- the end of the last rod, or a point `short` of it: what the strokes are painted along
+		local function tipAt(t: number, short: number?): Vector3
+			local q = beat(t)
+			local _, hands, rot = frames(q)
+			local cf = CFrame.new(hands) * rot * CFrame.new(0, 0, -(ROD * (1 - GRIP) + GAP / 2) * S) * A(q[8], 0, 0)
+			cf *= CFrame.new(0, 0, -(ROD + GAP) * S) * A(q[9], 0, 0)
+			return cf * V(0, 0, -(ROD + GAP / 2 - (short or 0)) * S)
+		end
+		-- everything on her at one moment; tremble = the shiver of the hit-stop
+		local function swing(t: number, tremble: number?)
+			local q = beat(t)
+			local bodyCf, hands, rot = frames(q)
+			local shake = (tremble or 0) * sin(os.clock() * 150)
+			p.cf = F * CFrame.new(shake * 0.12, 0, 0) * bodyCf
+			brace(p, q[10], rad(q[12]))
+			p.rf, p.lf = p.rf * A(0, -0.5 * side, 0), p.lf * A(0, -0.5 * side, 0)
+			-- in the stance the feet stand one behind the other along the street, the front one lifts for the stride
+			local lift = CFrame.new(-0.12 * side * q[13], 0.5 * q[13], -0.12 * q[13])
+			if side > 0 then p.lf = lift * p.lf else p.rf = lift * p.rf end
+			local inBody = bodyCf.Rotation:Inverse()
+			local held = inBody * rot
+			local at = bodyCf:PointToObjectSpace(hands) / S
+			p.rh = CFrame.new(at) * held
+			p.lh = CFrame.new(at + held * V(0, 0, 0.34)) * held -- both fists on the first rod
+			g.stiff, g.grip, g.staffRot = 1e6, GRIP, held
+			g.bend1, g.bend2 = q[8] + shake * 0.05, q[9] - shake * 0.08
+		end
+
+		-- the ball waits where the last rod comes through
+		local BIG = 2
+		local _, conHands = frames(beat(CON))
+		local AT = F * V(conHands.X + 2.65 * S * side, HIGH, conHands.Z - BIG / 2 - 0.1)
+		local first = cluster and cluster + V(0, 1.6, 0) or target
+		local fly = first - AT
+		local far = fly.Magnitude
+		local L = CFrame.lookAt(AT, AT + fly) -- down the flight
+		local function wrapped(at: Vector3?, size: number, turn: number, power: number)
+			ball(at, size, turn)
+			for i = 1, 2 do
+				if not at then rings[i](); seams[i]() continue end
+				local cf = CFrame.new(at) * A(turn, 0, 0.4)
+				seams[i](function(u) -- a line wound round it from pole to pole
+					local e, a = lerp(-1.35, 1.35, u), u * 7 + i * pi
+					return cf * (V(sin(e), cos(e) * cos(a), cos(e) * sin(a)) * size * 0.51)
+				end, 0.07 * size)
+				local r = size * (0.78 + 0.2 * i) * (1 + 0.06 * sin(turn * 2 + i))
+				rings[i](power > 0.02 and circle(CFrame.new(at) * A(0, turn * 0.35 * (i == 1 and 1 or -1), 0) * A(i == 1 and 0.5 or -0.95, 0, 0), r) or nil, 0.075 * power)
+			end
+		end
+
+		-- 1. into the box: the staff whips round behind her back shoulder
+		local function spot(x: number, y: number, z: number): Vector3
+			return F * V(x * side, y, z)
+		end
+		local eye1, look1 = spot(7.5, 3, -15), spot(3.3, 4.1, 0)
+		run(c, LOAD, function(k, dt, t)
+			face(p, "Open", "Smirk")
+			swing(t)
+			light(spot(-3, 7, 4), 1.2)
+			wrapped(AT + V(0, 0.12 * sin(t * 7), 0), BIG * out(seg(t, 0, 0.16), 2), t * 9, 1)
+			local dry = seg(t, 0.36, LOAD)
+			local from = math.max(0, t - 0.3)
+			whirl[1](t > 0.04 and function(u) return F * tipAt(lerp(from, t, u)) end or nil, V(0, 1, 0), 0.9 * (1 - dry), 0, 1, dry)
+			whirl[2](t > 0.04 and function(u) return F * tipAt(lerp(from, t, u), 1.3) end or nil, V(0, 1, 0), 0.45 * (1 - dry), 0, 1, dry)
+			if c.once("in") then FX.Sound("swing", 1.1, 1); FX.Sound("steel", 1.7, 0.5); FX.Sound("wind", 1.6, 0.4) end
+			if t > 0.3 and c.once("plant") then
+				FX.Sound("land", 1.1, 0.8); FX.Sound("steel", 1.3, 0.8); FX.Shake(0.5)
+				FX.Puffs(pos + V(0, 0.4, 0), 5, 3.5, 0.7, DUST, 0.35, 0.7)
+			end
+			cam(eye1 + F:VectorToWorldSpace(V(-1 * side, 0, 1.4)) * smooth(k), look1, lerp(50, 45, k), side * lerp(5, 1, k))
 		end)
 
-		-- 2. one step, and it comes down like a hammer
-		whirl[1](); whirl[2]()
-		show(function(at) return flatFar(at, pos) > 9 and flatFar(at, F * V(8 * side, 0, -1)) > 11 end)
-		local eye2, look2 = F * V(14.5 * side, 3.2, -1), F * V(0, 4, -3.2) -- from the side: the whole swing is in the picture
-		local DOWN = 0.93
-		run(c, hit, function(k, dt, t)
-			local coil = out(seg(t, 0.45, 0.72), 2)
-			local fall = inn(seg(t, DOWN, hit), 1.8)
-			local step = smooth(seg(t, 0.62, hit))
-			local lean = rad(lerp(9 * coil, -30, fall))
-			face(p, "Open", fall > 0 and "Open" or "Smirk")
-			p.cf = F * CFrame.new(0, mid + 1.7 * sin(seg(t, 0.55, hit) * pi) - 0.35 * fall, -1.7 * step) * A(lean, 0, 0)
-			brace(p, lerp(0.3, 0.95, fall), lean)
-			p.rh = CFrame.new(0.42, 1.5, -0.25):Lerp(CFrame.new(0.5, 1.45, 0.35), coil):Lerp(CFrame.new(0.3, 0.05, -1.42), fall)
-			p.lh = CFrame.new(-1.32, 0.25, -0.75):Lerp(CFrame.new(-0.05, 1.3, 0.5), coil):Lerp(CFrame.new(-0.15, -0.2, -1.25), fall)
-			g.stiff, g.grip = 60, 0.3
-			local pitch = lerp(140, -14, fall)
-			g.staffRot = A(rad(pitch), 0, 0)
-			local whip = sin(seg(t, DOWN, hit) * pi)
-			g.bend1, g.bend2 = 0.5 * coil * (1 - fall) + 0.75 * whip, 0.7 * coil * (1 - fall) + 1.1 * whip -- the outer rods come late
-			light(F * V(-2, 7, 5), 1.2)
-			ball(AT, 2.3 * (1 + 0.05 * sin(t * 40) * fall), 0)
-			-- the arc hangs where the tip has been
-			arc(fall > 0.05 and function(u: number): Vector3
-				local a = rad(lerp(140, -20, u))
-				return F * CFrame.new(0.35, F:PointToObjectSpace(p.cf * (V(0.35, 0.6, -0.5) * S)).Y, -1.4 * step - 1) * (V(0, sin(a), -cos(a)) * 3.05 * S)
-			end or nil, F.RightVector, 1.5, math.max(0, fall - 0.75), fall)
-			if c.once("coil") then FX.Sound("charge", 1.5, 0.6); FX.Sound("steel", 1.2, 0.5) end
-			if t > DOWN and c.once("down") then FX.Sound("swing", 0.7, 1.6); FX.Sound("slash", 0.9, 1); FX.SpeedLines(hit - DOWN, WHITE) end
-			local z = smooth(k)
-			cam(eye2 + F:VectorToWorldSpace(V(-1.8 * side, -0.5, -1)) * z, look2 - V(0, 1.1, 0) * z, lerp(60, 54, z), side * lerp(3, -5, z))
+		-- 2. the front foot lifts, the hips go, and the staff comes round level
+		local eye2, look2 = spot(3.2, 8.2, -15), spot(3, 2.7, -1)
+		local flatUp, backUp = F:VectorToWorldSpace(V(0, 0.55, -0.83)), F:VectorToWorldSpace(V(0, 0.75, 0.66)) -- strokes lean towards the lens
+		local function sweep(t: number, short: number?): Path -- where the steel has been since it left her shoulder
+			return function(u) return F * tipAt(lerp(GO + 0.05, t, u), short) end
+		end
+		-- the big one lies outside the staff: from far behind her across the whole picture, down onto the ball ...
+		local function great(u: number): Vector3
+			return F * (V(0, HIGH + 3.4 * (1 - u) ^ 1.3, -0.95 * S) + flat(lerp(-292, -94, u)) * lerp(5.8, 4, u) * S)
+		end
+		-- ... and on round her once it has gone
+		local function past(u: number): Vector3
+			return F * (V(0, HIGH + 2.2 * u, -0.95 * S) + flat(lerp(-94, 120, u)) * lerp(4, 4.6, u) * S)
+		end
+		run(c, CON, function(k, _, t)
+			local go = seg(t, GO, CON)
+			face(p, "Open", go > 0 and "Open" or "Smirk")
+			swing(t)
+			whirl[1](); whirl[2]()
+			light(spot(-3, 7, 4), 1.2)
+			wrapped(AT + V(0, 0.12 * sin(t * 7) * (1 - k), 0), BIG, t * 9, 1)
+			arc(go > 0.25 and sweep(t) or nil, flatUp, 1.5, math.max(0, go - 0.8), 1)
+			if c.once("load") then FX.Sound("charge", 1.5, 0.6) end
+			if t > GO + 0.06 and c.once("go") then FX.Sound("swing", 0.65, 1.7); FX.Sound("slash", 0.85, 1.1); FX.SpeedLines(hit - t, WHITE) end
+			cam(eye2 + F:VectorToWorldSpace(V(0, -0.8, 2)) * smooth(k), look2, lerp(56, 50, k), side * lerp(4, -4, k))
 		end)
 
-		-- 3. everything it had goes down the street
-		CameraRig.Hit(1.4); FX.ImpactFrame(SPARK); FX.Shake(2.2)
-		FX.Sound("punch", 0.7, 1.6); FX.Sound("steel", 0.8, 1.3); FX.Sound("blast", 1, 1.1)
-		spark(AT + V(0, 0.6, 0), 4.5)
-		hoop(AT + V(0, -0.9, 0), 1, 8, WHITE, 0.3); hoop(AT + V(0, -1, 0), 1, 10, INK, 0.36)
-		FX.Puffs(AT + V(0, -0.9, 0), 7, 6, 1.1, DUST, 0.4, 1.2)
-		local chips = scatter(inked(c, "Chips", INK), 18, 0.34, 26, function(i: number): (Vector3, Vector3)
+		-- 3. contact: the picture stands still
+		FX.ImpactFrame(SPARK); FX.Shake(1.8)
+		FX.Sound("punch", 0.75, 1.6); FX.Sound("steel", 0.8, 1.4); FX.Sound("thump", 1.3, 1)
+		local touch = AT - L.LookVector * BIG * 0.5
+		spark(touch + V(0, 0.3, 0), 4)
+		local cone = A(pi / 2, 0, 0) -- lays a ring square across the flight
+		hoop(L * CFrame.new(0, 0, -0.6) * cone, 1, 6, INK, 0.3); hoop(L * CFrame.new(0, 0, -0.7) * cone, 1, 5, WHITE, 0.26)
+		hoop(L * CFrame.new(0, 0, -2.6) * cone, 1, 8.5, WHITE, 0.34)
+		local chips = scatter(inked(c, "Chips", INK), 24, 0.36, 20, function(i: number): (Vector3, Vector3)
 			local a = i * 2.4
-			return AT, F:VectorToWorldSpace(V(cos(a) * 16, rng:NextNumber(5, 17), sin(a) * 9 - 14))
+			return touch, L:VectorToWorldSpace(V(cos(a) * 15, sin(a) * 11 + 5, rng:NextNumber(-30, -8)))
 		end)
-		local eye3, look3 = F * V(7.5 * side, 10.5, 13), F * V(-1 * side, 0.5, -far * 0.5) -- from behind her shoulder, down the street
-		eye2 += F:VectorToWorldSpace(V(-1.8 * side, -0.5, -1)); look2 -= V(0, 1.1, 0)
-		local CUT, WAVE = 0.13, 0.07 -- the blow is seen from the side first
-		local ground = F * CFrame.new(0.35, 0, 0)
+		run(c, hit, function(k, _, t)
+			swing(CON, 1 - k)
+			local since = t - CON
+			wrapped(AT + L.RightVector * sin(t * 170) * 0.14 * (1 - k), BIG * (1 + 0.14 * (1 - k)), CON * 9, 0)
+			arc(sweep(CON), flatUp, 1.5, 0.2, 1)
+			wide(great, flatUp, 2.6, 0, out(seg(k, 0, 0.5), 2) * 0.94 + 0.06)
+			chips(since * 0.35)
+			cam(eye2 + F:VectorToWorldSpace(V(0, -0.8, 2)), look2, 50, side * -4)
+		end)
+
+		-- 4. gone: over the far shoulder with the staff, and she watches it fly
+		FX.Sound("blast", 1, 1.2); FX.Sound("swing", 0.5, 1.2); FX.Shake(2.2)
+		show(function(at) return flatFar(at, pos) > 9 and flatFar(at, AT) > 5 end)
+		FX.Puffs(V(AT.X, FLOOR + 0.4, AT.Z), 6, 5, 1, DUST, 0.4, 1)
+		-- through the thickest of the blocks and on into the boss: the legs of the flight, and when each one ends
+		local legs: { any } = { { from = AT, cf = L, far = far, t0 = 0, t1 = cluster and 0.2 or 0.32 } }
+		if cluster then
+			legs[2] = { from = first, cf = CFrame.lookAt(first, target), far = (target - first).Magnitude, t0 = 0.2, t1 = 0.36 }
+		end
+		local HOME = legs[#legs].t1
+		local function orbAt(T: number): Vector3
+			for i, q in legs do
+				if T < q.t1 or i == #legs then
+					local k = seg(T, q.t0, q.t1)
+					return q.cf * V(0, 0, -q.far * (i == 1 and inn(k, 1.25) or k))
+				end
+			end
+			return target
+		end
+		for _, q in legs do
+			q.lines = {}
+			for i = 1, 4 do q.lines[i] = brush(w, 8) end
+		end
+		local slam = { brush(w, 18), brush(w, 18) }
+		local splinters = scatter(inked(c, "Chips", INK), 22, 0.6, 22, function(i: number): (Vector3, Vector3)
+			local a = i * 2.4
+			return target, V(cos(a) * 24, sin(a) * 14 + 8, rng:NextNumber(4, 20))
+		end)
+		local eye3, look3 = spot(6.2, 6.6, 14.5), F * V(3 * side, 2.4, -far * 0.42)
+		-- the lens runs after it, up the middle of the street
+		local chase, there = V(lerp(pos.X, BOSS.X, 0.6) + 5 * side, FLOOR + 15, math.min(AT.Z - 6, 4)), V(BOSS.X, FLOOR + 5, BOSS.Z + 6)
 		watch(c, function(k, t)
 			local T = t - hit
-			local rest = smooth(seg(k, 0.3, 0.75))
 			face(p, "Open", "Smirk")
-			local lean = rad(-30 * (1 - rest))
-			p.cf = F * CFrame.new(0, mid - 0.35 * (1 - rest), -1.7 * (1 - rest)) * A(lean, 0, 0)
-			brace(p, 0.95 * (1 - rest), lean)
-			g.stiff, g.grip = 22, lerp(0.3, 0.2, rest)
-			if rest > 0 then
-				atEase(p, g, rest, CFrame.new(0.3, 0.05, -1.42), CFrame.new(-0.15, -0.2, -1.25))
-			else
-				local ring = sin(T * 70) * 0.12 * math.max(0, 1 - T * 7) -- the rods still rattle
-				g.bend1, g.bend2 = ring, -ring * 1.6
+			swing(CON + T)
+			light(p.cf.Position + V(0, 4, 4), 1.2 * (1 - 0.7 * k))
+			local gone = T >= HOME
+			wrapped(not gone and orbAt(T) or nil, BIG * (1.15 + 0.9 * seg(T, 0, HOME)), CON * 9 - T * 40, 0) -- bigger as it gets away, so it stays the same to the eye
+			local dry = seg(T, 0.05, 0.19)
+			arc(sweep(math.min(CON + T, END)), backUp, 1.1 * (1 - 0.5 * dry), 0.35 + 0.3 * dry, 1, dry)
+			wide(past, backUp, 1.9 * (1 - 0.6 * dry), 0, out(seg(T, 0, 0.09), 2), dry)
+			for _, leg in legs do
+				local run2 = seg(T, leg.t0, leg.t1)
+				local late = seg(T, leg.t1, leg.t1 + 0.16)
+				for i, q in leg.lines do -- speed lines behind the ball
+					local a = i * pi / 2 + 0.6
+					local head = run2 * leg.far - 1.5 -- they run outside the ball and end behind it, so it stays in the clear
+					local tail = math.max(0, head - 24 - i * 2) + late * 16
+					q(run2 > 0 and head - tail > 1 and late < 1 and function(u: number): Vector3
+						return leg.cf * V(cos(a) * 2.5, sin(a) * 1.9, -lerp(tail, head, u))
+					end or nil, leg.cf:VectorToWorldSpace(V(cos(a), sin(a), 0)), 0.8, 0, 1, late)
+				end
+				for i = 1, 3 do
+					if run2 > 0.25 * i and c.once(leg.t0 .. "cone" .. i) then hoop(leg.cf * CFrame.new(0, 0, -leg.far * 0.25 * i) * cone, 1, 6.5 + i, i == 2 and SPARK or WHITE, 0.32) end
+				end
 			end
-			light(p.cf.Position + V(0, 4, 4), 1.2 * (1 - k))
-			local go = out(seg(T, WAVE, 0.3), 1.6)
-			ball(go < 1 and AT:Lerp(goal + V(0, 1.3, 0), go) or nil, 2.3 * (1 - 0.6 * go), -t * 40)
-			local gone = seg(T, 0.22, 0.38)
-			arc(function(u: number): Vector3
-				local a = rad(lerp(140, -20, u))
-				return F * CFrame.new(0.35, mid, -2.4) * (V(0, sin(a), -cos(a)) * 3.05 * S)
-			end, F.RightVector, 1.5 * (1 - seg(T, 0, 0.18)), 0.3 + 0.6 * seg(T, 0, 0.15), 1)
-			for i, q in waves do -- three crescents, each a little behind the last
-				local x = out(seg(T, WAVE + (i - 1) * 0.035, 0.28 + (i - 1) * 0.03), 1.5)
-				local d, half = lerp(7, far, x), lerp(3, 8 - i * 0.9, x)
-				q(x > 0 and function(u: number): Vector3
-					local a = lerp(-1.25, 1.25, u)
-					return ground * V(sin(a) * half, 0.7 + 0.5 * cos(a), -d - (cos(a) - 0.5) * half * 0.8 + (i - 1) * 2)
-				end or nil, V(0, 1, 0), (2.8 - i * 0.45) * (1 - 0.4 * gone), 0, 1, gone)
+			for i, q in waves do -- the cone it drags along: three open rings, wider the further back
+				local x = seg(T, 0.02 + (i - 1) * 0.05, 0.3 + (i - 1) * 0.03)
+				local d, r = far * (0.12 + 0.24 * (i - 1)) + 5 * x, lerp(2, 6.4 - 0.6 * i, out(x, 2))
+				q(x > 0 and x < 1 and function(u: number): Vector3
+					return L * CFrame.new(0, 0, -d) * cone * V(cos(u * TAU + i) * r, 0, sin(u * TAU + i) * r)
+				end or nil, L.LookVector, 0.4 * (1 - x), 0, 1, seg(x, 0.35, 0.9))
 			end
-			for i, q in lines do
-				local x = (i - 2.5) * 1.5
-				local head = out(seg(T, WAVE, 0.28), 1.5)
-				q(function(u) return ground * V(x * (0.6 + u), 0.45, -lerp(6.5, far - 2, u)) end, V(0, 1, 0), 0.85 * (1 - gone), math.max(0, head - 0.7), head, gone)
+			if cluster and T >= legs[1].t1 and c.once("through") then
+				FX.Sound("punch", 1.1, 1); FX.Shake(1.2); spark(first + V(0, 1, 0), 4)
+				hoop(V(first.X, FLOOR + 0.3, first.Z), 1, 9, WHITE, 0.3); hoop(V(first.X, FLOOR + 0.2, first.Z), 1, 11, INK, 0.34)
+				FX.Puffs(V(first.X, FLOOR + 0.5, first.Z), 6, 6, 1.2, DUST, 0.4, 1.2)
 			end
-			chips(T)
-			if T < CUT then
-				cam(eye2, look2, 54, side * -5)
-			else
-				if c.once("behind") then show(function(at) return flatFar(at, pos) > 9 end) end
-				settle(seg(T, 0.2, 0.4), eye3, look3, 62, side * 6)
+			if gone and c.once("land") then -- square on the boss
+				local front = CFrame.new(target) * cone
+				CameraRig.Hit(1.2); FX.ImpactFrame(SPARK); FX.Shake(2.4)
+				FX.Sound("boom", 0.9, 1.4); FX.Sound("steel", 0.7, 1.2); FX.Sound("blastBig", 1.1, 0.9)
+				spark(target + V(0, 0, 1), 8)
+				hoop(front, 1, 15, INK, 0.38); hoop(front * CFrame.new(0, 0.3, 0), 1, 13, WHITE, 0.34); hoop(front * CFrame.new(0, 0.6, 0), 1, 8, SPARK, 0.28)
+				hoop(V(target.X, FLOOR + 0.3, target.Z), 2, 17, WHITE, 0.4)
+				FX.Puffs(V(target.X, FLOOR + 0.6, target.Z), 9, 10, 1.6, DUST, 0.45, 2)
 			end
-			if T > 0.26 and c.once("clear") then show() end
+			splinters(gone and T - HOME or nil)
+			for i, q in slam do -- two strokes crossed over him
+				local fade = seg(T, HOME + 0.08, HOME + 0.24)
+				local cf = CFrame.new(target + V(0, 0, 1.5)) * A(0, 0, i == 1 and 0.7 or -0.7)
+				q(gone and function(u: number): Vector3 return cf * V(lerp(-9, 9, u), 1.2 * sin(u * pi), 0) end or nil, V(0, 0, 1), 1.8, 0, out(seg(T, HOME, HOME + 0.06), 2), fade)
+			end
+			chips(0.035 + T)
+			local z = smooth(seg(T, 0.05, HOME))
+			local from, to = eye3:Lerp(chase, z), look3:Lerp(there, smooth(seg(T, 0, HOME * 0.8)))
+			settle(seg(T, HOME + 0.1, c.data.Duration - hit), from, to, lerp(60, 52, z), side * lerp(5, 1, z))
+			if T > 0.16 and c.once("clear") then show() end
 		end)
-		chips(); arc()
+		chips(); splinters(); arc(); wide()
 	end
 
 	------------------------------------------------------------------ E: one level cut, kerb to kerb
@@ -954,10 +1102,23 @@ return function(kit: any): { [string]: (any) -> () }
 			return AT, V(cos(a) * 26, rng:NextNumber(4, 22), sin(a) * 26)
 		end)
 		eye4 += V(-1.4, -0.4, -0.6); look4 += V(0, -0.7, -1)
-		local GO, LEG, HOME = 0.14, 0.17, home + V(0, OrbHero.STAND * small, 0)
-		local way = { AT, V(-24, FLOOR + 1.9, 7), V(23, FLOOR + 1.9, -3), V(-15, FLOOR + 1.9, 19), HOME }
-		local trails: { any } = {}
+		local HOME = home + V(0, OrbHero.STAND * small, 0)
+		-- straight up the street into the boss, from flank to flank across him, and home
+		local function by(x: number, y: number, z: number): Vector3 return V(BOSS.X + x, FLOOR + y, BOSS.Z + z) end
+		local way = { AT, by(0, 6, 6.5), by(12, 8, 3), by(-12, 4, 4), by(0, 7, 6), by(10, 11, 9), HOME }
+		local WHEN = { 0.08, 0.27, 0.36, 0.46, 0.55, 0.64, 0.84 } -- T at each of them
+		local trails: { any }, marks: { any } = {}, {}
 		for i = 1, #way - 1 do trails[i] = { brush(w, 14), brush(w, 8) } end
+		for i = 1, 4 do marks[i] = { brush(w, 16), brush(w, 16) } end
+		local hitChips: { any } = {}
+		for j = 1, 4 do
+			hitChips[j] = scatter(chipsIn, 9, 0.6, 22, function(i: number): (Vector3, Vector3)
+				local a = i * 2.4 + j
+				return way[j + 1], V(cos(a) * 22, sin(a) * 14 + 7, rng:NextNumber(4, 18))
+			end)
+		end
+		-- the lens drops in behind the orb and stays on the boss for the whole beating
+		local chase, there = V(BOSS.X + 6, FLOOR + 15, BOSS.Z + 35), by(0, 5.5, 4)
 		local orbit = brush(w, 22)
 		watch(c, function(_, t)
 			local T = t - hit
@@ -984,11 +1145,11 @@ return function(kit: any): { [string]: (any) -> () }
 			chips(T)
 
 			-- the orb
-			local n = math.max(0, (T - GO) / LEG)
-			local i = math.min(#way - 1, floor(n) + 1)
-			local u = clamp(n - (i - 1), 0, 1)
-			local at = way[i]:Lerp(way[i + 1], u)
-			local done = seg(T, GO + LEG * (#way - 1), 1.04) -- the wheel opens once round her and folds up
+			local i = 1
+			while i < #way - 1 and T >= WHEN[i + 1] do i += 1 end
+			local n = i - 1 + seg(T, WHEN[i], WHEN[i + 1])
+			local at = way[i]:Lerp(way[i + 1], n - (i - 1))
+			local done = seg(T, WHEN[#way], 1.04) -- the wheel opens once round her and folds up
 			local r = lerp(3.1, 3.9, sin(done * pi)) * (done < 1 and 1 or 0)
 			ball(done <= 0 and at or nil, 2.6, -t * 30)
 			ring(done < 1 and at or nil, A(0.22 * sin(t * 9), 0, 0.16), r, t * 21, 1 - inn(done, 2))
@@ -996,20 +1157,44 @@ return function(kit: any): { [string]: (any) -> () }
 			orbit(done < 1 and circle(CFrame.new(at) * A(0.22 * sin(t * 9), 0, 0.16), r + 1.1) or nil, V(0, 1, 0), 0.8 * (1 - done), o - 0.7, o)
 			for j, q in trails do
 				local head = clamp(n - (j - 1), 0, 1)
-				local gone = seg(T, GO + LEG * j - 0.02, GO + LEG * j + 0.32)
+				local gone = seg(T, WHEN[j + 1] - 0.02, WHEN[j + 1] + (j == 1 and 0.2 or 0.26))
 				local a, b = way[j], way[j + 1]
 				local off = (b - a):Cross(V(0, 1, 0)).Unit * 2.7
-				q[1](head > 0 and function(v) return a:Lerp(b, v) - V(0, 0.9, 0) end or nil, V(0, 1, 0), 3.4, 0, head, gone)
-				q[2](head > 0 and function(v) return a:Lerp(b, lerp(0.1, 0.9, v)) - V(0, 1, 0) + off end or nil, V(0, 1, 0), 0.9, 0, head, gone)
+				local up = j > 1 and j < #trails and V(0, 0.45, 0.9) or V(0, 1, 0) -- round the boss they turn to the lens
+				local bow = j > 1 and j < #trails and 5 or 0 -- and bend round the front of him
+				q[1](head > 0 and function(v) return a:Lerp(b, v) + V(0, -0.9, bow * sin(v * pi)) end or nil, up, bow > 0 and 2.6 or 3.4, 0, head, gone)
+				q[2](head > 0 and function(v) return a:Lerp(b, lerp(0.1, 0.9, v)) + V(0, -1, bow * sin(v * pi)) + off end or nil, up, 0.9, 0, head, gone)
 				if n >= j and c.once("bounce" .. j) then
-					FX.Sound("steel", 1.1 + j * 0.15, 1.2); FX.Sound(j == #trails and "land" or "slash", 1.2, 1); FX.Shake(1.2)
-					spark(b + V(0, 1, 0), 4); hoop(V(b.X, FLOOR + 0.3, b.Z), 1, 7, WHITE, 0.24)
+					if j == #trails then
+						FX.Sound("steel", 1.9, 1); FX.Sound("land", 1.2, 1); FX.Shake(0.8); hoop(V(b.X, FLOOR + 0.3, b.Z), 1, 7, WHITE, 0.24)
+						continue
+					end
+					local heavy = j == 1 or j == 4 -- square on him; the others are flank cuts
+					FX.Sound("steel", 1.05 + j * 0.13, 1.3); FX.Sound(heavy and "cleave" or "slash", heavy and 0.8 or 1.2, 1.2); FX.Shake(heavy and 2.2 or 1.3)
+					spark(b + V(0, 0, 1.5), heavy and 8 or 5)
+					local front = CFrame.new(b + V(0, 0, 1)) * A(pi / 2, 0, 0)
+					hoop(front, 1, heavy and 14 or 8, INK, 0.3); hoop(front * CFrame.new(0, 0.3, 0), 1, heavy and 12.5 or 7, WHITE, 0.26)
+					if heavy then
+						CameraRig.Hit(1); FX.Sound("blastBig", 1.1, 1); hoop(V(b.X, FLOOR + 0.3, b.Z), 2, 17, WHITE, 0.36)
+						FX.Puffs(V(b.X, FLOOR + 0.5, b.Z), 6, 9, 1.4, VAPOR, 0.4, 1.4)
+					end
 				end
 			end
-			settle(seg(T, 0.08, 0.6), eye4, look4, 54, -6)
-			if T > 0.5 and c.once("clear") then show() end
+			for j, q in marks do -- what each pass leaves on him
+				local s = T - WHEN[j + 1]
+				hitChips[j](s)
+				for x = 1, 2 do
+					local cf = CFrame.new(by(0, 6.5, 7.2)) * A(0, 0, ({ 0.5, -0.25, 0.95, -0.7 })[j] + (x == 1 and 0 or pi / 2 + 0.2))
+					local on = s > 0 and (x == 1 or j == 1 or j == 4)
+					q[x](on and function(v) return cf * V(lerp(-10, 10, v), 1.6 * sin(v * pi), 0) end or nil, V(0, 0, 1), x == 1 and 2 or 1.5, 0, out(seg(s, 0, 0.05), 2), seg(s, 0.08, 0.26))
+				end
+			end
+			local z = smooth(seg(T, 0.05, 0.27))
+			settle(seg(T, 0.64, 1.02), eye4:Lerp(chase, z), look4:Lerp(there, smooth(seg(T, 0.04, 0.22))), lerp(54, 50, z), lerp(-6, 2, z))
+			if T > 0.12 and c.once("clear") then show() end
 		end)
 		chips(); ring(); orbit(); ball()
+		for _, q in hitChips do q() end
 	end
 
 	return scenes

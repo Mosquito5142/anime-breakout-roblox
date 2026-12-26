@@ -25,9 +25,9 @@ local rad, sin, cos, pi, clamp, abs = math.rad, math.sin, math.cos, math.pi, mat
 local hex = Color3.fromHex
 local WHITE = Color3.new(1, 1, 1)
 local EDGE, SMOKE, DEEP, VIOLET = hex("120C1E"), hex("2A1B3D"), hex("5B3FA8"), hex("8E5CFF")
-local LILAC, SILVER, CYAN = hex("C9B3FF"), hex("E6E2F4"), hex("4FC3FF")
+local LILAC, SILVER, SPECTRAL = hex("C9B3FF"), hex("E6E2F4"), hex("5CFFB0")
 local OBSIDIAN, PLATE = hex("14141C"), hex("40385E")
-local KNIGHT, CRIMSON, WINE = hex("1A141C"), hex("A82438"), hex("6A1626")
+local KNIGHT, ROYAL, PLUM = hex("1A141C"), hex("6D3EC4"), hex("412378")
 local AWAY = CFrame.new(0, -120, 0)
 local rng = FX.Rng
 
@@ -287,8 +287,8 @@ return function(kit: any): { [string]: (any) -> () }
 
 	local function soldier(c: any, kind: string): any
 		local boss = kind == "great"
-		local skin, plate, trim = boss and KNIGHT or OBSIDIAN, boss and hex("4A3440") or PLATE, boss and CRIMSON or DEEP
-		local m = inked(c, boss and "ShadowKnight" or "ShadowSoldier", boss and CRIMSON or VIOLET)
+		local skin, plate, trim = boss and KNIGHT or OBSIDIAN, boss and hex("3E3458") or PLATE, boss and ROYAL or DEEP
+		local m = inked(c, boss and "ShadowKnight" or "ShadowSoldier", boss and ROYAL or VIOLET)
 		local set: { any } = {}
 		local function add(joint: string, shape: string, color: Color3, size: Vector3, at: CFrame, wave: number?): any
 			local q = { p = solid(m, shape, color), joint = joint, size = size, at = at, base = MESH[shape] ~= nil, wave = wave }
@@ -320,14 +320,14 @@ return function(kit: any): { [string]: (any) -> () }
 		add("head", "box", plate, V(0.14, 0.62, 0.16), CFrame.new(0, 0.36, -0.58) * A(rad(6), 0, 0))
 		for x = -1, 1, 2 do
 			add("head", "ball", plate, V(0.36, 0.62, 0.7), CFrame.new(x * 0.34, 0.1, -0.26) * A(0, rad(x * 18), rad(-x * 10)))
-			add("head", "ball", CYAN, V(0.31, 0.13, 0.12), CFrame.new(x * 0.22, 0.47, -0.57) * A(0, 0, rad(x * 16)))
-			add("head", "spike", boss and CRIMSON or skin, V(0.26, boss and 0.7 or 0.95, 0.26), CFrame.new(x * 0.42, 0.78, 0.05) * A(rad(30), 0, rad(-x * 34)))
+			add("head", "ball", SPECTRAL, V(0.31, 0.13, 0.12), CFrame.new(x * 0.22, 0.47, -0.57) * A(0, 0, rad(x * 16)))
+			add("head", "spike", boss and ROYAL or skin, V(0.26, boss and 0.7 or 0.95, 0.26), CFrame.new(x * 0.42, 0.78, 0.05) * A(rad(30), 0, rad(-x * 34)))
 		end
-		if boss then -- plume: a mane of crimson swept back off the crest
+		if boss then -- plume: a mane of royal violet swept back off the crest
 			add("head", "box", trim, V(0.16, 0.34, 1.0), CFrame.new(0, 1.05, 0.06))
 			for i = 0, 6 do
 				local w = 0.62 - abs(i - 3) * 0.06
-				add("plume" .. i, "spike", i % 2 == 0 and CRIMSON or WINE, V(w, 2.0 + i * 0.12, w * 0.8), CFrame.identity, i)
+				add("plume" .. i, "spike", i % 2 == 0 and ROYAL or PLUM, V(w, 2.0 + i * 0.12, w * 0.8), CFrame.identity, i)
 			end
 		else
 			add("head", "spike", trim, V(0.24, 1.0, 0.5), CFrame.new(0, 0.95, 0.1) * A(rad(48), 0, 0))
@@ -336,10 +336,10 @@ return function(kit: any): { [string]: (any) -> () }
 			for layer = 1, 2 do
 				for i = 1, 4 do
 					local w = (1.7 + i * 0.36) * (layer == 1 and 1 or 0.78)
-					add("cape" .. layer .. i, "box", layer == 1 and WINE or CRIMSON, V(w, 1.12, 0.09), CFrame.new(0, -0.5, layer == 1 and 0 or 0.14))
+					add("cape" .. layer .. i, "box", layer == 1 and PLUM or ROYAL, V(w, 1.12, 0.09), CFrame.new(0, -0.5, layer == 1 and 0 or 0.14))
 				end
 				for i = -2, 2 do
-					add("cape" .. layer .. "4", "spike", layer == 1 and WINE or CRIMSON, V(0.62, 0.9, 0.09) * (layer == 1 and 1 or 0.78), CFrame.new(i * 0.6 * (layer == 1 and 1 or 0.78), -1.0, layer == 1 and 0 or 0.14) * A(pi, 0, 0))
+					add("cape" .. layer .. "4", "spike", layer == 1 and PLUM or ROYAL, V(0.62, 0.9, 0.09) * (layer == 1 and 1 or 0.78), CFrame.new(i * 0.6 * (layer == 1 and 1 or 0.78), -1.0, layer == 1 and 0 or 0.14) * A(pi, 0, 0))
 				end
 			end
 		end
@@ -352,12 +352,12 @@ return function(kit: any): { [string]: (any) -> () }
 		else
 			local len, w = boss and 5.4 or 3.0, boss and 0.95 or 0.46
 			add("arm", "tube", trim, V(boss and 1.7 or 0.9, 0.18, 0.18), CFrame.new(0, 0, 0) * A(0, 0, pi / 2))
-			add("arm", "box", boss and CRIMSON or DEEP, V(w * 2.3, 0.24, 0.32), CFrame.new(0, 0.5, 0))
+			add("arm", "box", boss and ROYAL or DEEP, V(w * 2.3, 0.24, 0.32), CFrame.new(0, 0.5, 0))
 			add("arm", "box", boss and EDGE or DEEP, V(w, len, 0.14), CFrame.new(0, 0.6 + len / 2, 0))
 			add("arm", "spike", boss and EDGE or DEEP, V(w * 1.3, 1.3, 0.14), CFrame.new(0, 0.55 + len, 0))
 			add("arm", "box", boss and hex("8C86A6") or LILAC, V(w * 0.52, len, 0.2), CFrame.new(0, 0.6 + len / 2, 0))
 			add("arm", "spike", boss and hex("8C86A6") or LILAC, V(w * 0.68, 0.95, 0.2), CFrame.new(0, 0.55 + len, 0))
-			if boss then add("arm", "box", CRIMSON, V(0.12, len * 0.8, 0.24), CFrame.new(0, 0.7 + len * 0.4, 0)) end
+			if boss then add("arm", "box", ROYAL, V(0.12, len * 0.8, 0.24), CFrame.new(0, 0.7 + len * 0.4, 0)) end
 		end
 		-- shadow still clinging to the ground
 		add("root", "flame", SMOKE, V(2.7, 1.5, 2.7), CFrame.identity, 5)
@@ -744,7 +744,7 @@ return function(kit: any): { [string]: (any) -> () }
 				if u > 0 then
 					rising(q.s, q.home, q.size, u, t + i, i == 1 and HELD or RAISED)
 					if c.once("rise" .. i) then
-						hoop(q.home + V(0, 0.45, 0), 1, i == 1 and 12 or 7, i == 1 and CRIMSON or VIOLET, 0.45); puff(q.home + V(0, 0.4, 0), i == 1 and 9 or 5, 4.5, i == 1 and 1.7 or 1.1, 3)
+						hoop(q.home + V(0, 0.45, 0), 1, i == 1 and 12 or 7, i == 1 and ROYAL or VIOLET, 0.45); puff(q.home + V(0, 0.4, 0), i == 1 and 9 or 5, 4.5, i == 1 and 1.7 or 1.1, 3)
 						FX.Sound("land", i == 1 and 0.55 or 0.75 + i * 0.05, i == 1 and 1.4 or 0.7); FX.Shake(i == 1 and 1.2 or 0.5)
 					end
 				end
@@ -833,16 +833,16 @@ return function(kit: any): { [string]: (any) -> () }
 				if t > arrive - 0.06 + i * 0.055 and c.once("cut" .. i) then
 					local tilt = ({ 40, -48, 8, 66, -20, -70 })[i]
 					local at = crowd + V((i % 3 - 1) * 4.5, (i % 2) * 4 - 1, 0)
-					swipe(CFrame.new(at + V(0, 0, 4)) * A(rad(20), 0, rad(tilt)), 7 + i * 0.6, 0.38, i % 2 == 0 and CYAN or VIOLET, i % 2 == 0 and -1 or 1)
-					spark(at + V(0, 0, 3), 4.5, i % 2 == 0 and CYAN or LILAC)
+					swipe(CFrame.new(at + V(0, 0, 4)) * A(rad(20), 0, rad(tilt)), 7 + i * 0.6, 0.38, i % 2 == 0 and SPECTRAL or VIOLET, i % 2 == 0 and -1 or 1)
+					spark(at + V(0, 0, 3), 4.5, i % 2 == 0 and SPECTRAL or LILAC)
 					FX.Sound("slash", 0.9 + i * 0.08, 0.9); FX.Shake(1.4)
 				end
 			end
 			if t > arrive and c.once("slam") then
 				CameraRig.Hit(1.5); FX.ImpactFrame(VIOLET); FX.Sound("boom", 0.45, 1.9); FX.Shake(3)
 				local base = V(BOSS.X, FLOOR + 0.4, BOSS.Z + 7)
-				hoop(base, 3, 30, VIOLET, 0.7); hoop(base + V(0, 0.2, 0), 2, 19, CYAN, 0.5)
-				puff(base, 14, 18, 2.6, 4); FX.Burst(crowd, "spark", 30, CYAN, VIOLET, 50, 1.8, 0.6); FX.Rubble(base, 9, 13, PLATE)
+				hoop(base, 3, 30, VIOLET, 0.7); hoop(base + V(0, 0.2, 0), 2, 19, SPECTRAL, 0.5)
+				puff(base, 14, 18, 2.6, 4); FX.Burst(crowd, "spark", 30, SPECTRAL, VIOLET, 50, 1.8, 0.6); FX.Rubble(base, 9, 13, PLATE)
 				FX.Mood(VIOLET, -0.04, 0.4, 0)
 			end
 			local go = smooth(seg(t, hit, arrive))

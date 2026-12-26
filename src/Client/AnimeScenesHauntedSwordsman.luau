@@ -108,8 +108,8 @@ return function(kit: any): { [string]: (any) -> () }
 		add("ball", SKIN, V(2.5, 2.7, 1.1), CFrame.new(0, 0, 0))
 		add("ball", SKIN, V(2.2, 1.4, 1.05), CFrame.new(0, -0.9, 0))
 		add("tube", SKIN, V(1.4, 1.25, 1.1), CFrame.new(0, -1.9, 0) * A(0, 0, pi / 2))
-		add("tube", P.PALE, V(1.8, 2.3, 2.1), CFrame.new(0, -3.1, 0) * A(0, 0, pi / 2))
-		add("tube", hex("C9C5BB"), V(0.25, 2.45, 2.25), CFrame.new(0, -2.3, 0) * A(0, 0, pi / 2))
+		add("tube", P.COAT, V(1.8, 2.3, 2.1), CFrame.new(0, -3.1, 0) * A(0, 0, pi / 2))
+		add("tube", P.SILVER, V(0.25, 2.45, 2.25), CFrame.new(0, -2.3, 0) * A(0, 0, pi / 2))
 		local FINGERS: { any } = { { -0.98, 0.75, 1.35, 0.2 }, { -0.36, 1.12, 1.75, 0.06 }, { 0.3, 1.18, 1.9, -0.05 }, { 0.92, 0.95, 1.6, -0.18 } }
 		local ringAt = CFrame.identity
 		for i, f in FINGERS do
@@ -194,7 +194,10 @@ return function(kit: any): { [string]: (any) -> () }
 		spirit.Draw(root, BIG, 0, { rise = -0.4 })
 		FX.Mood(hex("8C78B8"), -0.2, 0.2, -0.15)
 
-		-- 1. the ring slides on
+		-- 1. the ring slides on: until then his own hand is bare
+		local rig = c.rig
+		rig:_show("Wear1", false)
+		keep(c, { Destroy = function() rig:_show("Wear1", true) end })
 		run(c, 0.5, function(k, _, t)
 			face(p, "Shut", "Smirk")
 			p.cf = body(pos, 0, S)
@@ -210,6 +213,7 @@ return function(kit: any): { [string]: (any) -> () }
 			cam(at + V(1.3 - k * 0.5, 0.9, -5.6 + k * 0.7), at + V(0, 0.55, 0), 44, 5)
 		end)
 		hand.Hide()
+		rig:_show("Wear1", true)
 
 		-- 2. it erupts behind him
 		FX.Sound("boom", 0.6, 1.4); FX.Sound("void", 0.6, 1.3, 0.7); FX.Shake(1.8)

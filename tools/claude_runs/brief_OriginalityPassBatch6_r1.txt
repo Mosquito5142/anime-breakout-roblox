@@ -1,0 +1,55 @@
+# ORIGINALITY PASS — BATCH 6 (FINAL — 36/36 Complete!) + Internal Name Cleanup
+
+Heroes in this final batch (6 — 1 Medium + 5 Low Risk, completing all **36 / 36** heroes!):
+1. **ShadowSovereign** (Shadow Army Sovereign — Medium Risk)
+2. **ShadowSummoner** (Shadow Beast Summoner — Low Risk)
+3. **PolearmFighter** (Spectacles Polearm Fighter — Low Risk)
+4. **WindProdigy** (Wind Spirit Prodigy — Low Risk)
+5. **SnowMaiden** (Snow Dance Soul Maiden — Low Risk)
+6. **GoldenDancer** (Golden Sword Dancer — Low Risk)
+
+Plus **Safe Internal Cleanup** (from `docs/AI_HANDOFF.md` item 10 & `docs/COPYRIGHT_SAFE_PLAN.md` Section 5):
+- Remove remaining "Shibuya" references from header comments in `Shared/GameConfig.luau` and `Server/Main.server.luau`.
+- Rename internal variable `_jotaroStopUntil` → `_timeStopUntil` across `Shared/HeroPowers.luau` and `Server/BreakoutEngine.luau` (and any other script referencing it — verify with grep so 0 broken references!).
+- Rename internal variable `_yutaLast` → `_mimicLast` (and `makiBossBonus` → `polearmBossBonus` / `_makiNextRedirect` if any remain) cleanly across all scripts!
+
+## Hard Rules
+- Work in Roblox Studio via `Roblox_Studio` MCP (place "ทดสอบ", placeId 135855008121793). Studio is the source of truth.
+- FIRST back up ALL untouched `ReplicatedStorage.Kit` parts for these 6 heroes into `ServerStorage.Backup_2026-12-25_OriginalityBatch6` (NEVER delete existing backups!).
+- Mirror EVERY modified script in Studio to `src/` byte-for-byte.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER add `Enum.Material.Neon`.
+- Keep ALL skill mechanics, damage numbers, cooldowns, energies, cast/hit timings, rigs, joints, and cutscene choreography/camera timing completely unchanged.
+- Use ONLY original hero names from `docs/ROSTER.md`. Do NOT publish, do NOT git commit or push.
+
+## Per-Hero Changes (from `docs/COPYRIGHT_SAFE_PLAN.md` Section 4)
+1. **ShadowSovereign** (`ShadowSovereign_*`, `ShadowSovereign_ShadowSoldier*`, `ShadowSovereign_ShadowKnight*`):
+   - Coat: solid black `#1A1A1F` → **deep midnight navy `#1C2440` with royal-violet inner lining** (update `OrbHero` `arm`/`leg`).
+   - Hair: black with a **crisp silver-white front streak**.
+   - Shadow Soldiers: cyan eyes `#4FC3FF` → **spectral emerald-mint eyes `#5CFFB0`**; Shadow Knight: red cloak → **royal violet cloak `#6D3EC4`**.
+
+2. **ShadowSummoner** (`ShadowSummoner_*`):
+   - Uniform: navy → **deep forest-emerald sorcerer coat `#243D34`** (update `OrbHero` `arm`/`leg`).
+   - Shadow Wolves & Wheel (`AnimeScenesShadow.luau` / `PowerFX`): wolf eyes blue → **bright amber-gold `#EBC34B`**; shift Dharma Wheel tint to antique bronze-emerald.
+
+3. **PolearmFighter** (`PolearmFighter_*`):
+   - Hair: dark green `#2E4A3A` → **rich chestnut-burgundy `#6B3A2A`**.
+   - Uniform: navy `#2A2F45` → **charcoal gray `#3B3F46` with crimson neck-scarf accent** (update `OrbHero` `arm`/`leg` & awakened hair/collar color in `AnimeScenesPolearmFighter.luau` to match!).
+
+4. **WindProdigy** (`WindProdigy_*`):
+   - Cloak: white-gold `#EDEAE2` → **pale sky-blue `#CFE3F0` with crisp silver trim** (update `OrbHero` `arm`).
+   - Hair: black → **warm espresso-brown `#3B2A22`**.
+   - Wind Spirit (`AnimeScenesWindProdigy.luau` / `PowerFX`): mint hair → **celestial sky-blue hair `#8ED6FF`**.
+
+5. **SnowMaiden** (`SnowMaiden_*`):
+   - Hair: black `#1A1A20` → **frosted silver-white `#E3E6EE` with ice-blue tips `#8FBED6`**!
+   - Robe & Scarf: solid black → **deep glacial slate-blue `#2A3442` with pale sky-blue shoulder wrap `#C4E4F7`** (update `OrbHero` `arm`/`leg`).
+
+6. **GoldenDancer** (`GoldenDancer_*`):
+   - Hair: blonde `#E8C86A` → **burnished copper-red `#B5653A`**.
+   - Armor: white-gold `#ECEAE4` → **frost-silver blue `#D6E6F2` with gleaming silver trim** (update `OrbHero` `arm`/`leg`).
+
+## Verification & Deliverables
+1. Capture BEFORE & AFTER frames (idle turntable + R cutscene) for all 6 heroes in `tools/claude_runs/originality_batch6/` (`_sheet_before.jpg`, `_sheet_after.jpg`, per-hero frames).
+2. Playtest Q, E, and R on all 6 heroes PLUS verify `StarDelinquent` R (`_timeStopUntil`) and `HauntedSwordsman` Q (`_mimicLast`) still work with **0 script errors**, 0 leftover parts, 0 new Neon, and `Studio == src` byte-for-byte.
+3. Call `save_place` (do NOT publish, do NOT commit/push).
+4. Append summary line to `tools/claude_runs/progress.md` marking **36 / 36 Originality Pass COMPLETE** and return concise report + saved place version.

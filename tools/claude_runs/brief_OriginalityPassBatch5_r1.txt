@@ -1,0 +1,59 @@
+# ORIGINALITY PASS — BATCH 5 (Round 1) — 6 Medium-Risk Heroes
+
+Heroes in this batch (6):
+1. **GreenHeir** (Green Spark Heir — Medium Risk)
+2. **BlastHothead** (Blast Palm Hothead — Medium Risk)
+3. **SleepyThunder** (Sleepy Thunder Blade — Medium Risk)
+4. **AntiMagicBoy** (Shouting Anti-Magic Boy — Medium Risk)
+5. **WallBreaker** (Roaring Wall Breaker — Medium Risk)
+6. **SilverAssassin** (Silver Hair Heir Assassin — Medium Risk)
+
+## Design Direction (APPROVED BY BOSS — Clear Round 1 Level!)
+Apply clear, unmistakable original palettes/details per `docs/COPYRIGHT_SAFE_PLAN.md` Section 4 while preserving each hero's recognizable archetype and silhouette.
+
+## Hard Rules
+- Work in Roblox Studio via `Roblox_Studio` MCP (place "ทดสอบ", placeId 135855008121793). Studio is the source of truth.
+- FIRST back up ALL untouched `ReplicatedStorage.Kit` parts for these 6 heroes into `ServerStorage.Backup_2026-12-25_OriginalityBatch5` (NEVER touch Batch 1–4 backups!).
+- Mirror EVERY modified script in Studio to `src/` byte-for-byte.
+- **Strict Zero-Neon Cel-Shaded Style:** NEVER add `Enum.Material.Neon`.
+- Keep ALL skill mechanics, damage numbers, cooldowns, energies, cast/hit timings, rigs, joints, and cutscene choreography/camera timing completely unchanged.
+- Use ONLY original hero names from `docs/ROSTER.md`. Do NOT publish, do NOT git commit or push.
+
+## Per-Hero Changes (from `docs/COPYRIGHT_SAFE_PLAN.md` Section 4)
+Upload edited PNG textures for MeshPart heroes (keeping same `MeshId`s) and recolor Union/MeshPart heroes cleanly, updating `Client/OrbHero.luau` `FORMS` and matching scene/VFX colors:
+
+1. **GreenHeir** (`GreenHeir_*`):
+   - Hair: keep iconic green `#1F5A3C` as the archetype cue.
+   - Suit: green base with **crisp white/light-gray tactical vest trim**, **black fingerless gloves**, and **white boots `#E9ECEF` with dark soles** (instead of red shoes `#D8342C` — update `OrbHero` `footColor` & `handColor`!).
+
+2. **BlastHothead** (`BlastHothead_*`):
+   - Hair (`BlastHothead_Hair`): pale blonde `#F3E2A6` → **fiery copper-orange `#D9602B`**.
+   - Gauntlets (`BlastHothead_Gauntlet`): green grenade `#4E6B3A` → **matte obsidian black `#2A2A30` with bright orange vents/trim `#F07A2A`**.
+   - Outfit (`OrbHero` `arm`/`leg`, body): dark tank with **vibrant orange tactical vest trim**.
+
+3. **SleepyThunder** (`SleepyThunder_*`):
+   - Haori: yellow `#F4C542` triangle pattern → **burnt tangerine-orange `#E8872B` with crisp white jagged lightning stripe pattern** (NO triangles! Update `OrbHero` `arm`).
+   - Hair: keep golden blonde `#F2C230` as the archetype cue (slight warm shift ok).
+   - Katana: yellow blade → **gleaming silver-steel blade with sapphire-blue lightning edge**.
+
+4. **AntiMagicBoy** (`AntiMagicBoy_*`):
+   - Headband & Cloak emblems: replace original crest with a **broken-blade / shield emblem** of our game.
+   - Hair: ash-gray `#9A9A96` → **jet black `#1E1E22` with silver-gray tips**.
+   - Cloak/Outfit: black-gold → **charcoal slate `#3A3D45` with bold crimson trim `#B82938`** (update `OrbHero` `arm`/`leg`).
+   - Winged R form (`AnimeScenesAntiMagicBoy.luau`): black single wing → **deep crimson-black wing `#7A1424`**.
+
+5. **WallBreaker** (`WallBreaker_*`, plus `WallBreaker_GiantForm*` / `WallBreaker_WallColossus*`):
+   - Outfit: differentiate clearly from Scout uniform — tan jacket → **olive-moss field cloak `#4F5A32`** with **NO wing crest** (update `OrbHero` `arm`).
+   - Hair: brown `#4A3326` → **jet black `#1E1E22`**.
+   - Giant Form (`WallBreaker_GiantForm*` / `AnimeScenesWallBreaker.luau`): long black hair → **flowing silver-white hair `#E6ECF2`**, green eyes → **bright amber-gold eyes `#FFD040`**.
+
+6. **SilverAssassin** (`SilverAssassin_*`):
+   - Hair: keep iconic silver-white hair as the archetype cue.
+   - Outfit: purple turtleneck `#3B2A5C` → **cool sky-blue hoodie `#9CC7E8` with crisp white trim** & charcoal shorts (update `OrbHero` `arm`/`leg`).
+   - Lightning VFX (`AnimeScenesSilverAssassin.luau` / `PowerFX`): cyan-white → **electric violet-lavender `#A87CFF` with crisp white core**.
+
+## Verification & Deliverables
+1. Capture BEFORE & AFTER frames (idle turntable + R cutscene) for all 6 heroes in `tools/claude_runs/originality_batch5/` (`_sheet_before.jpg`, `_sheet_after.jpg`, per-hero frames).
+2. Playtest Q, E, and R on all 6 heroes — confirm **0 script errors**, 0 leftover parts, 0 new Neon, and `Studio == src` byte-for-byte.
+3. Call `save_place` (do NOT publish, do NOT commit/push).
+4. Append summary line to `tools/claude_runs/progress.md` and return concise per-hero report + saved place version.

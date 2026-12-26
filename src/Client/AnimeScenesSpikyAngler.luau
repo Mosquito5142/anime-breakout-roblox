@@ -150,7 +150,7 @@ return function(kit: any): { [string]: (any) -> () }
 			end
 		end
 	end
-	-- aura painted as a wall of flame that always stands behind him, whatever the lens does, so dark hair reads against it:
+	-- aura painted as a wall of flame that always stands behind him, whatever the lens does, so his hair reads against it:
 	-- (foot, half width, height, time)
 	local function sheets(c: any): (Vector3, number, number, number) -> ()
 		local m = inked(c, "AuraSheets", hex("6B3206"))
@@ -312,8 +312,8 @@ return function(kit: any): { [string]: (any) -> () }
 	end
 	local function awakened(c: any): any
 		local SKIN, LIGHT, SHADE, LINE = hex("E3B184"), hex("F2C99E"), hex("C48D60"), hex("5E4030")
-		local SHORTS, HEM, BOOT, SOLE = hex("2F6E32"), hex("245427"), hex("3E8E41"), hex("F0C23A")
-		local HAIR, SHEEN = hex("141A16"), hex("2F4D38")
+		local SHORTS, HEM, BOOT, SOLE = hex("33363F"), hex("24262D"), hex("6E472B"), hex("F1EEE4")
+		local HAIR, SHEEN = hex("E6ECF5"), hex("B9C6DA")
 		local m = inked(c, "AwakenedAngler")
 		local set: { any } = {}
 		local function add(joint: string, shape: string, color: Color3, size: Vector3, at: CFrame)
@@ -378,10 +378,10 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 		limb("s", "ball", SKIN, V(0.66, 0.64, 0.7), V(0, 0.08, 0))
 		limb("s", "ball", SKIN, V(0.8, 0.86, 1.4), V(0, -0.12, -0.6))
-		-- tall green boots, gold at the top and on the sole, a red strap
+		-- tall brown boots, cream at the top and on the sole, an orange strap
 		limb("s", "tube", BOOT, V(1.35, 0.82, 0.82), V(0, -0.04, -1.55), ALONG)
 		limb("s", "tube", SOLE, V(0.2, 0.96, 0.96), V(0, -0.04, -0.92), ALONG)
-		limb("s", "tube", hex("C8402E"), V(0.16, 0.9, 0.9), V(0, -0.04, -1.85), ALONG)
+		limb("s", "tube", hex("E07A2A"), V(0.16, 0.9, 0.9), V(0, -0.04, -1.85), ALONG)
 		limb("o", "ball", BOOT, V(0.84, 0.72, 1.6), V(0, 0.32, -0.26))
 		limb("o", "ball", SOLE, V(0.88, 0.26, 1.66), V(0, 0.12, -0.26))
 
@@ -400,7 +400,7 @@ return function(kit: any): { [string]: (any) -> () }
 		add("jaw", "ball", SKIN, V(0.62, 0.32, 0.5), CFrame.new(0, -0.17, -0.36))
 		add("jaw", "ball", LIGHT, V(0.3, 0.2, 0.2), CFrame.new(0, -0.17, -0.56))
 
-		-- the hair: a cap, a torn hairline, then a tower of blades going straight up
+		-- the hair: a cap, a torn hairline, then a tower of silver-white blades going straight up
 		add("head", "ball", HAIR, V(1.32, 0.95, 1.36), CFrame.new(0, 1.12, 0.1))
 		add("head", "ball", HAIR, V(1.22, 1.2, 0.85), CFrame.new(0, 0.74, 0.32))
 		for i = -3, 3 do

@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local BossAI = require(script.Parent:WaitForChild("BossAI"))
+local FusionSpecials = require(script.Parent:WaitForChild("FusionSpecials"))
 
 local Shirogane: any = setmetatable({}, { __index = BossAI })
 Shirogane.__index = Shirogane
@@ -133,9 +134,20 @@ function Shirogane:Step(dt: number)
 		self:StepZones()
 	end
 	if self.running then
+		self:HoldSummons(dt)
 		self:StepCurses()
 		self:StepScenes()
 		self:StepSummon()
+	end
+end
+
+-- Frozen by a fusion (FlashFreeze), the next helper and the next props come closer more slowly than time passes.
+function Shirogane:HoldSummons(dt: number)
+	local held = dt * (1 - 1 / FusionSpecials.GetSummonCadenceMult(self.engine))
+	if held > 0 then
+		self.nextVisitAt += held
+		self.nextSummonAt += held
+		self.lastSummonAt += held
 	end
 end
 
@@ -176,13 +188,14 @@ function Shirogane:Summon(count: number)
 		return
 	end
 	self.propsComing = #spots
+	local warning = cfg.Warning / FusionSpecials.GetProjectilePace(self.engine) -- through a fusion's snow they come down slower
 	-- enraged and with his arms free he wipes them in from one side instead
 	local sweep = self.phase == 2 and #self.zones == 0 and #self.pendingLasers == 0 and self.SweepsProps
 	if sweep then
-		self.nextAttackTimer = math.max(self.nextAttackTimer, cfg.Warning + 0.7)
+		self.nextAttackTimer = math.max(self.nextAttackTimer, warning + 0.7)
 	end
-	warn({ Type = "Props", Spots = spots, Duration = cfg.Warning, Act = sweep and "sweep" or "snap", Side = math.random() < 0.5 and -1 or 1 })
-	self:Later(cfg.Warning, function()
+	warn({ Type = "Props", Spots = spots, Duration = warning, Act = sweep and "sweep" or "snap", Side = math.random() < 0.5 and -1 or 1 })
+	self:Later(warning, function()
 		self.propsComing = 0
 		for _, s in spots do
 			if self.engine:PropFits(s[2], s[3], GameConfig.BlockTypes[s[1]].Size) then -- a skill may have pushed something there

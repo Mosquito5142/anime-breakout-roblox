@@ -20,7 +20,8 @@ local rad, sin, cos, pi, clamp, floor = math.rad, math.sin, math.cos, math.pi, m
 local hex = Color3.fromHex
 local WHITE, INK, BREEZE, SAGE, MINT = Color3.new(1, 1, 1), hex("16281F"), hex("DFF5E1"), hex("7FBF8A"), hex("A8E0B0")
 local EMERALD, DEEP, LEAF, LEAF2, SKIN, DRESS, GOLD = hex("3E9A66"), hex("24684A"), hex("4FA35B"), hex("86C96B"), hex("F6E2D2"), hex("F4F8F4"), hex("C9A44A")
-local HAIR, QUILL, TIP = hex("8FD8A0"), hex("98DCA8"), hex("58B078") -- mint again, a step deeper: the stage lights bleach it
+local HAIR, LOCK, FRINGE = hex("8ED6FF"), hex("63B9EA"), hex("C9ECFF") -- the spirit's sky-blue hair
+local QUILL, TIP = hex("98DCA8"), hex("58B078") -- mint again, a step deeper: the stage lights bleach it
 local BOOK, PAGE, DUST = hex("6B4A32"), hex("E8DCC0"), hex("DCE8DE")
 local AWAY = CFrame.new(0, -120, 0)
 local TAU = pi * 2
@@ -293,10 +294,10 @@ local function spirit(c: Bag): (CFrame?, number?, SpiritPose?) -> ()
 	add("ball", HAIR, V(0.7, 0.62, 0.62), CFrame.new(0, 0.43, 0.07))
 	for i = -4, 4 do -- the long back of it
 		local a = i * 0.34
-		add("ball", i % 2 == 0 and HAIR or SAGE, V(0.17, 0.78 - math.abs(i) * 0.05, 0.13), CFrame.new(sin(a) * 0.31, 0.12, cos(a) * 0.3) * A(-0.16 * cos(a), 0, 0.16 * sin(a)))
+		add("ball", i % 2 == 0 and HAIR or LOCK, V(0.17, 0.78 - math.abs(i) * 0.05, 0.13), CFrame.new(sin(a) * 0.31, 0.12, cos(a) * 0.3) * A(-0.16 * cos(a), 0, 0.16 * sin(a)))
 	end
 	for i, x in { -0.21, -0.09, 0.05, 0.19 } do -- fringe
-		add("ball", i % 2 == 0 and BREEZE or HAIR, V(0.17, 0.3, 0.11), CFrame.new(x, 0.52, -0.26 + math.abs(x) * 0.35) * A(0.25, 0, x * 1.9))
+		add("ball", i % 2 == 0 and FRINGE or HAIR, V(0.17, 0.3, 0.11), CFrame.new(x, 0.52, -0.26 + math.abs(x) * 0.35) * A(0.25, 0, x * 1.9))
 	end
 	for s = -1, 1, 2 do
 		add("ball", HAIR, V(0.12, 0.52, 0.12), CFrame.new(s * 0.31, 0.24, -0.08) * A(0, 0, s * 0.12)) -- locks by the cheeks

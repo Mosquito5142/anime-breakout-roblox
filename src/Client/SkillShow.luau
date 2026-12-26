@@ -33,6 +33,7 @@ local SOUNDS_LIKE: { [string]: string } = {
 	SpiralVoidPull = "Energy", WarpingGiantShuriken = "Energy", TwinShadowWolves = "Energy",
 	EightTurnWheelGuardian = "Slash",
 	NineSwordFist = "Slash", FoxSpiritArrow = "Energy", DomainClash = "Energy", DoubleSmash = "Punch",
+	GoldenPressure = "Punch", TwinCaptains = "Punch", OpRoomBlades = "Slash", BlueFlameFeast = "Fire", RedDiagnosis = "Slash",
 }
 
 local function out(p: number, k: number?): number
@@ -887,14 +888,14 @@ function SkillShow.Play(data: any, rig: any, team: { any }?)
 	local hero = GameConfig.HeroById[data.HeroId]
 	local scene = roster[data.SkillId] or scenes[data.Behavior]
 	if team then
-		scene = fusions[data.Fusion.Id]
+		scene = fusions[data.Fusion.Id] or #team == 2 and fusions.Duo or nil -- a pair without a scene of its own
 	end
 	if not scene or SkillShow.Active then
 		return
 	end
 	SkillShow.Active = true
 	SkillShow.Skill = data.SkillId -- whose scene it is: the sword domain stays in its own caster's picture
-	Audio.Voice = SOUNDS_LIKE[team and data.Fusion.Id or data.SkillId or ""] or Fusion.ElementOf[data.HeroId]
+	Audio.Voice = SOUNDS_LIKE[team and data.Fusion.Id or data.SkillId or ""] or (team or not Fusion.LaterElementOf[data.HeroId]) and Fusion.ElementOf[data.HeroId] or nil
 	Audio.Duck(true)
 	local done: { [string]: boolean } = {}
 	local pose = OrbHero.Rest()
