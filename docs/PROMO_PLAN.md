@@ -297,3 +297,27 @@ VIDEO-5 Shouting Anti-Magic Boy (4s): Half the hero turns dark with one crimson 
 - จำนวนตัวอักษรสูงสุดของชื่อเกม ยังไม่เจอในเอกสารทางการ
 - ยังไม่ได้ดูหน้าแรก Roblox แบบล็อกอินจากบัญชีของบอส ใช้ข้อมูลชาร์ตสาธารณะแทน
 - ชื่อเกมที่แนะนำยังไม่ได้เช็กเครื่องหมายการค้า
+
+## 12. ชื่อเกมและคำอธิบายฉบับใช้จริง (ร่าง 26 ธ.ค. 2026 16:05 น. อ้างอิงสไตล์ Shinobi Origins)
+- ตั้งเป็นภาษาอังกฤษ ให้ Roblox แปลอัตโนมัติ
+- ชื่อ: `[🎆NEW YEAR] Hero Brick Breaker` ช่วงปกติใช้ `[🆕RELEASE]` / `[⚡UPDATE 1]` ชื่อหลักห้ามเปลี่ยน
+- คำอธิบาย:
+```
+🎆 NEW YEAR EVENT: Limited hero on the Event Banner!
+
+🧱 Smash bricks, break the ball, defeat giant bosses!
+
+⚔️ Collect 36 unique heroes, each with Q / E / R skills and an epic ultimate cutscene
+
+✨ Awaken your heroes up to A6: every level makes their skills look even more spectacular
+
+🔀 Fuse hero pairs to unlock powerful combo forms
+
+🎰 Summon heroes from Common to Prism rarity
+
+👹 Beat bosses, climb stages, and prove you're the strongest breaker!
+
+👍 Like & ⭐ Favorite for updates!
+```
+- เช็กก่อนใช้: ใส่ `📱🎮 Full mobile & console support!` เมื่อทดสอบจริงแล้วเท่านั้น, บรรทัดฟิวชันเมื่อเปิดใช้จริงอย่างน้อย 1 ชุด, บรรทัดอีเวนต์ถ้ายังมีตู้อีเวนต์
+- ตอนเปิดเกม: ผู้ช่วย (โปรเจกต์ส่วนตัว) ตั้งค่าใน Creator Dashboard ให้ แต่การกดเปิดเป็นสาธารณะต้องให้บอสอนุมัติก่อน บอสต้องปิด TEST_MODE, Publish จาก Studio และสำรองไฟล์เกมเอง
