@@ -1,7 +1,8 @@
 --!strict
--- Arena camera, bottom-rail movement (A/D, arrows, touch drag), dash and skill hotkeys, 30 Hz input.
+-- Arena camera, bottom-rail movement (A/D, arrows, on-screen LEFT/RIGHT buttons, touch drag), dash and skill hotkeys, 30 Hz input.
 -- During skill cutscenes SkillShow drives the camera through CameraRig and movement is locked.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,6 +16,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
+local MobileHud = require(script.Parent:WaitForChild("MobileHud"))
 
 local PaddleInput: RemoteEvent = Remotes.PaddleInput
 local TriggerDash: RemoteEvent = Remotes.TriggerDash
@@ -88,47 +90,19 @@ local function getCharacterParts(): (Model?, BasePart?, Humanoid?)
 	return char, nil, hum
 end
 
--- Native Roblox mobile thumbstick (ControlModule) so mobile players steer with their familiar joystick
-local controlModule: any = nil
-task.spawn(function()
-	local ps = localPlayer:WaitForChild("PlayerScripts", 10)
-	if not ps then
-		return
-	end
-	local mod = ps:WaitForChild("PlayerModule", 10)
-	if not mod or not mod:IsA("ModuleScript") then
-		return
-	end
-	local ok, pm = pcall(require, mod)
-	if ok and type(pm) == "table" and type(pm.GetControls) == "function" then
-		controlModule = pm:GetControls()
-	end
-end)
-
-local function setTouchJumpVisible(visible: boolean)
-	local pg = localPlayer:FindFirstChildOfClass("PlayerGui")
-	local tg = pg and pg:FindFirstChild("TouchGui")
-	local frame = tg and tg:FindFirstChild("TouchControlFrame")
-	local jb = frame and frame:FindFirstChild("JumpButton")
-	if jb and jb:IsA("GuiObject") then
-		jb.Visible = visible
-	end
+-- ในแมตช์ใช้ปุ่มซ้าย/ขวาของเราเอง (MobileHud) จอยสติ๊กกับปุ่มกระโดดของ Roblox ซ่อนไว้จนกว่าจะกลับล็อบบี้
+local function setDefaultTouchControls(on: boolean)
+	GuiService.TouchControlsEnabled = on
 end
 
 -- What the player is steering towards, -1, 0 or 1.
 local function steering(): number
 	local dir = 0
-	local touchX = 0
-	if controlModule and controlModule.GetMoveVector then
-		local mv = controlModule:GetMoveVector()
-		if typeof(mv) == "Vector3" then
-			touchX = mv.X
-		end
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or stickX < -0.25 or touchX < -0.22 then
+	local pressed = MobileHud.Direction() -- the buttons on a touch screen
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or stickX < -0.25 or pressed < 0 then
 		dir -= 1
 	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or stickX > 0.25 or touchX > 0.22 then
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or stickX > 0.25 or pressed > 0 then
 		dir += 1
 	end
 	return mirrored and -dir or dir
@@ -268,7 +242,8 @@ local function enterArenaMode()
 	slowMultiplier = 1.0
 	smoothedLean = 0
 	applyArenaCharacterLock()
-	setTouchJumpVisible(false)
+	MobileHud.Release()
+	setDefaultTouchControls(false)
 
 	local camera = Workspace.CurrentCamera
 	if camera then
@@ -286,7 +261,8 @@ local function exitArenaMode()
 	isStunned = false
 	cutsceneActive = false
 	restoreLobbyState()
-	setTouchJumpVisible(true)
+	MobileHud.Release()
+	setDefaultTouchControls(true)
 end
 
 local function performDash()
@@ -410,10 +386,8 @@ localPlayer.CharacterAdded:Connect(function()
 	task.defer(function()
 		if isInArena then
 			applyArenaCharacterLock()
-	setTouchJumpVisible(false)
 		else
 			restoreLobbyState()
-	setTouchJumpVisible(true)
 		end
 	end)
 end)
@@ -443,7 +417,9 @@ local PAD: { [Enum.KeyCode]: () -> () } = {
 		stickX = 1
 	end,
 }
+local drags: { [InputObject]: boolean } = {} -- fingers put down on the street itself; one that slides off a button never steers
 UserInputService.InputEnded:Connect(function(input: InputObject)
+	drags[input] = nil
 	local key = input.KeyCode
 	if key == Enum.KeyCode.Thumbstick1 or key == Enum.KeyCode.DPadLeft or key == Enum.KeyCode.DPadRight then
 		stickX = 0
@@ -458,6 +434,9 @@ end)
 UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 	if gameProcessed or not isInArena then
 		return
+	end
+	if input.UserInputType == Enum.UserInputType.Touch then
+		drags[input] = true
 	end
 
 	if input.UserInputType == Enum.UserInputType.Keyboard then
@@ -489,7 +468,7 @@ UserInputService.InputChanged:Connect(function(input: InputObject, gameProcessed
 		return
 	end
 
-	if input.UserInputType == Enum.UserInputType.Touch and not gameProcessed then
+	if input.UserInputType == Enum.UserInputType.Touch and drags[input] and not gameProcessed then
 		local projectedX = screenPointToArenaX(input.Position.X, input.Position.Y)
 		if projectedX then
 			targetX = projectedX

@@ -92,6 +92,8 @@
 | `src/Client/PowerFX.client.luau` | ภาพตอนสกิลออกผลในสนาม (คู่กับ `HeroPowers` ฝั่งเซิร์ฟเวอร์) |
 | `src/Client/AwakeningFX.luau` | ภาพของฮีโร่ที่ปลุกพลัง A1–A6 (ตาราง `TIERS`, `LOOKS`) |
 | `src/Client/Motion.luau`, `CameraRig.luau`, `FX.luau`, `Rig.luau` | น้ำหนักการเคลื่อนไหว กล้องคัตซีน กล่องเครื่องมือเอฟเฟกต์ หุ่นจากชิ้นส่วน Kit |
+| `src/Client/MobileHud.luau` | HUD ในแมตช์บนจอมือถือ: เลย์เอาต์ย่อ (`Attach`, `Scale`) และปุ่มซ้าย/ขวาแบบกดค้าง (`Direction`) · จอคอมใช้ค่าเดิมทั้งหมด (`Dress` จำและคืนค่าให้) · `ArenaController` ปิดจอยของ Roblox ในแมตช์ด้วย `GuiService.TouchControlsEnabled` และเปิดคืนในล็อบบี้ |
+| `src/Client/HUDController.client.luau` | HUD หลัก · `playCutIn` = แถบดำ + การ์ดชื่อท่าของฮีโร่ · ฉากของฝั่งบอส (`CutsceneEvent` ที่มี `Boss` หรือ `Helper`) แสดงแค่ชื่อท่า ไม่มีแถบดำและพื้นดำ |
 | `src/Client/MateGrey.luau`, `MatchExitAndFocus.client.luau` | โหมดทีม: เทาจางไม้/ตัวผู้เล่นของเพื่อน (`FADE` = 0.4 ใน MateGrey, `MATE_FADE` = 0.3 ใน MatchExitAndFocus) และปุ่มออก |
 | `src/Client/GachaPanel.luau`, `StarterPopup.luau`, `ShopUI.client.luau`, `AwakeningUI.luau` | หน้าโอกาสสุ่ม/เลือกเป้าหมาย ป๊อปอัปของขวัญ ร้านค้า หน้าปลุกพลัง |
 | `src/Client/SkillPreview.luau` | ถนนซ้อมดูสกิลก่อนสุ่ม (ใช้ `HeroPowers` ตัวเดียวกัน) |
@@ -299,6 +301,7 @@ boss(c, 60 * c.pow)
 ### 10.2 เทสต์
 - **ใน Studio การกด Play ใช้เซฟจริงของบัญชีที่ล็อกอิน** เทสต์ที่แตะข้อมูลผู้เล่นให้ใช้ `python tools/claude_runs/cs_push.py mock` แล้ว `restore` ก่อน save
 - เทสต์ฮีโร่: `python tools/claude_runs/review_hero_v2.py <HeroId> r<n>` · ย้อนเทสต์: `python tools/claude_runs/regression.py`
+- มือถือ: `mu_phone.py` (ปุ่มเดิน/ล็อบบี้) `mu_boss.py` (ฉากบอส LV2/LV3) `mu_sizes.py` (HUD ไม่ทับกันหลายขนาดจอ) `mu_pc.py before|after` (จอคอมเหมือนเดิม)
 - งานล่าสุด: ของขวัญ/ไม้เพื่อน `cs_unit.py`, `cs_solo.py`, `cs_coop.py` · เทาจางรอบ 2 `cg2_coop.py`, `cg2_solo.py` · ผม `hf_*.py`
 - จำลองสมดุล: `tools/BalanceSim.luau` (วิธีใช้อยู่ในหัวไฟล์)
 - ดู error ฝั่งผู้เล่นในเกมจริง: กด F9
@@ -345,6 +348,7 @@ boss(c, 60 * c.pow)
 
 ### ปัญหาที่ยังค้าง
 - คัตซีนของ PolearmFighter ค้าง ถ้าลูกบอลถูกทำลายกลางคัตซีน: ตัวเก็บกวาดใน `AnimeScenesPolearmFighter.luau` error แล้ว `SkillShow.Active` ค้าง ผู้เล่นคนนั้นไม่เห็นคัตซีนอีกจนกว่าจะเข้าเกมใหม่
-- ยังไม่ได้เทสต์บนมือถือ และเทสต์เล่นพร้อมกัน 3–4 คน
+- มือถือ: เทสต์ในจอจำลองของ Studio แล้ว (27 ธ.ค. 2026) ยังไม่ได้เทสต์บนเครื่องจริง รวมถึงการกดสองนิ้วพร้อมกัน · ยังไม่ได้เทสต์เล่นพร้อมกัน 3–4 คน
+- ปุ่มพุ่งหลบ (SPC) แบบแตะ/คลิกบน HUD ส่งแค่ `TriggerDash` ไปเซิร์ฟเวอร์ ได้ช่วงอมตะและคูลดาวน์ แต่ไม้ไม่พุ่งเหมือนกดแป้นพิมพ์ (`performDash` ใน `ArenaController`)
 - เช็กลิสต์ก่อนเปิดขาย (`docs/MONETIZATION_PLAN.md` ข้อ 8) ยังไม่ได้ตรวจครบ: ซื้อจริง, `ProcessReceipt` กันใบเสร็จซ้ำ, หน้าแสดงโอกาส, ข้อจำกัด PaidRandomItems, บันทึกใบเสร็จ
 - คลิปหน้าเกมยังไม่ได้อัป (บอสอัปเอง)

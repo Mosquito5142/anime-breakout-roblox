@@ -9,6 +9,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
+local MobileHud = require(script.Parent:WaitForChild("MobileHud"))
 
 local me = Players.LocalPlayer
 local V, hex = Vector3.new, Color3.fromHex
@@ -18,6 +19,9 @@ local WHITE, RED = Color3.new(1, 1, 1), hex("FF3B52")
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "HitNotes", false, 6
 gui.Parent = me:WaitForChild("PlayerGui")
+MobileHud.OnChange(function() -- จอมือถือ: ขอบแสงอยู่ที่ขอบกระจกจริง ไม่เป็นกล่องลอยในพื้นที่ปลอดภัย
+	gui.ScreenInsets = MobileHud.IsCompact() and Enum.ScreenInsets.None or Enum.ScreenInsets.CoreUISafeInsets
+end)
 
 local edges: { Frame } = {}
 for i, side in {

@@ -91,6 +91,7 @@ shrine.Popup = require(script.Parent:WaitForChild("StarterPopup"))
 local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
 local LobbyDock = require(script.Parent:WaitForChild("LobbyDock"))
 local CombatHud = require(script.Parent:WaitForChild("CombatHud"))
+local MobileHud = require(script.Parent:WaitForChild("MobileHud"))
 
 local function addCorner(parent: Instance, radius: number)
 	local corner = Instance.new("UICorner")
@@ -151,6 +152,7 @@ local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "AnimeBreakoutHUD"
 screenGui.ResetOnSpawn = false
 screenGui.IgnoreGuiInset = true
+screenGui.ClipToDeviceSafeArea = false -- the bars of a cutscene run past the notch to the edge of the glass
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
@@ -840,12 +842,12 @@ bossHpText.TextStrokeTransparency = 0.4
 bossHpText.ZIndex = 3
 bossHpText.Parent = bossBarBg
 
-local corner = { Hearts = CombatHud.Hearts(matchContainer, MOST_HEARTS), Combo = CombatHud.Combo(matchContainer), Heal = CombatHud.Heal(matchContainer) }
+-- sizes and places on a phone: MobileHud. The combo badge pops with a scale of its own, so it gets a holder to be fitted by.
+local comboHolder = Instance.new("Frame")
+comboHolder.Name, comboHolder.BackgroundTransparency, comboHolder.Size = "ComboHolder", 1, UDim2.fromOffset(172, 42)
+comboHolder.Position, comboHolder.Parent = UDim2.fromOffset(18, 112), matchContainer
+local corner = { Hearts = CombatHud.Hearts(matchContainer, MOST_HEARTS), Combo = CombatHud.Combo(comboHolder), Heal = CombatHud.Heal(matchContainer) }
 corner.Hearts.Panel.Position = UDim2.fromOffset(18, 56)
-HudIcons.OnResize(function() -- on a narrow screen the boss bar comes this far left
-	HudIcons.Fit(corner.Hearts.Panel).Scale = math.clamp(((Workspace.CurrentCamera :: Camera).ViewportSize.X / 2 - 230 - 26) / 196, 0.7, 1)
-end)
-corner.Combo.Badge.Position = UDim2.fromOffset(18, 112)
 corner.Heal.Panel.Position = UDim2.fromOffset(18, 160) -- once a surgeon has opened his dome
 
 -- Stunned Warning Badge
@@ -937,7 +939,6 @@ skillCluster.AnchorPoint = Vector2.new(1, 1)
 skillCluster.Position = UDim2.new(1, -18, 1, -30)
 skillCluster.Size = UDim2.fromOffset(200, 270)
 skillCluster.Parent = matchContainer
-lobbyScale(skillCluster, 1050, 0.96)
 
 local SKILL_BLURB: { [string]: string } = {}
 for _, h in GameConfig.Heroes do
@@ -1108,14 +1109,14 @@ end
 --------------------------------------------------------------------------------
 -- 5. CINEMATIC MOVIE LETTERBOX BLACK BARS + DRAMATIC ANIME CUT-IN BANNER
 --------------------------------------------------------------------------------
-local LETTERBOX_HEIGHT = 64
 local inMatch = false
 local inCutscene = false
 
 local letterboxTop = Instance.new("Frame")
 letterboxTop.Name = "LetterboxTop"
-letterboxTop.Position = UDim2.new(0, 0, 0, -LETTERBOX_HEIGHT)
-letterboxTop.Size = UDim2.new(1, 0, 0, LETTERBOX_HEIGHT)
+letterboxTop.AnchorPoint = Vector2.new(0.5, 1) -- away: just above the screen
+letterboxTop.Position = UDim2.fromScale(0.5, 0)
+letterboxTop.Visible = false
 letterboxTop.BackgroundColor3 = Color3.new(0, 0, 0)
 letterboxTop.BorderSizePixel = 0
 letterboxTop.ZIndex = 45
@@ -1123,9 +1124,9 @@ letterboxTop.Parent = screenGui
 
 local letterboxBottom = Instance.new("Frame")
 letterboxBottom.Name = "LetterboxBottom"
-letterboxBottom.AnchorPoint = Vector2.new(0, 1)
-letterboxBottom.Position = UDim2.new(0, 0, 1, LETTERBOX_HEIGHT)
-letterboxBottom.Size = UDim2.new(1, 0, 0, LETTERBOX_HEIGHT)
+letterboxBottom.AnchorPoint = Vector2.new(0.5, 0)
+letterboxBottom.Position = UDim2.fromScale(0.5, 1)
+letterboxBottom.Visible = false
 letterboxBottom.BackgroundColor3 = Color3.new(0, 0, 0)
 letterboxBottom.BorderSizePixel = 0
 letterboxBottom.ZIndex = 45
@@ -1173,10 +1174,37 @@ cutInName.FontFace = Font.new("rbxasset://fonts/families/Bangers.json")
 cutInName.TextSize = 24
 cutInName.TextXAlignment = Enum.TextXAlignment.Left
 cutInName.Parent = cutIn
+MobileHud.Attach({
+	Match = matchContainer, Boss = bossPanel, BossName = bossNameLbl, Phase = phaseBadge, BossBar = bossBarBg, BossHp = bossHpText,
+	Hearts = corner.Hearts.Panel, Combo = comboHolder, Heal = corner.Heal.Panel, Stun = stunnedBadge,
+	Rail = barsRow, Energy = energyText, Sync = syncText, Skills = skillCluster, CutIn = cutIn,
+})
+
+-- The black bars slide in from beyond the edges (`on`) or back out.
+local function letterbox(on: boolean)
+	local h = MobileHud.LetterboxHeight()
+	local move = on and TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out) or TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for bar, out in { [letterboxTop] = 0, [letterboxBottom] = 1 } do
+		if on then
+			bar.Size, bar.Visible = UDim2.new(1, 400, 0, h), true
+		end
+		local tween = TweenService:Create(bar, move, { Position = UDim2.new(0.5, 0, out, on and (out == 0 and h or -h) or 0) })
+		if not on then
+			tween.Completed:Connect(function(how)
+				if how == Enum.PlaybackState.Completed then
+					bar.Visible = false
+				end
+			end)
+		end
+		tween:Play()
+	end
+end
 
 local cutInToken = 0
+-- `bossSide`: the boss or a helper of his. No bars and no ink then, only outlined words: the black would lie empty over
+-- the place of the skill buttons and hide what the boss does.
 -- `titles`: a fusion names several techniques in a row, { At, Kanji, Name, Color } each; the first replaces the others.
-local function playCutIn(kanji: string, skillName: string, accent: Color3, duration: number, titles: { any }?)
+local function playCutIn(kanji: string, skillName: string, accent: Color3, duration: number, titles: { any }?, bossSide: boolean?)
 	cutInToken += 1
 	local mine = cutInToken
 	local function write(k: string, name: string, color: Color3)
@@ -1187,13 +1215,21 @@ local function playCutIn(kanji: string, skillName: string, accent: Color3, durat
 	end
 	local first = titles and titles[1]
 	write(first and first.Kanji or kanji, first and first.Name or skillName, first and first.Color or accent)
+	cutInInk.Visible, cutInEdge.Visible = not bossSide, not bossSide
+	cutInKanji.TextStrokeColor3, cutInName.TextStrokeColor3 = COLORS.Ink, COLORS.Ink
+	cutInKanji.TextStrokeTransparency, cutInName.TextStrokeTransparency = bossSide and 0 or 1, bossSide and 0.3 or 1
+	cutInName.TextSize = bossSide and 30 or 24
+	if bossSide then
+		cutInName.TextColor3 = cutInName.TextColor3:Lerp(Color3.new(1, 1, 1), 0.65) -- read against the scene itself
+	end
+	local named = cutInKanji.Text ~= "" or cutInName.Text ~= "" -- a card without words is just a black box
+	cutIn.Visible = false
 	cutIn.GroupTransparency = 0
 	cutIn.Position = UDim2.new(-0.7, 0, 1, -14)
 	inCutscene = true
 	matchContainer.Visible = false
 	local slide = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-	TweenService:Create(letterboxTop, slide, { Position = UDim2.new(0, 0, 0, 0) }):Play()
-	TweenService:Create(letterboxBottom, slide, { Position = UDim2.new(0, 0, 1, 0) }):Play()
+	letterbox(not bossSide)
 	for i, t in titles or {} do
 		if i > 1 then
 			task.delay(t.At, function()
@@ -1207,7 +1243,7 @@ local function playCutIn(kanji: string, skillName: string, accent: Color3, durat
 	end
 	task.delay(titles and 0.1 or math.min(0.5, duration * 0.3), function()
 		if mine == cutInToken then
-			cutIn.Visible = true
+			cutIn.Visible = named
 			TweenService:Create(cutIn, slide, { Position = UDim2.new(0, 48, 1, -14) }):Play()
 			TweenService:Create(cutIn, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Rotation = -4 }):Play()
 		end
@@ -1225,15 +1261,13 @@ local function playCutIn(kanji: string, skillName: string, accent: Color3, durat
 		cutIn.Rotation = -3
 		inCutscene = false
 		matchContainer.Visible = inMatch
-		local back = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		TweenService:Create(letterboxTop, back, { Position = UDim2.new(0, 0, 0, -LETTERBOX_HEIGHT) }):Play()
-		TweenService:Create(letterboxBottom, back, { Position = UDim2.new(0, 0, 1, LETTERBOX_HEIGHT) }):Play()
+		letterbox(false)
 	end)
 end
 
 CutsceneEvent.OnClientEvent:Connect(function(data: any)
 	if type(data) == "table" and inMatch then
-		playCutIn(data.Kanji or "", data.Name or "", typeof(data.Color) == "Color3" and data.Color or COLORS.Gold, tonumber(data.Duration) or 2, data.Titles)
+		playCutIn(data.Kanji or "", data.Name or "", typeof(data.Color) == "Color3" and data.Color or COLORS.Gold, tonumber(data.Duration) or 2, data.Titles, data.Boss ~= nil or data.Helper ~= nil)
 	end
 end)
 

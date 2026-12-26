@@ -252,6 +252,7 @@ end
 ------------------------------------------------------------------ screen wipe (lobby <-> raid)
 local wipeGui = Instance.new("ScreenGui")
 wipeGui.Name, wipeGui.IgnoreGuiInset, wipeGui.ResetOnSpawn, wipeGui.DisplayOrder, wipeGui.Enabled = "LobbyWipe", true, false, 60, false
+wipeGui.ScreenInsets = Enum.ScreenInsets.None -- เต็มกระจกจริงบนมือถือที่มีรอยบาก
 wipeGui.Parent = player.PlayerGui
 local SLATS = 7
 local slats: { Frame } = {}

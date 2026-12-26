@@ -1,0 +1,69 @@
+# Task: Mobile UX Fix — Empty Black Box During Boss Skills, Compact Phone Landscape HUD, and Custom Left/Right Paddle Controls
+
+Read `docs/GAME_GUIDE.md`, the top of `docs/AI_HANDOFF.md`, and the tail of `tools/claude_runs/progress.md` first.
+
+## Boss's Report (playing on phone in landscape)
+"แล้วก็ตอนผมเล่นในมือถืออะตอนบอสไล่สกิลมันยังมีโมดอลสีดำๆ แบบที่ว่างเปล่ามาขวางส่วนที่เคยเป็นที่วางสกิลของเราอะซึ่งมันเกะกะมากแล้วก็ ทำให้ภาพไม่สวยด้วย แล้วก็ ตอนผมเล่นเป็นแนวนอนจอมันแสดงได้ไม่สวยจริงๆ มันควรจะแบบย่อรายละเอียดอื่นๆ ให้มันเล็กลงกว่านี้เพื่อที่จะให้เห็นการเคลื่อนไหวของบอลแล้วก็ตัวบอสสกิลบอสได้อย่างชัดเจนแล้วก็ปุ่มเดินแบบที่มันมีมาให้อยู่แล้วไม่สามารถใช้ได้จริงตอนเล่นช่วยทำปุ่มซ้ายขวาแบบของเราเองเลยก็ได้ สำหรับมือถือนะ"
+
+## Requirements (3 parts)
+
+### 1. Empty black box during boss skills (root-cause & fix)
+- When the boss uses a skill (check LV1 ShadowShogun, LV2 Shirogane, and LV3 Verdan), an empty black panel/modal appears over the area where the player's skill buttons (Q/E/R/SPC) normally sit, blocking the view and looking ugly.
+- Investigate ALL client & server paths that create or show dark panels/modals/letterbox/banners/overlays during boss skills or boss cutscenes/warnings:
+  - Check `HUDController.client.luau` (e.g., `playCutIn`, `letterboxTop`, `letterboxBottom`, `cutIn` / `cutInInk`, `CutsceneEvent`, `matchContainer.Visible`, etc.), `Stage2.luau`, `Stage3.luau`, `StageKit.luau`, `Shirogane.luau`, `BossAI.luau`, `VFXController.client.luau`, `TeamHUD.client.luau`, `MatchExitAndFocus.client.luau`, `HitNote.client.luau`, `FX.luau`, and any other ScreenGui/Frame active in a match.
+  - Also check if any `CutsceneEvent` fired by bosses/helpers has empty `Kanji`/`Name` (rendering `cutInInk` as an empty black box over the bottom skill area), or if `letterboxBottom` / another frame covers the skill bar area during boss skills.
+- Remove the empty black box (or make it transparent & non-blocking / never show an empty cut-in or blocking black bar during boss skills), while keeping normal hero R cutscenes intact.
+
+### 2. Compact phone landscape HUD layout (PC unchanged)
+- On touch / small landscape screens (e.g. phone landscape ~844x390, 667x375, 915x412), the current in-match HUD is too large and crowds the arena.
+- Scale down and compact all in-match HUD elements on phone/small landscape viewports so the ball, paddle, boss, and boss attacks stay clearly visible:
+  - Boss HP panel (top-center): slimmer/more compact.
+  - Top-left status (`CombatHud.luau`: Hearts, Combo, Surgeon Heal gauge): smaller and tucked neatly.
+  - Energy & Team Sync bars (`barsRow`): slimmer, positioned cleanly without crowding the paddle or skill buttons.
+  - Skill buttons (Q/E/R/F/SPC): compact yet thumb-friendly, anchored bottom-right.
+  - Top-right match buttons (Exit match, Audio, etc. in `MatchExitAndFocus.client.luau` / `SoundSettings.client.luau`) and player/team list (`TeamHUD.client.luau`): compact and non-intrusive.
+  - Stunned warning badge: repositioned so it doesn't overlap bottom controls.
+- Use actual `Camera.ViewportSize` and safe area (`GuiService:GetGuiInset()` plus clean edge margins for notches/home indicator). Update dynamically on `ViewportSize` changes.
+- **PC desktop layout MUST stay unchanged** (only apply the compact mobile layout when on a touch device or small phone-sized viewport).
+
+### 3. Custom mobile LEFT / RIGHT hold-to-move buttons (PC & gamepad unchanged)
+- Roblox's default mobile thumbstick / dynamic joystick is awkward for controlling the paddle in a brick-breaker game.
+- On touch devices during a match:
+  - Add custom large **LEFT** and **RIGHT** hold-to-move buttons at the **bottom-left**, thumb-friendly, semi-transparent, matching the game's visual style (ink border, clean arrows).
+  - Holding LEFT or RIGHT must drive the paddle through the exact same movement path as keyboard A/D or Left/Right in `ArenaController.client.luau` (respecting `mirrored`, `isStunned`, `cutsceneActive`, and releasing cleanly on `InputEnded` / touch end / leaving match so input never sticks).
+  - Support multi-touch (holding LEFT/RIGHT with left thumb while tapping skill buttons with right thumb) and smooth thumb sliding between LEFT and RIGHT if possible.
+  - Hide or disable Roblox's default touch movement controls (`TouchGui` thumbstick/DPad/Jump or `PlayerModule:GetControls()`) during matches, and **restore them cleanly when returning to the lobby** so mobile players can still walk around the lobby!
+  - Skill buttons stay reachable on the bottom-right. Ensure zero overlap between LEFT/RIGHT buttons, skill buttons, bars, and safe area.
+- **PC keyboard and gamepad controls MUST stay completely unchanged.**
+
+## Repo & Safety Rules
+- Follow repo style: strict Luau (`--!strict`), comments in Thai.
+- Edit `src/` and push to Studio's Edit DataModel using existing MCP helpers (`tools/claude_runs/cs_push.py` / `tools/studiomcp/pull_chunked.py`). Update `cs_push.py` if you add any new module.
+- Every script must end `Studio == src/` (`python tools/claude_runs/sync_check.py` -> 0 differences).
+- Keep `GameConfig.TEST_MODE = false`.
+- Studio Play uses the real DataStore: use `python tools/claude_runs/cs_push.py mock` before playtests and `python tools/claude_runs/cs_push.py restore` before saving. Leave Studio in Edit mode with `PlayerDataManager` restored.
+- Save the place to Roblox (`save_place`), but **do NOT Publish**.
+- **Do NOT `git commit` or `git push`** (the parent agent will verify and commit). Do NOT modify or revert unrelated untracked/uncommitted files.
+- Append one summary line to `tools/claude_runs/progress.md`, update `docs/AI_HANDOFF.md` briefly, and update `docs/GAME_GUIDE.md` if the controls or HUD structure changed.
+
+## Testing & Visual Evidence (required)
+Save all screenshots into `tools/claude_runs/mobile_ux/`:
+1. Capture **BEFORE** phone-landscape screenshot(s) (e.g. 844x390 iPhone 14 landscape using Studio Device Emulator or viewport+touch emulation) before making edits if quick and feasible, so we can make a before/after comparison.
+2. After edits, test on **phone landscape** (e.g. 844x390 iPhone 14 / common Android landscape):
+   - Normal gameplay screenshot showing compact HUD, custom LEFT/RIGHT buttons bottom-left, skill buttons bottom-right, no default thumbstick, clear visibility of ball, paddle, and boss, and 0 overlaps.
+   - Boss skill screenshots on **LV1, LV2, and LV3** (where possible), verifying **no empty black box** appears over the skill area and the ball & boss remain clearly visible.
+   - Automated verification that holding the custom LEFT button moves the paddle left and holding the custom RIGHT button moves the paddle right (log actual paddle X coordinates), and that returning to lobby restores default touch movement controls.
+3. Test on **PC desktop** viewport:
+   - Screenshot showing PC HUD is unchanged, custom mobile LEFT/RIGHT buttons are NOT shown on PC, and keyboard A/D movement still works.
+4. Build a side-by-side before/after phone-landscape comparison image in `tools/claude_runs/mobile_ux/` if before screenshots were captured.
+5. Verify **0 script errors** across all tests (ignore Roblox's own DateTimeLocaleConfig and Studio "Cannot Teleport" messages).
+
+## Final Report Format
+End your response with:
+- Root cause of the empty black box and how it was fixed
+- HUD layout changes (phone landscape vs PC)
+- Mobile movement controls changes (and lobby restoration)
+- Files changed
+- Test results (LV1/LV2/LV3 boss skills, paddle movement test, PC test, sync_check, console errors)
+- Screenshot paths in `tools/claude_runs/mobile_ux/`
+- Saved place version number, and explicit confirmation that it was NOT published

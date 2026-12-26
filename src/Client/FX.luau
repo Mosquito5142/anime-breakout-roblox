@@ -301,6 +301,7 @@ end
 ------------------------------------------------------------------ screen space
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "ScreenFX", true, false, 4
+gui.ScreenInsets = Enum.ScreenInsets.None -- เต็มกระจกจริง ไม่เป็นกล่องที่ขาดตรงรอยบากของมือถือ
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 local lines = Instance.new("Frame")
 lines.BackgroundTransparency, lines.Size, lines.Visible = 1, UDim2.fromScale(1, 1), false

@@ -16,7 +16,9 @@ local Fusion = require(Shared:WaitForChild("Fusion"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local TeamRules = require(Shared:WaitForChild("TeamRules"))
+local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
+local MobileHud = require(script.Parent:WaitForChild("MobileHud"))
 local Thumb = require(script.Parent:WaitForChild("Thumb"))
 
 local player = Players.LocalPlayer
@@ -292,7 +294,11 @@ local function showWish(w: any)
 	if not w then
 		return
 	end
-	wish.Position = UDim2.new(0.5, 0, 0, call.Visible and WISH_LOW or 78)
+	if MobileHud.IsCompact() then
+		wish.Position = UDim2.new(0.5, 0, 0, MobileHud.UnderBoss() + (call.Visible and math.round(76 * MobileHud.Scale()) or 0))
+	else
+		wish.Position = UDim2.new(0.5, 0, 0, call.Visible and WISH_LOW or 78)
+	end
 	wishTime.Size = UDim2.fromOffset((WISH_W - 28) * math.clamp(w.Left / 5, 0, 1), 4)
 	local input = UserInputService.PreferredInput
 	for _, choice in CHOICES do
@@ -304,6 +310,17 @@ local function showWish(w: any)
 		a.text.TextColor3, a.votes.TextColor3 = mine and INK or choice.color, mine and INK or choice.color
 	end
 end
+
+------------------------------------------------------------------ จอมือถือ: ทุกอย่างของทีมเล็กลง
+MobileHud.OnChange(function()
+	local compact, k = MobileHud.IsCompact(), MobileHud.Scale()
+	for o, small in { [list] = 0.6, [pops] = 0.6, [call] = 0.74, [wish] = 0.74, [nextUp] = 0.75, [chainText] = 0.7 } :: { [GuiObject]: number } do
+		HudIcons.Fit(o).Scale = compact and small * k or 1
+	end
+	MobileHud.Dress(nextUp, compact and { Position = UDim2.new(1, -10, 0, math.round(66 * k)) } or nil)
+	MobileHud.Dress(pops, compact and { Position = UDim2.new(1, -10, 0, math.round(90 * k)) } or nil)
+	MobileHud.Dress(call, compact and { Position = UDim2.new(0.5, 0, 0, MobileHud.UnderBoss()) } or nil)
+end)
 
 ------------------------------------------------------------------ the end screen
 local overlay = (hud.Parent :: Instance):WaitForChild("ResultOverlay") :: Frame
@@ -371,7 +388,8 @@ end
 	showResults(p.Results)
 	local on = p.State == "Playing" and p.Team == true and not p.Spectating and type(p.Players) == "table"
 	list.Visible = on
-	list.Position = UDim2.fromOffset(18, p.Heal and 208 or 160) -- below the combo, and below the heal gauge while there is one
+	list.Position = MobileHud.IsCompact() and UDim2.fromOffset(8, MobileHud.CardsTop(p.Heal ~= nil))
+		or UDim2.fromOffset(18, p.Heal and 208 or 160) -- below the combo, and below the heal gauge while there is one
 	showNext(on and p.UpNext or {})
 	if on then
 		showCall(p)

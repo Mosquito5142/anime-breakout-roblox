@@ -14,6 +14,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local MateGrey = require(script.Parent:WaitForChild("MateGrey"))
+local MobileHud = require(script.Parent:WaitForChild("MobileHud"))
 
 local INK = Color3.fromRGB(18, 13, 28)
 local CARD = Color3.fromRGB(34, 27, 50)
@@ -66,6 +67,14 @@ exitBtn.Visible = false
 exitBtn.Parent = gui
 corner(exitBtn, 12)
 stroke(exitBtn, INK, 2.5, 0)
+MobileHud.OnChange(function() -- จอมือถือ: เล็กลงและชิดปุ่มเสียง
+	local k = MobileHud.Scale()
+	MobileHud.Dress(exitBtn, MobileHud.IsCompact() and {
+		Position = UDim2.new(1, -math.round(60 * k), 0, math.round(9 * k)),
+		Size = UDim2.fromOffset(math.round(48 * k), math.round(38 * k)),
+		TextSize = math.round(13 * k),
+	} or nil)
+end)
 
 local confirmDim = Instance.new("TextButton")
 confirmDim.Name = "ConfirmLeaveBackdrop"

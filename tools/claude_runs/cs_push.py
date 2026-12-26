@@ -7,7 +7,8 @@ R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','
 import mcp_helper, pull_chunked as pc
 S,V,C="ReplicatedStorage.Shared.","ServerScriptService.Server.","StarterPlayer.StarterPlayerScripts.Client."
 F={"StarterGift":(S,"Shared",""),"Remotes":(S,"Shared",""),"PlayerDataManager":(V,"Server",""),"LobbyShow":(C,"Client",""),"LobbyDock":(C,"Client",""),"GachaPanel":(C,"Client",""),
- "AwakeningFX":(C,"Client",""),"MateGrey":(C,"Client",""),"BallView":(C,"Client",".client"),"PowerFX":(C,"Client",".client"),"VFXController":(C,"Client",".client"),"StarterPopup":(C,"Client",""),"HUDController":(C,"Client",".client"),"MatchExitAndFocus":(C,"Client",".client")}
+ "AwakeningFX":(C,"Client",""),"MateGrey":(C,"Client",""),"BallView":(C,"Client",".client"),"PowerFX":(C,"Client",".client"),"VFXController":(C,"Client",".client"),"StarterPopup":(C,"Client",""),"HUDController":(C,"Client",".client"),"MatchExitAndFocus":(C,"Client",".client"),
+ "MobileHud":(C,"Client",""),"FX":(C,"Client",""),"HitNote":(C,"Client",".client"),"ArenaController":(C,"Client",".client"),"SoundSettings":(C,"Client",".client"),"TeamHUD":(C,"Client",".client")}
 T=mcp_helper.text_of
 def push(m,names=None):
     lua=lambda c: T(m.tool("execute_luau",{"datamodel_type":"Edit","code":c},timeout=30))

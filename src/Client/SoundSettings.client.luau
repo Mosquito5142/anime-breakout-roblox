@@ -11,6 +11,7 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow")) :: any
+local MobileHud = require(script.Parent:WaitForChild("MobileHud"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 
 local INK, CARD, EDGE = Color3.fromRGB(18, 13, 28), Color3.fromRGB(44, 36, 64), Color3.fromRGB(94, 82, 124)
@@ -172,9 +173,14 @@ layer()
 local function fit()
 	local vp = (Workspace.CurrentCamera :: Camera).ViewportSize
 	HudIcons.PlaceTop(openHolder, "Audio", inMatch)
+	if inMatch and MobileHud.IsCompact() then -- จอมือถือในแมตช์: เล็กลงและชิดมุม
+		local k = MobileHud.Scale()
+		openHolder.Position = UDim2.new(1, -math.round(10 * k), 0, math.round(7 * k))
+		HudIcons.Fit(openHolder).Scale = 0.8 * k
+	end
 	panelScale.Scale = math.clamp(math.min(vp.X * 0.94 / 400, vp.Y * 0.9 / 268), 0.6, 1.15)
 end
-HudIcons.OnResize(fit)
+MobileHud.OnChange(fit)
 draws[#draws]()
 
 ;(Remotes.GameStateUpdate :: RemoteEvent).OnClientEvent:Connect(function(p: any)
