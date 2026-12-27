@@ -1,0 +1,39 @@
+# BlindfoldMage (MYTHIC) R Ultimate Cutscene Rework — Dramatic Slow-Mo Red + Blue -> Purple Merge (Zero-Neon)
+
+Boss reviewed **`BlindfoldMage`** (`Blindfold Sorcerer`, MYTHIC) and said his Q and E skills are already great, **ONLY his R ultimate cutscene** lacks MYTHIC-tier grandeur and dramatic slow-motion spectacle!
+Use ONLY original in-game hero/skill names (`BlindfoldMage`, never any copyrighted franchise/character/technique names in code, UI, or docs!).
+Do NOT touch `BlindfoldMage`'s Q/E skills, damage numbers, or Awakening A1–A6 gameplay mechanics — ONLY upgrade the **R ultimate cutscene** (and adjust `Cast` / `Hit` timing in `Roster.luau` cleanly if needed to fit the ~5.5–6.0s cinematic sequence so boss damage lands on the exact purple impact!).
+
+## Reference Visual Image
+Inspect the user's cinematic reference image at:
+`C:\Users\PC\.gemini\antigravity\brain\60e1ba43-dc6a-415a-b431-629ea66c3d6f\.user_uploaded\media_1798341517287_fcc030f1.jpg`
+
+## Storyboard — 5-Shot MYTHIC Cinematic R Cutscene (Put in new `src/Client/AnimeScenesBlindfoldMage.luau`)
+Keep ALL visuals **Zero-Neon** (`SmoothPlastic` / cel-shaded with crisp dark ink outlines & layered translucent shells, ZERO `Enum.Material.Neon`!).
+
+1. **Shot 1 — Dark Sky Levitation & Hand-Sign Silhouette (`0.0s–1.1s`):**
+   - The night sky dims dramatically with cinematic black letterbox bars and subtle drifting stardust/ink motes.
+   - `BlindfoldMage` levitates gracefully above the street, calm and centered in a tight front hero shot, bringing both hands together in front of his chest in a focused mystic hand-sign, hair ruffling slightly in an upward wind!
+2. **Shot 2 — Twin Spheres Manifest Left & Right (MATCH REFERENCE IMAGE, `1.1s–2.4s`, SLOW-MO!):**
+   - Camera pulls back slowly into the iconic **symmetrical front composition** matching the reference image:
+     - `BlindfoldMage` dead-center, hands clasped/focused at chest, silver hair glowing cleanly against the dark backdrop.
+     - On his **LEFT** (viewer's left): a raging, turbulent **Crimson-Red sphere (`#FF2A3C` / `#FF6B7E`)** wrapped in jagged swirling crimson flame-arcs and orbiting dust rings.
+     - On his **RIGHT** (viewer's right): a calm, dense **Azure-Blue sphere (`#2F8CFF` / `#9BE4FF`)** wrapped in smooth sweeping cyan vortex ribbons pulling air inward.
+   - Hold this symmetrical tableau in **dramatic slow-motion** as the camera slowly creeps closer and crimson + azure energy streams arc across his shoulders!
+3. **Shot 3 — Slow-Mo Convergence & Venn-Overlap Clash (`2.4s–3.7s`):**
+   - In **ultra-dramatic slow-motion**, both giant spheres drift inward from left and right, **overlapping in front of him** (crimson ring + azure ring intersecting like a cosmic Venn diagram!).
+   - Where they overlap, jagged **cel-shaded violet-white lightning forks** and concentric space-distortion rings crackle outward, trembling the camera gently (shake <= 0.6) before collapsing inward with a sudden **dead-silent beat of stillness**!
+4. **Shot 4 — Purple Genesis & Finger-Flick Launch (`3.7s–4.6s`):**
+   - **High-contrast Manga Impact Frame** (violet/white/ink) as the twin spheres fuse into a **massive, radiant Void-Purple Sphere (`#8B3DFF` core `#F5E8FF`)** ringed by spinning dark-violet energy halos!
+   - `BlindfoldMage` snaps his fingers / thrusts two fingers forward — with a thunderous shockwave ring (`CameraRig.Hit`), he **launches the colossal purple sphere** down the street!
+5. **Shot 5 — Street-Erasing Corridor & Boss Annihilation (`4.6s–5.8s`):**
+   - Wide dramatic tracking angle following the **colossal spinning Void-Purple Sphere** as it tears straight down the street, carving a glowing violet-white erasure corridor with flying debris rings, slamming straight into the Boss in a **multi-ring purple shockwave explosion** + brief crisp impact flash (cap max shake <= 1.35, no blinding whiteout!).
+   - Clean up 100% of scene parts on finish.
+
+## Rules & Verification
+- Create `src/Client/AnimeScenesBlindfoldMage.luau` and wire `BlindfoldMage`'s R skill in `src/Client/SkillShow.luau` to use it (do NOT bloat `AnimeScenes.luau` or `PowerFX.client.luau`).
+- Keep `GameConfig.TEST_MODE = false` when saving! (Use temporary in-memory unlock/energy hooks for Studio playtesting.)
+- Zero-Neon (`Enum.Material.Neon` = 0 in all new/touched files), strict Luau, `Studio == src` byte-for-byte across all scripts, 0 console errors.
+- Verify `BlindfoldMage` Q/E/R at A0 and A6 + practice street + `DomainClash` fusion untouched.
+- Capture clear visual proof sheet in `tools/claude_runs/blindfold_r_rework/r1_cutscene_sheet.jpg` (showing all 5 shots clearly, <= 1280px JPEG).
+- Stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push), and append 1 line to `tools/claude_runs/progress.md`.

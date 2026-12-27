@@ -202,6 +202,59 @@ function Engine:BeginTransform(ball: any, _, skill: any, _, speed: number, dmg: 
 	ball.part:SetAttribute("Mode", skill.Behavior)
 	ball.vz = -math.abs(ball.vz)
 end
+-- One blink of the steam form, by the rules of BreakoutEngine: small steps, all in this tick, up to the first thing it meets.
+function Engine:Blink(ball: any, now: number, reach: number)
+	local fromX, fromZ = ball.x, ball.z
+	local met: string?, strong = nil, false
+	local m = math.max(0.01, math.sqrt(ball.vx ^ 2 + ball.vz ^ 2))
+	if now >= (ball.steerAt or 0) then
+		local tx, tz, turn = HeroPowers.BlinkAim(self, ball)
+		local dx, dz = tx - ball.x, tz - ball.z
+		local d = math.max(0.01, math.sqrt(dx * dx + dz * dz))
+		ball.vx, ball.vz = ball.vx / m * (1 - turn) + dx / d * turn, ball.vz / m * (1 - turn) + dz / d * turn
+		m = math.max(0.01, math.sqrt(ball.vx ^ 2 + ball.vz ^ 2))
+	end
+	ball.vx, ball.vz = ball.vx / m, ball.vz / m
+	local steps = math.max(1, math.ceil(reach / 1.1))
+	local front = GameConfig.BOSS_Z + GameConfig.Boss.ShadowShogun.HitboxSize.Z / 2
+	for _ = 1, steps do
+		local wasX, wasZ = ball.x, ball.z
+		ball.x += ball.vx * reach / steps
+		ball.z += ball.vz * reach / steps
+		if math.abs(ball.x) + ball.radius > self.halfWidth then
+			ball.x = math.clamp(ball.x, -self.halfWidth + ball.radius, self.halfWidth - ball.radius)
+			ball.vx, met = -ball.vx, "wall"
+		elseif ball.z > TURN_Z then
+			ball.z, ball.vz, met = TURN_Z, -math.abs(ball.vz), "paddle"
+		elseif ball.z - ball.radius < front and math.abs(ball.x) < GameConfig.Boss.ShadowShogun.HitboxSize.X / 2 + ball.radius then
+			ball.z, ball.vz, ball.steerAt = front + ball.radius, math.abs(ball.vz), now + 0.4
+			met, strong = "boss", HeroPowers.BlinkBlow(ball)
+			self.callbacks.onBossDamaged(GameConfig.BALL_BASE_DAMAGE * (strong and 1.5 or 1), ball.owner, V(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + 5, self.arenaOrigin.Z + front))
+		elseif ball.z - ball.radius < -self.halfDepth + 6 then
+			ball.z, ball.vz, met = -self.halfDepth + 6 + ball.radius, math.abs(ball.vz), "wall"
+		else
+			for _, b in self.blocks do
+				local nx, nz = math.clamp(ball.x, b.x - b.halfW, b.x + b.halfW), math.clamp(ball.z, b.z - b.halfD, b.z + b.halfD)
+				if not b.destroyed and (ball.x - nx) ^ 2 + (ball.z - nz) ^ 2 <= ball.radius ^ 2 then
+					if math.abs(ball.x - nx) > math.abs(ball.z - nz) then
+						ball.vx = (ball.x < b.x and -1 or 1) * math.abs(ball.vx)
+					else
+						ball.vz = (ball.z < b.z and -1 or 1) * math.abs(ball.vz)
+					end
+					ball.x, ball.z = wasX, wasZ -- in front of it, not in it
+					met, strong = "block", HeroPowers.BlinkBlow(ball)
+					self:DamageBlock(b, (strong and 2 or 1) * HeroPowers.BallHitMult(self, ball), Players.LocalPlayer)
+					HeroPowers.BlockHit(self, ball, b)
+					break
+				end
+			end
+		end
+		if met then
+			break
+		end
+	end
+	HeroPowers.BlinkDone(self, ball, now, fromX, fromZ, met, strong)
+end
 function Engine:Standing(): number
 	local n = 0
 	for _, b in self.blocks do
@@ -277,6 +330,14 @@ function Engine:Step(dt: number)
 			ball.part.Position = V(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
 			continue
 		end
+		local reach = HeroPowers.BlinkReach(ball, now, ball.speed * ball.transformSpeedMult)
+		if reach then
+			if reach > 0 then
+				self:Blink(ball, now, reach)
+			end
+			ball.part.Position = V(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
+			continue
+		end
 		local m = math.max(0.01, math.sqrt(ball.vx ^ 2 + ball.vz ^ 2))
 		local v = ball.speed * ball.transformSpeedMult * dt / m
 		ball.x += ball.vx * v
@@ -310,11 +371,6 @@ function Engine:Step(dt: number)
 					HeroPowers.BlockHit(self, ball, b)
 					if ball.transformBehavior == "InflatedGiantForm" then
 						self:TriggerBalloonShockwave(ball, ball.awLaugh and b or nil)
-					elseif ball.transformBehavior == "StretchPunchChain" then -- from block to block
-						local next = self:FindNearestBlock(ball.x, ball.z, b.id)
-						if next then
-							ball.vx, ball.vz = next.x - ball.x, next.z - ball.z
-						end
 					end
 					break
 				end

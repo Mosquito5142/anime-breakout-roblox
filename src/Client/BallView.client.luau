@@ -15,6 +15,7 @@ local FX = require(script.Parent:WaitForChild("FX"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
+local SteamForm = require(script.Parent:WaitForChild("SteamForm"))
 local MimicLook = require(script.Parent:WaitForChild("MimicLook"))
 
 local FLOOR = GameConfig.ARENA_ORIGIN.Y
@@ -257,7 +258,11 @@ end
 RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, function(dt: number)
 	for part, v in views do
 		local target = part.Position
-		if (target - v.pos).Magnitude > 14 then
+		if part:GetAttribute("Mode") == SteamForm.Mode then -- the steam form blinks: nothing in between, and no ribbon across the gap
+			v.pos = target
+			v.trail.Trail.Enabled = false
+			v.trail.Trail:Clear()
+		elseif (target - v.pos).Magnitude > 14 then
 			v.pos = target
 		else
 			v.pos = v.pos:Lerp(target, 1 - math.exp(-dt * 22))
@@ -281,7 +286,13 @@ RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, fu
 			local striking = part:GetAttribute("Strike") == true and not v.rig.puppet
 			v.rig.strike = striking
 			v.trail.Trail.Lifetime = (striking and 0.7 or 0.42) * AwakeningFX.Trail(part, v.trail.Trail)
-			v.rig:Animate(dt, Vector3.new(v.pos.X, FLOOR, v.pos.Z), part.Size.X / 2, mode)
+			local steaming = SteamForm.Sync(v.rig, mode)
+			v.trail.Trail.Enabled = not steaming -- a ribbon would join up the blinks
+			if steaming then
+				SteamForm.Animate(v.rig, dt, Vector3.new(v.pos.X, FLOOR, v.pos.Z), part.Size.X / 2)
+			else
+				v.rig:Animate(dt, Vector3.new(v.pos.X, FLOOR, v.pos.Z), part.Size.X / 2, mode)
+			end
 			comet(v, striking, AwakeningFX.Tint(part) or part:GetAttribute("StrikeColor") or part.Color)
 			local halo = v.halo :: BasePart
 			local hero2 = GameConfig.HeroById[v.rig.heroId]
@@ -394,7 +405,7 @@ local swing = 0
 	if not LobbyShow.InMatch or type(data) ~= "table" or typeof(data.Position) ~= "Vector3" then
 		return
 	end
-	if kind == "BandanaDashSlash" or kind == "HeroRush" or kind == "StretchPunchChain" or kind == "PaddleBounce" or kind == "AlleyOop" then
+	if kind == "BandanaDashSlash" or kind == "HeroRush" or kind == "PaddleBounce" or kind == "AlleyOop" then
 		local rig = rigNear(data.BallId, data.Position)
 		if not rig then
 			return
@@ -412,13 +423,6 @@ local swing = 0
 			FX.Cut(cf * CFrame.Angles(0, math.rad(swing % 2 == 0 and 28 or -28), 0), 15, tint, 0.22, 0.5)
 			FX.Sound("slash", 0.9 + (swing % 4) * 0.08)
 			FX.Shake(0.6)
-		elseif kind == "StretchPunchChain" then
-			rig.stretchT, rig.stretchTo = 0, pos
-			rig.hopT = 0
-			FX.Star(CFrame.new(pos + Vector3.new(0, 1.5, 0)) * CFrame.Angles(math.rad(-60), 0, 0), 4, Color3.fromHex("FFE27A"), 0.3)
-			FX.Ring(pos - Vector3.new(0, 0.8, 0), 0.6, 5, Color3.new(1, 1, 1), 0.3, "FX_Ring")
-			FX.Sound("land", 1.1, 1.2)
-			FX.Shake(0.45)
 		else
 			rig.hopT = 0
 			FX.Ring(Vector3.new(pos.X, FLOOR + 0.3, pos.Z), 0.6, 4, data.Color or Color3.new(1, 1, 1), 0.3, "FX_Ring")

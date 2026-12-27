@@ -12,6 +12,7 @@ local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local OrbHero = require(script.Parent:WaitForChild("OrbHero"))
+local SteamForm = require(script.Parent:WaitForChild("SteamForm"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local Fusion = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fusion"))
 
@@ -20,7 +21,7 @@ local BOSS = GameConfig.Boss.ShadowShogun.Position + Vector3.new(0, 8, 0)
 local V, A = Vector3.new, CFrame.Angles
 local rad, sin, cos, pi, clamp = math.rad, math.sin, math.cos, math.pi, math.clamp
 local hex = Color3.fromHex
-local WHITE, BLUE, RED, PURPLE, GREEN = Color3.new(1, 1, 1), hex("2F8CFF"), hex("FF2A3C"), hex("9A35FF"), hex("35F08A")
+local WHITE, BLUE, RED, GREEN = Color3.new(1, 1, 1), hex("2F8CFF"), hex("FF2A3C"), hex("35F08A")
 local rng = FX.Rng
 
 local SkillShow = { Active = false, Skill = nil :: string? }
@@ -29,7 +30,7 @@ local SkillShow = { Active = false, Skill = nil :: string? }
 local SOUNDS_LIKE: { [string]: string } = {
 	EverblackFlame = "Fire", FlameArrowBlast = "Fire",
 	SkywardIceSpikes = "Ice", SuddenHeatBurst = "Ice",
-	TimberSerpent = "Earth", TwinMeteorFall = "Earth",
+	TwinMeteorFall = "Earth",
 	SpiralVoidPull = "Energy", WarpingGiantShuriken = "Energy", TwinShadowWolves = "Energy",
 	EightTurnWheelGuardian = "Slash",
 	NineSwordFist = "Slash", FoxSpiritArrow = "Energy", DomainClash = "Energy", DoubleSmash = "Punch",
@@ -62,7 +63,7 @@ local function reach(x: number, y: number, z: number, rx: number?, ry: number?, 
 end
 
 -- crew and beats: a fusion only, see FusionShow
-type Ctx = { t0: number, rig: any, pose: any, S: number, pos: Vector3, data: any, trash: { Instance }, once: (string) -> boolean, crew: { any }, beats: { number } }
+type Ctx = { t0: number, rig: any, pose: any, S: number, pos: Vector3, data: any, trash: { Instance }, once: (string) -> boolean, crew: { any }, beats: { number }, glass: { BasePart } }
 
 -- Runs fn every frame until `untilT` seconds after the start of the scene.
 local function run(c: Ctx, untilT: number, fn: (p: number, dt: number, t: number) -> ())
@@ -457,165 +458,7 @@ function scenes.RepulsionBlast(c: Ctx)
 	end)
 end
 
-function scenes.VioletErasure(c: Ctx)
-	local p, S = c.pose, 2.3
-	local pos = c.pos -- right where the ball is
-	p.scale = S
-	FX.Mood(hex("8C96E0"), -0.3, 0.3, -0.3)
-	local float = function(t: number) return 1.6 + sin(t * 3) * 0.12 end
-	local function legs()
-		p.rf, p.lf = reach(0.34, -1.4, 0.15, 25), reach(-0.34, -1.34, 0.32, 40)
-	end
-	-- 1. two fingers hook the blindfold and lift
-	run(c, 0.75, function(k, _, t)
-		legs()
-		p.eyes, p.mouth = "EyesOpen", "MouthSmirk"
-		p.cf = body(pos, pi, S, float(t) * out(k))
-		p.rh, p.lh = reach(lerp(1.28, 0.62, smooth(k)), lerp(-0.3, 0.05, smooth(k)), lerp(-0.25, -1.12, smooth(k)), 60), reach(-1.2, -0.6, 0.15)
-		CameraRig.Look(pos + V(1.5, 5.2, 11 - k * 2.5), pos + V(0, 5.6, 0), 46)
-	end)
-	-- 2. the eyes
-	run(c, 1.55, function(k, _, t)
-		legs()
-		p.fold = out(k * 1.5)
-		p.cf = body(pos, pi, S, float(t))
-		p.rh = CFrame.new(V(0.62, 0.05 + p.fold * 0.55, -1.12):Lerp(V(1.35, -0.5, -0.2), smooth(seg(k, 0.4, 0.75)))) * A(rad(60), 0, 0)
-		if k > 0.25 and c.once("eye") then
-			FX.Sound("water", 0.5, 1)
-			FX.Star(CFrame.new(p.cf * (V(-0.33, 0.2, -1.25) * S)), 3.2, hex("8FE0FF"), 0.5)
-			FX.Flash(hex("BFEFFF"), 0.35, 0.4)
-		end
-		CameraRig.Look(pos + V(0, 5.3, lerp(8.2, 6.6, out(k))), pos + V(0, 5.45, 0), 36)
-	end)
-	-- 3. blue on one hand, red on the other
-	local setB, setR = orb(c, BLUE, 1), orb(c, RED, 1)
-	run(c, 2.6, function(k, _, t)
-		legs()
-		p.fold, p.mouth = 1, "MouthGrin"
-		p.cf = body(pos, pi, S, float(t))
-		p.rh, p.lh = reach(1.75, 0.15, -0.35, 80), reach(-1.75, 0.15, -0.35, 80)
-		local d = out(k * 1.4) * 3.4
-		setB(p.cf * (V(2.0, 1.15, -0.5) * S), d + sin(t * 30) * 0.08)
-		setR(p.cf * (V(-2.0, 1.15, -0.5) * S), d + cos(t * 30) * 0.08)
-		if c.once("b") then FX.Sound("wind", 0.6, 1, 2.4) end
-		if k > 0.12 and c.once("r") then FX.Sound("boom", 0.4, 0.5) end
-		CameraRig.Look(pos + V(0, 3.2, 14.5 - k), pos + V(0, 6, 0), 56, lerp(-3, 3, k))
-	end)
-	-- 4. they collapse into each other
-	local setP = orb(c, PURPLE, 1)
-	run(c, 3.6, function(k, _, t)
-		legs()
-		p.cf = body(pos, lerp(pi, 0, smooth(seg(k, 0.55, 1))), S, float(t))
-		local turn = smooth(seg(k, 0.55, 1))
-		local centre = pos + V(0, 8.6, lerp(1.2, -4.5, turn))
-		local close = 1 - smooth(seg(k, 0, 0.5))
-		local a = k * 15
-		p.rh, p.lh = reach(0.75, 0.6, -1.2, 70), reach(-0.75, 0.6, -1.2, 70)
-		if k < 0.5 then
-			setB(centre + V(cos(a), sin(a) * 0.5, sin(a)) * 5.2 * close, 3.4 - k)
-			setR(centre - V(cos(a), sin(a) * 0.5, sin(a)) * 5.2 * close, 3.4 - k)
-			FX.Shake(0.2 + k)
-		else
-			if c.once("merge") then
-				setB(V(0, -80, 0), 0.1)
-				setR(V(0, -80, 0), 0.1)
-				FX.ImpactFrame(PURPLE)
-				FX.Sound("boom", 0.5, 1.3)
-				FX.Ring(CFrame.new(centre) * A(pi / 2, 0, 0), 1, 13, PURPLE, 0.6)
-				FX.Shake(1.8)
-				FX.Mood(hex("A88CF0"), -0.3, 0.2, -0.2)
-			end
-			setP(centre, lerp(2.2, 5.5, out(seg(k, 0.5, 1))) + sin(t * 34) * 0.2)
-			if math.floor(t * 18) ~= math.floor((t - 0.016) * 18) then
-				local dir = V(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)).Unit
-				FX.Bolt(centre + dir * 2, centre + dir * 7, hex("E2BFFF"), 0.14, 1.2, 0.22)
-			end
-		end
-		local ca = lerp(0.1, 1.9, smooth(k))
-		CameraRig.Look(pos + V(sin(ca) * 15, 4.5, cos(ca) * 15), pos + V(0, 7, -1), 56, 4)
-	end)
-	-- 5. released; the street ahead simply stops existing
-	local from = pos + V(0, 8.6, -4.5)
-	local travel = c.data.HitAt - 3.6
-	run(c, c.data.HitAt, function(k, _, t)
-		if c.once("go") then
-			FX.Sound("lunge", 0.4, 1.6)
-			FX.Flash(hex("C88CFF"), 0.5, 0.3)
-			FX.SpeedLines(travel, hex("E8D0FF"))
-		end
-		p.point = true
-		p.cf = body(pos + V(0, 0, out(k) * 1.2), 0, S, 1.6)
-		p.rh = reach(0.35, 0.3, -1.45)
-		local at = from:Lerp(BOSS + V(0, -2, 4), inn(k, 1.6))
-		local d = lerp(5.5, 15, k)
-		setP(at, d + sin(t * 40) * 0.3)
-		FX.Shake(0.8 + k)
-		if math.floor(t * 20) ~= math.floor((t - 0.016) * 20) then
-			FX.Ring(V(at.X, FLOOR + 0.3, at.Z), 2, 9, PURPLE, 0.4)
-			FX.Burst(at, "spark", 10, hex("F0D8FF"), PURPLE, 30, 1.6, 0.5)
-		end
-		CameraRig.Look(pos + V(12, 7 + k * 3, 17 + k * 3), (pos + V(2, 7, -8)):Lerp(at + V(0, 1, 0), smooth(k) * 0.75), 60, 3)
-	end)
-	setP(V(0, -80, 0), 0.1)
-	FX.ImpactFrame(PURPLE)
-	FX.Flash(WHITE, 0.9, 0.55)
-	FX.Mood()
-	FX.Sound("boom", 0.55, 1.8)
-	FX.Shake(3)
-	FX.Fade(FX.Ball(BOSS, 12, PURPLE, 0.05), 0.8, { Size = V(64, 64, 64) })
-	FX.Ring(V(BOSS.X, FLOOR + 0.4, BOSS.Z + 6), 3, 36, PURPLE, 0.9)
-	FX.Ring(CFrame.new(BOSS + V(0, 0, 4)) * A(pi / 2, 0, 0), 3, 30, hex("E2BFFF"), 0.7, "FX_Ring")
-	run(c, c.data.Duration, function(k)
-		CameraRig.Look(pos + V(12, 10 + k * 3, 20 + k * 3), (pos + V(2, 7, -8)):Lerp(BOSS + V(0, 0, 4), 0.75), 60 + k * 4, 3 - 3 * k)
-	end)
-	p.fold = 0
-end
-
 ------------------------------------------------------------------ RUBBER
-function scenes.StretchPunchChain(c: Ctx)
-	local p, S, pos = c.pose, c.S, c.pos
-	local aim = c.data.AimPosition + V(0, 2, 0)
-	FX.Mood(hex("FFE9C8"), -0.05, 0.2, 0.1)
-	-- 1. winds the arm up like a propeller
-	run(c, 0.7, function(k, _, t)
-		p.eyes, p.mouth = "EyesOpen", "MouthGrin"
-		p.cf = body(pos, pi - 0.2, S, math.abs(sin(t * 12)) * 0.25)
-		local a = inn(k, 1.6) * 34
-		p.rh = reach(1.3, cos(a) * 1.7, sin(a) * 1.7)
-		p.lh = reach(-1.1, -0.1, -0.8)
-		if math.floor(a / pi) ~= math.floor((a - 0.9) / pi) then
-			FX.Sound("slash", 0.7 + k, 0.4)
-		end
-		CameraRig.Look(pos + V(2.4, 3.2, 9.5), pos + V(0, 3.6, 0), 52, -6)
-	end)
-	-- 2. arm snaps far behind him
-	local back = V(1.1, 0.1, 5.2)
-	run(c, 1.05, function(k)
-		p.cf = body(pos, 0, S, 0, rad(-14) * out(k))
-		p.rh = CFrame.new(V(1.2, 0, 0):Lerp(back, out(k, 4)))
-		p.armWidth = lerp(0.13, 0.08, k)
-		p.squash = V(0.95, 0.95, 1.14)
-		if c.once("s") then FX.Sound("jump", 0.6, 1.2) FX.SpeedLines(0.7) end
-		CameraRig.Look(pos + V(9.5, 3.2, 3.5), pos + V(0, 3.2, 1.5), 60, 5)
-	end)
-	-- 3. ...and it arrives
-	run(c, c.data.Duration, function(k)
-		local tip = p.cf:PointToObjectSpace(aim) / S
-		local e = k < 0.55 and inn(k / 0.55, 2) or 1 - smooth((k - 0.55) / 0.45) * 0.8
-		p.rh = CFrame.new(back:Lerp(tip, e))
-		p.cf = body(pos, 0, S, 0, rad(-22))
-		p.mouth = "MouthOpen"
-		if k > 0.5 and c.once("hit") then
-			FX.Sound("land", 0.7, 1.6)
-			FX.Star(CFrame.new(aim + V(0, 1, 2)), 6, hex("FFE27A"), 0.4)
-			FX.Ring(aim - V(0, 1.6, 0), 1, 9, WHITE, 0.4)
-			FX.Shake(1)
-		end
-		CameraRig.Look(pos + V(5, 6, 12), (pos + V(0, 3, -3)):Lerp(aim, 0.6), 62)
-	end)
-	FX.Mood()
-end
-
 function scenes.InflatedGiantForm(c: Ctx)
 	local p, S, pos = c.pose, c.S, c.pos
 	local big = S * (c.data.RadiusMult or 2.4)
@@ -835,7 +678,19 @@ local helpers = {
 	run = run, keep = keep, orb = orb, body = body, reach = reach,
 	out = out, inn = inn, smooth = smooth, lerp = lerp, seg = seg,
 }
+scenes.StretchPunchChain = SteamForm.Scene(helpers)
 local roster = require(script.Parent:WaitForChild("AnimeScenes"))(helpers)
+-- the R of the Blindfold Sorcerer has a module of its own; it wants what AnimeScenes adds to the helpers
+scenes.VioletErasure = require(script.Parent:WaitForChild("AnimeScenesBlindfoldMage"))(helpers).VioletErasure
+for id, scene in require(script.Parent:WaitForChild("AnimeScenesFoxRascal"))(helpers) do -- Q, E and R of the Fox Spirit Rascal
+	roster[id] = scene
+end
+for id, scene in require(script.Parent:WaitForChild("AnimeScenesCrimsonMoon"))(helpers) do -- and of the Crimson Moon Legend
+	roster[id] = scene
+end
+for id, scene in require(script.Parent:WaitForChild("AnimeScenesMaskedNinja"))(helpers) do -- Winged Azure Titan R of Masked Book Ninja
+	roster[id] = scene
+end
 local fusions = require(script.Parent:WaitForChild("FusionShow"))(helpers)
 local STAGE = Vector3.new(0, FLOOR, GameConfig.ARENA_ORIGIN.Z + 15) -- the open part of the street, where a fusion meets
 
@@ -895,6 +750,7 @@ function SkillShow.Play(data: any, rig: any, team: { any }?)
 		return
 	end
 	SkillShow.Active = true
+	SteamForm.Clear() -- steam of a ball in play has no place in a scene
 	playing = data
 	SkillShow.Skill = data.SkillId -- whose scene it is: the sword domain stays in its own caster's picture
 	Audio.Voice = SOUNDS_LIKE[team and data.Fusion.Id or data.SkillId or ""] or (team or not Fusion.LaterElementOf[data.HeroId]) and Fusion.ElementOf[data.HeroId] or nil
@@ -919,7 +775,7 @@ function SkillShow.Play(data: any, rig: any, team: { any }?)
 	CameraRig.Bounds = { X = 37, MinZ = -40, MaxZ = 50 }
 	local c: Ctx = {
 		t0 = os.clock() - (data.Elapsed or 0), rig = rig, pose = pose, S = pose.scale, pos = ground, data = data, trash = {},
-		crew = crew, beats = team and data.Fusion.Beats or {},
+		crew = crew, beats = team and data.Fusion.Beats or {}, glass = glass,
 		once = function(key: string): boolean
 			if done[key] then return false end
 			done[key] = true

@@ -1,0 +1,48 @@
+# OrangeReaper (Legendary) Crescent Fix + Flash-Step E + Spirit Mask R Ultimate (Zero-Neon)
+
+Boss reviewed **`OrangeReaper`** (`Orange Spike Soul Reaper`, Legendary) and finalized the exact design:
+- **Fix Backwards Crescent Orientation (180° bug!)** across Q, E, R, and A6.
+- **Q (`CrescentMoonWave`):** Polished diagonal wind-up + sharp properly oriented cyan-indigo crescent wave.
+- **E (`TripleBlinkDash`):** Flash-Step Cross Slash (3 rapid warps / 4 at A2 leaving monochrome afterimages + crimson-indigo slash arcs, NO mask on E!).
+- **R (`BlackMoonEclipseSlash`):** **THE GRAND SPIRIT MASK ULTIMATE!** Hand-swipe manifests the sculpted White & Crimson Spirit Mask with glowing golden eyes → slow-mo dark-indigo/crimson spiritual pressure eruption → Manga Impact Frame → colossal properly oriented Eclipse Crescent splitting the street + **Spirit Mask stays worn on the live ball for ~6 seconds after R!**
+
+## 1. Fix Backwards Crescent Slash Orientation (180° Bug!)
+- Inspect Boss's screenshots showing the bug:
+  - `C:\Users\PC\.gemini\antigravity\brain\60e1ba43-dc6a-415a-b431-629ea66c3d6f\.user_uploaded\media_1798347665242_7d5dacd3.png`
+  - `C:\Users\PC\.gemini\antigravity\brain\60e1ba43-dc6a-415a-b431-629ea66c3d6f\.user_uploaded\media_1798347698775_5f5b24b3.png`
+- Flip the crescent wave orientation **180°** across **Q, R, AND A6 (`TwinCrescents`)** (both in cutscenes AND in-play VFX) so the **smooth sharp curved leading blade edge ALWAYS flies forward into the boss**, with the jagged energy wisps trailing behind!
+
+## 2. Q Polish — `CrescentMoonWave` (~1.8–2.0s, Zero-Neon)
+- Keep Behavior key `CrescentMoonWave` and Awakening A1 (`WaveWidth = 6`) / A5 (`WaveDmg = 4`) intact!
+- Stylish wind-up: `OrangeReaper` grips his oversized blade, cyan-indigo spirit energy coils sharply along the blade → crisp diagonal upward-forward cleave launching the **properly oriented cyan-indigo crescent wave** down the street with ground-carve sparks!
+
+## 3. E Rework — `TripleBlinkDash` -> Flash-Step Cross Slash (~2.0–2.2s, Zero-Neon)
+- Keep Behavior key `TripleBlinkDash` and Awakening A2 (`Blinks = 4`) / A3 (`BlinkStep = 10`) intact!
+- Replace the plain straight blink with **blistering high-speed Flash-Step Warps**:
+  - `OrangeReaper` vanishes with a crisp speed-line snap and **warps across 3 sharp angles** (4 at A2) toward the boss/blocks, leaving crisp **white-and-indigo afterimage silhouettes** at each stop and unleashing **indigo-cyan cross-slash arcs** at every impact!
+- Update E description in `src/Shared/Roster.luau` (e.g. `วาร์ปความเร็วแสงทิ้งเงาติดตา ฟันคลื่นดาบ 3 จังหวะพุ่งหาบอส`).
+
+## 4. R Rework — `BlackMoonEclipseSlash` -> **Spirit Mask Eclipse Ultimate** (~5.8–6.0s, 5-Shot Legendary Cinema, Zero-Neon!)
+- Keep Behavior key `BlackMoonEclipseSlash` and Awakening A4 (`EclipseWidth = 11`) / A6 (`TwinCrescents = 4`) intact!
+- **Reference Image for R Half-Mask Mood & Look:**
+  - Inspect `C:\Users\PC\.gemini\antigravity\brain\60e1ba43-dc6a-415a-b431-629ea66c3d6f\.user_uploaded\media_1798347980605_dfb14866.jpg` — use this dramatic mood (billowing dark coat against deep crimson energy mist, **asymmetrical half-face white bone-style spirit mask with sharp crimson diagonal stripes covering one side of the face, black sclera with piercing golden eyes on BOTH eyes, gripping the black blade vertically** — keep the mask silhouette original to our cel-shaded round chibi `OrangeReaper`!).
+- **5-Shot Dramatic Storyboard:**
+  1. **Dark Pressure & Hand-Swipe Half-Mask Manifest (`0.0s–1.4s`):** Street darkens with cinematic letterbox and surging crimson-black mist; dramatic close-up — `OrangeReaper` raises his right hand and **swipes across his face** in a fierce crimson-black energy streak → the sculpted **asymmetrical half-face White Spirit Mask with bold crimson-red diagonal markings** snaps onto one side of his face, and **both eyes shift to dark sockets with piercing golden pupils!**
+  2. **Slow-Mo Black Blade & Dark-Crimson Aura Eruption (`1.4s–2.8s`):** Dramatic **slow-motion** camera push-in — wearing the Spirit Mask, he draws his chained black blade as towering pillars of **deep indigo-black and crimson-edged spiritual energy** erupt upward and coil down the blade edge while the hilt chain whips in slow-mo!
+  3. **Dead Stillness & Golden Eye Glint (`2.8s–3.3s`):** Sudden dead silence (0.3s stillness) + blinding golden glint inside the mask's eye-slits!
+  4. **Manga Impact Frame & Colossal Cleave (`3.3s–4.2s`):** High-contrast black/white/crimson-indigo **Manga Impact Frame** as he swings the black blade in a full-body cleave — launching a **colossal, properly oriented (sharp curved edge leading!) Dark Indigo & Crimson Eclipse Crescent** down the street (`CameraRig.Hit`, shake <= 1.30)!
+  5. **Street-Splitting Detonation (`4.2s–5.8s`):** Tracking shot as the giant crescent splits the street and detonates on the boss (plus A6 `TwinCrescents` splitting cleanly left/right with proper forward-leading edges!).
+- **In-Play Spirit Mask Persistence (~6s after R):** Keep the **sculpted White-and-Crimson Spirit Mask** visibly worn on `OrangeReaper`'s live `OrbHero` ball rig for **~6 seconds** after R with subtle crimson-black spiritual wisps, then cleanly shatter/dissolve the mask when the 6s ends (0 leftover parts!).
+- Update R description in `src/Shared/Roster.luau` (e.g. `สวมหน้ากากวิญญาณปลดปล่อยพลัง ฟาดคลื่นจันทร์เสี้ยวสีคราม-แดงยักษ์ผ่าถนน`).
+
+## 5. Verification & Rules
+- Put all new/updated cutscenes in `src/Client/AnimeScenesOrangeReaper.luau` and lightweight in-play mask/slash FX in a small dedicated Client module (do NOT bloat `PowerFX.client.luau` or `AnimeScenes.luau`!).
+- Use ONLY original in-game hero/skill names (`OrangeReaper`, never copyrighted names).
+- Keep `GameConfig.TEST_MODE = false` when saving! (Use temporary in-memory unlock/energy hooks for Studio playtesting.)
+- Zero-Neon (`Enum.Material.Neon` = 0 in all touched/new files), strict Luau, `Studio == src` byte-for-byte across all scripts, 0 console errors.
+- Test `OrangeReaper` Q, E, R at A0, A2, A4, A6 + `HauntedSwordsman` copying Q/E + practice street + mask clean removal after 6s.
+- Capture clear visual proof sheets in `tools/claude_runs/orange_reaper_rework/`:
+  - `1_Q_crescent_fixed.jpg` (clearly proving sharp curved edge leads forward!)
+  - `2_E_flash_step.jpg` (3-step warp afterimages + cross slashes!)
+  - `3_R_spirit_mask_eclipse.jpg` (hand-swipe Spirit Mask -> golden eyes -> slow-mo dark-crimson aura -> properly oriented giant eclipse crescent -> mask worn in play!)
+- Stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push), and append 1 line to `tools/claude_runs/progress.md`.

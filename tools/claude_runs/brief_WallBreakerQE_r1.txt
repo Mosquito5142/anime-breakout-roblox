@@ -1,0 +1,37 @@
+# [LEAN BRIEF] WallBreaker (Epic) Q & E Titan Rework — Reuse R Giant Rig (Zero-Neon)
+
+**TOKEN-SAVING LEAN MODE — FOLLOW STRICTLY (Target <= 40 turns):**
+- **DO NOT** touch R (`ColossusMarch`, lines 896–1160) — Boss loves R as-is!
+- **DO NOT** read full `PowerFX.client.luau`, `AnimeScenes.luau`, or unrelated hero files.
+- **DO NOT** write custom Python test scripts — run the pre-built 1-command `capture_hero.py` below!
+- **DO NOT** run redundant A2/A4/A6/HauntedSwordsman-copy/team/fusion/practice-street tests — only 1 Play Solo capture of Q & E + console/sync check, max 1 visual refinement pass!
+
+## Exact Files to Edit (Pin to These Only)
+1. `src/Client/AnimeScenesWallBreaker.luau`:
+   - **REUSE existing `giant(c, name, s, L, flesh)` rig (line 300)**, `thunder()` (line 170), `sparks()` (line 133), `steam()` (line 95), and `chunks()` (line 112) — do NOT sculpt a brand-new Titan from scratch!
+   - Edit ONLY **`scenes.LightningGiantForm` (lines 556–656)** and **`scenes.Hardening` (lines 657–895)**.
+   - Leave `scenes.ColossusMarch` (lines 896–1160) completely untouched!
+2. `src/Shared/HeroPowers.luau` (**lines 1592–1607 ONLY**):
+   - **`cast.LightningGiantForm(c)` (Q):** Keep existing `GiantTime` (A1) & `GiantSize` (A5) transform intact, AND add a **direct Titan punch boss hit (`boss(c, 65 * c.pow)` + shockwave `fx(c, "ring", bx, bz, { Radius = 10, Color = Color3.fromHex("F5D64A") })`)** so the Titan haymaker actually hits the Boss!
+   - **`cast.Hardening(c)` (E):** Keep existing `HardenTime` (A3) & `CrackSpread` (A2) row-crack buff intact, AND add the **Titan boulder smash (`local bx, bz = along(c, 1.0); circle(c, bx, bz, 9, 3); boss(c, 85 * c.pow); fx(c, "boom", bx, bz, { Radius = 11, Color = Color3.fromHex("C9A27E") })`)** so the hurled boulder visibly crushes blocks & slams the Boss!
+3. `src/Shared/Roster.luau` (**lines 158–161 ONLY**):
+   - Update Q & E `Cast/Hit` timings to match the new animations (e.g. `Q: Cast = 2.2, Hit = 1.55`, `E: Cast = 2.4, Hit = 1.65`) and update their Thai `Blurb`s:
+     - Q: `"แปลงร่างไททันต่อยบอสเต็มแรง แล้วบอลขยายใหญ่ชนแรงขึ้น"`
+     - E: `"แปลงร่างไททันยกหินยักษ์ทุ่มใส่บอส + เกราะแข็งรอยร้าวลามทั้งแถว"`
+
+## Visual Direction (Zero-Neon Cel-Shaded SmoothPlastic)
+- **Q (`LightningGiantForm`, ~2.2s): Titan Transform -> Single Haymaker Punch Into Boss**
+  - Golden transformation lightning bolt strikes `WallBreaker` → dense white steam bursts out → **a single Attack-Titan built via the existing `giant()` rig** (give it fierce dark shaggy hair + glowing green-gold eyes + clenched jaw, reusing the same articulated limbs!) looms forward on the street.
+  - Winds back its massive fist (hardened pale-tan crystal knuckles!) and drives **ONE devastating straight haymaker punch directly into the Boss** → crisp **Manga Impact Frame** (`CameraRig.Hit`, shake <= 1.25) + shockwave ring → releases cleanly into enlarged Giant Form ball!
+- **E (`Hardening`, ~2.4s): Titan Overhead Boulder Hoist & Hurl**
+  - **Reference Image (MUST INSPECT):** `C:\Users\PC\.gemini\antigravity\brain\60e1ba43-dc6a-415a-b431-629ea66c3d6f\.user_uploaded\media_1798355712431_aa23a1f6.jpg`
+  - Golden lightning flash + steam → **reuse the `giant()` rig** in the iconic straining pose from the reference: legs planted wide, **both arms raised high hoisting a huge sculpted multi-faceted jagged boulder overhead** (with rising dust & steam and glowing green eyes!).
+  - Mighty two-handed overhead heave hurls the colossal boulder down the street straight into the Boss & blocks → **shatters on impact** with flying stone `chunks()` + shockwave + Manga Impact Frame (`CameraRig.Hit`, shake <= 1.25) → settles cleanly into Hardening buff!
+
+## Fast Lean Verification Checklist
+- Use ONLY original in-game hero/skill names (`WallBreaker`, never copyrighted names).
+- Keep `GameConfig.TEST_MODE = false` in saved scripts, `0` new `Enum.Material.Neon`, `Studio == src` byte-for-byte via `python tools\claude_runs\aw_sync_all.py --check`.
+- Run **1 single command** to capture & check errors:
+  `python tools\claude_runs\capture_hero.py --hero WallBreaker --slots Q,E --out tools\claude_runs\wallbreaker_qe`
+- Inspect `tools/claude_runs/wallbreaker_qe/1_Q.jpg` and `2_E.jpg` (at most **1** quick visual refinement pass if needed).
+- Call `save_place` (NEVER publish, NEVER git commit/push), and append 1 concise line to `tools/claude_runs/progress.md`.

@@ -183,7 +183,14 @@ boss(c, 60 * c.pow)
 
 ### 5.1 คัตซีนอยู่ที่ไหน
 - `src/Client/SkillShow.luau`: `SkillShow.Play` เลือกฉากจาก `roster[data.SkillId] or scenes[data.Behavior]`
-  - ฉากของ 3 ตัวแรก (RubberCaptain, TriplePirate, BlindfoldMage) อยู่ใน `SkillShow` เอง โดยใช้ `Behavior` เช่น `BandanaDashSlash`, `SwordTornado`, `PhantomNineBlades`, `GravityPull`, `RepulsionBlast`, `VioletErasure`, `StretchPunchChain`, `InflatedGiantForm`, `SkyfallGiantFist`
+  - ฉากของ 3 ตัวแรก (RubberCaptain, TriplePirate, BlindfoldMage) อยู่ใน `SkillShow` เอง โดยใช้ `Behavior` เช่น `BandanaDashSlash`, `SwordTornado`, `PhantomNineBlades`, `GravityPull`, `RepulsionBlast`, `InflatedGiantForm`, `SkyfallGiantFist`
+- `src/Client/SteamForm.luau`: ฉากและร่างไอน้ำของ Q RubberCaptain (`StretchPunchChain`) ทั้งท่าหมอบ ตัวชมพู ถอดหมวก ภาพติดตา และการคืนร่าง ผิวชมพูใช้ `ReplicatedStorage.Kit.SteamSkin` ส่วนกติกาวาร์ปอยู่ใน `HeroPowers` (ค่า `BLINK_*`) และ `BreakoutEngine`
+- `src/Client/AnimeScenesBlindfoldMage.luau`: ฉาก R ของ BlindfoldMage (`VioletErasure`) 5 ช็อต `SkillShow` เรียกใช้โดยตรง ส่วน Q และ E ยังอยู่ใน `SkillShow`
+- `src/Client/AnimeScenesFoxRascal.luau`: ฉาก Q/E/R ของ FoxRascal (`MirrorCloneRush`, `SpiralBladeBurst`, `FoxSpiritOrb`) `SkillShow` เรียกใช้โดยตรง
+- `src/Client/SpiritFoxRig.luau`: โมเดลจิ้งจอกยักษ์เก้าหางแบบขยับได้ ใช้ทั้งใน R ของ FoxRascal และท่าผสาน `FoxSpiritArrow` (`SpiritFoxRig.new(parent)`, `rig:Pose(cf, scale, t, {...})`, `rig:Pose()` ซ่อน, `rig:Destroy()`)
+- `src/Client/AnimeScenesCrimsonMoon.luau`: ฉาก Q/E/R ของ CrimsonMoon (`GreatFireWave`, `TimberSerpent`, `TwinMeteorFall`) `SkillShow` เรียกใช้โดยตรง เวลาอุกกาบาตลูกที่สองในฉาก (`SECOND`) ต้องตรงกับ `METEOR_GAP` ใน `HeroPowers`
+- `src/Client/SpiritFoxArmor.luau`: เกราะน้ำเงินกับดาบคู่ที่สวมทับ `SpiritFoxRig` ใช้ใน E ของ CrimsonMoon (`SpiritFoxArmor.new(rig)`, `armor:Pose(k, t, arms?)` หลัง `rig:Pose`, `armor:Destroy()`)
+- `src/Client/CrimsonFX.luau`: กำแพงไฟ รอยฟันดาบ และเปลวไฟบนบล็อกที่กำลังไหม้ (เซิร์ฟเวอร์ติด attribute `MoonBurn` ที่บล็อก) ความกว้างของทางไฟคือ `LANE_HALF` และตัวเลขการไหม้และลามคือ `BURN_*` ใน `src/Shared/HeroPowers.luau`
 - `src/Client/AnimeScenes.luau`: ฉากของฮีโร่หลายตัว และรวมฉากจากโมดูลลูก 19 ไฟล์ (ท้ายไฟล์มีรายชื่อ)
 - โมดูลลูก `src/Client/AnimeScenes<HeroId>.luau`: AntiMagicBoy, CheckeredBlade, CrimsonCaptain, GoldenDancer, GoldenNightLord, HauntedSwordsman, Heir, OrangeFighter, OrangeReaper, PolearmFighter, RoyalPrince, Shadow, SilverAssassin, SleepyThunder, SnowMaiden, SpikyAngler, SpottedSurgeon, WallBreaker, WindProdigy
 - หาไฟล์ของสกิล: `grep -n "function scenes.<SkillId>" src/Client/*.luau`

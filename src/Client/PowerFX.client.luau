@@ -6,8 +6,11 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
+local CrimsonFX = require(script.Parent:WaitForChild("CrimsonFX"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local LobbyShow = require(script.Parent:WaitForChild("LobbyShow"))
+local MaskedVoidNetFX = require(script.Parent:WaitForChild("MaskedVoidNetFX"))
+local ReaperFX = require(script.Parent:WaitForChild("ReaperFX"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
@@ -185,37 +188,11 @@ function kinds.breaker(at, color, d)
 	FX.Sound("rock", 0.7, 1.4)
 	FX.Shake(2.4)
 end
-function kinds.inferno(at, color, d) -- a wall of fire runs from the player to the boss
-	local hot = Color3.fromHex("FFE27A")
-	local flames = {}
-	for i = 1, 9 do
-		local x = (i - 5) * 6.2
-		flames[i] = { p = FX.Mesh("FX_Flame", CFrame.new(x, FLOOR, 8), 1, i % 2 == 0 and hot or color, 0.12), x = x, s = rng:NextNumber(0.8, 1.25) }
-		flames[i].base = flames[i].p.Size
-	end
-	play(d.Time, function(k, t)
-		local z = 8 - k * 46
-		for i, f in flames do
-			local s = f.s * (3.4 + math.sin(t * 24 + i) * 0.4) * math.min(1, k * 6)
-			f.p.Size = f.base * V(s, s * 1.5, s)
-			f.p.CFrame = CFrame.new(f.x, FLOOR + s * 1.1, z + math.abs(f.x) * 0.22) * A(0, t * (i % 2 == 0 and 9 or -8), 0)
-		end
-		if rng:NextNumber() < 0.5 then
-			FX.Burst(V(rng:NextNumber(-26, 26), FLOOR + 2, z + 3), "spark", 6, hot, color, 24, 1.6, 0.6, V(0, 18, 0))
-		end
-	end, function()
-		for _, f in flames do
-			FX.Fade(f.p, 0.35, { Size = f.p.Size * 1.3 })
-		end
-	end)
-	FX.Ring(V(0, FLOOR + 0.5, 8), 4, 40, color, 0.9)
-	FX.Sound("fireBlast", 0.6, 1.8)
-	FX.Sound("fireWhoosh", 0.7, 1.4)
-	FX.Shake(2.6)
-end
+kinds.moonwave = CrimsonFX.Wave
+kinds.moonember = CrimsonFX.Ember
+kinds.foxslash = CrimsonFX.Slash
 
-
--- a modelled thing thrown from one spot to another: wolves, shuriken, fists, the dragon's head
+-- a modelled thing thrown from one spot to another: wolves, shuriken, fists
 function kinds.prop(at, color, d)
 	local src = Kit:WaitForChild(d.Mesh) :: BasePart
 	local from, to = up(at, d.High or 2.2), up(d.To, d.Low or 2.2)
@@ -239,9 +216,6 @@ function kinds.prop(at, color, d)
 			lastPuff = t
 			if d.Fire then
 				FX.Burst(pos, "spark", 8, Color3.fromHex("FFE27A"), color, 20, 2.4, 0.4, V(0, 14, 0))
-			elseif d.Body then -- the neck stays where the head has been
-				local ring = FX.Ball(pos, 3.2, Color3.fromHex("8A5E30"), 0, Enum.Material.Wood)
-				task.delay(0.45, FX.Fade, ring, 0.4, { Size = V(0.3, 0.3, 0.3) })
 			elseif d.Mesh ~= "P_Thunderbird" then
 				FX.Fade(FX.Ball(pos, 1.8, color, 0.5), 0.25, { Size = V(0.1, 0.1, 0.1) })
 			end
@@ -2579,160 +2553,12 @@ do
 	end
 end
 
--- The Orange Spike Soul Reaper in play: indigo crescents with a sky-blue rim, and the shapes he leaves behind when he blinks.
--- No Neon anywhere; both kinds are only his, and during his own cutscene the scene draws the real ones.
-do
-	local ROYAL, SKY, INDIGO, EDGE = Color3.fromHex("2C4FC4"), Color3.fromHex("56C8FF"), Color3.fromHex("1B2A6B"), Color3.fromHex("0B1130")
-	local FROST, PALE, ROBE = Color3.fromHex("C8EEFF"), Color3.fromHex("E8E8EE"), Color3.fromHex("1F2A4A")
-	local DUST, BLUEDUST = Color3.fromHex("C2C6D2"), Color3.fromHex("3C4A78")
-	local AWAY = CFrame.new(0, -120, 0)
-	-- goes, with everything in it, when it is over; paint = flat colour over the shading
-	local function group(life: number, paint: Color3, fill: number, ink: Color3?): Model
-		local m = Instance.new("Model")
-		m.Name, m.Parent = "ReaperFX", FX.Folder
-		local hl = Instance.new("Highlight")
-		hl.FillColor, hl.FillTransparency = paint, fill
-		hl.OutlineColor, hl.OutlineTransparency, hl.DepthMode, hl.Parent = ink or WHITE, ink and 0 or 1, Enum.HighlightDepthMode.Occluded, m
-		Debris:AddItem(m, life)
-		return m
-	end
-	local function solid(m: Instance, color: Color3, spike: boolean?): any
-		local p: any = spike and Kit:WaitForChild("IceSpike"):Clone() or Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.Material, p.Color, p.Transparency, p.CFrame, p.Parent = Enum.Material.SmoothPlastic, color, 0, AWAY, m
-		return p
-	end
-	local function hoop(at: Vector3, r0: number, r1: number, color: Color3, t: number)
-		FX.Ring(at, r0, r1, color, t).Material = Enum.Material.SmoothPlastic
-	end
-	-- a flat streak of wind, navy under white, that runs from a to b and thins out
-	local function gust(m: Model, a: Vector3, b: Vector3, w: number, life: number)
-		local cf, len = CFrame.lookAt(a, b + V(0, 0, 0.001)), (b - a).Magnitude
-		for j, l in { { ROBE, 1 }, { PALE, 0.6 } } do
-			local p = solid(m, l[1] :: Color3)
-			play(life, function(k)
-				local head, tail = math.min(1, k / 0.35), math.clamp((k - 0.3) / 0.7, 0, 1) ^ 1.5
-				local long = math.max(len * (head - tail), 0.05)
-				p.Size, p.CFrame = V(w * (l[2] :: number) * (1 - k * k) + 0.02, 0.08, long), cf * CFrame.new(0, j * 0.1, -len * tail - long / 2)
-			end)
+-- The Orange Spike Soul Reaper in play: his moons, and the shapes he leaves behind when he blinks. His scenes draw their own.
+for kind, fn in { crescent = ReaperFX.Crescent, tripleBlink = ReaperFX.Blink } do
+	kinds[kind] = function(at, color, d)
+		if not SkillShow.Active then
+			fn(at, color, d)
 		end
-	end
-
-	function kinds.crescent(at, _, d) -- คลื่นเสี้ยวจันทร์ OrangeReaper Q/R
-		if SkillShow.Active then
-			return
-		end
-		local giant = d.Giant == true
-		local y = giant and 4 or 2.8
-		local a = up(at, y)
-		local b = d.To and up(d.To, y) or (a + V(0, 0, -24))
-		local way = CFrame.lookAt(a, b + V(0, 0, 0.001))
-		local fly, fade = giant and 0.42 or 0.32, 0.18
-		local rim, core, wind = group(fly + fade + 0.1, SKY, 0.4, EDGE), group(fly + fade + 0.1, INDIGO, 0.05), group(fly + fade + 0.1, PALE, 0.8, ROBE)
-		local n = giant and 26 or 18
-		local open = 1.2
-		local r, w = (d.Width or 5) / 2 / math.sin(open), giant and 3.6 or 2.1 -- as wide from horn to horn as the lane it clears
-		local list = {}
-		for i = 1, n do
-			list[i] = { solid(rim, SKY), solid(core, INDIGO), solid(rim, WHITE), i % 2 == 0 and solid(rim, i % 4 == 0 and INDIGO or SKY, true) or nil }
-		end
-		play(fly + fade, function(_, t)
-			local go, gone = math.min(1, t / fly), math.clamp((t - fly) / fade, 0, 1)
-			local cf = CFrame.new(a:Lerp(b, go ^ 1.15)) * way.Rotation * A(giant and 0.35 or 0.2, 0, 0)
-			for i, q in list do
-				local u = (i - 0.5) / n
-				local belly = math.sin(u * math.pi)
-				local wide, long = w * belly ^ 0.75 * (1 - gone) + 0.03, r * 2 * open / n * 1.14
-				local o = cf * CFrame.new(0, 0, r) * A(0, open - 2 * open * u, 0) * CFrame.new(0, 0, -r)
-				q[1].Size, q[1].CFrame = V(long, 0.4, wide), o * CFrame.new(0, 0, wide / 2)
-				local deep = wide * 0.62 * math.max(belly - 0.2, 0.01)
-				q[2].Size, q[2].CFrame = V(long, 0.52, deep), o * CFrame.new(0, 0, wide * 0.26 + deep / 2)
-				q[3].Size, q[3].CFrame = V(long, 0.56, wide * 0.06), belly > 0.3 and o * CFrame.new(0, 0, wide * 0.15) or AWAY
-				if q[4] then
-					local len = wide * (0.8 + 0.5 * math.noise(i * 3.7, t * 9)) + 0.03
-					q[4].Size, q[4].CFrame = V(long * 1.7, len, 0.3), o * CFrame.new(0, 0, wide * 0.9 + len / 2) * A(math.pi / 2, 0, 0)
-				end
-			end
-		end)
-		for s = -1, 1, 2 do
-			gust(wind, a + way.RightVector * s * (d.Width or 5) * 0.42, b + way.RightVector * s * (d.Width or 5) * 0.42, giant and 0.8 or 0.45, fly + fade)
-		end
-		if giant then
-			local gap = group(0.95, ROYAL, 0.85, EDGE)
-			local last = up(at, 0.3)
-			for i = 1, 9 do -- the road splits under it
-				local nxt = up(at:Lerp(d.To or b, i / 9), 0.3) + way.RightVector * (i < 9 and (i % 2 == 0 and 0.8 or -0.8) or 0)
-				local black, blue = solid(gap, EDGE), solid(gap, SKY)
-				local from, to = last, nxt
-				task.delay(fly * i / 9, function()
-					play(0.5, function(k)
-						span(black, from, to, 2.6 * (1 - k * k) + 0.02, 0.12)
-						span(blue, from + V(0, 0.08, 0), to + V(0, 0.08, 0), 0.9 * (1 - k * k) + 0.02, 0.12)
-					end)
-					FX.Puffs(to + way.RightVector * (i % 2 == 0 and 4 or -4), 3, 4, 1.6, BLUEDUST, 0.55, 2.4)
-				end)
-				last = nxt
-			end
-		end
-		FX.Sound("slash", giant and 0.65 or 1.1, giant and 1.4 or 1.0)
-		FX.Shake(giant and 2.2 or 1.0)
-		task.delay(fly, function()
-			hoop(up(b, 0.4), 1, giant and 17 or 9, ROYAL, 0.4)
-			hoop(up(b, 0.55), 1, giant and 12 or 6, EDGE, 0.36)
-			FX.Burst(b, "spark", giant and 15 or 10, FROST, SKY, 40, 1.3, 0.38)
-			FX.Puffs(up(b, 0.5), giant and 8 or 5, giant and 9 or 5, 1.5, giant and BLUEDUST or DUST, 0.5, 1.8)
-		end)
-	end
-
-	function kinds.tripleBlink(at, _, d) -- ภาพติดตาก้าวพริบตา OrangeReaper E
-		if SkillShow.Active then
-			return
-		end
-		local a = up(at, 2.6)
-		local b = d.To and up(d.To, 2.6) or (a + V(0, 0, -9))
-		local life = 0.5
-		-- the shape of him stays where he was: whichever hero ball is nearest is the one that blinked
-		local near: Instance?, best = nil, 14
-		for _, m in FX.Folder:GetChildren() do
-			local o = m.Name == "OrbHero" and m:FindFirstChild("Body") :: BasePart?
-			if o and (V(o.Position.X, 0, o.Position.Z) - V(at.X, 0, at.Z)).Magnitude < best then
-				near, best = m, (V(o.Position.X, 0, o.Position.Z) - V(at.X, 0, at.Z)).Magnitude
-			end
-		end
-		if near then
-			local shape = group(life + 0.05, PALE, 0.7, EDGE)
-			local hl = shape:FindFirstChildOfClass("Highlight") :: Highlight
-			local o = ((near :: any).Body :: BasePart).Position
-			local shift = V(at.X - o.X, 0, at.Z - o.Z)
-			local list: { any } = {}
-			for _, q in (near :: Instance):GetChildren() do
-				if q:IsA("BasePart") and q.Transparency < 1 and q.Position.Y > -60 and not q.Name:match("^Flame") then
-					local p = q:Clone()
-					if p:IsA("MeshPart") then p.TextureID = "" end
-					p.Material, p.Color, p.Transparency, p.CastShadow = Enum.Material.SmoothPlastic, (q.Name == "Body" or q.Name == "Hair" or q.Name:match("^Hand")) and PALE or ROBE, 0, false
-					p.CFrame, p.Parent = q.CFrame + shift, shape
-					table.insert(list, { p = p, cf = p.CFrame })
-				end
-			end
-			local drift = a.Z == b.Z and V(0, 0.5, 0) or (a - b).Unit * 2.4
-			play(life, function(k)
-				local e = math.clamp((k - 0.35) / 0.65, 0, 1)
-				hl.OutlineTransparency = e
-				for _, q in list do
-					q.p.Transparency, q.p.CFrame = 0.3 * math.min(1, k / 0.35) * (1 - e) + e, q.cf + drift * e * e
-				end
-			end)
-		end
-		local wind = group(0.4, PALE, 0.8, ROBE)
-		for i = -1, 1 do
-			local o = V(i * 1.1, i * 0.5, 0)
-			gust(wind, a + o, b + o, i == 0 and 0.9 or 0.4, 0.32)
-		end
-		hoop(up(at, 0.4), 0.8, 5, PALE, 0.25)
-		hoop(up(b, 0.4), 0.8, 6, ROBE, 0.28)
-		FX.Puffs(up(b, 0.4), 4, 3.5, 0.9, DUST, 0.4, 1)
-		FX.Sound("slash", 1.85, 0.75)
-		FX.Shake(0.4)
 	end
 end
 
@@ -4282,6 +4108,28 @@ do
 		FX.Sound("charge", 1.2, 0.6)
 	end
 end
+
+-- The scenes of the Fox Spirit Rascal draw their own disc, dome and orb, timed to the same blows.
+local STAGED: { [string]: { [string]: boolean } } = {
+	SpiralBladeBurst = { prop = true, line = true, ring = true },
+	FoxSpiritOrb = { beam = true, nova = true },
+	GreatFireWave = { moonwave = true }, -- and those of the Crimson Moon Legend his own wall of fire and his own craters
+	TwinMeteorFall = { nova = true, breaker = true },
+	LightningBladeDash = { bolt = true, ring = true }, -- the Masked Book Ninja's: his own lightning, black holes and stars
+	SpiralVoidPull = { vortex = true },
+	WarpingGiantShuriken = { prop = true, ring = true },
+}
+for _, kind in { "prop", "line", "ring", "beam", "nova", "breaker", "moonwave", "bolt", "vortex" } do
+	local fn = kinds[kind]
+	kinds[kind] = function(at, color, d)
+		local own = SkillShow.Active and STAGED[SkillShow.Skill or ""]
+		if not (own and own[kind]) then
+			fn(at, color, d)
+		end
+	end
+end
+
+kinds.voidnet = MaskedVoidNetFX.Play
 
 -- A launch leaves the moment the match runs on, and the scene on this screen may close a frame or two later: it
 -- waits for that instead of being taken for something that would stand in the picture (see HeroPowers, launch).

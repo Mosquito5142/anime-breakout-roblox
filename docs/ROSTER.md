@@ -39,7 +39,7 @@ All 36 heroes, 12 crews, 108 skills, 5 ball styles, and 3 arena ultimates in thi
 | `MaskedNinja` | Masked Book Ninja | มาสก์ บุ๊ก นินจา | 仮面読者 | Epic | Lightning Blade Dash (`LightningBladeDash` · 雷刃疾走) | Spiral Void Pull (`SpiralVoidPull` · 螺旋虚空) | Warping Giant Shuriken (`WarpingGiantShuriken` · 歪曲大手裏剣) |
 | `CrimsonAvenger` | Crimson Eye Avenger | คริมสัน อาย อเวนเจอร์ | 紅眼復讐 | Legendary | Chain Lightning Arc (`ChainLightningArc` · 連鎖電弧) | Everblack Flame (`EverblackFlame` · 不滅黒炎) | Stormforged Arrow (`StormforgedArrow` · 雷嵐の矢) |
 | `FoxRascal` | Fox Spirit Rascal | ฟอกซ์ สปิริต ราสคัล | 狐霊童子 | Mythic | Mirror Clone Rush (`MirrorCloneRush` · 鏡像分身) | Spiral Blade Burst (`SpiralBladeBurst` · 螺旋刃爆) | Fox Spirit Orb (`FoxSpiritOrb` · 狐霊玉) |
-| `CrimsonMoon` | Crimson Moon Legend | คริมสัน มูน เลเจนด์ | 紅月伝説 | Prism | Great Fire Wave (`GreatFireWave` · 大火炎波) | Timber Serpent (`TimberSerpent` · 木蛇) | Twin Meteor Fall (`TwinMeteorFall` · 双隕石落) |
+| `CrimsonMoon` | Crimson Moon Legend | คริมสัน มูน เลเจนด์ | 紅月伝説 | Prism | Great Fire Wave (`GreatFireWave` · 大火炎波) | Armored Nine-Tailed Fox (`TimberSerpent` · 鎧九尾狐) | Twin Meteor Fall (`TwinMeteorFall` · 双隕石落) |
 
 ### Curse Wardens (`CurseWardens` · 呪)
 

@@ -1,0 +1,18 @@
+# RubberCaptain Q Rework — Round 2 (Slower, Cooler, More Dramatic Activation Cutscene!)
+
+Boss watched the live playtest in Studio and gave direct feedback:
+> **"คัตซีนมันเร็วไปป่าวไม่เท่เลยสโลเพิ่มหน่อย"** ("The Q cutscene is way too fast, not cool enough — slow it down!")
+
+## Fixes Required for Round 2
+1. **Slow Down & Elevate the Q Activation Cutscene (`~1.8s–2.2s` dramatic anime timing instead of ~0.8s!)**:
+   - **Beat 1 — Hat Off & Drop Into Low Crouch (`0.0s–0.65s`):**
+     - Clear, readable drop into the iconic low crouch stance (right fist slamming down onto the asphalt with a crisp ground compression ring, left hand resting on bent knee, hat clearly flicking/sliding off his head to his back).
+   - **Beat 2 — Slow-Mo Steam-Pump Hold (`0.65s–1.45s`):**
+     - **HOLD & SLOW-MO** the crouched pose with a tight dramatic camera push-in / low hero angle!
+     - Let the player clearly see: his bowed head with shadow over his eyes, his body flushing glossy **pink-crimson**, **thick white cel-shaded steam plumes** billowing upward around him in dramatic slow-mo, and a crisp pulse/pump beat on his legs/body!
+   - **Beat 3 — Sudden Eye-Flash / Vanish Blink-Strike (`1.45s–2.0s`):**
+     - Brief beat of stillness → sharp white steam burst + cel-shaded manga impact/speed flash → he **vanishes instantaneously** from the crouch leaving a white steam silhouette, then blink-strikes the target!
+2. **Keep the 4s Blink-Warp Gameplay & All Round 1 Fixes Intact**:
+   - Keep `GameConfig.TEST_MODE = false`, Zero-Neon, Awakening A1/A2 support, fair paddle catchability, and hat/skin restore when Q ends.
+3. **Sync, Re-Test, Capture Updated Cutscene Sheet & Save**:
+   - Sync byte-for-byte (`Studio == src`), verify 0 console errors, capture updated activation cutscene sheet in `tools/claude_runs/rubber_q_rework/r2_cutscene_sheet.jpg`, stop Play mode, call `save_place` (NEVER publish, NEVER commit/push), and update `tools/claude_runs/progress.md`.

@@ -1,0 +1,46 @@
+# RubberCaptain Q Rework — Steam-Pump Blink-Warp Mode (Zero-Neon)
+
+Boss requested a complete visual + gameplay upgrade for **`RubberCaptain`'s Q skill** (`StretchPunchChain` — keep the internal Behavior key `StretchPunchChain` so Awakening A1 `FormTime = 0.5` and A2 `PunchHits = 11` continue working seamlessly!).
+Use ONLY original in-game hero/skill names (`RubberCaptain`, never any copyrighted franchise/character/technique names in code, UI, or docs!).
+
+## Reference Pose Image
+Inspect the user's pose reference image at:
+`C:\Users\PC\.gemini\antigravity\brain\60e1ba43-dc6a-415a-b431-629ea66c3d6f\.user_uploaded\media_1798335768187_7e8bb9e1.jpg`
+
+## 1. Q Activation Cutscene / Pose (`AnimeScenes` / `SkillShow`)
+- When `RubberCaptain` casts **Q**:
+  - **Iconic Low Crouch Steam-Pump Pose** (matching the reference image):
+    - Wide low crouch stance, right arm/fist planted straight down onto the ground, left hand resting on bent left knee, head bowed low so hair shadows the eyes, intense crouched silhouette!
+  - **Hat Removed During Skill**:
+    - Take `RubberCaptain`'s hat OFF his head (either slung cleanly behind his back or hidden while the Q mode is active) and restore it back onto his head the instant Q mode ends!
+  - **Steaming Pink-Crimson Skin + White Steam Plumes (Zero-Neon cel-shaded!)**:
+    - His skin/body shifts to a vivid glossy **warm pink-crimson** (`#F57A8A` / `#FF8896` cel-shaded SmoothPlastic, ZERO `Enum.Material.Neon`) with rising **white stylized cel-shaded steam wisps/clouds** pouring off his body and limbs, plus a brief ground-pump compression shock ring!
+  - Keep Q activation punchy and snappy (~0.7–1.0s) so it feels blazingly fast and exhilarating in combat.
+
+## 2. Gameplay Mechanics — 4s Full Blink-Warp Mode (`HeroPowers.luau` + `BreakoutEngine.luau`)
+- **Duration:** Base **`4.0` seconds** (+ `aw(c).FormTime` = `4.5s` at A1+).
+- **First Instant Blink-Strike (on cast, like `SpottedSurgeon` Q)**:
+  - On activating Q, the ball immediately **instant-warps (blinks)** straight into the boss or nearest block target with a snappy hit-impact burst (vanishing in a white steam puff + pink flash line from its old position and reappearing right at impact!).
+- **All Movement Becomes Blink-Warp for the Full ~4s Duration**:
+  - While `RubberCaptain`'s Q form (`StretchPunchChain`) is active, **EVERY movement, bounce, wall rebound, and block-to-block / boss-to-block ricochet operates as snappy blink-warps** (like ultra-high-speed teleport steps rather than smooth rolling):
+    - Instead of gliding smoothly across the field, the ball performs rapid **step-blinks / instant teleports** along its bounce/ricochet trajectory (e.g. snapping/warping between impacts or rapid discrete blink hops ~0.10–0.16s per warp hop, immediately snapping onto walls, blocks, or the boss along its heading, while still respecting paddle catches cleanly so the player never loses the ball unfairly!).
+    - Keep `transformHitsLeft = aw(c).PunchHits or 9` (11 at A2+) functioning cleanly — each blink-strike hit deals boosted damage (`1.5x` / `aw(c).SkillDmgMult`) and consumes a punch hit (or keeps blinking until duration or hits expire).
+    - **Must be fair & readable:** When the ball heads back toward the player's paddle (`vz > 0`), ensure it stays catchable cleanly at `PADDLE_Z` (never teleporting past `LOSE_Z` in a single tick and causing an unfair heart loss!).
+
+## 3. In-Play Visuals During the 4s Mode (`OrbHero.luau` + `BallView.client.luau` / dedicated lightweight FX module)
+- **DO NOT bloat `PowerFX.client.luau`** (already near Roblox Studio's 200KB limit) — put any new blink-warp trail/steam VFX in `AwakeningFX.luau` or a small new Client helper module!
+- While Q mode is active on the ball:
+  - **Pink-crimson steamed body + Hat OFF** on the live `OrbHero` ball rig, with continuous cel-shaded white steam puffs trailing off the ball.
+  - **Every single warp/blink** spawns:
+    - A white cel-shaded steam burst + pink-tinted crouched/punching **afterimage silhouette** at the departure point.
+    - A crisp high-speed **pink-white streak line** connecting departure → arrival points.
+    - A snappy **impact starburst / steam ring** at the arrival/hit point.
+  - When the 4s mode ends, cleanly restore `RubberCaptain`'s normal skin color and put his hat back on his head with **0 leftover parts**.
+
+## 4. Verification & Rules
+- **IMPORTANT:** `GameConfig.TEST_MODE` is currently **`false`** (production ready). Keep `GameConfig.TEST_MODE = false` when saving! (For Studio playtesting, use temporary in-memory unlock/energy hooks just like `aw*_unit` tests — NEVER leave `TEST_MODE = true`!).
+- Stop Play mode first if Studio is currently in Play mode.
+- Zero-Neon (`Enum.Material.Neon` = 0 in all touched/new files), strict Luau, `Studio == src` byte-for-byte across all scripts, 0 console errors.
+- Also verify `RubberCaptain` Awakening A0/A2/A6 still works cleanly (A1 +0.5s duration, A2 11 hits, E/R untouched).
+- Capture clear visual proof in `tools/claude_runs/rubber_q_rework/` (activation crouch+steam+no-hat pose sheet + in-play blink-warp & afterimage frames <= 1280px JPEG).
+- Stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push), and append 1 line to `tools/claude_runs/progress.md`.

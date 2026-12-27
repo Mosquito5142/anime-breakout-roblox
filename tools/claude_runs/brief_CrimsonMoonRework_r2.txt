@@ -1,0 +1,17 @@
+# CrimsonMoon Rework — Round 2 (Balance Q Fire Wave to Focused Lane + Gradual Spread!)
+
+Boss watched the live playtest in Studio and gave direct balance feedback on **Q (`GreatFireWave`)**:
+> **"Q มันกว้างและทรงพลังไปมั้ย บล็อกหายหมดเลยที่ดูตอนเทส ให้มันเป็นทางที่จะไปหาบอสพอแล้วค่อยๆ ลาม"**
+> ("Q is way too wide and overpowered — all the blocks vanished at once! Make it a focused lane toward the boss, then let the fire gradually spread outward from there.")
+
+## Fixes Required for Round 2
+1. **Narrow Q (`GreatFireWave`) Initial Hit Area to a Focused Lane Toward the Boss (`HeroPowers.luau`)**:
+   - Replace the full-width `rows(...)` sweep with a **focused fire corridor / strip** along the path from the ball toward the boss (width **`~12–14 studs`**, NOT full arena width!).
+   - Keep initial hit damage modest (e.g. `1–2` block damage on blocks inside that focused lane so tough blocks ignite and burn rather than instantly deleting the entire board!).
+   - Keep the **Burning DoT + Gradual Fire Spread** mechanic: blocks ignited in that central lane burn and gradually spread fire outward to neighboring blocks (e.g. 1 neighbor per tick every `0.85s` within `6.5 studs`, max spread waves / cap so it feels like a living spreading wildfire without wiping the whole screen in 1 second!).
+   - Also narrow the in-play fire wave visual (`inferno` strip) to match the focused ~12–14 stud lane cleanly so the visual matches the real hitbox!
+2. **Keep E (Armored Nine-Tailed Fox) and R (Twin Meteors) & All Round 1 Fixes Intact**:
+   - Keep `GameConfig.TEST_MODE = false`, Zero-Neon, all Awakening A1–A6 upgrades, and `Studio == src` byte-for-byte.
+3. **Sync, Re-Test Q Balance, Capture Updated `1_Q_inferno_spread.jpg` & Save**:
+   - Verify in a live playtest that Q clears/ignites ONLY the focused lane toward the boss and then visibly spreads fire outward to nearby blocks (leaving outer blocks alive at impact!), with **0 script errors**.
+   - Stop Play mode, call `save_place` (NEVER publish, NEVER commit/push), and update `tools/claude_runs/progress.md`.

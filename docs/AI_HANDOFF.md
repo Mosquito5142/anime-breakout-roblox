@@ -1,6 +1,13 @@
-## สถานะปัจจุบัน (27 ธ.ค. 2026)
+## สถานะปัจจุบัน (27 ธ.ค. 2026 · Save **v431** · `Studio == src` 117/117 · `TEST_MODE = false`)
 > **เริ่มที่ [`docs/GAME_GUIDE.md`](GAME_GUIDE.md)** — แผนที่โค้ดสำหรับปรับสมดุลสกิล แก้แอนิเมชัน/คัตซีน และงานดูแลเกมอื่น ๆ
+> **โหมดสั่งงาน Claude Code 5.6 เริ่มต้น = `Lean Brief` (`tools/claude_runs/LEAN_BRIEF_TEMPLATE.md` + `tools/claude_runs/capture_hero.py`)** เว้นแต่บอสจะสั่งขอ Full Brief เป็นพิเศษ (ประหยัดโทเคน ~71–76%: เหลือ ~24 เทิร์น / ~5.4 นาที / ~\$2.01 ต่อตัว จากเดิม 95 เทิร์น / ~\$7–\$8.5)
 
+- **งานรีเวิร์กฮีโร่ที่เสร็จและตรวจภาพผ่านแล้ว (v382 → v431, ยังไม่ Publish / ยังไม่ commit):**
+  - `RubberCaptain` Q (v385, Gear-2 steam crouch + 4s blink-warp) · `BossHP` & `FusionCall` HUD redesign (v386–v387)
+  - `OrangeFighter` Q/E/R (v393) · `BlindfoldMage` R 5-shot merge (v396) · `FoxRascal` Q/E/R + 3D Nine-Tailed Fox & Fusion (v400) · `CrimsonMoon` Q/E/R (v408)
+  - `OrangeReaper` Q/E/R (v422: แก้คลื่นดาบกลับด้าน 180°, Flash-Step E + จังหวะวาร์ปสุดท้ายฟันเข้าบอสทำดาเมจตรง `85 * pow`, R สวมหน้ากากครึ่งหน้าตาทอง + ค้างบนบอล 6 วิ)
+  - `MaskedNinja` Q/E/R (v429: Q ตัดสายฟ้าโดนบอสก่อนพุ่งทะลุ, E 4 หลุมดำคามุยวนขาว-ดำแกนตาแดงหลังแป้น `Z=37.5` กันตก 20 วิ วาร์ปขึ้นอัดหน้าบอส `HeroPowers.CheckVoidSave` + `Client/MaskedVoidNetFX.luau`, R ไททันซามูไรปีกฟ้าแขนไขว้ X จับดาวกระจายคู่ `Client/WingedTitanRig.luau`)
+  - `WallBreaker` Q/E (v431, **Lean Brief รอบแรก 24 เทิร์น / \$2.01**: ใช้โมเดล `giant()` ของ R เดิม, Q แปลงร่างไททันต่อยบอส `65 * pow`, E แปลงร่างไททันยกหินยักษ์เหนือหัวทุ่มบอส `85 * pow` + บล็อกรัศมี 9)
 - เกมจริง: "[🆕RELEASE] Hero Brick Breaker" · https://www.roblox.com/games/135855008121793/Hero-Brick-Breaker · universe `10793132297` · place `135855008121793`
 - Publish ล่าสุด **v365** (26 ธ.ค. 2026 23:28 น. เวลาไทย) · commit โค้ดล่าสุด `6551980` (v363) · `TEST_MODE = false`
 - อยู่ในเวอร์ชันนี้แล้ว: โหมดทีมเทาจางเฉพาะไม้กับตัวผู้เล่นของเพื่อน (ลูกบอลและเอฟเฟกต์ของเพื่อนสีเต็ม) · ของขวัญผู้เล่นใหม่ (สุ่มการันตี Legendary ขึ้นไป + ตั๋ว 10 ใบ ให้ย้อนหลังครั้งเดียวด้วยธง `StarterGiftV1`) · แก้ผมฮีโร่ (`610b996`)

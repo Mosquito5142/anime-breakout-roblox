@@ -77,22 +77,27 @@ local top = Instance.new("Frame")
 top.Name, top.AnchorPoint, top.Size, top.BackgroundTransparency = "Top", V2(0.5, 0), UDim2.fromOffset(440, 96), 1
 top.Parent = screen
 local bossBox = Instance.new("Frame")
-bossBox.Name, bossBox.Size, bossBox.BackgroundColor3, bossBox.BackgroundTransparency, bossBox.Parent = "Boss", UDim2.new(1, 0, 0, 52), PLATE, 0.12, top
-corner(bossBox, 14)
-edge(bossBox, INK, 3)
-local bossName = words(bossBox, "", 16, WHITE)
-bossName.Position, bossName.Size, bossName.TextXAlignment = UDim2.fromOffset(16, 5), UDim2.new(1, -150, 0, 18), Enum.TextXAlignment.Left
-local phase = words(bossBox, "", 13, GOLD)
-phase.AnchorPoint, phase.Position, phase.Size, phase.TextXAlignment = V2(1, 0), UDim2.new(1, -16, 0, 5), UDim2.fromOffset(120, 18), Enum.TextXAlignment.Right
+bossBox.Name, bossBox.Size, bossBox.BackgroundTransparency, bossBox.Parent = "Boss", UDim2.new(1, 0, 0, 52), 1, top
+local bossMark = Instance.new("Frame")
+bossMark.Position, bossMark.Size, bossMark.Rotation, bossMark.BackgroundColor3, bossMark.Parent = UDim2.fromOffset(6, 5), UDim2.fromOffset(10, 10), 45, RED, bossBox
+corner(bossMark, 2)
+edge(bossMark, INK, 2)
+local bossName = words(bossBox, "", 17, WHITE)
+bossName.Position, bossName.Size, bossName.TextXAlignment = UDim2.fromOffset(24, 0), UDim2.new(1, -150, 0, 20), Enum.TextXAlignment.Left
+bossName.TextStrokeColor3, bossName.TextStrokeTransparency = INK, 0
+local phase = words(bossBox, "", 12, GOLD)
+phase.AnchorPoint, phase.Position, phase.Size, phase.TextXAlignment = V2(1, 0), UDim2.new(1, -2, 0, 0), UDim2.fromOffset(120, 20), Enum.TextXAlignment.Right
+phase.TextStrokeColor3, phase.TextStrokeTransparency = INK, 0
 local groove = Instance.new("Frame")
-groove.Position, groove.Size, groove.BackgroundColor3, groove.Parent = UDim2.fromOffset(14, 27), UDim2.new(1, -28, 0, 16), INK, bossBox
-corner(groove, 8)
+groove.Position, groove.Size, groove.BackgroundColor3, groove.ClipsDescendants, groove.Parent = UDim2.fromOffset(0, 25), UDim2.new(1, 0, 0, 20), INK, true, bossBox
+corner(groove, 10)
+edge(groove, INK, 3)
 local fill = Instance.new("Frame")
 fill.Name, fill.Size, fill.Parent = "Fill", UDim2.fromScale(1, 1), groove
-corner(fill, 8)
+corner(fill, 9)
 HudIcons.Bands(fill, Color3.fromHex("FF5468"), Color3.fromHex("C21F3E"), 0.55)
-local hp = words(groove, "", 11, WHITE)
-hp.Size, hp.ZIndex = UDim2.fromScale(1, 1), 3
+local hp = words(groove, "", 12, WHITE)
+hp.Size, hp.ZIndex, hp.TextStrokeColor3, hp.TextStrokeTransparency = UDim2.fromScale(1, 1), 3, INK, 0.15
 
 local badge = Instance.new("Frame")
 badge.Name, badge.AnchorPoint, badge.Position, badge.Size = "Badge", V2(0.5, 0), UDim2.new(0.5, 0, 0, 62), UDim2.fromOffset(196, 30)

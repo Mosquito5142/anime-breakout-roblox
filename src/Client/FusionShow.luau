@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local SpiritFoxRig = require(script.Parent:WaitForChild("SpiritFoxRig"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 
 local FLOOR = GameConfig.ARENA_ORIGIN.Y
@@ -629,7 +630,8 @@ return function(kit: any): { [string]: (any) -> () }
 		FX.Mood(hex("C8B8E0"), -0.08, 0.35)
 		local light = lamp(c)
 		gather(c, 0.7, first and { spotN, spotS } or { spotS, spotN }, first and { pi - 0.25, pi + 0.25 } or { pi + 0.25, pi - 0.25 })
-		local beast, giantS = prop(c, "P_Fox"), prop(c, "P_CrimsonArmor", nil, 0.12) -- in their own colours, so that both have a face
+		local beast, giantS = SpiritFoxRig.new(FX.Folder), prop(c, "P_CrimsonArmor", nil, 0.12) -- in their own colours, so that both have a face
+		keep(c, { Destroy = function() beast:Destroy() end })
 		local auraN, auraS = blaze(c, hex("FF7823"), hex("FFE27A"), 0.62), blaze(c, violet, hex("C9A6FF"), 0.66)
 		local bow = prop(c, "FX_Slash", hex("C9A6FF"), 0.05, true)
 		local shaft = keep(c, FX.Box(CFrame.new(0, -120, 0), V(1, 1, 1), WHITE, 0))
@@ -639,7 +641,7 @@ return function(kit: any): { [string]: (any) -> () }
 		-- up: 0..1 out of the ground; turn: 0 = behind the two of them, looking into the lens, 1 = either side of the arrow
 		local function beasts(up: number, t: number, turn: number, flame: number?)
 			if up < 0.02 then
-				beast(AWAY, 0.01)
+				beast:Pose()
 				giantS(AWAY, 0.01)
 				auraN(V(0, -160, 0), 0.02, 0.02, t)
 				auraS(V(0, -160, 0), 0.02, 0.02, t)
@@ -647,7 +649,10 @@ return function(kit: any): { [string]: (any) -> () }
 			end
 			local fl, back = up * (flame or 1), lerp(-3.4, 3, turn)
 			local sink = V(0, (1 - up) * 15, 0)
-			beast(CFrame.new(st + V(-9.5, 11.5, -7):Lerp(V(-10, 13.5, 1), turn) - sink) * A(0, lerp(pi - 0.2, 2 * pi - 1.35, turn), 0) * A(rad(6 * sin(t * 3)), 0, 0), 1.12 * up)
+			-- first it rears up behind him and roars into the lens; then it crouches on his side of the arrow, jaws open at the tip
+			beast:Pose(CFrame.new(st + V(-10.5, 0, -19):Lerp(V(-22, 0, -5), turn) - V(0, (1 - up) * 24, 0)) * A(0, lerp(pi + 0.2, 2 * pi - 1.2, turn), 0), lerp(1.4, 1, turn) * lerp(0.7, 1, up), t, {
+				jaw = lerp(0.45, 0.95, turn) * up, lean = 0.75 * turn, fan = lerp(0.8, 0.7, turn) * up, flare = 0.5 + 0.4 * (flame or 1), nod = 0.05 * sin(t * 3), haze = up,
+			})
 			giantS(CFrame.new(st + V(9.5, 11.5, -7):Lerp(V(18.5, 12, -6), turn) - sink) * A(0, lerp(pi + 0.2, 2.1, turn), 0), 0.9 * up)
 			auraN(spotN + V(0, 0, back), 3.6 * fl, 5 * fl, t)
 			auraS(spotS + V(0, 0, back), 3.6 * fl, 5 * fl, t)
@@ -690,7 +695,7 @@ return function(kit: any): { [string]: (any) -> () }
 			arrow(nock, grip - V(0, 0, 30), 14 * seg(k, 0.1, 0.4) + 0.2, 0.3 + d * 4.7, t)
 			if d > 0 and every(t, dt, 26) then
 				local head = nock - V(0, 0, 14)
-				local m = FX.Ball(st + V(-6 + rng:NextNumber(-2, 2), 12.5 + rng:NextNumber(-2, 2), 0), 1.2, math.floor(t * 26) % 2 == 0 and hex("FF4A4A") or hex("6FD0FF"), 0)
+				local m = FX.Ball(beast.muzzle + V(rng:NextNumber(-1.5, 1.5), rng:NextNumber(-1, 1.5), 0), 1.2, math.floor(t * 26) % 2 == 0 and hex("FF4A4A") or hex("6FD0FF"), 0)
 				FX.Fade(m, 0.3, { CFrame = CFrame.new(head) }, "Quad", "In")
 			end
 			if every(t, dt, 9) then
@@ -700,7 +705,7 @@ return function(kit: any): { [string]: (any) -> () }
 			-- behind the bow and a little to its right: fox, arrow and the boss it points at in one picture
 			light(st + V(8, 13, 14), 1)
 			local swing = smooth(seg(k, 0, 0.22))
-			cam(st + V(-2, 4.2, 17):Lerp(V(18 - k * 1.5, 14.5, 21 - k), swing), st + V(0, 7.2, -2):Lerp(V(3, 9, -6), swing), 64 - 6 * d, -1 - k * 3)
+			cam(st + V(-2, 4.2, 17):Lerp(V(18 - k * 1.5, 10.5, 21 - k), swing), st + V(0, 7.2, -2):Lerp(V(3, 9, -6), swing), 64 - 6 * d, -1 - k * 3)
 		end)
 		run(c, c.data.HitAt, function(k, dt, t) -- held; loosed; the lane is gone
 			local go = inn(seg(k, 0.4, 1), 1.6)
@@ -721,7 +726,7 @@ return function(kit: any): { [string]: (any) -> () }
 			end
 			-- one breath in, then after it down the street
 			local breath = smooth(seg(k, 0, 0.38))
-			cam(st + V(16.5, 14.5, 20):Lerp(V(9, 14, 6), go), (st + V(3, 9, -6)):Lerp(BOSS + V(0, 1, 6), smooth(seg(k, 0.36, 0.75))), 58 - 5 * breath + 10 * out(go * 2), -4 + k * 4)
+			cam(st + V(16.5, 10.5, 20):Lerp(V(9, 14, 6), go), (st + V(3, 9, -6)):Lerp(BOSS + V(0, 1, 6), smooth(seg(k, 0.36, 0.75))), 58 - 5 * breath + 10 * out(go * 2), -4 + k * 4)
 		end)
 		light(AWAY.Position, 0)
 		beasts(0, 0, 1)

@@ -8,6 +8,7 @@
 --   the table of who did what, on the end screen
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -179,62 +180,113 @@ local popped = 0
 	end)
 end)
 
------------------------------------------------------------------- press F too
+------------------------------------------------------------------ press F too (slim bottom pill right above energy rail, in paddle gaze)
 local GOLD = Color3.fromHex("FFD75A")
+local CALL_W, CALL_H = 304, 38
 local call = Instance.new("TextButton") -- a tap on it counts as F
 call.Name, call.Text, call.AutoButtonColor, call.Visible = "FusionCall", "", false, false
--- under the boss's bar: further down it would cover the shields
-call.AnchorPoint, call.Position, call.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 78), UDim2.fromOffset(330, 96)
-call.BackgroundColor3, call.BackgroundTransparency = INK, 0.08
+call.AnchorPoint, call.Position, call.Size = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -28), UDim2.fromOffset(CALL_W, CALL_H)
+call.BackgroundColor3, call.BackgroundTransparency = INK, 0.14
+call.ClipsDescendants = true
 call.Parent = hud
 local callCorner = Instance.new("UICorner")
-callCorner.CornerRadius = UDim.new(0, 14)
+callCorner.CornerRadius = UDim.new(0, 19)
 callCorner.Parent = call
 local callEdge = Instance.new("UIStroke")
-callEdge.ApplyStrokeMode, callEdge.Color, callEdge.Thickness = Enum.ApplyStrokeMode.Border, GOLD, 3
+callEdge.ApplyStrokeMode, callEdge.Color, callEdge.Thickness = Enum.ApplyStrokeMode.Border, GOLD, 2.5
 callEdge.Parent = call
-local callText = label(call, 0, 8, 330, 36, 28, GOLD)
-callText.TextXAlignment = Enum.TextXAlignment.Center
-local seats: { TextLabel } = {}
-for seat, look in TeamRules.Seats do
-	local chip = label(call, 0, 48, 52, 24, 14, INK)
-	chip.Text, chip.TextXAlignment = look.Tag, Enum.TextXAlignment.Center
-	callCorner:Clone().Parent = chip
-	seats[seat] = chip
+
+local fBadge = Instance.new("TextLabel")
+fBadge.Name = "KeyBadge"
+fBadge.AnchorPoint, fBadge.Position, fBadge.Size = Vector2.new(0, 0.5), UDim2.new(0, 8, 0.5, -1), UDim2.fromOffset(26, 26)
+fBadge.BackgroundColor3, fBadge.Font, fBadge.Text, fBadge.TextSize, fBadge.TextColor3 = GOLD, Enum.Font.GothamBlack, "F", 15, INK
+fBadge.Parent = call
+local fBadgeCorner = Instance.new("UICorner")
+fBadgeCorner.CornerRadius = UDim.new(1, 0)
+fBadgeCorner.Parent = fBadge
+
+local callText = label(call, 42, 0, 182, CALL_H - 4, 16, GOLD)
+callText.TextXAlignment = Enum.TextXAlignment.Left
+
+local seats: { Frame } = {}
+for seat, _ in TeamRules.Seats do
+	local dot = Instance.new("Frame")
+	dot.Name = "SeatDot" .. tostring(seat)
+	dot.AnchorPoint, dot.Size = Vector2.new(0.5, 0.5), UDim2.fromOffset(12, 12)
+	dot.BackgroundColor3, dot.Visible = Color3.fromRGB(70, 62, 92), false
+	dot.Parent = call
+	local dc = Instance.new("UICorner")
+	dc.CornerRadius = UDim.new(1, 0)
+	dc.Parent = dot
+	local ds = Instance.new("UIStroke")
+	ds.Color, ds.Thickness = INK, 1.5
+	ds.Parent = dot
+	seats[seat] = dot
 end
+
 local timeBar = Instance.new("Frame")
-timeBar.Position, timeBar.Size = UDim2.fromOffset(16, 82), UDim2.fromOffset(298, 5)
+timeBar.AnchorPoint, timeBar.Position, timeBar.Size = Vector2.new(0, 1), UDim2.new(0, 14, 1, -2), UDim2.fromOffset(CALL_W - 28, 3)
 timeBar.BorderSizePixel, timeBar.BackgroundColor3 = 0, GOLD
 timeBar.Parent = call
 call.Activated:Connect(function()
 	(Remotes.TriggerTeamSync :: RemoteEvent):FireServer()
 end)
 
+local pulseConn: RBXScriptConnection? = nil
+local needMe = false
+local function setPulse(on: boolean)
+	needMe = on
+	if on and not pulseConn then
+		pulseConn = RunService.RenderStepped:Connect(function()
+			if not call.Visible or not needMe then
+				callEdge.Thickness = 2.5
+				fBadge.Size = UDim2.fromOffset(26, 26)
+				return
+			end
+			local s = 0.5 + 0.5 * math.sin(os.clock() * 9.5)
+			callEdge.Thickness = 2.2 + s * 1.8
+			local sz = math.round(25 + s * 4)
+			fBadge.Size = UDim2.fromOffset(sz, sz)
+		end)
+	elseif not on and pulseConn then
+		pulseConn:Disconnect()
+		pulseConn = nil
+		callEdge.Thickness = 2.5
+		fBadge.Size = UDim2.fromOffset(26, 26)
+	end
+end
+
 local function showCall(p: any)
 	local f = p.Fusion
 	if f and not call.Visible then
-		call.Size = UDim2.fromOffset(250, 72)
-		TweenService:Create(call, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(330, 96) }):Play()
+		call.Size = UDim2.fromOffset(CALL_W - 44, CALL_H - 6)
+		TweenService:Create(call, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(CALL_W, CALL_H) }):Play()
 	end
 	call.Visible = f ~= nil
 	if not f then
+		setPulse(false)
 		return
 	end
-	callText.Text = table.find(f.Joined, p.Seat) and "รอเพื่อนกด F" or "กด F ร่วม!"
-	TweenService:Create(timeBar, TweenInfo.new(0.12, Enum.EasingStyle.Linear), { Size = UDim2.fromOffset(298 * math.clamp(f.Left / Fusion.WINDOW, 0, 1), 5) }):Play()
+	local joined = table.find(f.Joined, p.Seat) ~= nil
+	setPulse(not joined)
+	callText.Text = joined and "รอเพื่อนกด F..." or "กด F ร่วมท่าผสาน!"
+	callText.TextColor3 = joined and Color3.fromRGB(220, 232, 255) or GOLD
+	fBadge.BackgroundColor3 = joined and Color3.fromRGB(92, 224, 156) or GOLD
+	callEdge.Color = joined and Color3.fromRGB(92, 224, 156) or GOLD
+	TweenService:Create(timeBar, TweenInfo.new(0.12, Enum.EasingStyle.Linear), { Size = UDim2.fromOffset((CALL_W - 28) * math.clamp(f.Left / Fusion.WINDOW, 0, 1), 3) }):Play()
 	local here = {}
 	for _, d in p.Players do
 		table.insert(here, d.Seat)
 	end
 	table.sort(here)
-	for seat, chip in seats do
+	for seat, dot in seats do
 		local i = table.find(here, seat)
-		chip.Visible = i ~= nil
+		dot.Visible = i ~= nil
 		if i then
 			local isIn = table.find(f.Joined, seat) ~= nil
-			chip.Position = UDim2.fromOffset(165 + (i - (#here + 1) / 2) * 62 - 26, 48)
-			chip.BackgroundColor3, chip.BackgroundTransparency = isIn and TeamRules.Seats[seat].Color or Color3.fromRGB(70, 62, 92), 0
-			chip.TextColor3 = isIn and INK or Color3.fromRGB(165, 178, 205)
+			local x = CALL_W - 16 - (#here - i) * 16
+			dot.Position = UDim2.new(0, x, 0.5, -1)
+			dot.BackgroundColor3 = isIn and TeamRules.Seats[seat].Color or Color3.fromRGB(68, 60, 90)
 		end
 	end
 end
@@ -295,9 +347,9 @@ local function showWish(w: any)
 		return
 	end
 	if MobileHud.IsCompact() then
-		wish.Position = UDim2.new(0.5, 0, 0, MobileHud.UnderBoss() + (call.Visible and math.round(76 * MobileHud.Scale()) or 0))
+		wish.Position = UDim2.new(0.5, 0, 0, MobileHud.UnderBoss())
 	else
-		wish.Position = UDim2.new(0.5, 0, 0, call.Visible and WISH_LOW or 78)
+		wish.Position = UDim2.new(0.5, 0, 0, 72)
 	end
 	wishTime.Size = UDim2.fromOffset((WISH_W - 28) * math.clamp(w.Left / 5, 0, 1), 4)
 	local input = UserInputService.PreferredInput
@@ -319,7 +371,7 @@ MobileHud.OnChange(function()
 	end
 	MobileHud.Dress(nextUp, compact and { Position = UDim2.new(1, -10, 0, math.round(66 * k)) } or nil)
 	MobileHud.Dress(pops, compact and { Position = UDim2.new(1, -10, 0, math.round(90 * k)) } or nil)
-	MobileHud.Dress(call, compact and { Position = UDim2.new(0.5, 0, 0, MobileHud.UnderBoss()) } or nil)
+	MobileHud.Dress(call, compact and { Position = UDim2.new(0.5, 0, 1, -24) } or nil)
 end)
 
 ------------------------------------------------------------------ the end screen

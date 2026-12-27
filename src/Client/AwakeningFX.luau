@@ -13,6 +13,9 @@ local Awakening = require(Shared:WaitForChild("Awakening"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local SkillShow = require(script.Parent:WaitForChild("SkillShow"))
+local SteamForm = require(script.Parent:WaitForChild("SteamForm"))
+local OrangeFX = require(script.Parent:WaitForChild("OrangeFX"))
+local ReaperFX = require(script.Parent:WaitForChild("ReaperFX"))
 local Kit = ReplicatedStorage:WaitForChild("Kit")
 
 local AwakeningFX = {}
@@ -45,8 +48,8 @@ AwakeningFX.Tiers = {
 	{ Rings = 3, Motes = 6, Trail = 1.9, Waves = 4, Shards = 28, Size = 1.45, Sharp = 1, Ghosts = 0.065, Awake = true },
 } :: { Tier }
 -- Shape: "flame", "spark" or "spirit". Main / Core: A1 to A5; those of A6 stand in Shared/Awakening. Finish: see `finish`.
--- Sign: what only this hero carries at A6, see `signs`. Keep: his effects are drawn by their own colours, never dyed.
-export type Look = { Shape: string, Main: Color3?, Core: Color3?, Finish: string, Sign: string?, Keep: boolean? }
+-- Sign: what only this hero carries at A6, see `signs`. Keep: his effects are drawn by their own colours, never dyed. Late: seconds between the hit of R and the blast of it.
+export type Look = { Shape: string, Main: Color3?, Core: Color3?, Finish: string, Sign: string?, Keep: boolean?, Late: number? }
 AwakeningFX.Looks = {
 	FlameChef = { Shape = "flame", Main = Color3.fromHex("2FD6B4"), Core = Color3.fromHex("E8FFF8"), Finish = "pyre" },
 	PinkBrawler = { Shape = "spark", Main = Color3.fromHex("F0567E"), Core = Color3.fromHex("FFE3EA"), Finish = "blackflash" },
@@ -71,7 +74,7 @@ AwakeningFX.Looks = {
 	-- wave 4. Keep: PowerFX knows these heroes by the colours of their skills
 	CheckeredBlade = { Shape = "flame", Main = Color3.fromHex("3FA9F5"), Core = Color3.fromHex("DFF3FF"), Finish = "sundance", Sign = "sunwheel", Keep = true },
 	SleepyThunder = { Shape = "spark", Main = Color3.fromHex("F29A1F"), Core = Color3.fromHex("FFF1B0"), Finish = "thundergod", Sign = "drums", Keep = true },
-	OrangeFighter = { Shape = "spark", Main = Color3.fromHex("F07C1E"), Core = Color3.fromHex("CFF1FF"), Finish = "redgod", Sign = "aura", Keep = true },
+	OrangeFighter = { Shape = "spark", Main = Color3.fromHex("F07C1E"), Core = Color3.fromHex("CFF1FF"), Finish = "redgod", Sign = "aura", Keep = true, Late = 0.93 },
 	RoyalPrince = { Shape = "spark", Main = Color3.fromHex("FFD23A"), Core = Color3.fromHex("E3CCFF"), Finish = "royal", Sign = "crown", Keep = true },
 	AntiMagicBoy = { Shape = "spark", Main = Color3.fromHex("A8323C"), Core = Color3.fromHex("D9CFCB"), Finish = "runebreak", Sign = "runes", Keep = true },
 	WindProdigy = { Shape = "spirit", Main = Color3.fromHex("8FCFA0"), Core = Color3.fromHex("EDFBEF"), Finish = "cyclone", Sign = "wisp" },
@@ -88,7 +91,7 @@ AwakeningFX.Looks = {
 	GoldenDancer = { Shape = "spark", Main = Color3.fromHex("E8C98A"), Core = Color3.fromHex("FFFFFF"), Finish = "lightdance", Sign = "glitter", Keep = true },
 } :: { [string]: Look }
 
-type Style = { tier: Tier, shape: string, main: Color3, core: Color3, finish: string, sign: string?, keep: boolean? }
+type Style = { tier: Tier, shape: string, main: Color3, core: Color3, finish: string, sign: string?, keep: boolean?, late: number? }
 -- nil when there is nothing to add
 local function styleOf(hero: any, level: any): Style?
 	local n = math.clamp(math.floor(tonumber(level) or 0), 0, Awakening.MAX_LEVEL)
@@ -98,7 +101,7 @@ local function styleOf(hero: any, level: any): Style?
 	local tier, spec, own = AwakeningFX.Tiers[n], Awakening.Heroes[hero], GameConfig.HeroById[hero]
 	local look: Look = AwakeningFX.Looks[hero] or { Shape = spec.Style, Finish = "pyre" }
 	return {
-		tier = tier, shape = look.Shape, finish = look.Finish, sign = tier.Awake and look.Sign or nil, keep = look.Keep,
+		tier = tier, shape = look.Shape, finish = look.Finish, sign = tier.Awake and look.Sign or nil, keep = look.Keep, late = look.Late,
 		main = tier.Awake and spec.Color or look.Main or own.Color, core = tier.Awake and spec.Core or look.Core or WHITE,
 	}
 end
@@ -1552,6 +1555,8 @@ function finish.bloodmoon(cf, s) -- the moon turns once over the boss
 	end)
 end
 
+-- seconds between HitAt and the blow in the picture, for what is let go at HitAt and has to get there first
+local FLIGHT: { [string]: number } = { SpiralBladeBurst = 0.4, FoxSpiritOrb = 0.18, TwinMeteorFall = 1.9 }
 -- Called right before SkillShow.Play, with what the scene is called with: draws beside it until it ends. It only ever
 -- looks at the clock and the hero's pose, so the scene keeps its length and its cuts.
 function AwakeningFX.Scene(data: any, rig: any)
@@ -1568,7 +1573,7 @@ function AwakeningFX.Scene(data: any, rig: any)
 	end
 	local grand = tier.Awake and data.SkillKey == "R" and not data.Mimic
 	local t0 = os.clock() - (data.Elapsed or 0)
-	local hitAt: number = data.HitAt or data.Duration or 1
+	local hitAt: number = (data.HitAt or data.Duration or 1) + (FLIGHT[data.SkillId] or 0)
 	task.spawn(function()
 		RunService.RenderStepped:Wait()
 		local aura = build(data.AwakenHero, data.Awaken)
@@ -1611,13 +1616,24 @@ function AwakeningFX.Scene(data: any, rig: any)
 					FX.SpeedLines(0.3 + (grand and 0.35 or 0), s.core)
 				end
 				if grand then
-					finish[s.finish](CFrame.new(spot), s)
-					FX.Sound("blastBig", 0.8, 1.1)
-					task.delay(0.22, function()
-						if SkillShow.Active then
-							burst(facing(V(boss.X, FLOOR + 10, boss.Z), 7), 20, s)
-						end
-					end)
+					local function ending()
+						finish[s.finish](CFrame.new(spot), s)
+						FX.Sound("blastBig", 0.8, 1.1)
+						task.delay(0.22, function()
+							if SkillShow.Active then
+								burst(facing(V(boss.X, FLOOR + 10, boss.Z), 7), 20, s)
+							end
+						end)
+					end
+					if s.late then
+						task.delay(s.late, function()
+							if SkillShow.Active and not data.Stop then
+								ending()
+							end
+						end)
+					else
+						ending()
+					end
 				end
 			end
 			clearLens()
@@ -2155,6 +2171,27 @@ function finish.lightdance(cf, s) -- line after line of light, each across the o
 	end)
 end
 
+function kinds.steamblink(_, _, d) -- one blink of the captain's steam form; not an A6 skill, only its first blow wears the level
+	if SkillShow.Active then
+		return
+	end
+	SteamForm.Blink(d)
+	local s = d.First and styleOf(d.AwakenHero, d.Awaken)
+	if s then
+		burst(facing(d.To + V(0, 5, 0), 2), 9, s)
+	end
+end
+function kinds.crimsonfists(at, _, d) -- his Q lets go: five fists, five blocks
+	if not SkillShow.Active then
+		OrangeFX.Fists(at, d)
+	end
+end
+function kinds.warpcannon(at, _, d) -- his E without a scene, as a team sees it
+	if not SkillShow.Active then
+		(FX :: any).Powers.warp(at, d.Color, d)
+		OrangeFX.Cannon(d.To)
+	end
+end
 function kinds.awburn(_, color, d) -- indigo fire that stays on a block
 	local list = {}
 	for i, p in d.Points do
@@ -2910,34 +2947,7 @@ function kinds.awspare(at, _, d) -- knives with nothing left to stick in turn ro
 end
 
 ---- wave 5
-function kinds.awmoons(at, _, d) -- the moon breaks on the boss, one half goes left and one goes right
-	local s = own("OrangeReaper")
-	ring(on(at, 0.5), 1, 8, s.core, 0.35, true)
-	for i, p in d.Points do
-		local a, b = on(at, 2.4), on(p, 2.4)
-		local way = CFrame.lookAt(a, b).Rotation * CFrame.Angles(0, math.pi, 0) -- its belly goes ahead
-		local moon = moonParts(s)
-		local puff = 0
-		play(d.Time + 0.18, function(age, free)
-			local go = math.min(1, age / d.Time)
-			local size = d.Width * 0.72 * math.min(1, 0.4 + age * 6) * math.clamp((d.Time + 0.18 - age) / 0.18, 0.01, 1)
-			local spot = a:Lerp(b, go)
-			moonPose(moon, free and CFrame.new(spot) * way or AWAY, size, 0)
-			if free and age > puff then
-				puff = age + 0.05
-				local cut = box(CFrame.new(spot.X, FLOOR + 0.5, spot.Z) * way, V(d.Width * 0.5, 0.14, 1.9), i % 2 == 0 and s.main or s.core)
-				FX.Fade(cut, 0.4, { Size = V(0.04, 0.1, 2.6), Transparency = 0 }, "Quad", "In")
-			end
-		end, function()
-			for _, q in moon do
-				q:Destroy()
-			end
-			ring(on(p, 0.5), 0.6, 5, s.main, 0.35)
-		end)
-	end
-	FX.Sound("slash", 0.6, 1.1)
-	FX.Shake(0.9)
-end
+kinds.awmoons = ReaperFX.Twins -- the moon breaks on the boss, one half goes left and one goes right
 
 function kinds.awsnow(_, _, d) -- it snows on the whole street for as long as the ice holds
 	local s = own("SnowMaiden")

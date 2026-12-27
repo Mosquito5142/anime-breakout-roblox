@@ -4,6 +4,7 @@ local CameraRig = {
 	Override = nil :: CFrame?, -- while set, the arena camera uses this exactly
 	Fov = 70,
 	Trauma = 0, -- 0..3, decays every frame
+	Cap = 3, -- a scene may set it lower: nobody shakes its picture harder than that. Release puts it back
 	Bounds = nil :: { X: number, MinZ: number, MaxZ: number }?, -- set during a cutscene: the lens stays inside the open street
 	Preview = false, -- the practice street is open: views and effects of a live raid stand down
 }
@@ -25,7 +26,7 @@ function CameraRig.Held(): boolean
 end
 
 function CameraRig.Shake(amount: number)
-	CameraRig.Trauma = math.min(3, math.max(CameraRig.Trauma, amount))
+	CameraRig.Trauma = math.min(CameraRig.Cap, math.max(CameraRig.Trauma, amount))
 end
 
 function CameraRig.Look(from: Vector3, to: Vector3, fov: number?, roll: number?)
@@ -47,6 +48,7 @@ end
 function CameraRig.Release()
 	CameraRig.Override = nil
 	CameraRig.Bounds = nil
+	CameraRig.Cap = 3
 	CameraRig.Fov = 70
 end
 

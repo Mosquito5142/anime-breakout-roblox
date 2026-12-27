@@ -489,9 +489,12 @@ function cast.PhantomNineBlade(c)
 end
 
 ------------------------------------------------------------------ Sun God: rubber
+local BLINK_REST = 0.15 -- seconds he stands after a blow, see "the blink form"
+-- Steam pumped: until the form ends the ball does not roll, it blinks from one blow to the next (see "the blink form").
+-- The flight at the boss is the first blink. `transformHitsLeft` blows land with the form's strength, later ones plain.
 function cast.StretchPunchChain(c)
-	transform(c, 4.5 + (aw(c).FormTime or 0), 1.4, 1.5)
-	c.ball.transformHitsLeft = aw(c).PunchHits or 9
+	transform(c, 4 + (aw(c).FormTime or 0), 1.4, 1.5)
+	c.ball.transformHitsLeft, c.ball.blinkAt, c.ball.blinkTo, c.ball.blinkRound = aw(c).PunchHits or 9, c.e.clock:Now() + BLINK_REST, nil, 0 -- it waits for its first blow
 end
 local function giant(c: C, time: number, shock: number, size: number)
 	transform(c, time, 0.9, 2)
@@ -761,13 +764,42 @@ end
 
 ------------------------------------------------------------------ Masked Book Ninja: lightning blade, spiral void
 function cast.LightningBladeDash(c)
+	-- First strike the boss directly with a lightning blade cut, clearing blocks along the narrow cut line
+	local bx, bz = along(c, 1.0)
+	fx(c, "bolt", c.x0, c.z0, { To = world(c, bx, bz) })
+	fx(c, "ring", bx, bz, { Radius = 7 })
+	for _, b in ipairs(c.e.blocks) do
+		if not b.destroyed then
+			local dx, dz = bx - c.x0, bz - c.z0
+			local lenSq = dx * dx + dz * dz
+			if lenSq > 1 then
+				local t = math.clamp(((b.x - c.x0) * dx + (b.z - c.z0) * dz) / lenSq, 0, 1)
+				local px, pz = c.x0 + dx * t, c.z0 + dz * t
+				if (b.x - px) ^ 2 + (b.z - pz) ^ 2 <= 4.5 * 4.5 then
+					hurt(c, b, 2)
+				end
+			end
+		end
+	end
+	boss(c, 55 * c.pow)
+	-- Then enter the high-speed piercing lightning dash form
 	transform(c, aw(c).DashTime or 5, 1.9, 0.6 * c.pow)
 	c.ball.transformHitsLeft, c.ball.piercing = aw(c).DashHits or 6, true
 	c.ball.awWarp = aw(c).WarpStrike and c or nil -- see HeroPowers.EndForm
 end
 function cast.SpiralVoidPull(c)
 	local x, z = along(c, 0.45)
-	fx(c, "vortex", x, z, { Radius = 9, Time = 0.75 })
+	fx(c, "vortex", x, z, { Radius = 8, Time = 0.85 })
+	-- Open a 20s bottom-line Kamui Warp Net behind the paddle (Z = 37.5):
+	-- When any main ball (yours or a teammate's) slips past the paddle, it warps straight to in front of the Boss!
+	c.e.powers._voidSaves = c.e.powers._voidSaves or {}
+	table.insert(c.e.powers._voidSaves, {
+		untilT = untilT(c, 20),
+		left = 1,
+		saved = {},
+		c = c,
+	})
+	fx(c, "voidnet", 0, 37.5, { Radius = c.e.halfWidth, Duration = 20, Color = c.color })
 	local list = {}
 	for _, b in some(c, aw(c).VoidPull or 9) do
 		table.insert(list, { b = b, x = b.x, z = b.z })
@@ -805,29 +837,150 @@ function cast.WarpingGiantShuriken(c)
 	end
 end
 
------------------------------------------------------------------- Crimson Moon Legend: fire, wood, stone
+------------------------------------------------------------------ Crimson Moon Legend: fire, the armored fox, stone
+-- The wave runs down one lane, from the ball to the boss. What it passes burns there for BURN_TICKS beats: a block that
+-- still stands (a point each beat), or the road where one stood. On each beat a flame lights the nearest block this fire
+-- has not had yet, but the whole fire only BURN_BEAT of them a beat and BURN_MOST in all, no more than BURN_STEPS blocks
+-- away from the lane, and nothing after BURN_SPREAD seconds. So it creeps outwards and always leaves the edges standing.
+-- Client/CrimsonFX draws the flames: on every block with the attribute MoonBurn, and on the road for each "moonember".
+local LANE_HALF = 6.5 -- of the lane, from its middle
+local BURN_TICKS, BURN_GAP, BURN_REACH, BURN_SPREAD = 4, 0.85, 6.5, 4
+local BURN_BEAT, BURN_MOST, BURN_STEPS = 3, 10, 2
+-- drawn for one beat and a little more, so a flame on the road never outlives this one, whatever pauses the match
+local function showEmber(flame: any)
+	fx(flame.fire.c, "moonember", flame.x, flame.z, { Time = BURN_GAP * 1.3 })
+end
+local function addFlame(e: any, fire: any, x: number, z: number, steps: number, b: any?): any
+	local flame = { b = b, x = x, z = z, at = e.clock:Now() + BURN_GAP, left = BURN_TICKS, steps = steps, fire = fire }
+	e.powers._moonFlames = e.powers._moonFlames or {}
+	table.insert(e.powers._moonFlames, flame)
+	if not b then
+		showEmber(flame)
+	end
+	return flame
+end
+local function catchFire(e: any, b: any, fire: any, steps: number)
+	b.moonFire = fire
+	b.moonBurn = addFlame(e, fire, b.x, b.z, steps, b)
+	if b.part and b.part.Parent then
+		b.part:SetAttribute("MoonBurn", true)
+	end
+end
+local function spreadFire(e: any, flame: any, now: number)
+	local fire = flame.fire
+	if now >= fire.untilT or flame.steps >= BURN_STEPS or fire.lit >= BURN_MOST then
+		return
+	end
+	if now >= fire.beatAt then
+		fire.beatAt, fire.beatLeft = now + BURN_GAP * 0.95, BURN_BEAT
+	elseif fire.beatLeft <= 0 then
+		return
+	end
+	local best, bd = nil, BURN_REACH * BURN_REACH
+	for _, o in ipairs(e.blocks) do
+		local d = (o.x - flame.x) ^ 2 + (o.z - flame.z) ^ 2
+		if d <= bd and not o.destroyed and not o.moonBurn and o.moonFire ~= fire then
+			best, bd = o, d
+		end
+	end
+	if best then
+		fire.beatLeft -= 1
+		fire.lit += 1
+		catchFire(e, best, fire, flame.steps + 1)
+	end
+end
+local function stepMoonFire(e: any, now: number)
+	local flames = e.powers._moonFlames
+	e.powers._moonFlames = nil -- whoever still burns signs in again
+	for _, flame in flames do
+		local b = flame.b
+		if b and (b.destroyed or b.moonBurn ~= flame) then
+			continue
+		elseif b then
+			flame.x, flame.z = b.x, b.z
+		end
+		local beat = now >= flame.at
+		if beat then
+			flame.at += BURN_GAP
+			flame.left -= 1
+			spreadFire(e, flame, now)
+		end
+		if flame.left > 0 then
+			e.powers._moonFlames = e.powers._moonFlames or {}
+			table.insert(e.powers._moonFlames, flame)
+			if beat and not b then
+				showEmber(flame)
+			end
+		elseif b then
+			b.moonBurn = nil
+			if b.part and b.part.Parent then
+				b.part:SetAttribute("MoonBurn", nil)
+			end
+		end
+		if beat and b then
+			e:DamageBlock(b, 1, flame.fire.c.pl, true)
+			if not e.running then
+				return
+			end
+		end
+	end
+end
 function cast.GreatFireWave(c)
-	fx(c, "inferno", 0, -16, { Time = 0.8 })
-	rows(c, 2, 0.09)
+	local bx, bz = along(c, 1)
+	fx(c, "moonwave", c.x0, c.z0, { To = world(c, bx, bz), Time = 0.72, Wide = LANE_HALF * 2 })
+	local fire = lasting(c, "moonfire", BURN_SPREAD)
+	fire.lit, fire.beatAt, fire.beatLeft = 0, 0, 0
+	local dx, dz = bx - c.x0, bz - c.z0
+	local long = math.sqrt(dx * dx + dz * dz)
+	dx, dz = dx / long, dz / long
+	local met = {}
+	for i = 1, 8 do
+		later(c, (i - 1) * 0.09, function()
+			local hit = {}
+			for _, b in ipairs(c.e.blocks) do
+				local x, z = b.x - c.x0, b.z - c.z0
+				local ahead = x * dx + z * dz
+				if not b.destroyed and not met[b] and ahead >= 0 and ahead <= long * i / 8 and abs(x * dz - z * dx) <= LANE_HALF then
+					met[b] = true
+					table.insert(hit, b)
+				end
+			end
+			for _, b in hit do
+				if b.destroyed then -- a bomb beside it was quicker
+					continue
+				end
+				c.e:DamageBlock(b, 1, c.pl, true)
+				if not c.e.running then
+					return
+				elseif b.destroyed then
+					addFlame(c.e, fire, b.x, b.z, 0)
+				else
+					catchFire(c.e, b, fire, 0)
+				end
+			end
+		end)
+	end
 	boss(c, 65 * c.pow)
 end
+-- the nine-tailed fox in its armor charges down the lane: one cut of its twin blades per step
 function cast.TimberSerpent(c)
 	local lx, lz = c.x0, c.z0
-	local n = aw(c).SerpentParts or 8
+	local n, r = aw(c).SerpentParts or 8, aw(c).SerpentRadius or 4.6
 	for i = 1, n do
 		later(c, (i - 1) * 0.7 / (n - 1), function() -- a longer one is no slower
 			local x, z = along(c, i / n)
 			x = math.clamp(x + math.sin(i * 1.6) * 6 * (1 - i / (n + 1)), -c.e.halfWidth + 3, c.e.halfWidth - 3)
-			throw(c, "P_WoodDragon", lx, lz, x, z, { Time = 0.13, Size = 1, Body = true })
+			fx(c, "foxslash", lx, lz, { To = world(c, x, z), Radius = r, Index = i, Last = i == n })
 			lx, lz = x, z
-			circle(c, x, z, aw(c).SerpentRadius or 4.6, 3)
+			circle(c, x, z, r, 3)
 			boss(c, 11 * c.pow)
 		end)
 	end
 end
+local METEOR_GAP = 1.9 -- seconds between the two: Client/AnimeScenesCrimsonMoon shows him asking about the second one
 function cast.TwinMeteorFall(c)
 	for i, k in { 0.5, 1 } do -- the first lands on the street, the second on whoever is still standing
-		later(c, (i - 1) * 0.75, function()
+		later(c, (i - 1) * METEOR_GAP, function()
 			local x, z = along(c, k)
 			local r = aw(c).MeteorRadius or 14
 			local off = i == 2 and aw(c).SplitMeteor or 0
@@ -1445,12 +1598,21 @@ function cast.LightningGiantForm(c)
 	b.part.Size = Vector3.one * b.radius * 2
 	b.x = math.clamp(b.x, -c.e.halfWidth + b.radius + 0.1, c.e.halfWidth - b.radius - 0.1)
 	b.z = math.clamp(b.z, -c.e.halfDepth + b.radius + 0.1, GameConfig.PADDLE_Z - b.radius - 2)
+	-- หมัดไททันเข้าบอสตรงๆ
+	local bx, bz = along(c, 1.0)
+	boss(c, 65 * c.pow)
+	fx(c, "ring", bx, bz, { Radius = 10, Color = Color3.fromHex("F5D64A") })
 end
 
 function cast.Hardening(c)
 	-- เกราะแข็ง 6 วิ บล็อกที่แตก รอยร้าวลามซ้ายขวาในแถวเดียวกัน สูงสุดข้างละ 3 ก้อน ดาเมจ 2 (ดู BlockBroken)
 	lasting(c, "hardening", aw(c).HardenTime or 6)
 	fx(c, "ring", c.ball.x, c.ball.z, { Radius = 6, Color = Color3.fromHex("C9A27E") })
+	-- หินยักษ์ที่ไททันทุ่ม: บดบล็อกหน้าบอสรัศมี 9 ดาเมจ 3 แล้วกระแทกบอส
+	local bx, bz = along(c, 1.0)
+	circle(c, bx, bz, 9, 3)
+	boss(c, 85 * c.pow)
+	fx(c, "boom", bx, bz, { Radius = 11, Color = Color3.fromHex("C9A27E") })
 end
 
 function cast.ColossusMarch(c)
@@ -1682,8 +1844,34 @@ local function densestRowZ(e: any, but: number?): number?
 end
 
 ------------------------------------------------------------------ Orb Seekers: Orange Gi Martial Artist
+local FISTS, FIST_DMG, FIST_BOSS = 5, 4, 12 -- a fist without a block to go for hits the boss for FIST_BOSS * pow
+local FIST_FLY, FIST_GAP = 0.2, 0.06 -- seconds in the air, and between two impacts
+-- the five blocks nearest to the ball, one fist each. They go for them the moment the match runs on
+local function crimsonFists(c: C)
+	local list = live(c)
+	local bx, bz = c.ball.x, c.ball.z
+	table.sort(list, function(a, b)
+		return (a.x - bx) ^ 2 + (a.z - bz) ^ 2 < (b.x - bx) ^ 2 + (b.z - bz) ^ 2
+	end)
+	local points = {}
+	for i = 1, FISTS do
+		local b = list[i]
+		points[i] = b and world(c, b.x, b.z) or BOSS + Vector3.new((i - 3) * 2.2, 7 + i % 2 * 2, HALF.Z)
+		c.e.clock:After(FIST_FLY + (i - 1) * FIST_GAP, function()
+			if not c.e.running then
+				return
+			elseif not b then
+				boss(c, FIST_BOSS * c.pow)
+			elseif not b.destroyed then
+				hit(c, b, FIST_DMG)
+			end
+		end)
+	end
+	fx(c, "crimsonfists", bx, bz, { Points = points, Time = FIST_FLY, Gap = FIST_GAP, Launch = true })
+end
+
 function cast.CrimsonPowerSurge(c)
-	-- เร่งพลังสีแดง: แปลงบอลเป็นสีแดง 5 วิ ความเร็ว x1.6 ดาเมจ x1.5 (ไม่ทะลุ)
+	-- เร่งพลังสีแดง: แปลงบอลเป็นสีแดง 5 วิ ความเร็ว x1.6 ดาเมจ x1.5 (ไม่ทะลุ) + หมัดพลัง 5 นัดใส่บล็อกใกล้บอล
 	local dur = aw(c).SurgeTime or 5
 	transform(c, dur, 1.6, aw(c).SurgeMult or 1.5)
 	if aw(c).GodPierce then -- through the blocks, but he still bounces off the boss: see BreakoutEngine
@@ -1692,22 +1880,27 @@ function cast.CrimsonPowerSurge(c)
 	end
 	launch(c, "boom", { Radius = 6, Color = Color3.fromHex("E0312B") })
 	launch(c, "ring", { Radius = 8, Color = Color3.fromHex("E0312B") })
+	holdStrike(c, FIST_FLY + FISTS * FIST_GAP) -- the ball flies after its fists, or it would break their blocks first
+	release(c, function()
+		crimsonFists(c)
+	end)
 end
 
+local CANNON_HALF, CANNON_BACK = 1.4, 6 -- half the width of the beam that counts, and how far behind the ball it starts. Narrow, so that BlinkRadius still tells
 function cast.BlinkStep(c)
-	-- เคลื่อนย้ายพริบตา: หายจากจุดเดิมไปโผล่หน้าบอส ชนบอส 90*pow + บล็อกรัศมี 5 โดน 3
+	-- ชาร์จแล้ววาร์ปไปจ่อหน้าบอส ยิงลำแสง: บอส 90*pow + กวาดบล็อกในรัศมี BlinkRadius และในแนวลำแสงสั้นๆ
 	HeroPowers.EndStrike(c.ball)
 	local ax, az = HeroPowers.Aim(c.e)
 	local minSafeZ = BOSS.Z - c.e.arenaOrigin.Z + HALF.Z + c.ball.radius + 1.5
 	az = max(az, minSafeZ)
-	fx(c, "warp", c.ball.x, c.ball.z, { To = world(c, ax, az), Color = Color3.fromHex("BFEFFF") })
+	local r = aw(c).BlinkRadius or 5
+	fx(c, "warpcannon", c.ball.x, c.ball.z, { To = world(c, ax, az), Radius = r, Color = Color3.fromHex("BFEFFF") })
 	c.ball.x = math.clamp(ax, -c.e.halfWidth + c.ball.radius + 0.2, c.e.halfWidth - c.ball.radius - 0.2)
 	c.ball.z = math.clamp(az, -c.e.halfDepth + c.ball.radius + 0.2, GameConfig.PADDLE_Z - c.ball.radius - 2)
 	local bx, bz = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
 	aimBallToward(c.ball, bx, bz, 1.0)
-	local r = aw(c).BlinkRadius or 5
-	sweep(c, 3, function(b)
-		return (b.x - ax) ^ 2 + (b.z - az) ^ 2 <= r * r
+	sweep(c, 99, function(b)
+		return (b.x - ax) ^ 2 + (b.z - az) ^ 2 <= r * r or b.z <= az + CANNON_BACK and abs(b.x - ax) <= CANNON_HALF + BODY
 	end)
 	boss(c, 90 * c.pow)
 end
@@ -1727,7 +1920,7 @@ function cast.GatheredWishesOrb(c)
 	local teamMult = min(most, 1 + (most - 1) / 3 * teammates) -- a full team of four gives all of it
 	fx(c, "wishesorb", sx, sz, { To = world(c, bx, bz), Width = wide, Color = Color3.fromHex("8FE0F7") })
 	damageSegment(c, sx, sz, bx, bz, wide / 2, 5)
-	later(c, 0.45, function()
+	later(c, 0.95, function() -- he holds against it for a moment, then it goes off: see the scene
 		ult(c, teamMult)
 	end)
 end
@@ -2603,14 +2796,22 @@ function cast.TripleBlinkDash(c)
 			end
 			local ex = clampArenaX(c.e, ax + dx * long, ball.radius + 1)
 			local ez = clampArenaZ(c.e, az + dz * long, ball.radius + 2, 4)
-			-- กันวาร์ปเข้าไปในตัวบอส
 			local bossX, bossZ = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
-			if abs(ex - bossX) < HALF.X + ball.radius and ez < bossZ + HALF.Z + ball.radius then
-				ez = bossZ + HALF.Z + ball.radius + 1.0
+			local frontZ = bossZ + HALF.Z + ball.radius + 1.0
+			if i == n then
+				-- จังหวะวาร์ปครั้งสุดท้ายพุ่งฟันไขว้เข้าบอสตรงๆ ทำดาเมจตรง!
+				ex = clampArenaX(c.e, bossX + math.clamp(ax - bossX, -8, 8) * 0.35, ball.radius + 1)
+				ez = frontZ
+			elseif abs(ex - bossX) < HALF.X + ball.radius and ez < bossZ + HALF.Z + ball.radius then
+				ez = frontZ
 			end
 			fx(c, "tripleBlink", ax, az, { To = world(c, ex, ez), Launch = true, Color = Color3.fromHex("E8E8EE") })
 			stripBlocks(c, ax, az, ex, ez, ball.radius + 0.8, 3)
 			ball.x, ball.z = ex, ez
+			if i == n then
+				fx(c, "ring", bossX, bossZ + HALF.Z, { Radius = 11, Launch = true, Color = Color3.fromHex("FF2A3C") })
+				boss(c, 85 * c.pow)
+			end
 		end)
 	end
 end
@@ -3132,6 +3333,100 @@ function HeroPowers.Land(e: any, player: Player, skill: any, color: Color3, aimX
 	cast[skill.Id](c)
 end
 
+------------------------------------------------------------------ the blink form
+-- The ball stands still, is somewhere else, and stands still again. One blink covers the same ground, in the same small
+-- steps and past the same walls, blocks, boss and shields as rolling would, only all of it in one tick, and it ends at
+-- the first thing it meets. The engines (BreakoutEngine and the practice street) do the walking.
+local BLINK_FORM = "StretchPunchChain"
+local BLINK_GAP = 0.11 -- seconds between two blinks
+local BLINK_REACH = 15 -- studs, on the way up
+local BLINK_CATCH = 0.16 -- how long a falling ball waits at the shields, where it can be caught all the time
+local BLINK_CALM_Z = 14 -- from here down a falling ball is only as fast as one without the form
+local BLINK_LEAP = 7 -- the next block he goes for is at least this far away, or nobody would see him go
+local BLINK_ROUND = 3 -- blocks between two blows at the boss
+HeroPowers.BLINK_TURN = 0.7 -- how far one blink bends towards the boss
+
+-- nil: the ball is not in the form. 0: it stands. Otherwise how far it may go in this very tick.
+function HeroPowers.BlinkReach(ball: any, now: number, speed: number): number?
+	if ball.transformBehavior ~= BLINK_FORM then
+		return nil
+	end
+	if now < (ball.blinkAt or 0) then
+		return 0
+	end
+	ball.blinkAt = now + BLINK_GAP
+	local down = ball.vz / max(0.01, sqrt(ball.vx * ball.vx + ball.vz * ball.vz))
+	if down <= 0 then
+		return BLINK_REACH
+	end
+	-- on its way to the shields it gains no ground on a rolling ball, and it never passes them unseen
+	local reach = speed * BLINK_GAP / (ball.z > BLINK_CALM_Z and max(1, ball.transformSpeedMult) or 1)
+	local left = GameConfig.PADDLE_Z - GameConfig.PADDLE_DEPTH / 2 - ball.radius * 0.5 - ball.z
+	if left > 0.05 and down * reach >= left then
+		ball.blinkAt = now + BLINK_CATCH
+		return left / down
+	end
+	return reach
+end
+
+-- One blow of the form at a block or the boss. True while the blow was one of the strong ones.
+function HeroPowers.BlinkBlow(ball: any): boolean
+	if ball.transformHitsLeft <= 0 then
+		return false
+	end
+	ball.transformHitsLeft -= 1
+	if ball.transformHitsLeft == 0 then
+		ball.transformDamageMult = 1
+	end
+	return true
+end
+
+-- Whom he goes for next: from the boss or a block to another block, and after a few of them back to the boss. With the
+-- street swept clean there is only the rebound, which bends back to the boss by itself.
+local function blinkNext(e: any, ball: any, now: number, met: string)
+	ball.blinkTo = nil
+	ball.blinkRound = met == "block" and (ball.blinkRound or 0) + 1 or 0
+	if met ~= "boss" then
+		ball.steerAt = now -- not the rebound off a wall or the shields: straight back at it
+	end
+	if (met == "boss" or met == "block") and ball.blinkRound < BLINK_ROUND then
+		local far = math.huge
+		for _, b in e.blocks do
+			local d = (b.x - ball.x) ^ 2 + (b.z - ball.z) ^ 2
+			if not b.destroyed and d >= BLINK_LEAP * BLINK_LEAP and d < far then
+				far, ball.blinkTo, ball.steerAt = d, b, now
+			end
+		end
+	end
+	if met == "block" and not ball.blinkTo then
+		ball.blinkRound = 0
+	end
+end
+-- Where the ball is bending to at the moment, and how sharply (1 = straight there).
+function HeroPowers.BlinkAim(e: any, ball: any): (number, number, number)
+	local b = ball.blinkTo
+	if b and not b.destroyed then
+		return b.x, b.z, 1
+	end
+	return BOSS.X - e.arenaOrigin.X, BOSS.Z - e.arenaOrigin.Z, HeroPowers.BLINK_TURN
+end
+
+-- The blink is over: the screens get one picture for all of it. `met`: "wall", "paddle", "block", "boss" or nothing.
+function HeroPowers.BlinkDone(e: any, ball: any, now: number, fromX: number, fromZ: number, met: string?, strong: boolean?, first: boolean?)
+	if met then
+		ball.blinkAt = now + BLINK_REST
+		blinkNext(e, ball, now, met)
+	end
+	if not met and (ball.x - fromX) ^ 2 + (ball.z - fromZ) ^ 2 < 0.25 then
+		return
+	end
+	local o = e.arenaOrigin
+	emit(e, "Power", mark(e, ball.owner, {
+		Kind = "steamblink", BallId = ball.id, Color = ball.transformColor or Color3.fromHex("FF8896"), Met = met, Strong = strong or nil, First = first, Launch = first,
+		Position = Vector3.new(o.X + fromX, o.Y, o.Z + fromZ), To = Vector3.new(o.X + ball.x, o.Y, o.Z + ball.z), Radius = ball.radius,
+	}))
+end
+
 ------------------------------------------------------------------ the strike
 -- Every skill ends the same way: from wherever the ball is, it flies straight at the boss. Nothing on the
 -- street can stop it or turn it away - what stands in the lane breaks - and it only bounces once it has hit.
@@ -3148,11 +3443,15 @@ function HeroPowers.BeginStrike(e: any, ball: any, player: Player, skill: any, c
 		damage = 40 * (skill.Power or 1) * modsOf(e, player).SkillDmgMult * (ball.strikeMult or 1),
 		after = ball.strikeAfter, -- what the skill does once the flight has hit
 		from = max(e.clock:Now(), ball.strikeHold or 0),
+		blink = skill.Behavior == BLINK_FORM or nil, -- he does not fly there, he is there
 	}
 	local via = ball.strikeVia
 	ball.strikeVia, ball.strikeAfter, ball.strikeMult = nil, nil, nil
 	if via and e.clock:Now() - via.at < 0.1 then -- set by this very cast, see flyVia
 		ball.strike.via = via
+	end
+	if ball.strike.blink then
+		return -- no flight, no comet
 	end
 	if ball.transformUntil and ball.transformUntil > 0 then
 		ball.transformUntil += 1 -- the flight does not eat into a lasting form
@@ -3177,12 +3476,13 @@ function HeroPowers.StepStrike(e: any, ball: any, now: number, dt: number): bool
 	if now < s.from then
 		return true -- hangs in place until the cutscene lets go
 	end
-	if not s.launched then
+	local fromX, fromZ = ball.x, ball.z
+	if not s.launched and not s.blink then
 		s.launched = true
 		emit(e, "SkillLaunch", mark(e, s.player, { BallId = ball.id, Color = s.color, Position = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y, e.arenaOrigin.Z + ball.z), To = s.via and Vector3.new(e.arenaOrigin.X + s.via.x, BOSS.Y, e.arenaOrigin.Z + s.via.z) or BOSS }))
 	end
 	local bx, bz = BOSS.X - e.arenaOrigin.X, BOSS.Z - e.arenaOrigin.Z
-	local dist = STRIKE_SPEED * dt
+	local dist = s.blink and 140 or STRIKE_SPEED * dt -- longer than the street: a blink arrives in the tick it starts
 	local n = max(1, math.ceil(dist / 1.3))
 	for _ = 1, n do
 		local via = s.via
@@ -3221,7 +3521,11 @@ function HeroPowers.StepStrike(e: any, ball: any, now: number, dt: number): bool
 			ball.vx, ball.vz = out * rng:NextNumber(0.25, 0.6) * ball.speed, 0.85 * ball.speed
 			ball.steerAt, ball.lastBossHitAt = now + 0.4, now
 			local at = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y + 5, e.arenaOrigin.Z + bz + HALF.Z)
-			emit(e, "SkillStrike", mark(e, s.player, { BallId = ball.id, Color = s.color, Position = at }))
+			if s.blink then
+				HeroPowers.BlinkDone(e, ball, now, fromX, fromZ, "boss", true, true)
+			else
+				emit(e, "SkillStrike", mark(e, s.player, { BallId = ball.id, Color = s.color, Position = at }))
+			end
 			e.callbacks.onBossDamaged(floor(s.damage * max(1, ball.transformDamageMult or 1) * fusionMult(e) + 0.5), s.player, at)
 			if s.after and e.running then
 				s.after()
@@ -3422,6 +3726,48 @@ function HeroPowers.CheckSylphSave(e: any, ball: any): boolean
 	return false
 end
 
+-- MaskedNinja E (Kamui Warp Net): catches a falling main ball behind the paddle (Z >= 37) and warps it straight to in front of the Boss!
+function HeroPowers.CheckVoidSave(e: any, ball: any): boolean
+	local saves = e.powers._voidSaves
+	if not saves then
+		return false
+	end
+	local now = e.clock:Now()
+	for i = #saves, 1, -1 do
+		local s = saves[i]
+		if now >= s.untilT then
+			table.remove(saves, i)
+		elseif now - (s.saved[ball.id] or -1) >= SAVE_GAP then
+			s.left -= 1
+			s.saved[ball.id] = now
+			local bx = BOSS.X - e.arenaOrigin.X
+			local minSafeZ = BOSS.Z - e.arenaOrigin.Z + HALF.Z + 3.5
+			local tx = math.clamp(bx + (rng:NextNumber() - 0.5) * 8, -e.halfWidth + ball.radius + 2, e.halfWidth - ball.radius - 2)
+			local tz = minSafeZ + ball.radius
+			local fromX, fromZ = ball.x, ball.z
+			ball.x, ball.z = tx, tz
+			ball.vx = math.clamp((bx - tx) * 1.4, -18, 18)
+			ball.vz = -math.max(math.abs(ball.vz), 38)
+			ball.swapBoostUntil, ball.swapBoost = now + 2.0, 1.15
+			if ball.part and ball.part.Parent then
+				ball.part.Position = Vector3.new(e.arenaOrigin.X + tx, ball.part.Position.Y, e.arenaOrigin.Z + tz)
+			end
+			fx(s.c, "voidnet", fromX, fromZ, {
+				Save = true,
+				To = Vector3.new(e.arenaOrigin.X + tx, e.arenaOrigin.Y, e.arenaOrigin.Z + tz),
+				Color = s.c.color,
+			})
+			if s.left <= 0 then
+				table.remove(saves, i)
+			elseif s.untilT - now > 1 then
+				fx(s.c, "voidnet", 0, 37.5, { Radius = e.halfWidth, Duration = s.untilT - now, Color = s.c.color })
+			end
+			return true
+		end
+	end
+	return false
+end
+
 -- An awakened sovereign's soldier has reached the boss: his shadow goes up. Those of E fight on afterwards.
 local function shadowBurst(w: any)
 	local r = aw(w.c).ShadowBurst
@@ -3457,6 +3803,12 @@ function HeroPowers.Step(e: any, now: number, dt: number)
 				end
 				e.powers._awBurning = e.powers._awBurning or b.awBurn ~= nil
 			end
+		end
+	end
+	if e.powers._moonFlames then -- blocks the Crimson Moon Legend's fire wave has lit
+		stepMoonFire(e, now)
+		if not e.running then
+			return
 		end
 	end
 	-- ล้างสีแรงกดดันราชาเมื่อหมดเวลา

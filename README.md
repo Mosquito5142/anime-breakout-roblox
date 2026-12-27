@@ -11,7 +11,7 @@ A stylized cel-shaded Brick Breaker / Arkanoid Co-op Boss Raid game built for **
 - **3 Unique Anime Heroes (Ball-Transform Skills `Q / E / R`)**
   - **Triple Blade Pirate (`TriplePirate`)**: Bandana Triple Slash (`Q`), Blade Cyclone (`E`), Phantom Nine-Blade 9-Sword 2.5s 3D Cutscene (`R`)
   - **Blindfold Sorcerer (`BlindfoldMage`)**: Lapse Blue Gravity Pull (`Q`), Reversal Red Repulsion Blast (`E`), Violet Erasure 2.5s 3D Cutscene (`R`)
-  - **Rubber Laugh Captain Awakened (`RubberCaptain`)**: Stretch Punch Chain Ricochet (`Q`), Inflated Giant Form Balloon (`E`), Skyfall Giant Fist 2.5s 3D Cutscene (`R`)
+  - **Rubber Laugh Captain Awakened (`RubberCaptain`)**: Stretch Punch Chain steam-pump blink-warp punches (`Q`), Inflated Giant Form Balloon (`E`), Skyfall Giant Fist 2.5s 3D Cutscene (`R`)
 - **Active 3D Boss Combat (`ShadowShogun`)**: Fires 3D slash waves, falling shadow meteors, and Phase 2 shadow lasers with Perfect Dodge (`Space`) & Stun mechanics.
 - **Zero-Neon Anime Cel-Shaded Visuals**: Wano Golden-Hour lighting, `Highlight` ink outlines, `ParticleEmitter` anime bursts, and sculpted Blender 5.3.1 `.glb` models (`ShadowShogunBoss`, `CrimsonToriiGate`, `TripleBladeKatana`, `SunforgedBlade`, `SkyfallFist`).
 

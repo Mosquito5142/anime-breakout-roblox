@@ -785,61 +785,110 @@ matchContainer.Parent = screenGui
 local bossPanel = Instance.new("Frame")
 bossPanel.Name = "BossPanel"
 bossPanel.AnchorPoint = Vector2.new(0.5, 0)
-bossPanel.Position = UDim2.new(0.5, 0, 0, 6)
-bossPanel.Size = UDim2.new(0, 460, 0, 62)
-bossPanel.BackgroundColor3 = COLORS.BgDark
-bossPanel.BackgroundTransparency = 0.12
+bossPanel.Position = UDim2.new(0.5, 0, 0, 8)
+bossPanel.Size = UDim2.new(0, 448, 0, 54)
+bossPanel.BackgroundTransparency = 1
 bossPanel.Parent = matchContainer
-addCorner(bossPanel, 12)
-addStroke(bossPanel, COLORS.Crimson, 2, 0.2)
+
+local bossMark = Instance.new("Frame")
+bossMark.Name = "BossMark"
+bossMark.Position = UDim2.new(0, 6, 0, 5)
+bossMark.Size = UDim2.fromOffset(12, 12)
+bossMark.Rotation = 45
+bossMark.BackgroundColor3 = COLORS.Crimson
+bossMark.Parent = bossPanel
+addCorner(bossMark, 2)
+addStroke(bossMark, COLORS.BgDark, 2.5, 0)
 
 local bossNameLbl = Instance.new("TextLabel")
 bossNameLbl.BackgroundTransparency = 1
-bossNameLbl.Position = UDim2.new(0, 14, 0, 6)
+bossNameLbl.Position = UDim2.new(0, 26, 0, 0)
 bossNameLbl.Size = UDim2.new(0, 260, 0, 22)
 bossNameLbl.Font = Enum.Font.GothamBlack
 bossNameLbl.Text = "YOMIGURA"
 bossNameLbl.TextColor3 = COLORS.TextMain
-bossNameLbl.TextSize = 17
+bossNameLbl.TextSize = 18
+bossNameLbl.TextStrokeColor3 = Color3.fromRGB(16, 10, 24)
+bossNameLbl.TextStrokeTransparency = 0
 bossNameLbl.TextXAlignment = Enum.TextXAlignment.Left
 bossNameLbl.Parent = bossPanel
 
 local phaseBadge = Instance.new("TextLabel")
 phaseBadge.Name = "PhaseBadge"
 phaseBadge.AnchorPoint = Vector2.new(1, 0)
-phaseBadge.Position = UDim2.new(1, -14, 0, 6)
-phaseBadge.Size = UDim2.new(0, 118, 0, 22)
+phaseBadge.Position = UDim2.new(1, -2, 0, 0)
+phaseBadge.Size = UDim2.new(0, 122, 0, 22)
 phaseBadge.BackgroundColor3 = Color3.fromRGB(45, 65, 110)
 phaseBadge.Font = Enum.Font.GothamBlack
 phaseBadge.Text = "ช่วงที่ 1"
 phaseBadge.TextColor3 = COLORS.TextMain
 phaseBadge.TextSize = 12
 phaseBadge.Parent = bossPanel
-addCorner(phaseBadge, 6)
+addCorner(phaseBadge, 11)
+addStroke(phaseBadge, Color3.fromRGB(16, 10, 24), 2.5, 0)
 
 local bossBarBg = Instance.new("Frame")
-bossBarBg.Position = UDim2.new(0, 14, 0, 34)
-bossBarBg.Size = UDim2.new(1, -28, 0, 18)
-bossBarBg.BackgroundColor3 = Color3.fromRGB(32, 18, 26)
+bossBarBg.Name = "BossBarTrack"
+bossBarBg.Position = UDim2.new(0, 0, 0, 27)
+bossBarBg.Size = UDim2.new(1, 0, 0, 22)
+bossBarBg.BackgroundColor3 = Color3.fromRGB(22, 14, 34)
+bossBarBg.ClipsDescendants = true
 bossBarBg.Parent = bossPanel
-addCorner(bossBarBg, 6)
+addCorner(bossBarBg, 11)
+addStroke(bossBarBg, Color3.fromRGB(16, 10, 24), 3, 0)
+
+local bossBarTrail = Instance.new("Frame")
+bossBarTrail.Name = "Trail"
+bossBarTrail.Size = UDim2.fromScale(1, 1)
+bossBarTrail.BackgroundColor3 = Color3.fromRGB(255, 214, 96)
+bossBarTrail.BorderSizePixel = 0
+bossBarTrail.ZIndex = 1
+bossBarTrail.Parent = bossBarBg
+addCorner(bossBarTrail, 10)
 
 local bossBarFill = Instance.new("Frame")
 bossBarFill.Name = "Fill"
 bossBarFill.Size = UDim2.fromScale(1, 1)
-bossBarFill.BackgroundColor3 = COLORS.Crimson
+bossBarFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+bossBarFill.BorderSizePixel = 0
+bossBarFill.ZIndex = 2
 bossBarFill.Parent = bossBarBg
-addCorner(bossBarFill, 6)
+addCorner(bossBarFill, 10)
+do
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex("FF6476")),
+		ColorSequenceKeypoint.new(0.52, Color3.fromHex("FF475C")),
+		ColorSequenceKeypoint.new(0.54, Color3.fromHex("C91F3E")),
+		ColorSequenceKeypoint.new(1, Color3.fromHex("A31632")),
+	})
+	grad.Parent = bossBarFill
+end
+
+for _, frac in ipairs({ 0.25, 0.5, 0.75 }) do
+	local tick = Instance.new("Frame")
+	tick.Name = "Tick"
+	tick.AnchorPoint = Vector2.new(0.5, 0)
+	tick.Position = UDim2.fromScale(frac, 0)
+	tick.Size = UDim2.new(0, 2, 1, 0)
+	tick.BackgroundColor3 = Color3.fromRGB(16, 10, 24)
+	tick.BackgroundTransparency = 0.45
+	tick.BorderSizePixel = 0
+	tick.ZIndex = 3
+	tick.Parent = bossBarBg
+end
 
 local bossHpText = Instance.new("TextLabel")
 bossHpText.BackgroundTransparency = 1
 bossHpText.Size = UDim2.fromScale(1, 1)
 bossHpText.Font = Enum.Font.GothamBlack
-bossHpText.Text = "เลือด 2500 / 2500"
+bossHpText.Text = "2500 / 2500"
 bossHpText.TextColor3 = COLORS.TextMain
-bossHpText.TextSize = 12
-bossHpText.TextStrokeTransparency = 0.4
-bossHpText.ZIndex = 3
+bossHpText.TextSize = 13
+bossHpText.TextStrokeColor3 = Color3.fromRGB(16, 10, 24)
+bossHpText.TextStrokeTransparency = 0.1
+bossHpText.ZIndex = 4
 bossHpText.Parent = bossBarBg
 
 -- sizes and places on a phone: MobileHud. The combo badge pops with a scale of its own, so it gets a holder to be fitted by.
@@ -2193,12 +2242,16 @@ GameStateUpdate.OnClientEvent:Connect(function(payload: any)
 			Size = UDim2.fromScale(endless.Shield or endless.Share, 1),
 		}):Play()
 		bossHpText.Text = endless.Shield and `โล่รูน ตีให้แตกก่อน  •  {Stages.Points(endless.Dealt)} คะแนน` or `{Stages.Points(endless.Dealt)} คะแนน`
+		bossBarTrail.Size = bossBarFill.Size
 	elseif type(bossHP) == "number" and bossMaxHP > 0 then
 		local ratio = math.clamp(bossHP / bossMaxHP, 0, 1)
-		TweenService:Create(bossBarFill, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		TweenService:Create(bossBarFill, TweenInfo.new(0.10, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Size = UDim2.fromScale(ratio, 1),
 		}):Play()
-		bossHpText.Text = string.format("เลือด %d / %d", math.max(0, math.floor(bossHP + 0.5)), math.floor(bossMaxHP))
+		TweenService:Create(bossBarTrail, TweenInfo.new(0.38, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = UDim2.fromScale(ratio, 1),
+		}):Play()
+		bossHpText.Text = string.format("%d / %d", math.max(0, math.floor(bossHP + 0.5)), math.floor(bossMaxHP))
 	end
 
 	local phase = payload.phase or payload.Phase

@@ -1,0 +1,52 @@
+# FoxRascal (Legendary) Q / E / R Cutscene & Sculpted Giant Spirit Fox Rework (Zero-Neon)
+
+Boss requested a full anime-grade cutscene & visual upgrade for **`FoxRascal`** (`Fox Spirit Rascal`, Legendary) across Q, E, R, AND upgrading the giant spirit fox model used in both R and the **`FoxSpiritArrow`** fusion!
+Use ONLY original in-game hero/skill names (`FoxRascal`, never any copyrighted franchise/character/technique names in code, UI, or docs!).
+Keep the existing internal Behavior keys (`MirrorCloneRush`, `SpiralBladeBurst`, `FoxSpiritOrb`) and ALL Awakening A1–A6 gameplay mechanics (`CloneTime`, `Clones`, `SpiralWiden`, `FoxBlast`, `CloneRush`) intact!
+
+## Reference Images for R (Giant Nine-Tailed Spirit Fox Charging Dark-Violet Orb)
+Inspect BOTH user reference images:
+1. `C:\Users\PC\.gemini\antigravity\brain\60e1ba43-dc6a-415a-b431-629ea66c3d6f\.user_uploaded\media_1798343388405_a281e319.jpg` (golden-orange fiery spirit fox shroud with 9 flame tails, jaws wide open charging a dense dark indigo-black spirit orb in front of its mouth!)
+2. `C:\Users\PC\.gemini\antigravity\brain\60e1ba43-dc6a-415a-b431-629ea66c3d6f\.user_uploaded\media_1798343398998_afeeaad2.jpg` (fierce crouching nine-tailed crimson-orange spirit fox with long swept ears, snarling jaws, huge arching tails, charging a crackling dark-violet/crimson spirit orb right above its jaws!)
+
+## 1. Q Rework — `MirrorCloneRush` (Clone Sculpting Spiral Orb Into Right Hand -> Dash Slam!)
+- **Cutscene (~1.8–2.1s, Zero-Neon):**
+  1. **Clone Poof & Sculpt (`0.0s–0.95s`):** A white cel-shaded smoke puff ("poof!") spawns **1 clone** right beside `FoxRascal`. Both hands of the clone cup around `FoxRascal`'s **right hand**, spinning and condensing a bright **cel-shaded cyan-white spiraling wind orb** (layered swirling rings + wind streaks) right in his right palm!
+  2. **Clone Vanish (`0.95s–1.15s`):** The moment the spiral orb stabilizes with a crisp flash ring, the clone **vanishes in a crisp white smoke puff**!
+  3. **Real Body Dash-Slam (`1.15s–1.95s`):** `FoxRascal` (real body alone) lunges forward at blistering speed, **thrusting the completed spinning orb straight into the boss** with a spiral wind shockwave impact (`CameraRig.Hit`), then gameplay continues cleanly (keeping Awakening `CloneTime` / `Clones` / `CloneRush` working!).
+
+## 2. E Rework — `SpiralBladeBurst` (2 Clones + Real Body = 3 Sculpt 4-Blade Shuriken -> Throw First -> Then Ball Follows & Slams!)
+- **Cutscene (~2.2–2.5s, Zero-Neon):**
+  1. **2 Clones Poof & 3-Way Sculpt (`0.0s–1.05s`):** Two smoke puffs spawn **2 clones** flanking `FoxRascal` (total **3 bodies** gathered together!). One clone channels wind energy while the other shapes **4 sharp white-cyan curved wind blades** around the spinning core on `FoxRascal`'s raised hand — forming a blazing, fast-spinning **4-Blade Spiral Wind Disc**!
+  2. **Clones Vanish & Throw First (`1.05s–1.65s`):** Both clones poof away in white smoke → `FoxRascal` rears back and **hurls the spinning 4-blade wind disc** straight down the street into the boss FIRST! It slices through the air and detonates in a huge **expanding spiral wind dome** on the boss!
+  3. **Real Ball Follow-Up Slam (`1.65s–2.3s`):** Right after the thrown wind disc explodes on the boss, `FoxRascal` (the ball) **rockets forward into the boss to slam/follow-up** through the swirling wind dome!
+- Keep Awakening A3 `SpiralWiden` expanding the outer burst radius cleanly.
+
+## 3. R Rework — `FoxSpiritOrb` (Sculpted Giant Nine-Tailed Spirit Fox Charging Dark-Violet Spirit Orb -> Beam/Orb Blast!)
+- **Build a Dedicated Sculpted 3D Cel-Shaded Giant Spirit Fox Rig (`src/Client/SpiritFoxRig.luau` — Zero-Neon!):**
+  - NOT a stretched sphere or crude box! Sculpt a fierce, readable **Giant Nine-Tailed Spirit Fox** out of articulated cel-shaded `SmoothPlastic` parts:
+    - Fierce fox snout with articulated **opening upper & lower jaws + white fangs**, glowing slit eyes, long swept fox ears, powerful hunched torso/shoulders/forelegs, and **9 dynamic arching flame-orange/gold tails** (`#FF8A1F` / `#FFD24A` with fiery red-orange tips `#E03A1A`) that sway and flare dramatically!
+    - Also add an optional translucent fiery aura shell/wisps around it (Zero-Neon!).
+- **5-Shot Dramatic R Cutscene (`src/Client/AnimeScenesFoxRascal.luau`, ~5.5–6.0s):**
+  1. **Spirit Awakening (`0.0s–1.2s`):** Golden-orange flame aura erupts around `FoxRascal`; the colossal **Sculpted Nine-Tailed Spirit Fox** rises towering behind/around him, all **9 tails fanning wide** across the night street!
+  2. **Jaw Open & Slow-Mo Orb Condensation (MATCH REFERENCE IMAGES, `1.2s–2.8s`):**
+     - Dramatic side-3/4 & hero-angle **slow-motion** shot: the giant fox leans low, opens its fanged jaws wide, and **pulls swirling black-violet & fiery-crimson energy beads inward** from all 9 tails into a dense, crackling **dark indigo-purple Spirit Beast Orb (`#1A0D33` core with `#9B3DFF` & `#FF4A2A` energy cracks/rings)** hovering right in front of its open jaws!
+  3. **Compression & Dead Stillness (`2.8s–3.4s`):** The orb compresses tight with concentric distortion rings → brief beat of stillness + fierce fox eye-glint!
+  4. **Manga Impact Frame & Launch (`3.4s–4.2s`):** Crisp high-contrast Manga Impact Frame → the fox **blasts the colossal dark-violet Spirit Orb / beam** straight down the street with a thunderous shockwave (`CameraRig.Hit`)!
+  5. **Street Sweep & Boss Explosion (`4.2s–5.7s`):** Tracking shot as the orb/beam obliterates blocks down the lane and **detonates on the boss** in a massive multi-ring violet-and-flame shockwave (matching Awakening A4 `FoxBlast = 17` radius, cap max shake <= 1.35, no blinding whiteout!).
+
+## 4. Upgrade Fox Model in `FoxSpiritArrow` Fusion (`src/Client/FusionShow.luau`)
+- Replace the old `P_Fox` prop inside `scenes.FoxSpiritArrow` in `src/Client/FusionShow.luau` with our new **Sculpted `SpiritFoxRig`** (sized and posed cleanly beside `P_CrimsonArmor` so both look cohesive, fierce, and never clip the camera; keep `painted()` Zero-Neon and shake <= 1.35!).
+
+## 5. Verification & Rules
+- Put new scenes in **`src/Client/AnimeScenesFoxRascal.luau`** and shared fox builder in **`src/Client/SpiritFoxRig.luau`**; wire in `src/Client/SkillShow.luau` (do NOT bloat `AnimeScenes.luau` or `PowerFX.client.luau`!).
+- Update Q/E/R descriptions in `src/Shared/Roster.luau` if needed to match the new visuals.
+- Keep `GameConfig.TEST_MODE = false` when saving! (Use temporary in-memory unlock/energy hooks for Studio playtesting.)
+- Zero-Neon (`Enum.Material.Neon` = 0 in all new/touched files), strict Luau, `Studio == src` byte-for-byte across all scripts, 0 console errors.
+- Test `FoxRascal` Q, E, R at A0 and A6 + `FoxSpiritArrow` fusion + `HauntedSwordsman` copying Q/E + practice street.
+- Capture clear visual proof sheets in `tools/claude_runs/fox_rework/`:
+  - `1_Q_clone_orb.jpg`
+  - `2_E_three_clone_shuriken.jpg`
+  - `3_R_spirit_fox_orb.jpg`
+  - `4_fusion_fox_arrow.jpg`
+- Stop Play mode, call `save_place` (NEVER publish, NEVER git commit/push), and append 1 line to `tools/claude_runs/progress.md`.

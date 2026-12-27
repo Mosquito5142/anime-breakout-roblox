@@ -1,0 +1,2 @@
+# or_cut.sh keys tag : contact strips of the last recordings, all ffmpeg at the same time
+for k in $(echo $1 | grep -o .); do case $k in Q) python or_strip.py Q $2 .8 3.2 20 5 v_q >/dev/null&;; E) python or_strip.py E $2 .8 3.6 25 5 v_e >/dev/null&;; R) python or_strip.py R $2 .8 3.4 20 5 v_r1 >/dev/null& python or_strip.py R $2 3.4 5.2 20 5 v_r2 >/dev/null& python or_strip.py R $2 5.0 7.4 15 5 v_r3 >/dev/null&;; esac; done; wait

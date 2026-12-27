@@ -299,7 +299,7 @@ local function match(part)
 		end
 		be(part, 0) local sk = cast("R", 7) ck("A0 R boss " .. sum(bossLog) .. " (" .. sk.BossDamage .. " + slaps)", bossLog[1] ~= nil)
 	elseif part == "RubberCaptain" then
-		for l, w in { [0] = { 9, 4.5, 2.4, 11, 5, 20 }, [2] = { 11, 5, 2.4, 11, 5.5, 20 }, [4] = { 11, 5, 2.55, 14.3, 5.5, 20 }, [6] = { 11, 5, 2.55, 14.3, 5.5, 23 } } do
+		for l, w in { [0] = { 9, 4, 2.4, 11, 5, 20 }, [2] = { 11, 4.5, 2.4, 11, 5.5, 20 }, [4] = { 11, 4.5, 2.55, 14.3, 5.5, 20 }, [6] = { 11, 4.5, 2.55, 14.3, 5.5, 23 } } do
 			be(part, l) cast("Q", 0.4) ck(string.format("A%d Q hits %d, %.1f s", l, ball.transformHitsLeft, ball.transformUntil - now()), ball.transformHitsLeft == w[1] and near(ball.transformUntil - now(), w[2] - 0.3, 0.25))
 			cast("E", 0.4) ck(string.format("A%d E size x%.2f, wave %.1f, %.1f s", l, ball.radius / ball.baseRadius, ball.transformRadius, ball.transformUntil - now()), near(ball.radius / ball.baseRadius, w[3], 0.01) and near(ball.transformRadius, w[4], 0.01) and near(ball.transformUntil - now(), w[5] - 0.3, 0.25))
 			ball.x, ball.z = 0, 9 e:TriggerBalloonShockwave(ball) local pushed = 0 for _, bk in e.blocks do if bk.shovedAt then pushed += 1 end end ck("A" .. l .. " E pushed " .. pushed, (pushed > 0) == (l >= 4))
@@ -461,14 +461,14 @@ local function match(part)
 		be(part, 6) extra = clear cast("Q", 0.6) extra = nil ck("A6 Q on an empty street", #(kinds("awthunder")[1].Points) == 0)
 	elseif part == "OrangeFighter" then
 		for l, w in { [0] = { 5, 5, 1.5, 16, 1.3 }, [2] = { 5.5, 7, 1.5, 16, 1.3 }, [4] = { 5.5, 7, 1.65, 19, 1.3 }, [6] = { 5.5, 7, 1.65, 19, 1.4 } } do
-			be(part, l) local sk = cast("Q", 0.4) ck(string.format("A%d Q %.2f s x%.2f, pierces %s", l, ball.transformUntil - now(), ball.transformDamageMult, tostring(ball.piercing)), near(ball.transformUntil - now(), w[1] - 0.3, 0.25) and near(ball.transformDamageMult, w[3], 0.01) and (ball.piercing == true) == (l == 6) and #kinds("awgod") == (l == 6 and 1 or 0))
-			extra = function() for z = -20, 0, 5 do for x = -20, 20, 8 do e:CreateBlock("Stall", x, z) end end end cast("E", 0.8) extra = nil local ax, az = HP.Aim(e) local want = 0 for _, x in e.blocks do want += ((x.homeX or x.x) - ax) ^ 2 + ((x.homeZ or x.z) - az) ^ 2 <= w[2] ^ 2 and 1 or 0 end ck(string.format("A%d E hits %d, in reach of %d: %d", l, #log, w[2], want), #log == want and want > 0)
-			sk = cast("R", 0.8) local full = sk.BossDamage * m(part, l) * sm ck(string.format("A%d R width %d, boss %d of %.1f", l, kinds("wishesorb")[1].Width, sum(bossLog), full), kinds("wishesorb")[1].Width == w[4] and near(sum(bossLog), full, 1))
+			be(part, l) local sk = cast("Q", 0.75) local fists = 0 for _, h in log do fists += h.d >= 3 and 1 or 0 end ck(string.format("A%d Q %.2f s x%.2f, pierces %s, fists %d of %d", l, ball.transformUntil - now(), ball.transformDamageMult, tostring(ball.piercing), fists, #log), fists == 5 and #log == 5 and near(ball.transformUntil - now(), w[1] - 0.65, 0.25) and near(ball.transformDamageMult, w[3], 0.01) and (ball.piercing == true) == (l == 6) and #kinds("awgod") == (l == 6 and 1 or 0))
+			extra = function() for z = -20, 0, 5 do for x = -20, 20, 8 do e:CreateBlock("Stall", x, z) end end end cast("E", 0.8) extra = nil local ax, az = HP.Aim(e) local want = 0 for _, x in e.blocks do want += (((x.homeX or x.x) - ax) ^ 2 + ((x.homeZ or x.z) - az) ^ 2 <= w[2] ^ 2 or (x.homeZ or x.z) <= az + 6 and math.abs((x.homeX or x.x) - ax) <= 3) and 1 or 0 end ck(string.format("A%d E hits %d, in reach of %d: %d", l, #log, w[2], want), #log == want and want > 0)
+			sk = cast("R", 1.2) local full = sk.BossDamage * m(part, l) * sm ck(string.format("A%d R width %d, boss %d of %.1f", l, kinds("wishesorb")[1].Width, sum(bossLog), full), kinds("wishesorb")[1].Width == w[4] and near(sum(bossLog), full, 1))
 			local team = { [p] = st } for i = 1, 3 do local mate = table.clone(st) mate.x = i * 7 team[{ UserId = -i, Name = "Mate" .. i }] = mate end
-			task.defer(function() e.playerStates = team end) cast("R", 0.8) e.playerStates = { [p] = st } ck(string.format("A%d R with three mates x%.2f", l, sum(bossLog) / full), near(sum(bossLog), full * w[5], 1))
+			task.defer(function() e.playerStates = team end) cast("R", 1.2) e.playerStates = { [p] = st } ck(string.format("A%d R with three mates x%.2f", l, sum(bossLog) / full), near(sum(bossLog), full * w[5], 1))
 		end
 		for _, l in { 5, 6 } do -- a real flight: through the street, and off the boss
-			be(part, l) cast("Q", 0.3) table.clear(log) table.clear(bossLog) ball.x, ball.z, ball.vx, ball.vz = 0, 10, 0, -40 ball.steerAt = 0 local up, t = 10, os.clock() local first repeat task.wait() if ball.vz > 0 and not first then first = ball.z end up = math.min(up, ball.z) until os.clock() - t > 1.1
+			be(part, l) cast("Q", 0.75) table.clear(log) table.clear(bossLog) ball.x, ball.z, ball.vx, ball.vz = 0, 10, 0, -40 ball.steerAt = 0 local up, t = 10, os.clock() local first repeat task.wait() if ball.vz > 0 and not first then first = ball.z end up = math.min(up, ball.z) until os.clock() - t > 1.1
 			ck(string.format("A%d first turned back at z %.1f, blocks met %d, boss blows %d", l, first or -99, #log, #bossLog), l == 5 and first and first > -2 or l == 6 and #log >= 4 and #bossLog >= 1 and #bossLog <= 3)
 		end
 		idle(5.5) ck("A6 the form is over: pierces " .. tostring(ball.piercing), not ball.piercing and ball.transformBehavior == nil)

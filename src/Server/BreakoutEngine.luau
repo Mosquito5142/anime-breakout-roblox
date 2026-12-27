@@ -121,6 +121,9 @@ type BallObj = {
 	transformTickAt: number,
 	transformVfxAt: number,
 	steerAt: number,
+	blinkAt: number?, -- the steam form: when it blinks on, see HeroPowers.BlinkReach
+	blinkTo: any?, -- the block it goes for next, nil: the boss
+	blinkRound: number?,
 	heldUntil: number?, -- waiting inside a gate (LV3)
 	gateAt: number?, -- when it last went through one
 	fireBuffUntil: number?,
@@ -1505,27 +1508,42 @@ function BreakoutEngine:Step(dt: number)
 			ball.part.Color = ball.boostColor or ball.customColor or ball.style.Color
 		end
 
+		-- The steam form goes from place to place instead of rolling. Standing at the shields it can be caught all the time
+		local blink = HeroPowers.BlinkReach(ball, now, targetSpeed)
+		if blink == 0 and not (ball.vz > 0 and self:FindReceiver(ball)) then
+			continue
+		end
+		local fromX, fromZ = ball.x, ball.z
+		local met: string?, strong = nil, false
+
 		-- Transformed balls keep coming back at the boss for as long as the form lasts
 		local homing = ball.transformBehavior == "BandanaDashSlash" and 11
-			or ball.transformBehavior == "StretchPunchChain" and 6
+			or blink and 1
 			or ball.transformBehavior == "SwordTornado" and 4
 			or ball.transformBehavior == "PhantomNineBlades" and 4
 			or ball.transformBehavior and 2.5
-		if homing and now >= ball.steerAt then
-			local tx, tz = bossLocalX, bossLocalZ
+		if homing and now >= ball.steerAt and blink ~= 0 then
+			local tx, tz, turn = bossLocalX, bossLocalZ, nil
+			if blink then
+				tx, tz, turn = HeroPowers.BlinkAim(self, ball)
+			end
 			local dx, dz = tx - ball.x, tz - ball.z
 			local d = math.sqrt(dx * dx + dz * dz)
 			if d > 0.1 then
-				local k = math.min(1, homing * simDt)
+				local k = turn or math.min(1, homing * simDt)
 				ball.vx += (dx / d * targetSpeed - ball.vx) * k
 				ball.vz += (dz / d * targetSpeed - ball.vz) * k
 			end
 		end
+		if blink then -- how far it goes is up to the blink, not to how sharply it has just turned
+			local mag = math.max(0.01, math.sqrt(ball.vx * ball.vx + ball.vz * ball.vz))
+			ball.vx, ball.vz = ball.vx / mag * targetSpeed, ball.vz / mag * targetSpeed
+		end
 
 		local maxStepDist = math.max(0.6, ball.radius * 0.45)
-		local totalDist = targetSpeed * simDt
-		local substeps = math.clamp(math.ceil(totalDist / maxStepDist), 1, 4)
-		local subDt = simDt / substeps
+		local totalDist = blink or targetSpeed * simDt
+		local substeps = math.clamp(math.ceil(totalDist / maxStepDist), 1, blink and 32 or 4)
+		local subDt = (blink and blink / targetSpeed or simDt) / substeps
 
 		local removed = false
 		for _ = 1, substeps do
@@ -1556,8 +1574,8 @@ function BreakoutEngine:Step(dt: number)
 			end
 
 			if bouncedWall then
-				if not self.running then
-					return
+				if blink then
+					met = "wall"
 				end
 				if ball.transformBehavior == "InflatedGiantForm" then
 					if not ball.awLaugh then
@@ -1565,18 +1583,6 @@ function BreakoutEngine:Step(dt: number)
 					end
 					if not self.running then
 						return
-					end
-				elseif ball.transformBehavior == "StretchPunchChain" and ball.transformHitsLeft > 0 then
-					ball.transformHitsLeft -= 1
-					self:SnapBallTowardBoss(ball, 1.25)
-					local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-					self:FireMatch(vfxEvent, "StretchPunchChain", {
-							BallId = ball.id,
-						Position = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z),
-						Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
-					})
-					if ball.transformHitsLeft <= 0 then
-						self:ClearBallTransform(ball)
 					end
 				end
 				if HeroPowers.WallBounce then
@@ -1590,8 +1596,11 @@ function BreakoutEngine:Step(dt: number)
 				FusionSpecials.WallBounce(self, ball)
 			end
 
-			-- ภูตลมช่วย (WindProdigy E): บอลหลักที่หลุดหลังแป้น (Z >= 37) ก่อนเส้นแพ้ ถูกพัดกลับขึ้นไปหาบอสหนึ่งครั้ง
+			-- ภูตลมช่วย (WindProdigy E) / ม่านมิติรองกันตก (MaskedNinja E): บอลหลักที่หลุดหลังแป้น (Z >= 37) ก่อนเส้นแพ้
 			if not walled and not ball.isClone and ball.vz > 0 and ball.z >= 37 and ball.z <= GameConfig.LOSE_Z then
+				if HeroPowers.CheckVoidSave and HeroPowers.CheckVoidSave(self, ball) then
+					break
+				end
 				if HeroPowers.CheckSylphSave and HeroPowers.CheckSylphSave(self, ball) then
 					ball.z = math.min(ball.z, 36.5)
 					self:SnapBallTowardBoss(ball, 1.1)
@@ -1680,14 +1689,8 @@ function BreakoutEngine:Step(dt: number)
 							if not self.running then
 								return
 							end
-						elseif ball.transformBehavior == "StretchPunchChain" and ball.transformHitsLeft > 0 then
-							ball.transformHitsLeft -= 1
-							self:SnapBallTowardBoss(ball, 1.25)
-							self:FireMatch(vfxEvent, "StretchPunchChain", {
-							BallId = ball.id,
-								Position = hitWorldPos,
-								Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
-							})
+						elseif blink then
+							met = "paddle"
 						end
 
 						ball.lastHitBy = player
@@ -1800,18 +1803,8 @@ function BreakoutEngine:Step(dt: number)
 								if not self.running then
 									return
 								end
-							elseif ball.transformBehavior == "StretchPunchChain" and ball.transformHitsLeft > 0 then
-								ball.transformHitsLeft -= 1
-								self:SnapBallTowardBoss(ball, 1.25)
-								local vfxEvent = Remotes.VFXEvent :: RemoteEvent
-								self:FireMatch(vfxEvent, "StretchPunchChain", {
-							BallId = ball.id,
-									Position = Vector3.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z),
-									Color = ball.transformColor or Color3.fromRGB(245, 245, 255),
-								})
-								if ball.transformHitsLeft <= 0 then
-									self:ClearBallTransform(ball)
-								end
+							elseif blink then
+								met, strong = "block", HeroPowers.BlinkBlow(ball)
 							end
 							break
 						end
@@ -1830,6 +1823,9 @@ function BreakoutEngine:Step(dt: number)
 				bossHalfD
 			)
 			if hitBoss then
+				if blink then
+					met = "boss"
+				end
 				-- piercing goes through blocks, not through him: inside, it would hit again and again
 				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "PhantomNineBlades" or ball.transformBehavior == "CrimsonPowerSurge" then
 					ball.steerAt = now + 0.4 -- let the rebound breathe before homing again
@@ -1914,7 +1910,9 @@ function BreakoutEngine:Step(dt: number)
 						if not self.running then
 							return
 						end
-					elseif ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "StretchPunchChain" then
+					elseif blink then
+						strong = HeroPowers.BlinkBlow(ball)
+					elseif ball.transformBehavior == "BandanaDashSlash" then
 						ball.transformHitsLeft -= 1
 						self:FireMatch(Remotes.VFXEvent, ball.transformVfx or ball.transformBehavior, { BallId = ball.id, Position = hitPos, Color = ball.transformColor })
 						if ball.transformHitsLeft <= 0 then
@@ -1923,8 +1921,14 @@ function BreakoutEngine:Step(dt: number)
 					end
 				end
 			end
+			if met then
+				break -- a blink ends at the first thing it meets
+			end
 		end
 
+		if blink and not removed and ball.transformBehavior and not ball.heldUntil then -- a gate shows its own picture
+			HeroPowers.BlinkDone(self, ball, now, fromX, fromZ, met, strong)
+		end
 		if not removed then
 			ball.part.CFrame = CFrame.new(self.arenaOrigin.X + ball.x, self.arenaOrigin.Y + ball.radius + 0.25, self.arenaOrigin.Z + ball.z)
 		end
