@@ -135,11 +135,11 @@ local function signs(list: any)
 		if c then
 			s.count = c.Count
 			if c.Count == 0 then
-				s.stage.Text, s.big.Text, s.small.Text = "", "ยืนรวมทีมตรงนี้", "เล่นด้วยกันได้ 1-4 คน"
+				s.stage.Text, s.big.Text, s.small.Text = "", "STAND HERE TO PARTY", "1-4 PLAYERS CO-OP"
 			else
-				local full = c.Count >= c.Size and " เต็ม" or ""
+				local full = c.Count >= c.Size and " FULL" or ""
 				s.stage.Text = `LV{c.Stage} {Stages.List[c.Stage].Name}`
-				s.big.Text = `{c.Count}/{c.Size}{full} • {c.Left} วิ`
+				s.big.Text = `{c.Count}/{c.Size}{full} • {c.Left}s`
 				s.small.Text = table.concat(c.Names, ", ")
 			end
 		end
@@ -283,7 +283,7 @@ local watched = false -- the match on screen is somebody else's
 		watched = p.Spectating == true
 		if watched then -- no title card: the match has long begun, and they walked in on it
 			task.spawn(function()
-				LobbyShow.Cover("ดูการแข่ง", 0)
+				LobbyShow.Cover("SPECTATING", 0)
 				task.wait(0.9)
 				LobbyShow.Reveal(0.45)
 			end)
@@ -291,7 +291,7 @@ local watched = false -- the match on screen is somebody else's
 		end
 		task.spawn(function()
 			if not LobbyShow.IsCovered() then
-				LobbyShow.Cover("เริ่มสู้!", 0)
+				LobbyShow.Cover("FIGHT!", 0)
 			end
 			-- the server holds the match for RAID_INTRO; the engine needs that long to relight the street
 			task.wait(0.9)
@@ -307,7 +307,7 @@ local watched = false -- the match on screen is somebody else's
 		local short = watched
 		watched = false
 		task.spawn(function()
-			LobbyShow.Cover("สถานีชิบุยะ", 0)
+			LobbyShow.Cover("SHIBUYA STATION", 0)
 			task.wait(short and 0.9 or 1.7)
 			LobbyShow.Reveal(0.55)
 		end)

@@ -750,11 +750,11 @@ return function(kit: any): { [string]: (any) -> () }
 		star(); spray(); drips()
 	end
 
-	------------------------------------------------------------------ E: a circle drawn in sunfire
+	------------------------------------------------------------------ E: the sun drawn in one turn
 	function scenes.SunfireCircleDance(c)
 		local p, S, pos = begin(c)
 		local home = pos
-		pos = stand(c, 20, -4, 26)
+		pos = stand(c, 20, 8, 26) -- clear of the blocks, the lens needs the room in front of him
 		local hit = c.data.HitAt
 		local mid = V(0, OrbHero.STAND * S, 0)
 		local fire = paint(c, "BladeFire")
@@ -766,12 +766,23 @@ return function(kit: any): { [string]: (any) -> () }
 		local band, tongues = ribbon(fire, 44, SUN, comet), flames(fire, 40)
 		local ring, crown = ribbon(fire, 44, SUN, even), flames(fire, 44)
 		local arcs = { ribbon(fire, 18, SUN), ribbon(fire, 18, SUN), ribbon(fire, 18, SUN) }
-		FX.Mood(ORANGE, -0.1, 0.35, 0)
-		local side = pos.X > 0 and -1 or 1
+		local moon, horns = ribbon(fire, 26, SUN), flames(fire, 22)
+		FX.Mood(ORANGE, -0.1, 0.3, 0)
+		local side = pos.X > 0 and -1 or 1 -- the open side of the street
+		local hub = pos + mid + V(0, -0.35 * S, 0)
+		local chest = V(BOSS.X, FLOOR + 9.5, BOSS.Z + 9)
+		-- the lens goes round him: a = 0 is behind his back, looking at the boss
+		local function orbit(a: number, far: number, y: number): Vector3
+			return V(clamp(pos.X + sin(a) * far, -34, 34), math.max(FLOOR + 1, y), pos.Z + cos(a) * far)
+		end
+		local A0, COIL = side * 2.75, 0.42
 
-		-- 1. two hands on the grip, knees coiled, sparks along the black edge
-		local eye1, look1 = pos + mid + V(-3.6, -1.2, -9.8), pos + mid + V(0.2, 0.25, 0)
-		run(c, 0.45, function(k, dt, t)
+		-- 1. low and tight: two hands on the grip, knees coiled, sparks along the black edge
+		local rising = scatter(fire, EMBERS, "box", 26, 0.34, function(i: number): (Vector3, Vector3)
+			local a = i * 2.4
+			return pos + V(cos(a) * (2 + i % 4), 0.2, sin(a) * (2 + i % 4)), V(cos(a), rng:NextNumber(11, 19), sin(a))
+		end)
+		run(c, COIL, function(k, dt, t)
 			local coil = smooth(seg(k, 0, 0.6))
 			face(p, "Open", "Smirk")
 			local lean = rad(-7 * coil)
@@ -784,98 +795,121 @@ return function(kit: any): { [string]: (any) -> () }
 			g.power, g.squint = smooth(seg(k, 0.2, 0.95)), 0.2 + 0.5 * coil
 			breeze(c, dt, -0.07 * coil, 0.05 * sin(t * 19))
 			light(pos + mid + V(2.5, 3, 4.5), 2 + 2 * k)
+			rising(t)
 			if c.once("in") then FX.Sound("steel", 0.85, 1); FX.Sound("charge", 1.3, 0.9) end
 			if k > 0.25 and c.once("lit") then FX.Sound("wind", 1.2, 0.9); hoop(pos + V(0, 0.25, 0), 7, 1.5, ORANGE, 0.3, nil, true) end
 			if k > 0.2 and every(t, dt, 22) then FX.Burst(g.root:Lerp(g.tip, rng:NextNumber()), "spark", 4, CREAM, ORANGE, 9, 0.8, 0.35, V(0, 14, 0)) end
-			cam(eye1 + V(0.5, 0.1, 1.4) * smooth(k), look1, lerp(50, 45, k), lerp(4, 1, k))
+			cam(orbit(A0, lerp(8.8, 7.2, smooth(k)), pos.Y + 1.1), pos + mid + V(0, 0.2, 0), lerp(50, 45, k), side * lerp(7, 3, k))
 		end)
 
-		-- 2. all the way round; the ring he draws opens over the street
-		local GO0, GO1, OPEN = 0.5, 1.0, 1.02
-		local eye2, look2 = pos + V(side * 7.5, 6.8, 12), pos + V(0, 2.2, -2)
-		local eye3, look3 = pos + V(side * 6, 15, 17), pos + V(0, 0.5, -6)
+		-- 2. all the way round, the lens whipping round him the other way; the wheel opens and throws a burning crescent
+		local GO0, GO1, OPEN, THROW = 0.46, 0.94, 0.94, 1.13
 		local FAR, START = 4.05 * S, 1.93
-		local hub = pos + mid + V(0, -0.35 * S, 0)
+		local eye3 = V(clamp(pos.X * 0.35 + side * 7, -20, 20), FLOOR + 7, math.min(pos.Z - 6, 9))
+		local look3 = V(0, FLOOR + 7.5, BOSS.Z + 5)
+		local function crescent(x: number): (Vector3, (number) -> Vector3)
+			local at = hub:Lerp(chest, x)
+			local w = lerp(5.5, 9.5, x)
+			return at, function(u: number): Vector3
+				local a = lerp(-1.3, 1.3, u)
+				return at + V(sin(a) * w, sin(a) * w * 0.4 * side, (1 - cos(a)) * w * 0.75)
+			end
+		end
 		run(c, hit, function(k, dt, t)
-			clear(t < 0.95)
+			if t > 1.2 and c.once("open street") then clear(false) end
 			local e = seg(t, GO0, GO1)
 			local turn = smooth(e) * 0.5 + e * 0.5
 			local yaw = turn * pi * 2
-			local land = smooth(seg(t, GO1, 1.22))
-			face(p, "Open", t < GO1 and "Open" or "Smirk")
-			local lean = rad(-6)
+			local land = smooth(seg(t, GO1, THROW))
+			face(p, "Open", "Open")
+			local lean = rad(-6 - 6 * land)
 			local hopUp = sin(e * pi) * 0.5
 			p.swords = 1
 			p.cf = body(pos, -0.35 * (1 - e) + yaw, S, lerp(-0.3, -0.45, land) * S + hopUp * S, lean)
 			plant(p, 0.6, 0.4 * (1 - 2 * land), lerp(0.25, 0.45, land), lean)
-			local spread = smooth(seg(t, 0.45, 0.58))
+			local spread = smooth(seg(t, 0.42, 0.54))
 			p.rh = hold(CHEST):Lerp(hold(OUT_R, V(0, 0, -1)), spread):Lerp(hold(LOW), land)
 			p.lh = second(p.rh, 1 - spread, CFrame.new(-1.45, 0.15, 0.1)):Lerp(FREE_L, land)
 			g.bendR, g.bendL = V(0.3, -0.1, 0.1) * (1 - spread), V(-0.3, -0.12, 0) * (1 - spread)
-			g.power, g.squint = 1.3 - 0.5 * land, 0.3
+			g.power, g.squint = 1.3 - 0.4 * land, 0.3
 			breeze(c, dt, 0.05, 0.2 * (1 - land))
 			light(pos + mid + V(-side * 3, 4, -4), 3.5)
+			rising(t)
 			if e > 0 and c.once("spin") then
-				FX.Sound("swing", 0.8, 1.4); FX.Sound("fireWhoosh", 0.8, 1.5); FX.Sound("slash", 0.9, 1.2); FX.SpeedLines(0.35, GOLD); FX.Shake(1)
+				FX.Sound("swing", 0.8, 1.4); FX.Sound("fireWhoosh", 0.8, 1.5); FX.Sound("slash", 0.9, 1.2); FX.SpeedLines(0.4, GOLD); FX.Shake(0.9)
 				FX.Puffs(pos + V(0, 0.3, 0), 7, 5, 1, DUST, 0.45, 1)
 			end
-			local gone = seg(t, OPEN, OPEN + 0.12)
-			if e > 0 and gone < 1 then -- the ribbon behind the tip of the blade
+			local x = inn(seg(t, THROW, hit), 1.5)
+			if e > 0 and t < OPEN + 0.06 then -- the ribbon behind the tip of the blade
 				local at = circle(CFrame.new(hub), FAR, START - 0.35, yaw + 0.35 * e)
-				band(at, 0, 1, 2.5 * (1 - gone))
-				tongues(at, 0, 1, 2.6 * (1 - gone), t, function(_, q) return (q - hub).Unit * 0.7 + V(0, 1, 0) + (q - hub):Cross(V(0, 1, 0)).Unit * 0.7 end)
+				band(at, 0, 1, 2.5)
+				tongues(at, 0, 1, 2.8, t, function(_, q) return (q - hub).Unit * 0.7 + V(0, 1, 0) + (q - hub):Cross(V(0, 1, 0)).Unit * 0.7 end)
+			elseif x > 0.02 then -- the road of fire behind the crescent
+				local function road(u: number): Vector3 return hub:Lerp(chest, x * u) + V(sin(u * 9 + t * 20) * 0.7, 0, 0) end
+				band(road, 0.25 * x, 0.97, 3)
+				tongues(road, 0.25 * x, 0.97, 3.4, t, function(i) return V(sin(i * 40) * 0.7, 0.8, 0.8) end)
 			else
 				band(); tongues(nil, 0, 0, 0, t)
 			end
 			if t >= OPEN then
-				if c.once("open") then FX.Sound("blast", 1, 1); FX.Shake(1.6); hoop(pos + V(0, 0.3, 0), 3, 15, ORANGE, 0.4, BLOOD) end
+				if c.once("open") then FX.Sound("blast", 1, 1); FX.Shake(1.1); hoop(pos + V(0, 0.3, 0), 3, 15, ORANGE, 0.4, BLOOD) end
 				local o = seg(t, OPEN, hit)
-				local r = lerp(FAR, 16.5, out(o, 1.8))
-				local y = lerp(hub.Y, FLOOR + 3.4, smooth(o))
-				local at = circle(CFrame.new(pos.X, y, pos.Z), r, t * 5, pi * 2)
-				ring(at, 0, 1, 2.3)
-				crown(at, 0, 1, 3.4, t, function(_, q) return V(q.X - pos.X, 0, q.Z - pos.Z).Unit * 0.5 + V(0, 1, 0) + V(q.Z - pos.Z, 0, pos.X - q.X).Unit * -0.8 end)
+				local thin = 1 - smooth(seg(t, THROW + 0.04, hit))
+				local r = lerp(FAR, 13, out(o, 1.8))
+				local y = lerp(hub.Y, FLOOR + 3, smooth(o))
+				local at = circle(CFrame.new(pos.X, y, pos.Z), r, t * 7, pi * 2)
+				ring(at, 0, 1, 2.8 * thin)
+				crown(at, 0, 1, 4 * thin, t, function(_, q) return V(q.X - pos.X, 0, q.Z - pos.Z).Unit * 0.5 + V(0, 1, 0) + V(q.Z - pos.Z, 0, pos.X - q.X).Unit * -0.8 end)
 				for i, draw in arcs do -- crimson swirls inside it
-					local a0 = t * 9 + i * 2.1
+					local a0 = t * 11 + i * 2.1
 					draw(function(u: number): Vector3
 						local a, rr = a0 + u * 1.7, r * (0.35 + 0.5 * u)
 						return V(pos.X + sin(a) * rr, y - 0.6, pos.Z + cos(a) * rr)
-					end, 0, 1, 1.5 * sin(min01(o * 1.05) * pi), 1.4)
+					end, 0, 1, 1.9 * thin * min01(o * 5), 1.4)
 				end
 				if every(t, dt, 20) then
 					local a = rng:NextNumber(0, pi * 2)
 					FX.Burst(V(pos.X + sin(a) * r, y, pos.Z + cos(a) * r), "spark", 6, CREAM, ORANGE, 18, 1.1, 0.4, V(0, 12, 0))
 				end
 			end
-			local z = smooth(seg(t, 0.85, hit))
-			cam(eye2:Lerp(eye3, z), look2:Lerp(look3, z), lerp(56, 62, z), side * lerp(-5, 2, z))
+			if x > 0 then
+				if c.once("throw") then FX.Sound("fireBlast", 1.2, 1.3); FX.Sound("cleave", 1.2, 1.1); FX.SpeedLines(0.32, ORANGE); FX.Shake(1.1) end
+				local at, shape = crescent(x)
+				moon(shape, 0, 1, 4.6)
+				horns(shape, 0.06, 0.94, 4.2, t, function(u) return V((u - 0.5) * 0.9, 0.35, 1) end)
+				if every(t, dt, 24) then FX.Burst(at, "spark", 6, CREAM, ORANGE, 20, 1.2, 0.35) end
+			end
+			-- round him low, up behind his back, then after the crescent
+			local w = seg(t, COIL, THROW)
+			local round0 = smooth(w) * 0.6 + w * 0.4
+			local a = lerp(A0, -side * 0.35, round0)
+			local eyeO = orbit(a, lerp(7.2, FAR + 6.5, out(seg(w, 0, 0.22), 2)) + 4 * smooth(seg(t, OPEN - 0.06, THROW)), pos.Y + lerp(1.1, 7, smooth(seg(w, 0.2, 1))))
+			local lookO = pos + mid + V(0, 0.2, 0) + V(0, 0.5, -6) * smooth(seg(t, OPEN, THROW))
+			local z = smooth(seg(t, THROW - 0.02, hit - 0.02))
+			cam(eyeO:Lerp(eye3, z), lookO:Lerp(look3, z), lerp(lerp(45, 66, smooth(seg(w, 0, 0.3))), 58, z), side * lerp(lerp(3, -9, sin(w * pi)), 3, z))
 		end)
 
-		-- 3. low, blade down, embers going up
-		CameraRig.Hit(1.6); FX.ImpactFrame(ORANGE); FX.Shake(2.2)
+		-- 3. the crescent lands
+		CameraRig.Hit(1.3); FX.ImpactFrame(GOLD, 0.6); FX.Shake(1.3)
 		FX.Sound("fireBlast", 0.8, 1.6); FX.Sound("cleave", 0.9, 1.2); FX.Sound("sub", 0.8, 1)
 		local star = shockStar(c, "BladeStar", BLOOD, { ORANGE, GOLD, CREAM }, 16)
-		hoop(pos + V(0, 0.3, 0), 5, 20, ORANGE, 0.4); hoop(pos + V(0, 0.45, 0), 4, 17, GOLD, 0.36); hoop(pos + V(0, 0.6, 0), 3, 13, CREAM, 0.32)
-		FX.Puffs(pos + V(0, 0.5, 0), 8, 13, 1.5, SMOKE, 0.5, 1.8)
-		local embers = scatter(fire, EMBERS, "box", 24, 0.62, function(i: number): (Vector3, Vector3)
-			local a = i / 24 * pi * 2
-			return pos + V(cos(a) * 9, 1, sin(a) * 9), V(cos(a) * 6, rng:NextNumber(12, 20), sin(a) * 6)
+		local under = V(BOSS.X, FLOOR, BOSS.Z + 9)
+		hoop(under + V(0, 0.3, 0), 5, 18, ORANGE, 0.42); hoop(under + V(0, 0.45, 0), 4, 15, GOLD, 0.36); hoop(pos + V(0, 0.4, 0), 8, 19, ORANGE, 0.34)
+		FX.Puffs(under + V(0, 0.5, 0), 8, 11, 1.5, SMOKE, 0.5, 1.8); FX.Burst(chest, "spark", 14, CREAM, ORANGE, 50, 1.4, 0.42)
+		local embers = scatter(fire, EMBERS, "box", 26, 0.75, function(i: number): (Vector3, Vector3)
+			local a = i / 26 * pi * 2
+			return chest, V(cos(a) * 20, sin(a) * 14 + 9, rng:NextNumber(3, 14))
 		end)
-		band(); tongues(nil, 0, 0, 0, 0)
+		band(); tongues(nil, 0, 0, 0, 0); ring(); crown(nil, 0, 0, 0, 0); rising()
 		for _, draw in arcs do draw() end
 		watch(c, function(k, t)
 			local T = t - hit
-			local x = seg(T, 0, 0.26)
-			if x < 1 then
-				local r = 16.5 + 4 * out(x)
-				local at = circle(CFrame.new(pos.X, FLOOR + 3.4, pos.Z), r, t * 5, pi * 2)
-				ring(at, 0, 1, 2.3 * (1 - x))
-				crown(at, 0, 1, 3.8 * (1 - x), t, function(_, q) return V(q.X - pos.X, 0, q.Z - pos.Z).Unit * 0.6 + V(0, 1, 0) end)
-			else
-				ring(); crown(nil, 0, 0, 0, t)
-			end
-			star(pos + mid + V(0, 0.5, -1.5), 9, seg(T, 0, 0.3)); embers(T)
-			local calm = smooth(seg(k, 0.32, 0.92))
+			local x = seg(T, 0, 0.24)
+			local _, shape = crescent(1)
+			moon(x < 1 and shape or nil, 0, 1, 4.6 * (1 - x))
+			horns(x < 1 and shape or nil, 0, 1, 6 * (1 - x), t, function(u) return V((u - 0.5) * 2.4, 0.9, 0.5) end)
+			star(chest, 12, seg(T, 0, 0.34)); embers(T)
+			local calm = smooth(seg(k, 0.25, 0.9))
 			face(p, "Open", "Smirk")
 			local lean = rad(-6 * (1 - calm))
 			p.squash = Vector3.one
@@ -887,17 +921,41 @@ return function(kit: any): { [string]: (any) -> () }
 			g.bendR, g.bendL = Vector3.zero, Vector3.zero
 			g.power, g.squint = 0.8 * (1 - smooth(seg(k, 0, 0.6))), 0.2
 			light(pos + mid + V(0, 4, 4), 3 * (1 - calm))
-			settle(seg(k, 0.12, 0.96), eye3, look3, 62, side * 2)
+			settle(seg(k, 0.2, 0.97), eye3, look3, 58, side * 3)
 		end)
-		star(); embers(); ring(); crown(nil, 0, 0, 0, 0)
+		star(); embers(); moon(); horns(nil, 0, 0, 0, 0)
 	end
 
 	------------------------------------------------------------------ R: the wyrm that flies an eight
+	-- a smooth line through the points, measured in studs: at(s), and how far along it each point lies
+	local function course(points: { Vector3 }): ((number) -> Vector3, { number })
+		local STEP = 0.4
+		local even0: { Vector3 }, marks: { number } = { points[1] }, { 0 }
+		local prev, gone = points[1], 0
+		for i = 1, #points - 1 do
+			local a, b, d, e = points[math.max(1, i - 1)], points[i], points[i + 1], points[math.min(#points, i + 2)]
+			for j = 1, 24 do
+				local u = j / 24
+				local q = 0.5 * (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u)
+				local len = (q - prev).Magnitude
+				while len > 0 and gone + len >= #even0 * STEP do
+					table.insert(even0, prev:Lerp(q, (#even0 * STEP - gone) / len))
+				end
+				prev, gone = q, gone + len
+			end
+			marks[i + 1] = gone
+		end
+		return function(s: number): Vector3
+			local i = clamp(floor(s / STEP), 0, #even0 - 2)
+			return even0[i + 1] + (even0[i + 2] - even0[i + 1]) * (s / STEP - i)
+		end, marks
+	end
+
 	function scenes.FigureEightFlameWyrm(c)
 		local small, home = c.S, c.pos
 		local p, S, pos = begin(c, 2.1)
-		pos = stand(c, 13, 8, 19)
-		local hit, last = c.data.HitAt, c.data.Duration
+		pos = stand(c, 13, 14, 19) -- clear of the blocks, the lens needs the room in front of him
+		local hit = c.data.HitAt
 		local G = V(pos.X, FLOOR, pos.Z)
 		pos, c.pos = G, G
 		local mid = V(0, OrbHero.STAND * S, 0)
@@ -910,46 +968,60 @@ return function(kit: any): { [string]: (any) -> () }
 		local light = backlight(c, "BladeRim", hex("FFB070"))
 		local air = { AWAY, inked(c, "BladeBreath", nil, MIST, 0.1), inked(c, "BladeBreathCore", nil, WHITE, 0) } :: any
 		local wisps: { any } = {}
-		for i = 1, 6 do wisps[i] = ribbon(air, 14, BREATH) end
-		FX.Mood(hex("FF9A5A"), -0.16, 0.35, -0.1)
+		for i = 1, 4 do wisps[i] = ribbon(air, 14, BREATH) end
+		FX.Mood(hex("FF9A5A"), -0.16, 0.25, -0.1)
 
-		-- 1. one long breath
+		-- 1. one breath with his eyes shut, and they snap open
+		local DRAW, BURST, STILL, DIVE = 0.85, 1.95, 3.45, 3.63
 		local function sheathed()
 			p.rh = CFrame.new(1.34, -0.72, -0.2)
 			p.lh = CFrame.new(-1.3, -0.72, -0.55) * A(0, rad(-20), 0)
 			g.bendR, g.bendL = V(0.18, 0.02, 0.1), V(-0.22, 0.02, 0)
 		end
-		run(c, 0.8, function(k, dt, t)
-			local fill = smooth(seg(k, 0, 0.38))
-			local blow = smooth(seg(k, 0.4, 0.6))
-			face(p, "Open", blow > 0.05 and "Blow" or "Smirk")
+		local rising = scatter(fire, EMBERS, "box", 34, 0.3, function(i: number): (Vector3, Vector3)
+			local a = i * 2.4
+			local r = 2.6 + i % 5 * 0.7
+			return pos + V(cos(a) * r, 0.2, sin(a) * r), V(cos(a) * 0.8, rng:NextNumber(12, 21), sin(a) * 0.8)
+		end)
+		local SNAP = 0.4
+		run(c, DRAW, function(k, dt, t)
+			local open = t >= SNAP
+			local blow = smooth(seg(t, SNAP, SNAP + 0.12))
+			local fill = smooth(seg(t, 0, 0.32))
+			face(p, open and "Open" or "Shut", open and "Blow" or "Smirk")
 			p.swords = 0
 			p.squash = V(1, 1, 1):Lerp(V(1.05, 1.04, 1.05), fill * (1 - blow))
 			local lean = rad(3 * fill - 6 * blow)
 			p.cf = body(pos, 0.1, S, (0.05 * fill - 0.14 * blow) * S, lean)
 			plant(p, 0.5 + 0.1 * blow, 0.16 * blow, 0.14 * blow, lean)
 			sheathed()
-			g.squint = 0.7 + 0.5 * fill
-			breeze(c, dt, 0.02, 0.05 * sin(t * 7))
+			g.squint = open and lerp(-0.55, 0.35, smooth(seg(t, SNAP + 0.1, DRAW))) or 0.2
+			breeze(c, dt, 0.02 + 0.05 * blow, 0.05 * sin(t * 7))
 			light(pos + mid + V(-3, 3, 4.5), 2.6)
+			rising(t < 0.45 and t or t - 0.45)
 			local lips = p.cf * (V(0, -0.36, -1.1) * S)
 			for i, draw in wisps do
 				local s = i % 2 == 0 and 1 or -1
-				local late = 0.4 + (i - 1) * 0.05
+				local late = SNAP + (i - 1) * 0.03
 				draw(function(u: number): Vector3
 					local ph = u * (6 + i * 0.5) + i
-					return lips + V(s * (0.12 + (1.3 + 0.3 * i) * u + 0.4 * sin(ph) * u), (0.2 * i - 1.1) * u + 0.4 * cos(ph) * u + 0.5 * u * u, -0.2 - (0.5 + 0.1 * i) * u)
-				end, inn(seg(k, late + 0.22, 1.12), 1.4), out(seg(k, late, late + 0.32), 2), 0.36, 0.8)
+					return lips + V(s * (0.12 + (1.3 + 0.3 * i) * u + 0.4 * sin(ph) * u), (0.2 * i - 1.3) * u + 0.4 * cos(ph) * u, -0.2 - (0.5 + 0.1 * i) * u)
+				end, inn(seg(t, late + 0.14, DRAW), 1.4), out(seg(t, late, late + 0.2), 2), 0.32, 0.8)
 			end
-			if c.once("in") then FX.Sound("wind", 1.5, 0.9, 0.7) end
-			if blow > 0 and c.once("out") then FX.Sound("wind", 0.8, 1.2, 0.6) end
-			local a = lerp(-0.62, 0.3, smooth(k) * 0.6 + k * 0.4)
-			local far = lerp(9.4, 8.2, k)
-			cam(pos + V(sin(a) * far, mid.Y + 0.3, -cos(a) * far), pos + mid + V(0, 0.45, 0), lerp(46, 42, k), lerp(-3, 1, k))
+			if c.once("in") then FX.Sound("wind", 1.5, 0.9, 0.5) end
+			if open and c.once("eyes") then
+				FX.Sound("tick", 1.4, 1.3); FX.Sound("fireWhoosh", 1.5, 1); FX.Flash(ORANGE, 0.3, 0.2); FX.Shake(0.5)
+				spark(p.cf * (V(-0.36, 0.2, -1.2) * S), 1.3, CREAM, BLOOD); spark(p.cf * (V(0.36, 0.2, -1.2) * S), 1.3, CREAM, BLOOD)
+				FX.Burst(p.cf * (V(0, 0.5, -1.2) * S), "spark", 8, CREAM, ORANGE, 12, 0.6, 0.4, V(0, 12, 0))
+			end
+			local a = lerp(-0.5, -0.1, smooth(k)) * flip
+			local far = lerp(8.2, 7, smooth(seg(t, 0, SNAP))) - 1.1 * out(seg(t, SNAP, SNAP + 0.14), 3)
+			cam(pos + V(sin(a) * far, mid.Y + 0.2, -cos(a) * far), pos + mid + V(0, 0.5, 0), lerp(48, 44, k), flip * lerp(-5, 2, k))
 		end)
 		for _, draw in wisps do draw() end
+		rising()
 
-		-- 2. eyes open; steel; one whole turn with the sun on the end of it
+		-- 2. steel; one whole turn with the sun on the end of it, the lens coming up from the road to his side
 		local FAR, START = 4.1 * S, 1.93
 		local hub = pos + mid + V(0, 0.1, 0)
 		local tilt = CFrame.new(hub) * A(rad(-15), 0, 0) -- low in front of him, high behind: it frames him
@@ -963,19 +1035,19 @@ return function(kit: any): { [string]: (any) -> () }
 				return o * 0.9 + V(0, 0.65, 0) + o:Cross(cf.UpVector) * 0.7
 			end)
 		end
-		run(c, 1.8, function(k, dt, t)
-			local draw0 = smooth(seg(k, 0.12, 0.24))
-			local e = seg(k, 0.2, 0.66)
+		run(c, BURST, function(k, dt, t)
+			local draw0 = smooth(seg(k, 0.08, 0.2))
+			local e = seg(k, 0.16, 0.66)
 			local turn = (smooth(e) + e) / 2
 			local yaw = turn * pi * 2
 			local done = smooth(seg(k, 0.66, 0.84))
-			face(p, "Open", k > 0.1 and k < 0.68 and "Open" or "Smirk")
+			face(p, "Open", "Smirk")
 			p.squash = Vector3.one
 			local lean = rad(-5 + 3 * done)
 			p.cf = body(pos, 0.1 + yaw, S, (-0.16 + 0.35 * sin(e * pi) - 0.1 * done) * S, lean)
 			plant(p, 0.62, 0.2, 0.18, lean)
-			p.swords = k > 0.1 and 1 or 0
-			if k <= 0.1 then
+			p.swords = k > 0.06 and 1 or 0
+			if k <= 0.06 then
 				sheathed()
 				p.rh, g.bendR = CFrame.new(-0.6, -0.5, -1.22) * A(0, rad(62), 0), V(0.5, -0.3, -0.6)
 			else
@@ -983,40 +1055,55 @@ return function(kit: any): { [string]: (any) -> () }
 				p.lh = CFrame.new(-1.3, -0.62, -0.55):Lerp(CFrame.new(-1.4, 0.2, 0.15), draw0)
 				g.bendR, g.bendL = V(0.5, -0.3, -0.6) * (1 - draw0), V(-0.1, 0, 0)
 			end
-			g.squint = k < 0.05 and 1.2 or lerp(-0.4, 0.15, smooth(seg(k, 0.35, 0.8))) -- wide open
-			g.power = 1.4 * draw0
+			g.squint, g.power = 0.2, 1.4 * draw0
 			breeze(c, dt, 0.04, 0.22 * sin(e * pi))
 			light(pos + mid + V(2, 4, 5), 3 + 2 * draw0)
-			if c.once("eyes") then FX.Sound("tick", 1.4, 1.2); FX.Flash(CREAM, 0.25, 0.18); spark(pos + mid + V(-0.75, 0.9, -2.7), 1.7, WHITE, BLOOD) end
-			if k > 0.1 and c.once("draw") then
-				FX.Sound("steel", 0.8, 1.5); FX.Sound("swing", 0.7, 1.4); FX.Shake(1.2); spark(p.cf * (V(-0.8, -0.4, -1.4) * S), 2.6, CREAM)
+			if k > 0.06 and c.once("draw") then
+				FX.Sound("steel", 0.8, 1.5); FX.Sound("swing", 0.7, 1.4); FX.Shake(1); spark(p.cf * (V(-0.8, -0.4, -1.4) * S), 2.6, CREAM)
 			end
 			if e > 0 and c.once("spin") then
-				FX.Sound("fireWhoosh", 0.7, 1.7); FX.Sound("fireBlast", 1, 1.2); FX.SpeedLines(0.4, GOLD); FX.Shake(1.6)
+				FX.Sound("fireWhoosh", 0.7, 1.7); FX.Sound("fireBlast", 1, 1.2); FX.SpeedLines(0.4, GOLD); FX.Shake(1.1)
 				hoop(pos + V(0, 0.3, 0), 2, 14, ORANGE, 0.45); FX.Puffs(pos + V(0, 0.4, 0), 8, 7, 1.3, SMOKE, 0.5, 1.4)
 			end
 			if e > 0 then halo(tilt, FAR, START - 0.15, yaw + 0.25 * e, lerp(1.9, 2.5, done) * (1 + 0.06 * sin(t * 25)), 2.7 + 0.7 * done, t) end
-			if e >= 1 and c.once("closed") then FX.Sound("blast", 0.8, 1.2); CameraRig.Hit(0.7); FX.Shake(1.8); hoop(tilt, FAR * 0.9, FAR * 1.6, GOLD, 0.35, nil, true) end
+			if e >= 1 and c.once("closed") then FX.Sound("blast", 0.8, 1.2); CameraRig.Hit(0.7); FX.Shake(1.2); hoop(tilt, FAR * 0.9, FAR * 1.6, GOLD, 0.35, nil, true) end
 			if e > 0 and every(t, dt, 24) then
 				local a = START + yaw
 				FX.Burst(tilt * V(sin(a) * FAR, 0, cos(a) * FAR), "spark", 6, CREAM, ORANGE, 18, 1.1, 0.4, V(0, 10, 0))
 			end
-			local a = lerp(0.3, -0.35, smooth(k))
-			local far = lerp(8.2, 15.8, out(seg(k, 0.08, 0.42), 2))
-			cam(pos + V(sin(a) * far, mid.Y + lerp(0.3, 1.9, smooth(seg(k, 0.1, 0.5))), -cos(a) * far), pos + mid + V(0, 0.45, 0), lerp(42, 54, smooth(seg(k, 0.08, 0.4))), lerp(1, -3, k))
+			local w = smooth(k) * 0.6 + k * 0.4
+			local a = flip * lerp(-0.6, 1.2, w)
+			local far = lerp(7, 15.8, out(seg(k, 0.04, 0.42), 2))
+			local eye = pos + V(sin(a) * far, lerp(1.2, mid.Y + 3.2, smooth(seg(k, 0.25, 1))), -cos(a) * far)
+			local look = pos + mid + V(0, 0.45, 0)
+			cam(eye, look, lerp(50, 57, smooth(seg(k, 0.04, 0.4))), flip * lerp(8, -4, k))
+			if e > 0 and every(t + 0.02, dt, 16) then -- embers round the lens
+				local f = CFrame.lookAt(eye, look)
+				FX.Burst(f * V(cos(t * 9) * 3, sin(t * 9) * 1.8, -5.5), "spark", 3, GOLD, ORANGE, 6, 0.4, 0.45, f.RightVector * 14 * flip)
+			end
 		end)
 
-		-- 3. something with horns comes through the ring
+		-- 3. something with horns comes through the ring, winds itself up into the red sky and looks down
 		local beast = wyrm(c, "SunfireWyrm")
-		local GIRTH, LONG = 1.25, 18
+		local GIRTH, GAP = 1.35, 26 / 24
 		local gate = pos + V(0, 5, -4)
-		local far3 = gate.Z - (BOSS.Z + 14)
-		local function line3(v: number): Vector3
-			return V(gate.X * (1 - 0.35 * v) + flip * -2.4 * sin(v * 7), gate.Y + 1 + 2 * sin(v * 10.5), gate.Z + 1.5 - far3 * v)
+		local chest = V(BOSS.X, FLOOR + 10, BOSS.Z + 8)
+		local mouth = gate + V(0, 1, -5)
+		local peak = V(gate.X * 0.4, FLOOR + 27, lerp(gate.Z, chest.Z, 0.45))
+		local points = { gate + V(0, -1, 34), gate + V(0, 0, 5), mouth }
+		for i = 1, 12 do
+			local u = i / 12
+			local w, r = u * pi * 2.5, 4 * sin(min01(u * 3) * pi / 2) * (1 - 0.4 * u)
+			table.insert(points, mouth:Lerp(peak, u) + V(flip * sin(w) * r, (1 - cos(w)) * r * 0.7, 0))
 		end
+		table.insert(points, peak + V(0, 4.5, -4)); table.insert(points, peak + V(0, 2.5, -7.5)); table.insert(points, chest + V(0, 0, 1))
+		local line, marks = course(points)
+		local s0, sFast, sSlow, sAim, sEnd = marks[2] - 1, marks[7], marks[15], marks[17], marks[18]
 		local lag, lagTo = nil :: Vector3?, nil :: Vector3?
-		run(c, 3.0, function(k, dt, t)
-			local swing = smooth(seg(k, 0, 0.12))
+		FX.Mood(hex("F0452E"), -0.06, 0.3, 0.15)
+		run(c, STILL, function(k, dt, t)
+			local T = t - BURST
+			local swing = smooth(seg(T, 0, 0.14))
 			face(p, "Open", "Open")
 			local lean = rad(-14)
 			p.swords = 1
@@ -1028,156 +1115,126 @@ return function(kit: any): { [string]: (any) -> () }
 			g.squint, g.power = 0.3, 1
 			breeze(c, dt, 0.1, 0.05 * sin(t * 20))
 			light(p.cf.Position + V(0, 4, 5), 3)
-			local shut = smooth(seg(k, 0.5, 0.75)) -- the ring stands up to let it out, then burns down
+			local shut = smooth(seg(k, 0.6, 0.85)) -- the ring stands up to let it out, then burns down
 			if shut < 1 then
-				halo(CFrame.new(hub:Lerp(gate, swing)) * A(rad(lerp(-15, -90, swing)), 0, 0), lerp(FAR, 5.6, swing) * (1 - 0.3 * shut), t * 6, pi * 2, 2.4 * (1 - shut), 3 * (1 - shut), t)
+				halo(CFrame.new(hub:Lerp(gate, swing)) * A(rad(lerp(-15, -90, swing)), 0, 0), lerp(FAR, 5.8, swing) * (1 - 0.3 * shut), t * 6, pi * 2, 2.4 * (1 - shut), 3 * (1 - shut), t)
 			else
 				band(); tongues(nil, 0, 0, 0, t)
 			end
-			local v = 1.04 * seg(k, 0.05, 1) ^ 0.92
-			if v > 0 then
+			-- out with a bang, then slow motion all the way up
+			local crest = smooth(seg(T, 1.12, 1.5))
+			local s = lerp(s0, sFast, out(seg(T, 0.06, 0.5), 1.5)) + (sSlow - sFast) * seg(T, 0.42, 1.2) + (sAim - sSlow) * crest
+			if T > 0.06 then
 				if c.once("burst") then
-					FX.Sound("fireBlast", 0.6, 1.8); FX.Sound("void", 0.9, 1.3, 1); FX.Shake(2.4); FX.Flash(ORANGE, 0.28, 0.2)
+					FX.Sound("fireBlast", 0.6, 1.8); FX.Sound("void", 0.9, 1.3, 1); FX.Shake(1.3); FX.Flash(ORANGE, 0.28, 0.2); FX.SpeedLines(0.35, GOLD)
 					hoop(CFrame.new(gate) * A(pi / 2, 0, 0), 3, 12, GOLD, 0.4, BLOOD)
 				end
-				beast(line3, v, 0, LONG / 24, GIRTH, t, 0.35 + 0.35 * (0.5 + 0.5 * sin(t * 9)))
-				local at = line3(v)
-				if every(t, dt, 16) then
-					FX.Burst(line3(math.max(0, v - 0.12)) + V(0, 1, 0), "spark", 6, CREAM, ORANGE, 16, 1.2, 0.45, V(0, 9, 0)); FX.Shake(0.7)
-				end
-				if every(t, dt, 7) then hoop(V(at.X, FLOOR + 0.3, at.Z), 1, 7, floor(t * 7) % 2 == 0 and ORANGE or GOLD, 0.4) end
+				if T > 0.5 and c.once("slow") then FX.Sound("void", 0.55, 1.3, 1.1); FX.Sound("fireWhoosh", 0.5, 1.3) end
+				beast(line, s, s0 - 5, GAP, GIRTH, t, lerp(0.45 + 0.3 * sin(min01(T / 0.9) * pi), 0.3, crest))
+				if every(t, dt, 16) then FX.Burst(line(s - 5), "spark", 5, CREAM, ORANGE, 12, 1.1, 0.5, V(0, 7, 0)); FX.Shake(0.5) end
 			end
-			-- the lens runs beside it
-			local h = line3(math.max(v, 0.1))
-			local eye = V(clamp(h.X + flip * lerp(16, 15.5, k), -34, 34), FLOOR + lerp(5.5, 6.6, k), h.Z + lerp(1, -3.5, smooth(k)))
-			local to = V(h.X, h.Y * 0.55 + (FLOOR + 5) * 0.45, h.Z + lerp(2.5, 3.6, k))
-			local f = 1 - math.exp(-dt * 20)
+			-- the lens flies wing to wing with its head, a little ahead and below: nothing behind it but sky
+			local h = line(math.max(s, s0 + 4))
+			local up = smooth(seg(T, 0.3, 0.95))
+			local eye = h + V(flip * lerp(8.5, 11.5, up), lerp(0.2, -3.2, up), lerp(-8, -7, up))
+			local to = h + V(0, lerp(0, 1.4, up), lerp(2, 0.2, up))
+			eye, to = eye:Lerp(h + V(flip * 13, 3.5, 5), crest), to:Lerp(h:Lerp(chest, 0.32), crest)
+			eye = V(clamp(eye.X, -34, 34), math.max(FLOOR + 1.6, eye.Y), eye.Z)
+			local f = 1 - math.exp(-dt * 26)
 			lag, lagTo = lag and lag:Lerp(eye, f) or eye, lagTo and lagTo:Lerp(to, f) or to
-			cam(lag :: Vector3, lagTo :: Vector3, lerp(64, 60, k), flip * lerp(6, -4, k))
+			cam(lag :: Vector3, lagTo :: Vector3, lerp(lerp(66, 54, up), 60, crest), flip * lerp(8, -7, k))
 		end)
 		band(); tongues(nil, 0, 0, 0, 0)
 
-		-- 4. it winds itself round the ball, and the ball catches fire
-		local pyre = flames(fire, 26)
-		local reachOut = -8
-		local function ballAt(e: number): Vector3
-			return pos + V(0, 1.7 * smooth(seg(e, 0, 0.5)), reachOut * inn(e, 1.7))
-		end
-		local function wrap(centre: Vector3, v0: number, r: number): (number) -> Vector3
-			return function(v: number): Vector3
-				local back = v0 - v
-				local rr = r * (1 - 0.1 * back / 6)
-				return centre + V(sin(v) * rr, 3.9 - back * 1.05 + 0.3 * sin(v * 2), cos(v) * rr)
+		-- 4. nothing moves; then it falls on the boss
+		local eyeA, lookA = lag :: Vector3, lagTo :: Vector3
+		local eyeB, lookB = chest + V(flip * 13, 1.5, 19), chest + V(0, 0.5, 0)
+		run(c, hit, function(_, dt, t)
+			local fall = seg(t, DIVE, hit)
+			local s = lerp(sAim, sEnd, inn(fall, 1.6))
+			if c.once("hush") then FX.Sound("tick", 0.6, 1.2); spark(line(sAim) + lensFrom(line(sAim)) * 3, 2.2, CREAM, BLOOD) end
+			beast(line, s, s0 - 5, GAP, GIRTH, STILL + math.max(0, t - DIVE), lerp(0.3, 0.95, smooth(fall)))
+			if fall > 0 then
+				if c.once("dive") then FX.Sound("fireWhoosh", 0.6, 1.8); FX.Sound("swing", 0.5, 1.4); FX.SpeedLines(0.25, GOLD); FX.Shake(1) end
+				if every(t, dt, 30) then FX.Burst(line(s - 4), "spark", 6, CREAM, ORANGE, 24, 1.3, 0.35) end
 			end
-		end
-		local function burn(centre: Vector3, r: number, h: number, t: number) -- only where it does not hide him
-			local see = lensFrom(centre)
-			local yawTo = math.atan2(-see.X, -see.Z)
-			pyre(function(u: number): Vector3 return centre + V(sin(yawTo + (u - 0.5) * 3.6) * r, -1.9 * S * 0.8, cos(yawTo + (u - 0.5) * 3.6) * r) end, 0, 1, h, t, function(_, q) return V(q.X - centre.X, 0, q.Z - centre.Z).Unit * 0.25 + V(0, 1, 0.15) end)
-		end
-		local eye4, look4 = V(0, 0, 0), V(0, 0, 0)
-		run(c, hit, function(k, dt, t)
-			face(p, "Open", "Open")
-			local lean = rad(-16 - 10 * k)
-			local at = ballAt(k)
-			p.swords = 1
-			p.cf = body(at, 0, S, 0, lean)
-			p.rf, p.lf = CFrame.new(0.42, -1.3, 0.5) * A(-0.7, 0, 0), CFrame.new(-0.42, -1.2, 0.85) * A(-1, 0, 0)
-			p.rh = hold(LANCE); p.lh = second(p.rh, 1, FREE_L)
-			g.bendR, g.bendL = V(0.2, -0.3, 0), V(-0.2, -0.3, 0)
-			g.squint, g.power = 0.3, 1.2 + 0.4 * k
-			breeze(c, dt, 0.13, 0.05 * sin(t * 23))
-			light(p.cf.Position + V(0, 4, 5), 4)
-			local tight = smooth(seg(k, 0, 0.6))
-			local v0 = 1.2 + 6.94 * k -- at the blow only the tail lies in front of him, below his face
-			beast(wrap(p.cf.Position, v0, lerp(9, 5.3, tight)), v0, -99, 27 / 24, GIRTH * 0.72, t, 0.5 + 0.5 * k)
-			burn(p.cf.Position, 2.5, 6.5 * smooth(seg(k, 0.25, 0.7)), t)
-			if c.once("coil") then FX.Sound("fireWhoosh", 0.6, 1.7); FX.SpeedLines(0.6, GOLD); FX.Sound("charge", 0.8, 1.1) end
-			if k > 0.35 and c.once("lit") then FX.Sound("fireBlast", 1.1, 1.3); FX.Shake(1.8); hoop(p.cf.Position, 3, 11, GOLD, 0.35, BLOOD) end
-			if every(t, dt, 18) then FX.Burst(p.cf.Position, "spark", 7, CREAM, ORANGE, 26, 1.2, 0.35); FX.Shake(1) end
-			eye4, look4 = at + V(flip * lerp(8.5, 6.5, k), lerp(3, 5.5, k), lerp(-13.5, -12, k)), p.cf.Position + V(0, 0.3, 0)
-			cam(eye4, look4, lerp(60, 66, k), flip * lerp(-6, 3, k))
+			local z = smooth(seg(t, DIVE - 0.02, hit))
+			local near = eyeA:Lerp(lookA, 0.05 * seg(t, STILL, DIVE))
+			cam(near:Lerp(eyeB, z), lookA:Lerp(lookB, z), lerp(60, 64, z), flip * lerp(-7, 5, z))
 		end)
 
-		-- 5. from above: an eight written up the street, and back down it
-		local at0 = ballAt(1)
-		CameraRig.Hit(1.9); FX.ImpactFrame(ORANGE); FX.Shake(3)
+		-- 5. straight through him; from above, an eight of fire comes down the street and burns out where the ball is
+		CameraRig.Hit(1.5); FX.ImpactFrame(GOLD, 0.8); FX.Shake(1.3)
 		FX.Sound("blastBig", 0.6, 1.9); FX.Sound("fireBlast", 0.55, 1.8); FX.Sound("sub", 0.55, 1.5)
-		local under = V(at0.X, FLOOR, at0.Z)
-		local blastAt = look4 - (eye4 - look4).Unit * 5 -- behind him, so he stands out against it
+		local under = V(chest.X, FLOOR, chest.Z)
 		hoop(under + V(0, 0.3, 0), 3, 20, ORANGE, 0.45); hoop(under + V(0, 0.45, 0), 2, 16, GOLD, 0.4); hoop(under + V(0, 0.6, 0), 1.5, 11, CREAM, 0.35)
-		FX.Puffs(under + V(0, 0.6, 0), 9, 12, 1.8, SMOKE, 0.5, 2.2)
+		FX.Puffs(under + V(0, 0.6, 0), 9, 12, 1.8, SMOKE, 0.5, 2.2); FX.Burst(chest, "spark", 15, CREAM, ORANGE, 60, 1.5, 0.45)
 		local stones = scatter({ inked(c, "BladeStones", BLOOD) }, STONES, "box", 18, 1, function(): (Vector3, Vector3)
 			local a = rng:NextNumber(0, pi * 2)
 			return under + V(cos(a) * 2, 0.4, sin(a) * 2), V(cos(a) * 14, rng:NextNumber(12, 22), sin(a) * 14)
 		end)
-		local embers = scatter(fire, EMBERS, "box", 22, 0.7, function(): (Vector3, Vector3)
+		local embers = scatter(fire, EMBERS, "box", 26, 0.8, function(): (Vector3, Vector3)
 			local a = rng:NextNumber(0, pi * 2)
-			return at0 + V(0, 3, 0), V(cos(a) * 20, rng:NextNumber(4, 20), sin(a) * 16)
+			return chest, V(cos(a) * 22, rng:NextNumber(4, 22), sin(a) * 10 + 8)
 		end)
-		local top = BOSS.Z + 11
-		-- v runs 0..1 once round: out along one side, over the crossing, round in front of the boss and home again
-		local function eight(v: number): Vector3
-			local th = v * pi * 2
-			local up = (1 - cos(th)) / 2
-			return V(lerp(at0.X * (1 - smooth(min01(v * 1.6))) + home.X * smooth(seg(v, 0.6, 1)), 0, up) + 15 * sin(th * 2) * (0.35 + 0.65 * up ^ 0.35), FLOOR + 4.4, lerp(v < 0.5 and at0.Z or home.Z, top, up))
+		-- two halves of one eight, both from the boss to the ball: the wyrm flies one, its fire runs the other
+		local foot = math.max(home.Z, 24)
+		local function half(s: number): (number) -> Vector3
+			return function(v: number): Vector3
+				local th = v * pi
+				local down = (1 - cos(th)) / 2
+				local q = V(clamp(lerp(chest.X, home.X, down) + s * 15 * sin(th * 2), -30, 30), FLOOR + 4 + 7 * (1 - smooth(min01(v * 4))), lerp(chest.Z, foot, down))
+				return q:Lerp(V(home.X, FLOOR + 4, home.Z), smooth(seg(v, 0.74, 1)))
+			end
 		end
+		local mine, twin = half(flip), half(-flip)
 		local spots: { Vector3 } = {}
-		for i = 1, 14 do local q = eight(i / 15); spots[i] = V(q.X, FLOOR, q.Z) end
+		for i = 1, 14 do local q = (i % 2 == 0 and mine or twin)(i / 15); spots[i] = V(q.X, FLOOR, q.Z) end
 		local burnt = scorch(c, "BladeScorch", spots)
-		local trail, crest = ribbon(fire, 80, SUN, even), flames(fire, 60)
-		local T0, T1 = 0.16, 0.92
+		local trail, crest = ribbon(fire, 60, SUN, even), flames(fire, 48)
+		local trail2, crest2 = ribbon(fire, 60, SUN, even), flames(fire, 40)
+		local function lick(t: number): (number, Vector3) -> Vector3
+			return function(_, o) return V(sin(o.Z * 3 + t * 9) * 0.8, 0.8, cos(o.X * 2 + t * 7) * 0.8 + 0.3) end
+		end
+		local T0, T1 = 0.1, 0.98
+		local eyeH, lookH = V(flip * 25, FLOOR + 33, 33), V(flip * 2, FLOOR, -3)
 		watch(c, function(_, t)
 			local T = t - hit
-			local v = smooth(seg(T, T0, T1)) * 0.45 + seg(T, T0, T1) * 0.55
-			local land = smooth(seg(T, T1 - 0.08, T1 + 0.12))
-			p.scale = lerp(S, small, land)
-			p.squash = Vector3.one
-			face(p, "Open", land > 0.5 and "Smirk" or "Open")
-			local q, ahead = eight(v), eight(math.min(1, v + 0.01))
-			local way = ahead - q
-			local yaw = v > 0 and v < 0.985 and way.Magnitude > 0.01 and math.atan2(-way.X, -way.Z) or 0
-			local ground0 = v <= 0 and at0 or V(q.X, lerp(FLOOR + 2.2, home.Y, land), q.Z)
-			p.cf = body(ground0, yaw * (1 - land), p.scale, 0, rad(-24 * (1 - land)))
-			if land < 0.5 then
-				p.rf, p.lf = CFrame.new(0.42, -1.3, 0.5) * A(-0.7, 0, 0), CFrame.new(-0.42, -1.2, 0.85) * A(-1, 0, 0)
-			else
-				plant(p, 0.42, 0, 0, 0)
-			end
-			p.swords = land < 0.7 and 1 or 0
-			p.rh = hold(LANCE):Lerp(FREE_R, land); p.lh = second(p.rh, 1 - land, FREE_L)
-			g.power, g.squint = 1.4 * (1 - land), 0.2
+			local v = smooth(seg(T, T0, T1)) * 0.4 + seg(T, T0, T1) * 0.6
+			local rest = smooth(seg(T, 0.7, 1.05))
+			p.scale, p.squash = small, Vector3.one
+			face(p, "Open", rest > 0.5 and "Smirk" or "Open")
+			p.cf = body(home, 0, small, -0.3 * small * (1 - rest), rad(-8 * (1 - rest)))
+			plant(p, lerp(0.6, 0.42, rest), 0.4 * (1 - rest), 0.3 * (1 - rest), rad(-8 * (1 - rest)))
+			p.swords = rest < 0.7 and 1 or 0
+			p.rh = hold(LOW):Lerp(FREE_R, rest); p.lh = FREE_L
+			g.power, g.squint = 1.2 * (1 - rest), 0.2
 			g.bendR, g.bendL = Vector3.zero, Vector3.zero
-			light(p.cf.Position + V(0, 4, 5), 4 * (1 - land))
-			star(blastAt, 13, seg(T, 0, 0.36)); stones(T); embers(T)
-			pyre(nil, 0, 0, 0, t)
-			-- the wyrm still winds round the ball while both of them fly
-			local size = 1 - smooth(seg(T, T1 - 0.1, T1 + 0.08))
-			local v0 = 8.14 + T * 13
-			beast(wrap(p.cf.Position, v0, lerp(5.3, 6, seg(T, 0.1, 0.4)) * (0.4 + 0.6 * size)), v0, -99, 27 / 24 * math.max(size, 0.05), GIRTH * lerp(0.72, 1.15, smooth(seg(T, 0.1, 0.4))) * size, t, 0.8)
-			local cool = 1 - smooth(seg(T, T1 - 0.06, 1.12))
-			if v > 0.01 then
-				trail(eight, 0, v, 3.4 * cool)
-				crest(eight, 0, v, 3 * cool, t, function(_, o) return V(sin(o.Z * 3 + t * 9) * 0.8, 0.8, cos(o.X * 2 + t * 7) * 0.8 + 0.3) end)
-				burnt(v, cool)
-				for i = 1, 8 do
-					if v > i / 8.5 and c.once("ring" .. i) then
-						local o = eight(i / 8.5)
-						hoop(V(o.X, FLOOR + 4, o.Z), 1.5, 8, i % 2 == 0 and GOLD or ORANGE, 0.4)
-						FX.Burst(o, "spark", 8, CREAM, ORANGE, 24, 1.4, 0.4); FX.Shake(1.1)
-						FX.Sound("fireWhoosh", 0.8 + i * 0.05, 1)
+			light(home + V(0, 5, 5), 4 * (1 - rest))
+			star(chest, 15, seg(T, 0, 0.38)); stones(T); embers(T)
+			local size = 1 - smooth(seg(T, T1 - 0.1, T1 + 0.12))
+			beast(mine, v, 0, GAP, GIRTH * 1.55 * size, t, 0.8)
+			local cool = 1 - smooth(seg(T, T1 - 0.05, 1.22))
+			local tail = 0.85 * smooth(seg(T, T1 - 0.1, 1.25)) -- it burns out from the far end, towards the ball
+			trail(mine, tail, v, 4 * cool); crest(mine, tail, v, 3 * cool, t, lick(t))
+			trail2(twin, tail, v, 4 * cool); crest2(twin, tail, v, 3 * cool, t, lick(t))
+			burnt(v, cool)
+			for i = 1, 6 do
+				if v > i / 6.5 and c.once("ring" .. i) then
+					for _, f in { mine, twin } do
+						local o = f(i / 6.5)
+						hoop(V(o.X, FLOOR + 3.4, o.Z), 1.5, 7, i % 2 == 0 and GOLD or ORANGE, 0.36)
+						FX.Burst(o, "spark", 6, CREAM, ORANGE, 24, 1.4, 0.4)
 					end
-				end
-				if v > 0.5 and c.once("boss") then
-					FX.Sound("fireBlast", 0.7, 1.5); FX.Shake(2)
-					hoop(V(0, FLOOR + 4.2, top), 2, 14, CREAM, 0.42, BLOOD)
+					FX.Shake(0.8); FX.Sound("fireWhoosh", 0.8 + i * 0.05, 1)
 				end
 			end
-			if land > 0.5 and c.once("home") then hoop(home + V(0, 0.3, 0), 1, 8, GOLD, 0.24); FX.Sound("land", 0.9, 1) end
-			settle(seg(T, 0.1, 0.62), eye4, look4, 66, flip * 3)
+			if v >= 1 and c.once("home") then hoop(home + V(0, 0.3, 0), 1, 9, GOLD, 0.26); FX.Burst(home + V(0, 2, 0), "spark", 8, CREAM, ORANGE, 20, 1, 0.35); FX.Sound("land", 0.9, 1) end
+			local z, back = smooth(seg(T, 0.06, 0.55)), smooth(seg(T, 0.66, 1.3))
+			cam(eyeB:Lerp(eyeH, z):Lerp(V(0, FLOOR + 61, 50), back), lookB:Lerp(lookH, z):Lerp(V(0, FLOOR, 4), back), lerp(lerp(64, 58, z), 60, back), flip * lerp(lerp(5, -6, z), 0, back))
 			if T > 0.3 and c.once("clear") then clear(false) end
 		end)
-		star(); stones(); embers(); burnt(); trail(); crest(nil, 0, 0, 0, 0); beast()
+		star(); stones(); embers(); burnt(); trail(); trail2(); crest(nil, 0, 0, 0, 0); crest2(nil, 0, 0, 0, 0); beast()
 	end
 
 	return scenes

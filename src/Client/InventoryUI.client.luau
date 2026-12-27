@@ -294,7 +294,7 @@ end
 --------------------------------------------------------------------------------
 -- 1. The bag's picture button in the row along the top right, see HudIcons
 --------------------------------------------------------------------------------
-local openHolder, openBtn = HudIcons.Button(gui, "OpenInventoryBtn", Color3.fromHex("35D0FF"), "กระเป๋า")
+local openHolder, openBtn = HudIcons.Button(gui, "OpenInventoryBtn", Color3.fromHex("35D0FF"), "Bag")
 HudIcons.Draw(openBtn, "Bag")
 LobbyShow.Juice(openBtn)
 HudIcons.OnResize(function()
@@ -352,7 +352,7 @@ titleLbl.BackgroundTransparency = 1
 titleLbl.Position = UDim2.fromOffset(22, 14)
 titleLbl.Size = UDim2.fromOffset(240, 34)
 titleLbl.Font = Enum.Font.GothamBlack
-titleLbl.Text = "กระเป๋าเก็บของ"
+titleLbl.Text = "INVENTORY"
 titleLbl.TextColor3 = GOLD
 titleLbl.TextSize = 22
 titleLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -418,9 +418,9 @@ local function makeTabBtn(name: string, labelText: string, x: number, width: num
 	return btn
 end
 
-local tabHeroes = makeTabBtn("TabHeroes", "ฮีโร่ของฉัน", 22, 152)
-local tabStyles = makeTabBtn("TabStyles", "พลังบอล", 184, 136)
-local tabPasses = makeTabBtn("TabPasses", "พาส & สถิติ", 330, 152)
+local tabHeroes = makeTabBtn("TabHeroes", "My Heroes", 22, 152)
+local tabStyles = makeTabBtn("TabStyles", "Ball Power", 184, 136)
+local tabPasses = makeTabBtn("TabPasses", "Passes & Stats", 330, 152)
 
 -- Scrollable Content Container
 local content = Instance.new("ScrollingFrame")
@@ -508,7 +508,7 @@ end
 local function renderHeroesTab()
 	local totalHeroes = #GameConfig.Heroes
 	local ownedCount = #profile.UnlockedHeroes
-	summaryLbl.Text = string.format("สะสมแล้ว %d / %d ตัว", ownedCount, totalHeroes)
+	summaryLbl.Text = string.format("Collected %d / %d", ownedCount, totalHeroes)
 
 	if ownedCount == 0 then
 		local empty = Instance.new("TextLabel")
@@ -516,7 +516,7 @@ local function renderHeroesTab()
 		empty.BackgroundTransparency = 1
 		empty.Size = UDim2.new(1, 0, 0, 120)
 		empty.Font = Enum.Font.GothamBold
-		empty.Text = "ยังไม่มีฮีโร่ในกระเป๋า — ไปสุ่มที่แท่นกาชาในล็อบบี้ได้เลย!"
+		empty.Text = "No heroes yet — visit the Gacha Shrine in the lobby to summon!"
 		empty.TextColor3 = MUTED
 		empty.TextSize = 16
 		empty.TextWrapped = true
@@ -647,7 +647,7 @@ local function renderHeroesTab()
 		dupeLbl.BackgroundTransparency = 1
 		dupeLbl.Size = UDim2.new(0.55, 0, 1, 0)
 		dupeLbl.Font = Enum.Font.GothamBold
-		dupeLbl.Text = string.format("ซ้ำ x%d", dupes)
+		dupeLbl.Text = string.format("Dupes x%d", dupes)
 		dupeLbl.TextColor3 = dupes > 0 and GOLD or MUTED
 		dupeLbl.TextSize = 12
 		dupeLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -661,7 +661,7 @@ local function renderHeroesTab()
 			eqBadge.Size = UDim2.fromOffset(56, 18)
 			eqBadge.BackgroundColor3 = GREEN
 			eqBadge.Font = Enum.Font.GothamBlack
-			eqBadge.Text = "ใช้อยู่"
+			eqBadge.Text = "Equipped"
 			eqBadge.TextColor3 = INK
 			eqBadge.TextSize = 10
 			eqBadge.Parent = infoRow
@@ -676,7 +676,7 @@ local function renderHeroesTab()
 		equipBtn.Size = UDim2.new(1, -16, 0, 32)
 		equipBtn.BackgroundColor3 = isEquipped and GREEN or GOLD
 		equipBtn.Font = Enum.Font.GothamBlack
-		equipBtn.Text = isEquipped and "ใช้อยู่" or "เลือกใช้"
+		equipBtn.Text = isEquipped and "Equipped" or "Equip"
 		equipBtn.TextColor3 = INK
 		equipBtn.TextSize = 14
 		equipBtn.AutoButtonColor = false
@@ -690,7 +690,7 @@ local function renderHeroesTab()
 					return
 				end
 				isEquipping = true
-				setNotice("กำลังเปลี่ยนฮีโร่...", MUTED)
+				setNotice("Equipping hero...", MUTED)
 				local ok, res = pcall(function()
 					return EquipHero:InvokeServer(heroId)
 				end)
@@ -704,12 +704,12 @@ local function renderHeroesTab()
 					end
 					if res.Success then
 						profile.EquippedHero = heroId
-						setNotice("เลือกใช้ " .. hero.Name .. " แล้ว!", GREEN)
+						setNotice("Equipped " .. hero.Name .. "!", GREEN)
 					else
-						setNotice(tostring(res.Message or "เปลี่ยนฮีโร่ไม่สำเร็จ"), RED)
+						setNotice(tostring(res.Message or "Failed to equip hero"), RED)
 					end
 				else
-					setNotice("ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง", RED)
+					setNotice("Connection error. Please try again.", RED)
 				end
 				render()
 			end)
@@ -723,7 +723,7 @@ end
 local function renderStylesTab()
 	local totalStyles = #GameConfig.GachaPool.BallStyles
 	local ownedCount = #profile.UnlockedStyles
-	summaryLbl.Text = string.format("ปลดล็อกแล้ว %d / %d แบบ", ownedCount, totalStyles)
+	summaryLbl.Text = string.format("Unlocked %d / %d", ownedCount, totalStyles)
 
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(228, 168)
@@ -805,7 +805,7 @@ local function renderStylesTab()
 			eqBadge.Size = UDim2.fromOffset(54, 18)
 			eqBadge.BackgroundColor3 = GREEN
 			eqBadge.Font = Enum.Font.GothamBlack
-			eqBadge.Text = "ใช้อยู่"
+			eqBadge.Text = "Equipped"
 			eqBadge.TextColor3 = INK
 			eqBadge.TextSize = 10
 			eqBadge.Parent = card
@@ -850,7 +850,7 @@ local function renderStylesTab()
 		equipBtn.Size = UDim2.new(1, -20, 0, 32)
 		equipBtn.BackgroundColor3 = isEquipped and GREEN or GOLD
 		equipBtn.Font = Enum.Font.GothamBlack
-		equipBtn.Text = isEquipped and "ใช้อยู่" or "เลือกใช้"
+		equipBtn.Text = isEquipped and "Equipped" or "Equip"
 		equipBtn.TextColor3 = INK
 		equipBtn.TextSize = 14
 		equipBtn.AutoButtonColor = false
@@ -864,7 +864,7 @@ local function renderStylesTab()
 					return
 				end
 				isEquipping = true
-				setNotice("กำลังเปลี่ยนพลังบอล...", MUTED)
+				setNotice("Equipping Ball Power...", MUTED)
 				local ok, res = pcall(function()
 					return EquipBallStyle:InvokeServer(styleId)
 				end)
@@ -878,12 +878,12 @@ local function renderStylesTab()
 					end
 					if res.Success then
 						profile.EquippedStyle = styleId
-						setNotice("เลือกใช้ " .. style.Name .. " แล้ว!", GREEN)
+						setNotice("Equipped " .. style.Name .. "!", GREEN)
 					else
-						setNotice(tostring(res.Message or "เปลี่ยนพลังบอลไม่สำเร็จ"), RED)
+						setNotice(tostring(res.Message or "Failed to equip Ball Power"), RED)
 					end
 				else
-					setNotice("ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง", RED)
+					setNotice("Connection error. Please try again.", RED)
 				end
 				render()
 			end)
@@ -902,7 +902,7 @@ local function openShopPasses()
 	else
 		-- Fallback: re-open inventory with a helpful message if ShopUI's event isn't ready
 		dim.Visible = true
-		setNotice("กดปุ่ม 'ร้านค้า' ด้านขวาบนเพื่อดูเกมพาสทั้งหมด", GOLD)
+		setNotice("Tap 'Shop' in the top-right corner to view all Game Passes", GOLD)
 	end
 end
 
@@ -918,7 +918,7 @@ local function renderPassesAndStatsTab()
 	if ShopConfig.Subscription and player:GetAttribute("Sub_" .. ShopConfig.Subscription.Id) == true then
 		activePasses += 1
 	end
-	summaryLbl.Text = string.format("พาสที่เปิดใช้งาน %d / %d", activePasses, totalPasses)
+	summaryLbl.Text = string.format("Active Passes %d / %d", activePasses, totalPasses)
 
 	local listLayout = Instance.new("UIListLayout")
 	listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -933,7 +933,7 @@ local function renderPassesAndStatsTab()
 	statsHeader.BackgroundTransparency = 1
 	statsHeader.Size = UDim2.new(1, -8, 0, 22)
 	statsHeader.Font = Enum.Font.GothamBlack
-	statsHeader.Text = "สถิติและทรัพยากรของฉัน"
+	statsHeader.Text = "MY STATS & RESOURCES"
 	statsHeader.TextColor3 = GOLD
 	statsHeader.TextSize = 15
 	statsHeader.TextXAlignment = Enum.TextXAlignment.Left
@@ -957,12 +957,12 @@ local function renderPassesAndStatsTab()
 	local bestTeam = math.max(profile.Best.Team, tonumber(player:GetAttribute("BestTeam")) or 0)
 
 	local statEntries = {
-		{ Label = "เหรียญที่มี", Value = formatNumber(profile.Coins) .. " C", Color = GOLD },
-		{ Label = "ฮีโร่ที่สะสม", Value = string.format("%d / %d ตัว", #profile.UnlockedHeroes, #GameConfig.Heroes), Color = CYAN },
-		{ Label = "ด่านที่ผ่านสูงสุด", Value = profile.Cleared > 0 and ("LV" .. tostring(profile.Cleared)) or "ยังไม่ผ่าน", Color = GREEN },
-		{ Label = "คะแนนสูงสุด (เดี่ยว)", Value = formatNumber(bestSolo), Color = WHITE },
-		{ Label = "คะแนนสูงสุด (ทีม)", Value = formatNumber(bestTeam), Color = WHITE },
-		{ Label = "เศษปลุกพลัง / เงินวันนี้", Value = string.format("%s เศษ · %d/%d", formatNumber(profile.Shards), dailyEarned, Daily.MATCH_CAP), Color = PURPLE },
+		{ Label = "Coins", Value = formatNumber(profile.Coins) .. " C", Color = GOLD },
+		{ Label = "Heroes Collected", Value = string.format("%d / %d", #profile.UnlockedHeroes, #GameConfig.Heroes), Color = CYAN },
+		{ Label = "Highest Stage", Value = profile.Cleared > 0 and ("LV" .. tostring(profile.Cleared)) or "None", Color = GREEN },
+		{ Label = "Best Score (Solo)", Value = formatNumber(bestSolo), Color = WHITE },
+		{ Label = "Best Score (Team)", Value = formatNumber(bestTeam), Color = WHITE },
+		{ Label = "Shards / Daily Coins", Value = string.format("%s Shards · %d/%d", formatNumber(profile.Shards), dailyEarned, Daily.MATCH_CAP), Color = PURPLE },
 	}
 
 	for idx, entry in ipairs(statEntries) do
@@ -1005,7 +1005,7 @@ local function renderPassesAndStatsTab()
 	passesHeader.BackgroundTransparency = 1
 	passesHeader.Size = UDim2.new(1, -8, 0, 24)
 	passesHeader.Font = Enum.Font.GothamBlack
-	passesHeader.Text = "เกมพาส & สมาชิกรายเดือน"
+	passesHeader.Text = "GAME PASSES & SUBSCRIPTION"
 	passesHeader.TextColor3 = GOLD
 	passesHeader.TextSize = 15
 	passesHeader.TextXAlignment = Enum.TextXAlignment.Left
@@ -1063,7 +1063,7 @@ local function renderPassesAndStatsTab()
 			activePill.Size = UDim2.fromOffset(116, 32)
 			activePill.BackgroundColor3 = GREEN
 			activePill.Font = Enum.Font.GothamBlack
-			activePill.Text = "เปิดใช้งาน"
+			activePill.Text = "ACTIVE"
 			activePill.TextColor3 = INK
 			activePill.TextSize = 13
 			activePill.Parent = row
@@ -1076,7 +1076,7 @@ local function renderPassesAndStatsTab()
 			notOwnedLbl.Position = UDim2.new(1, -112, 0.5, 0)
 			notOwnedLbl.Size = UDim2.fromOffset(66, 24)
 			notOwnedLbl.Font = Enum.Font.GothamBold
-			notOwnedLbl.Text = "ยังไม่มี"
+			notOwnedLbl.Text = "Not Owned"
 			notOwnedLbl.TextColor3 = MUTED
 			notOwnedLbl.TextSize = 12
 			notOwnedLbl.TextXAlignment = Enum.TextXAlignment.Right
@@ -1089,7 +1089,7 @@ local function renderPassesAndStatsTab()
 			goShopBtn.Size = UDim2.fromOffset(92, 32)
 			goShopBtn.BackgroundColor3 = GOLD
 			goShopBtn.Font = Enum.Font.GothamBlack
-			goShopBtn.Text = "ไปร้านค้า"
+			goShopBtn.Text = "Shop"
 			goShopBtn.TextColor3 = INK
 			goShopBtn.TextSize = 13
 			goShopBtn.AutoButtonColor = false
@@ -1117,7 +1117,7 @@ local function renderPassesAndStatsTab()
 		if not subOwned and player:GetAttribute("PaidRandomRestricted") ~= false then
 			return
 		end
-		addPassRow(nextOrder, sub.Id, sub.Name, sub.Desc, sub.Color, subOwned, "รายเดือน")
+		addPassRow(nextOrder, sub.Id, sub.Name, sub.Desc, sub.Color, subOwned, "MONTHLY")
 	end
 end
 

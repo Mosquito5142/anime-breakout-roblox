@@ -4,7 +4,23 @@
 
 > **Creative Direction:** All 36 heroes, 12 crews, and 108 skills in this project are original heroes of this game, with their own names, identities, and abilities. See `docs/ROSTER.md` for the authoritative roster.
 
-## สถานะล่าสุด (2026-12-25 · Place v236 · `Studio == src`)
+## สถานะล่าสุด (2026-12-27 · Place **v445** · `Studio == src` 118/118 · `TEST_MODE = false`)
+
+- **เซฟล่าสุดบน Roblox Cloud:** เวอร์ชัน **v445** (`Studio == src` 118/118, `0` script errors, Zero-Neon, `GameConfig.TEST_MODE = false`, ยังไม่ Publish)
+- **โหมดสั่งงาน Claude Code 5.6 เริ่มต้น:** `Lean Brief` (`tools/claude_runs/LEAN_BRIEF_TEMPLATE.md` + `tools/claude_runs/capture_hero.py`) ประหยัดโทเคน 71–80% (`$1.66–$2.68` / 20–31 เทิร์น)
+- **อัปเกรดล่าสุดที่เสร็จและตรวจผ่านแล้ว (v366 → v445):**
+  - ครบ 36/36 Originality Pass, 30/30 Fusion Pairs, 36/36 Awakening A1–A6, Monetization + Target Selector + Security Hardening, Spectate + LeaveMatch + MobileUX (v375)
+  - รีเวิร์กสกิล/คัตซีนคุณภาพอนิเมะ: `RubberCaptain` Q เกียร์ 2 (v385), `OrangeFighter` (v393), `BlindfoldMage` R (v396), `FoxRascal` (v400), `CrimsonMoon` (v408), `OrangeReaper` (v422), `MaskedNinja` (v429), `WallBreaker` Q/E/R (v431–v434), `CrimsonCaptain` Q/E/R (v436), `CheckeredBlade` E/R (v437), `SpinningCaptain` ODM Grapple-Wire Q/E/R (v439)
+  - **English-First Global Localization (v438):** แปลข้อความผู้เล่นครบ 31 ไฟล์ / 1,134 จุด เป็นอังกฤษล้วน (คงคันจิตกแต่ง `AutoLocalize = false`) พร้อมเปิด Roblox Cloud Automatic Translation ตอน Publish
+  - **Read-Only 36-Hero Baseline Report (v445):** บันทึกผลเทสจริงบนโค้ดเดิม 36 ตัว × 4 แผน (`Q / E / R / Mix` = 432 แมตช์ บน LV3 Endless) ที่ `tools/claude_runs/balance_36_baseline_v445.txt` (สคริปต์: `tools/claude_runs/bench_36_strategies.py`)
+- **สิ่งที่ต้องทำต่อที่บ้าน (Next Steps — ห้ามแก้เหมารวม ทำตามที่บอสสั่งทีละข้อ):**
+  1. **`SpinningCaptain` (Epic) — บอสอนุมัติแล้ว:** ทั้ง **E และ R** ให้โหนสลิง **ข้ามบล็อก** ไปหาบอสเลยตามธีม ODM และ **ช่วงดีบัพ/บัพติดตัวหลังใช้สกิลยังคงลอยและเคลื่อนที่ด้วยสลิงอยู่เหมือนเดิม** (ไม่ไถฟาร์มมานาจากบล็อกระหว่างทาง)
+  2. **ลูปอมตะตัวที่เหลือ & สมดุลระดับพลัง (อ้างอิง `balance_36_baseline_v445.txt` — รอบอสเคาะทีละตัว):** ดูรายละเอียดครบใน `docs/AI_HANDOFF.md` หัวข้อ "สิ่งที่ต้องทำต่อที่บ้าน" (กติกาแกนกลาง 2 ข้อ + ไอเดียตามธีมรายตัว + ปรับสมดุล Mythic/Epic/Prism)
+  3. **งานก่อน Publish:** แก้บั๊กคัตซีน `PolearmFighter` · Batch Regression หน้าดูตัวอย่างสกิล + `HauntedSwordsman` ก๊อปสกิล · เทสต์มือถือ/3–4 คน · เช็กลิสต์เปิดขาย (`MONETIZATION_PLAN.md` ข้อ 8) · เปิด Roblox Auto-Translate ตอน Publish
+
+---
+
+## สถานะก่อนหน้า (2026-12-25 · Place v236 · `Studio == src`)
 
 - **เซฟล่าสุดบน Roblox Cloud:** เวอร์ชัน **236** (`0 script errors`, Zero-Neon, ยังไม่ Publish / ยังไม่ git commit)
 - **สำรองข้อมูลในเครื่อง:** `C:\Users\PC\Documents\AnimeBreakout_Backups\AnimeBreakout_backup_20261225-1639.zip` (`1,304` ไฟล์, `251.24 MB`)

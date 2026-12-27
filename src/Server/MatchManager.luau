@@ -395,7 +395,7 @@ local function goHome(team: { Player }, try: number?)
 		if player.Parent ~= Players then
 			return
 		elseif n >= HOME_TRIES then
-			player:Kick("กลับล็อบบี้ไม่สำเร็จ เข้าเกมใหม่ได้เลย")
+			player:Kick("Failed to return to lobby. Please rejoin!")
 		else
 			task.delay(4 * n, goHome, { player }, n + 1)
 		end
@@ -589,7 +589,7 @@ local function hasHero(player: Player): boolean
 	end
 	if os.clock() - (toldAt[player] or -99) > 6 then
 		toldAt[player] = os.clock()
-		notice(player, "สุ่มตัวละครตัวแรกก่อนนะ ฟรี! กดปุ่มสุ่มฟรีด้านล่าง")
+		notice(player, "Summon your first hero first — it's FREE! Tap SUMMON below.")
 	end
 	return false
 end
@@ -637,7 +637,7 @@ local function sendOff(team: { Player }, stage: number, circle: PartyCircles.Cir
 		for _, p in stayers do
 			travelling[p] = nil
 			if not playHere and p.Parent == Players then
-				notice(p, "ย้ายไปสนามไม่สำเร็จ ลองใหม่อีกครั้งได้เลย")
+				notice(p, "Failed to enter arena. Please try again!")
 			end
 		end
 		if playHere then
@@ -695,7 +695,7 @@ local function greet(player: Player)
 		if not raid then
 			raid = { ticket = ticket, waitUntil = os.clock() + ARRIVE_WAIT, started = false }
 		elseif raid.started then
-			notice(player, "ทีมเริ่มไปก่อนแล้ว กำลังพากลับล็อบบี้")
+			notice(player, "Your squad already started! Returning to lobby...")
 			goHome({ player })
 		end
 		return
@@ -982,7 +982,7 @@ function MatchManager.Init(pdm: any)
 		for mate in pairs(activePlayers) do
 			remaining += 1
 			if mate.Parent == Players then
-				noticeRemote:FireClient(mate, player.DisplayName .. " ออกจากแมตช์")
+				noticeRemote:FireClient(mate, player.DisplayName .. " left the match")
 			end
 		end
 

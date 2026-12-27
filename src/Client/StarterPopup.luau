@@ -45,7 +45,7 @@ function StarterPopup.new(playerGui: Instance, pull: () -> ()): Popup
 	HudIcons.OnResize(resize)
 	resize()
 
-	text(box, "ของขวัญผู้เล่นใหม่!", 28, GOLD, UDim2.fromOffset(0, 16), UDim2.new(1, 0, 0, 36), { TextXAlignment = CENTER })
+	text(box, "STARTER GIFT!", 28, GOLD, UDim2.fromOffset(0, 16), UDim2.new(1, 0, 0, 36), { TextXAlignment = CENTER })
 	-- การ์ดของขวัญสองใบ
 	local function gift(x: number, head: string, line: string): Frame
 		local card = make("Frame", { Position = UDim2.fromOffset(x, 64), Size = UDim2.fromOffset(206, 168), BackgroundColor3 = CARD }, box)
@@ -54,19 +54,19 @@ function StarterPopup.new(playerGui: Instance, pull: () -> ()): Popup
 		text(card, line, 14, MUTED, UDim2.fromOffset(8, 120), UDim2.new(1, -16, 0, 40), { TextXAlignment = CENTER, TextWrapped = true, FontFace = BOLD, TextYAlignment = Enum.TextYAlignment.Top })
 		return card
 	end
-	local first = gift(18, "ฮีโร่ Legendary ขึ้นไป", "สุ่มฟรี 1 ครั้ง ได้แน่นอน 1 ตัว")
+	local first = gift(18, "Legendary+ Hero", "1x Free Pull — Guaranteed Hero!")
 	local art = make("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0.5, -40, 0, 10), Size = UDim2.fromOffset(80, 80) }, first)
 	HudIcons.Draw(art, "Gacha")
-	local second = gift(236, "ตั๋วสุ่มฟรี", "ใช้ได้ที่ตู้ 'ตัวละคร' ใบละ 1 ครั้ง")
+	local second = gift(236, "Free Tickets", "Use 1 per pull on the 'Heroes' banner")
 	local ticket = make("Frame", { Position = UDim2.new(0.5, -58, 0, 24), Size = UDim2.fromOffset(116, 56), BackgroundColor3 = GOLD, Rotation = -5 }, second)
 	round(ticket, 10, INK, 3)
 	local count = text(ticket, "", 30, INK, UDim2.new(), UDim2.fromScale(1, 1), { Name = "Count", TextXAlignment = CENTER })
 
-	text(box, "โอกาสของการสุ่มการันตี", 13, MUTED, UDim2.fromOffset(18, 240), UDim2.new(1, -36, 0, 18), { TextXAlignment = CENTER, FontFace = BOLD })
+	text(box, "Guaranteed Pull Rates", 13, MUTED, UDim2.fromOffset(18, 240), UDim2.new(1, -36, 0, 18), { TextXAlignment = CENTER, FontFace = BOLD })
 	text(box, StarterPopup.OddsText(), 14, WHITE, UDim2.fromOffset(18, 258), UDim2.new(1, -36, 0, 20), { Name = "Odds", TextXAlignment = CENTER })
-	local go = button(box, "สุ่มเลย!", GOLD, UDim2.fromOffset(18, 296), UDim2.fromOffset(268, 56))
+	local go = button(box, "SUMMON NOW!", GOLD, UDim2.fromOffset(18, 296), UDim2.fromOffset(268, 56))
 	go.Name, go.BackgroundColor3, go.TextColor3, go.TextSize = "PullBtn", GOLD, INK, 22
-	local later = button(box, "ไว้ทีหลัง", EDGE, UDim2.fromOffset(298, 296), UDim2.fromOffset(144, 56))
+	local later = button(box, "Later", EDGE, UDim2.fromOffset(298, 296), UDim2.fromOffset(144, 56))
 	later.Name = "LaterBtn"
 
 	local closed = false -- ปิดแล้วไม่เด้งซ้ำในรอบนี้ เข้าเกมใหม่ถึงเตือนอีก

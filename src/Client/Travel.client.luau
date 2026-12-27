@@ -54,11 +54,11 @@ end
 		return
 	end
 	if p.Travelling == "Raid" then
-		show("กำลังพาทีมไปสนาม", "สนามนี้มีแค่ทีมของคุณ")
+		show("ENTERING ARENA...", "Private instance for your squad")
 	elseif p.Travelling == "Home" then
-		show("กำลังกลับล็อบบี้", "ทั้งทีมกลับไปด้วยกัน")
+		show("RETURNING TO LOBBY...", "Bringing your squad back together")
 	elseif p.Gathering then
-		show("รอเพื่อนเข้าสนาม", `มาถึงแล้ว {p.Gathering.Here}/{p.Gathering.Of} คน`)
+		show("WAITING FOR SQUAD...", `Arrived: {p.Gathering.Here}/{p.Gathering.Of}`)
 	else
 		show("", "")
 	end
@@ -67,7 +67,7 @@ end)
 -- arriving for a raid: covered from the first moment, until the server says what is going on
 local brought: any = TeleportService:GetLocalPlayerTeleportData()
 if type(brought) == "table" and brought.Raid and shown == "" then
-	show("รอเพื่อนเข้าสนาม", "กำลังโหลด")
+	show("WAITING FOR SQUAD...", "Loading...")
 end
 
 local toasts = screen("Notice", 60)

@@ -1,0 +1,40 @@
+# [LEAN BRIEF] CheckeredBlade (Epic) E & R Damage + Dynamic Anime Camera Upgrade (Zero-Neon)
+
+**TOKEN-SAVING LEAN MODE — FOLLOW STRICTLY (Target <= 30 turns):**
+- **DO NOT** touch Q (`RipplingWaterSlash`, lines 602–753) — Boss already likes Q!
+- **DO NOT** read full `PowerFX.client.luau`, `AnimeScenes.luau`, or unrelated hero files.
+- **DO NOT** write custom Python capture scripts — run `tools\claude_runs\capture_hero.py`!
+- **DO NOT** run A2/A4/A6/HauntedSwordsman-copy/team/fusion/practice-street tests — only **1** Play Solo run capturing E & R via `capture_hero.py`, max **1** visual refinement pass!
+- Keep `CameraRig.Preview` guards intact and keep all Awakening keys (`SunRings`, `SunRingTime`, `SunRingRadius`, `WyrmTime`, `SunDance`) 100% intact!
+
+## Exact Files to Edit (Pin to These Only)
+1. `src/Shared/HeroPowers.luau` (**lines 2576–2615 and 3924–3960 ONLY**):
+   - **E (`cast.SunfireCircleDance`, lines 2576–2580):**
+     - Keep `lasting(c, "sunfire", 6)` + existing `dropFireRing` on block hit intact!
+     - **ADD immediate on-cast impact (so E feels strong right away!):**
+       - `circle(c, c.x0, c.z0, 8.5, 3)` (blazing 360° sunfire slash around caster)
+       - `local bx, bz = along(c, 1.0); boss(c, 75 * c.pow); fx(c, "boom", bx, bz, { Radius = 8, Color = Color3.fromHex("FF7A2A") })`
+       - `dropFireRing(c, bx, bz + 4, c.pl)` (drops 1 live fire ring right at the Boss front immediately!)
+   - **R (`cast.FigureEightFlameWyrm`, lines 2594–2615 & 3924–3960):**
+     - Call `ult(c, 0.5)` **IMMEDIATELY on cast (`HitAt`)** so the Boss HP bar visibly chunks hard right on the Fire Dragon's cutscene Impact Frame!
+     - In `HeroPowers.Step` (`f8`, lines 3928–3959): change the two `ult(f8.c, 1.0)` calls to **`ult(f8.c, 0.5)`** (so total base BossDamage stays 100% + up to +45% half-loop bonuses — zero balance drift, way punchier feel!).
+2. `src/Shared/Roster.luau` (**lines 233–234 ONLY**):
+   - Update E & R blurbs & timings if needed (e.g. `E: Cast = 2.0, Hit = 1.45, Blurb = "ฟันวงเพลิงสุริยันอัดบอสทันที + ทิ้งวงไฟเผาบล็อกและบัฟเพื่อน x1.25"`, `R: Cast = 5.2, Hit = 3.85, Blurb = "อัญเชิญมังกรเพลิงสุริยันโฉบอัดบอส แล้วบินเลขแปดทะลุทุกอย่าง"`).
+3. `src/Client/AnimeScenesCheckeredBlade.luau` (**reuse existing sculpted `wyrm()`, `flames()`, `ribbon()`, katana helpers lines 1–601; edit ONLY E lines 754–895 and R lines 896–1184; DO NOT touch Q!**):
+   - **Zero-Neon Cel-Shaded SmoothPlastic**, cap ALL `FX.Shake` calls in E & R to **`<= 1.30`** (fix the old `FX.Shake(2.2)` and `FX.Shake(3)`!).
+   - **E (`SunfireCircleDance`, ~2.0s) — Dynamic 360° Sun-Wheel Orbit Camera:**
+     - Tight low-angle coiled blade close-up with rising gold-crimson embers → **dynamic sweeping low-angle orbit camera whipping around his 360° blazing Sunfire Circle Slash** as a massive multi-layered orange-gold flame wheel expands out and shoots a blazing flame arc straight into the Boss → crisp **B&W/Gold-Orange Manga Impact Frame** (`CameraRig.Hit(1.3)`, shake <= 1.30)!
+   - **R (`FigureEightFlameWyrm`, ~5.2s, Hit 3.85s) — Dynamic Anime Dragon-Ride Cinema:**
+     1. **Deep Breath & Flame-Mark Glint (`0.0–0.85s`):** Tight close-up on his eyes snapping open with a fiery ember glint + rising warm embers (keep this beat snappy, NOT sluggish!).
+     2. **Sun-Ring Katana Draw (`0.85–1.95s`):** Dynamic sweeping low-to-side camera as his black katana draws a blazing ring of crimson-gold sunfire in the air with glowing embers swirling around the lens!
+     3. **Sculpted Sunfire Wyrm Eruption (`1.95–3.45s`):** Reuse the existing 18-stud sculpted `wyrm()` rig — **DRAMATIC DYNAMIC CAMERA RIDING CLOSE ALONGSIDE THE ROARING SUNFIRE DRAGON'S HEAD** as it bursts out of the fire ring, coils skyward in brief slow-motion against a warm dusk-crimson sky (`FX.Mood`), and aims straight down at the Boss!
+     4. **0.18s Stillness -> Explosive Dragon Dive Impact (`3.45–3.85s`):** Brief crisp freeze → **B&W/Gold-Orange Manga Impact Frame** (`CameraRig.Hit(1.5)`, shake <= 1.30) as the Sunfire Wyrm plunges straight into the Boss's chest!
+     5. **Figure-8 Sweep Into Play (`3.85–5.2s`):** Sweeping elevated cinema shot showing the blazing dragon weaving its fiery figure-8 down the street before seamlessly handing off to the live ball!
+
+## Fast Lean Verification Checklist
+- Use ONLY original in-game hero/skill names (`CheckeredBlade`, never copyrighted names).
+- Keep `GameConfig.TEST_MODE = false`, `0` new `Enum.Material.Neon`, `0` script errors, `Studio == src` byte-for-byte via `python tools\claude_runs\aw_sync_all.py --check`.
+- Run **1 single command** to capture & check errors:
+  `python tools\claude_runs\capture_hero.py --hero CheckeredBlade --slots E,R --out tools\claude_runs\checkered_blade_er`
+- Inspect `1_E.jpg` and `2_R.jpg` (at most **1** quick visual refinement pass if needed).
+- Call `save_place` (NEVER publish, NEVER git commit/push), and append 1 concise line to `tools/claude_runs/progress.md`.

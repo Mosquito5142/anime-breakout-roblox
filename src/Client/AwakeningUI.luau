@@ -32,9 +32,9 @@ local TOP = Awakening.MAX_LEVEL
 local NARROW, LOW, TOUCH = 900, 500, 46
 
 local KIND: { [string]: { label: string, color: Color3 } } = {
-	Stat = { label = "เพิ่มพลัง", color = hex("6FD0FF") },
-	Ability = { label = "ความสามารถ", color = hex("6BF0A8") },
-	Awakened = { label = "ตื่นเต็มพลัง", color = hex("FF8A5C") },
+	Stat = { label = "STAT BOOST", color = hex("6FD0FF") },
+	Ability = { label = "ABILITY", color = hex("6BF0A8") },
+	Awakened = { label = "MAX AWAKEN", color = hex("FF8A5C") },
 }
 
 local AwakeningUI = {}
@@ -196,7 +196,7 @@ local function celebrate(root: Frame, hero: any, level: number, done: () -> ())
 		local words = text(t, now.Title, 60, core.R + core.G + core.B > 1 and core or WHITE, UDim2.fromScale(0.5, 0.42), UDim2.fromScale(0.86, 0.62), { Name = "A6Title", AnchorPoint = MID, TextXAlignment = CENTER, TextScaled = true, Rotation = -3, ZIndex = 9 })
 		make("UITextSizeConstraint", { MaxTextSize = 56 }, words)
 		make("UIStroke", { Color = main:Lerp(INK, 0.45), Thickness = 3 }, words)
-		text(t, `{hero.Name}  ·  ตื่นเต็มพลัง A6`, 17, GOLD, UDim2.fromScale(0.5, 0.78), UDim2.fromScale(0.9, 0.24), { AnchorPoint = MID, TextXAlignment = CENTER, Rotation = -3, ZIndex = 9, TextTruncate = Enum.TextTruncate.AtEnd })
+		text(t, `{hero.Name}  ·  FULLY AWAKENED A6`, 17, GOLD, UDim2.fromScale(0.5, 0.78), UDim2.fromScale(0.9, 0.24), { AnchorPoint = MID, TextXAlignment = CENTER, Rotation = -3, ZIndex = 9, TextTruncate = Enum.TextTruncate.AtEnd })
 		titleScale = make("UIScale", { Scale = 0 }, t)
 		title = t
 	end
@@ -210,14 +210,14 @@ local function celebrate(root: Frame, hero: any, level: number, done: () -> ())
 	local seal = text(card, "A" .. level, 40, INK, UDim2.fromOffset(16, 22), UDim2.fromOffset(90, 90), { BackgroundTransparency = 0, BackgroundColor3 = GOLD, TextXAlignment = CENTER, ZIndex = 11 })
 	round(seal, 14)
 	badge(card, now.Kind, UDim2.fromOffset(122, 14)).ZIndex = 11
-	local hint = text(card, "ปลดล็อกแล้ว!", 15, GOLD, UDim2.new(1, -16, 0, 14), UDim2.fromOffset(160, 24), { AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 })
+	local hint = text(card, "UNLOCKED!", 15, GOLD, UDim2.new(1, -16, 0, 14), UDim2.fromOffset(160, 24), { AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 })
 	local head = text(card, now.Title, 26, WHITE, UDim2.fromOffset(122, 42), UDim2.new(1, -138, 0, 34), { TextScaled = true, ZIndex = 11 })
 	make("UITextSizeConstraint", { MaxTextSize = 26 }, head)
 	text(card, now.Desc, 19, SOFT, UDim2.fromOffset(122, 78), UDim2.new(1, -138, 0, 48), { FontFace = BOLD, TextWrapped = true, LineHeight = 1.1, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 11 })
 	local shine = make("Frame", { AnchorPoint = MID, BackgroundColor3 = WHITE, BackgroundTransparency = 0.72, BorderSizePixel = 0, Rotation = 18, Size = UDim2.new(0, 46, 2.4, 0), ZIndex = 12 }, card)
 
 	local flash = make("Frame", { BackgroundColor3 = core, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 20 }, ov)
-	local skip = button(ov, "ข้าม", GREY, UDim2.new(1, -16, 0, 62), UDim2.fromOffset(110, TOUCH), Vector2.new(1, 0))
+	local skip = button(ov, "SKIP", GREY, UDim2.new(1, -16, 0, 62), UDim2.fromOffset(110, TOUCH), Vector2.new(1, 0))
 	skip.Name, skip.ZIndex = "SkipAwaken", 22
 
 	local t0 = os.clock()
@@ -297,8 +297,8 @@ local function celebrate(root: Frame, hero: any, level: number, done: () -> ())
 		card.Position = UDim2.fromScale(0.5, 1.4 - (1.4 - CARD_Y) * back(seg(t, CARD_AT - 0.35, CARD_AT)))
 		shine.Position = UDim2.fromScale(-0.2 + 1.5 * seg(t, CARD_AT, CARD_AT + 0.5), 0.5)
 		flash.BackgroundTransparency = t < HIT and 1 or 0.12 + 0.88 * out(seg(t, HIT, HIT + (grand and 0.5 or 0.28)))
-		hint.Text = t > CARD_AT + 0.9 and "แตะเพื่อไปต่อ" or "ปลดล็อกแล้ว!"
-		skip.Text = t > CARD_AT and "ปิด" or "ข้าม"
+		hint.Text = t > CARD_AT + 0.9 and "Tap to continue" or "UNLOCKED!"
+		skip.Text = t > CARD_AT and "CLOSE" or "SKIP"
 		beat("gather", 0, t, function()
 			FX.Sound("charge", grand and 0.8 or 1.25, 0.8)
 		end)
@@ -369,7 +369,7 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		end)
 		busy = false
 		if not ok or type(res) ~= "table" then
-			notice, noticeColor = "ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง", hex("FF7A8A")
+			notice, noticeColor = "Connection error. Please try again.", hex("FF7A8A")
 			return nil
 		end
 		if res.Profile then
@@ -377,7 +377,7 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			LobbyShow.ProfileChanged:Fire(res.Profile)
 		end
 		if not res.Success then
-			notice, noticeColor = tostring(res.Message or "ทำไม่สำเร็จ"), hex("FF7A8A")
+			notice, noticeColor = tostring(res.Message or "Action failed"), hex("FF7A8A")
 		end
 		return res
 	end
@@ -421,14 +421,14 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			end
 			local less = button(row, "−", GREY, UDim2.new(0.5, -104, 0, 0), UDim2.fromOffset(56, 48))
 			local moreBtn = button(row, "+", GREY, UDim2.new(0.5, 48, 0, 0), UDim2.fromOffset(56, 48))
-			local all = button(row, "ทั้งหมด", GREY, UDim2.new(1, 0, 0, 0), UDim2.fromOffset(84, 48), Vector2.new(1, 0))
+			local all = button(row, "ALL", GREY, UDim2.new(1, 0, 0, 0), UDim2.fromOffset(84, 48), Vector2.new(1, 0))
 			less.Name, moreBtn.Name, all.Name = "Less", "More", "All"
 			less.Activated:Connect(function() set(n - 1) end)
 			moreBtn.Activated:Connect(function() set(n + 1) end)
 			all.Activated:Connect(function() set(max) end)
 		end
 		local row = make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 4 }, d)
-		local no = button(row, "ยกเลิก", GREY, UDim2.new(), UDim2.new(0.5, -6, 1, 0))
+		local no = button(row, "Cancel", GREY, UDim2.new(), UDim2.new(0.5, -6, 1, 0))
 		local go = button(row, yes, GOLD, UDim2.fromScale(1, 0), UDim2.new(0.5, -6, 1, 0), Vector2.new(1, 0))
 		no.Name, go.Name = "ConfirmNo", "ConfirmYes"
 		no.Activated:Connect(function()
@@ -445,12 +445,12 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 	local function convert()
 		local have = Awakening.StatusOf(LobbyShow.Profile, heroId).Dupes
 		local each = Awakening.ShardValue[hero.Rarity]
-		confirm("แลกสำเนาเป็นเศษปลุกพลัง", function(n)
-			return `สำเนา {n} ชิ้น → <font color="#{GOLD:ToHex()}">เศษ {n * each}</font>\nเศษใช้ปลุกฮีโร่ระดับ {hero.Rarity} ลงไปได้\nสำเนาของตัวนี้ใช้ปลุกตัวเองได้เสมอ แลกแล้วเอาคืนไม่ได้`
-		end, "แลกเลย", have, function(n)
+		confirm("Convert Dupes to Shards", function(n)
+			return `{n} Dupe(s) → <font color="#{GOLD:ToHex()}">{n * each} Shards</font>\nShards can awaken {hero.Rarity} or lower heroes.\nThis hero's dupes always awaken them. Conversion is permanent.`
+		end, "Convert", have, function(n)
 			local res = ask("ConvertDupeToShards", heroId, n)
 			if res and res.Success then
-				notice, noticeColor = `ได้เศษปลุกพลัง +{res.ShardsAdded}`, GOLD
+				notice, noticeColor = `+{res.ShardsAdded} Awakening Shards`, GOLD
 				FX.Sound("chime", 1.3, 0.8)
 			end
 			if root.Parent then
@@ -463,8 +463,8 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 	local function chips(parent: Instance, st: any, order: number, h: number)
 		local row = make("Frame", { Name = "Stock", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h), LayoutOrder = order }, parent)
 		local tier = LobbyShow.Profile and LobbyShow.Profile.ShardTier or 0
-		local list: { any } = { { "สำเนา", `{st.Dupes}`, WHITE } }
-		table.insert(list, { "เศษที่ใช้ได้", `{st.Shards}`, tier > 0 and GameConfig.Rarities[tier].Color or MUTED })
+		local list: { any } = { { "Dupes", `{st.Dupes}`, WHITE } }
+		table.insert(list, { "Usable Shards", `{st.Shards}`, tier > 0 and GameConfig.Rarities[tier].Color or MUTED })
 		for i, e in list do
 			local f = make("Frame", { Position = UDim2.new((i - 1) / #list, i > 1 and 4 or 0, 0, 0), Size = UDim2.new(1 / #list, i > 1 and -4 or 0, 1, 0), BackgroundColor3 = SHADE, BorderSizePixel = 0 }, row)
 			round(f, 10, EDGE, 2)
@@ -497,7 +497,7 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		pad(f, 16, 13)
 		flow(f, 7)
 		local top = make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 25), LayoutOrder = 1 }, f)
-		text(top, full and "พลังที่ตื่นแล้ว" or "ขั้นถัดไปได้อะไร", 16, edge, UDim2.new(), UDim2.new(0.6, 0, 1, 0), {})
+		text(top, full and "AWAKENED POWER" or "NEXT LEVEL BONUS", 16, edge, UDim2.new(), UDim2.new(0.6, 0, 1, 0), {})
 		badge(top, l.Kind, UDim2.fromScale(1, 0), Vector2.new(1, 0))
 		paragraph(f, `A{full and TOP or st.Level + 1}: {l.Title}`, 23, WHITE, 2, { Name = "NextTitle", FontFace = BLACK })
 		paragraph(f, l.Desc, 17, SOFT, 3)
@@ -505,13 +505,13 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			-- one box for every copy it takes, filled in the order they will be spent
 			local cost = make("Frame", { Name = "Cost", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 4 }, f)
 			flow(cost, 7, Enum.FillDirection.Horizontal).VerticalAlignment = Enum.VerticalAlignment.Center
-			text(cost, "ใช้", 15, MUTED, UDim2.new(), UDim2.fromOffset(0, 28), { AutomaticSize = Enum.AutomaticSize.X, FontFace = BOLD, LayoutOrder = 0 })
+			text(cost, "Cost", 15, MUTED, UDim2.new(), UDim2.fromOffset(0, 28), { AutomaticSize = Enum.AutomaticSize.X, FontFace = BOLD, LayoutOrder = 0 })
 			for i = 1, st.Cost do
-				local what = i <= st.Dupes and "สำเนา" or i <= st.Have and "เศษ" or nil
-				local pip = text(cost, what or "ขาด", 15, what and INK or hex("8C84A6"), UDim2.new(), UDim2.fromOffset(60, 29), { LayoutOrder = i, TextXAlignment = CENTER, BackgroundTransparency = 0, BackgroundColor3 = what == "สำเนา" and GOLD or what and hex("8FD8FF") or SHADE })
+				local what = i <= st.Dupes and "Dupe" or i <= st.Have and "Shard" or nil
+				local pip = text(cost, what or "Need", 15, what and INK or hex("8C84A6"), UDim2.new(), UDim2.fromOffset(60, 29), { LayoutOrder = i, TextXAlignment = CENTER, BackgroundTransparency = 0, BackgroundColor3 = what == "Dupe" and GOLD or what and hex("8FD8FF") or SHADE })
 				round(pip, 7, what and INK or SLATE, 2)
 			end
-			text(cost, `มี {st.Have}/{st.Cost}`, 16, st.Lack == 0 and GOLD or hex("FF7A8A"), UDim2.new(), UDim2.fromOffset(0, 28), { Name = "Have", AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 9 })
+			text(cost, `Have {st.Have}/{st.Cost}`, 16, st.Lack == 0 and GOLD or hex("FF7A8A"), UDim2.new(), UDim2.fromOffset(0, 28), { Name = "Have", AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 9 })
 		end
 	end
 	local function levels(parent: Instance, st: any, order: number)
@@ -526,7 +526,7 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			local col = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(52, 0), Size = UDim2.new(1, -52, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, f)
 			flow(col, 2)
 			local dim = done or next
-			paragraph(col, `<font color="#{kind.color:Lerp(INK, dim and 0 or 0.35):ToHex()}">{kind.label}</font>{done and `  <font color="#{GOLD:ToHex()}">A{i} ได้แล้ว</font>` or ""}`, 15, WHITE, 1, { RichText = true })
+			paragraph(col, `<font color="#{kind.color:Lerp(INK, dim and 0 or 0.35):ToHex()}">{kind.label}</font>{done and `  <font color="#{GOLD:ToHex()}">A{i} UNLOCKED</font>` or ""}`, 15, WHITE, 1, { RichText = true })
 			paragraph(col, l.Title, 18, dim and WHITE or hex("A49CBC"), 2, { FontFace = BLACK })
 			paragraph(col, l.Desc, 16, dim and SOFT or hex("8C84A6"), 3)
 		end
@@ -534,7 +534,7 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 	local function mainButton(parent: Instance, st: any, pos: UDim2, size: UDim2, anchor: Vector2?): TextButton
 		local owned = unlocked[heroId] == true
 		local ready = owned and st.Cost ~= nil and st.Lack == 0
-		local label = not owned and "ต้องสุ่มได้ตัวนี้ก่อน" or not st.Cost and "ปลุกพลังเต็ม" or st.Lack > 0 and `ขาดอีก {st.Lack} ชิ้น` or `ปลุกพลัง A{st.Level + 1}`
+		local label = not owned and "Summon Hero First" or not st.Cost and "MAX AWAKENED" or st.Lack > 0 and `Need {st.Lack} More` or `AWAKEN A{st.Level + 1}`
 		local b = button(parent, label, ready and GOLD or SLATE, pos, size, anchor)
 		b.Name, b.TextSize = "AwakenNow", 21
 		b.BackgroundColor3 = ready and GOLD or hex("2A2438")
@@ -559,7 +559,7 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		local row = make("Frame", { Name = "Extras", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h), LayoutOrder = order }, parent)
 		local top = st.Cost == nil -- only copies nobody needs any more become shards
 		local can = top and st.Dupes > 0
-		local swap = button(row, top and "แลกสำเนาเป็นเศษ" or "แลกเศษได้เมื่อถึง A6", can and hex("8FD8FF") or SLATE, UDim2.new(), UDim2.fromScale(1, 1))
+		local swap = button(row, top and "Convert Dupes to Shards" or "Unlocks Conversion at A6", can and hex("8FD8FF") or SLATE, UDim2.new(), UDim2.fromScale(1, 1))
 		swap.Name, swap.TextSize, swap.Active = "ConvertBtn", 16, can
 		swap.TextColor3 = can and WHITE or hex("8C84A6")
 		swap.Activated:Connect(function()
@@ -631,7 +631,7 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			make("Frame", { BackgroundColor3 = WOOD, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top + headH + 5), Size = UDim2.new(1, 0, 0, 7) }, s)
 			make("Frame", { BackgroundColor3 = TORII, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top + headH + 5), Size = UDim2.new(1, 0, 0, 4) }, s)
 		end
-		local exit = button(s, "กลับ", GREY, UDim2.fromOffset(left, top), UDim2.fromOffset(phone and 84 or 116, headH))
+		local exit = button(s, "Back", GREY, UDim2.fromOffset(left, top), UDim2.fromOffset(phone and 84 or 116, headH))
 		exit.Name = "AwakenBack"
 		exit.Activated:Connect(function()
 			if not busy then
@@ -640,12 +640,12 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		end)
 		LobbyShow.Select(exit)
 		local tx = left + (phone and 98 or 134)
-		text(s, "ปลุกพลัง", phone and 21 or 26, GOLD, UDim2.fromOffset(tx, top), UDim2.fromOffset(130, headH), {})
+		text(s, "AWAKEN", phone and 21 or 26, GOLD, UDim2.fromOffset(tx, top), UDim2.fromOffset(130, headH), {})
 		if not phone then
-			text(s, "ใช้สำเนาของฮีโร่ปลุกพลังทีละขั้น จนตื่นเต็มพลังที่ A6", 17, MUTED, UDim2.fromOffset(tx + 126, top + 1), UDim2.new(1, -tx - 330, 0, headH), { FontFace = BOLD, TextTruncate = Enum.TextTruncate.AtEnd })
+			text(s, "Use hero dupes to awaken step by step up to A6", 17, MUTED, UDim2.fromOffset(tx + 126, top + 1), UDim2.new(1, -tx - 330, 0, headH), { FontFace = BOLD, TextTruncate = Enum.TextTruncate.AtEnd })
 		end
 		local coins = LobbyShow.Profile and LobbyShow.Profile.Coins or 0
-		local purse = text(s, `{coins} เหรียญ`, 16, GOLD, beside and UDim2.fromOffset(tx + 106, top + headH / 2) or UDim2.new(1, phone and -12 or -28, 0, top + headH / 2), UDim2.fromOffset(0, 34), { Name = "Coins", AnchorPoint = Vector2.new(beside and 0 or 1, 0.5), -- the sound button has the right end of a low screen
+		local purse = text(s, `{coins} Coins`, 16, GOLD, beside and UDim2.fromOffset(tx + 106, top + headH / 2) or UDim2.new(1, phone and -12 or -28, 0, top + headH / 2), UDim2.fromOffset(0, 34), { Name = "Coins", AnchorPoint = Vector2.new(beside and 0 or 1, 0.5), -- the sound button has the right end of a low screen
 			 AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0, BackgroundColor3 = SHADE, TextXAlignment = CENTER })
 		round(purse, 17, hex("B97A12"), 2)
 		pad(purse, 14, 0)
@@ -685,7 +685,7 @@ function AwakeningUI.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			said(list, 3)
 			nextCard(list, st, 4)
 			extras(list, st, 5, 48)
-			text(list, "ทุกขั้น", 17, MUTED, UDim2.new(), UDim2.new(1, 0, 0, 26), { LayoutOrder = 6 })
+			text(list, "ALL LEVELS", 17, MUTED, UDim2.new(), UDim2.new(1, 0, 0, 26), { LayoutOrder = 6 })
 			levels(list, st, 10)
 			remember(list)
 			return

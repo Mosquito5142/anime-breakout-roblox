@@ -140,7 +140,7 @@ local function wakeUp(seconds: number)
 					FX.Fade(p, 0.6, { CFrame = root * CFrame.new(0, -h * 0.5, 0) }, "Quad", "In")
 				end)
 			end
-			FX.Text(V(0, FLOOR + 27, -32), "ผืนป่าตื่นแล้ว!", GREEN, 54, 1.8)
+			FX.Text(V(0, FLOOR + 27, -32), "THE FOREST AWAKENS!", GREEN, 54, 1.8)
 		end
 		roar = math.max(roar, 0.8)
 		pulse -= dt
@@ -427,7 +427,7 @@ local ON: { [string]: (any) -> () } = {
 		showRune(true)
 		roar = math.max(roar, 0.8)
 		FX.Ring(V(0, FLOOR + 0.5, -30), 3, 26, GREEN, 0.7)
-		FX.Text(RUNE_AT + V(0, 12, 6), `เลเวล {d.Level}`, GREEN, 50, 1.6)
+		FX.Text(RUNE_AT + V(0, 12, 6), `LEVEL {d.Level}`, GREEN, 50, 1.6)
 		FX.Sound("chime", 0.8, 1.2)
 	end,
 	RuneHit = function()
@@ -440,7 +440,7 @@ local ON: { [string]: (any) -> () } = {
 		showRune(false)
 		FX.Ring(CFrame.new(RUNE_AT + V(0, 0, 12)) * A(math.pi / 2, 0, 0), 4, 22, GREEN, 0.6, "FX_Ring")
 		FX.Burst(RUNE_AT + V(0, 0, 10), "spark", 60, WHITE, GREEN, 60, 2.4, 0.8)
-		FX.Text(RUNE_AT + V(0, 12, 6), "โล่รูนแตก!", WHITE, 46, 1.2)
+		FX.Text(RUNE_AT + V(0, 12, 6), "RUNE SHIELD BROKEN!", WHITE, 46, 1.2)
 		FX.Sound("iceCrack", 0.7, 1.3)
 		FX.Shake(1.2)
 	end,
@@ -453,7 +453,7 @@ local ON: { [string]: (any) -> () } = {
 	end,
 	Mirrored = function(d)
 		lay(d.UserId, "mirror", d.Duration)
-		FX.Text(d.Position + V(0, 5, 0), "ซ้ายขวาสลับกัน!", hex("FF6A5E"), 38, 1.3)
+		FX.Text(d.Position + V(0, 5, 0), "CONTROLS REVERSED!", hex("FF6A5E"), 38, 1.3)
 		FX.Sound("chime", 1.5, 1)
 		if mine(d) then
 			FX.Flash(hex("8C2430"), 0.3, 0.35)
@@ -461,7 +461,7 @@ local ON: { [string]: (any) -> () } = {
 	end,
 	Tied = function(d)
 		lay(d.UserId, "vines", d.Duration)
-		FX.Text(d.Position + V(0, 5, 0), mine(d) and "กดพุ่งเพื่อหลุด!" or "ถูกมัด!", hex("8BE04A"), 38, 1.3)
+		FX.Text(d.Position + V(0, 5, 0), mine(d) and "DASH TO BREAK FREE!" or "ROOTED!", hex("8BE04A"), 38, 1.3)
 		FX.Sound("wind", 0.7, 1)
 	end,
 	VinesTorn = function(d)
@@ -470,7 +470,7 @@ local ON: { [string]: (any) -> () } = {
 		FX.Sound("slash", 1.2, 1)
 	end,
 	Drained = function(d)
-		FX.Text(d.Position + V(0, 5, 0), `พลังงาน -{d.Amount}`, hex("D07BFF"), 34, 1)
+		FX.Text(d.Position + V(0, 5, 0), `ENERGY -{d.Amount}`, hex("D07BFF"), 34, 1)
 		FX.Burst(d.Position, "spark", 20, WHITE, hex("D07BFF"), 26, 1.4, 0.6)
 		FX.Sound("void", 1.1, 0.8)
 	end,

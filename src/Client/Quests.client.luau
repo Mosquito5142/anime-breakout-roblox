@@ -62,7 +62,7 @@ local function scaled(o: GuiObject, w: number, h: number, most: number)
 	end
 end
 
-local openHolder, open, openWord = HudIcons.Button(gui, "Open", Color3.fromHex("FF8A3D"), "เควส")
+local openHolder, open, openWord = HudIcons.Button(gui, "Open", Color3.fromHex("FF8A3D"), "QUESTS")
 HudIcons.Draw(open, "Quest")
 LobbyShow.Juice(open)
 HudIcons.OnResize(function()
@@ -77,7 +77,7 @@ panel.BackgroundColor3, panel.Visible, panel.Active = INK, false, true
 panel.Parent = gui
 round(panel, 16, SIGN)
 scaled(panel, WIDE, HEIGHT, 1.15)
-label(panel, 20, 16, 200, 22, TEXT).Text = "เควสวันนี้"
+label(panel, 20, 16, 200, 22, TEXT).Text = "DAILY QUESTS"
 local clock = label(panel, 170, 17, 200, 15, MUTED, true)
 local close = Instance.new("TextButton")
 close.Name, close.AnchorPoint, close.Position, close.Size = "Close", Vector2.new(1, 0), UDim2.new(1, -12, 0, 10), UDim2.fromOffset(38, 38)
@@ -107,7 +107,7 @@ local quota = label(panel, 20, HEIGHT - 38, WIDE - 40, 15, MUTED)
 
 local function show(row: Row, text: string, have: number, goal: number, coins: number)
 	local done = have >= goal
-	row.text.Text, row.count.Text = text, done and "สำเร็จ" or `{have}/{goal}`
+	row.text.Text, row.count.Text = text, done and "DONE" or `{have}/{goal}`
 	row.count.TextColor3, row.coins.TextColor3 = done and DONE or MUTED, done and MUTED or SIGN
 	row.coins.Text = `+{coins}`
 	row.fill.Size, row.fill.BackgroundColor3 = UDim2.fromScale(math.clamp(have / goal, 0, 1), 1), done and DONE or SIGN
@@ -127,9 +127,9 @@ local function refresh()
 		done += have >= q.Goal and 1 or 0
 		show(rows[i], q.Text, have, q.Goal, q.Coins)
 	end
-	show(rows[#list + 1], "ทำเควสครบทุกอย่าง", done, #list, Daily.BONUS)
-	quota.Text = `เงินจากการเล่นด่านวันนี้  {day.Earned}/{Daily.MATCH_CAP}`
-	openWord.Text = `เควส {done}/{#list}`
+	show(rows[#list + 1], "Complete all daily quests", done, #list, Daily.BONUS)
+	quota.Text = `Daily match coin cap: {day.Earned}/{Daily.MATCH_CAP}`
+	openWord.Text = `QUESTS {done}/{#list}`
 	openWord.TextColor3 = done >= #list and DONE or TEXT
 end
 
@@ -144,7 +144,7 @@ open.MouseButton1Click:Connect(function()
 	panel.Visible = not panel.Visible
 	if panel.Visible then
 		local left = Daily.SecondsLeft(os.time())
-		clock.Text = `เริ่มใหม่ใน {left // 3600} ชม. {left % 3600 // 60} นาที`
+		clock.Text = `Resets in {left // 3600}h {left % 3600 // 60}m`
 		refresh()
 	end
 end)

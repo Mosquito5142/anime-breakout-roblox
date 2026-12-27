@@ -94,14 +94,14 @@ local function showNext(queue: { any })
 	local names = {}
 	for i, e in queue do
 		if e.Fusion then
-			names[i] = `<font color="#FFD75A">ท่ารวม</font>`
+			names[i] = `<font color="#FFD75A">FUSION</font>`
 			continue
 		end
 		local hero = GameConfig.HeroById[e.HeroId]
 		names[i] = `<font color="#{TeamRules.Seats[e.Seat].Color:ToHex()}">{hero and hero.Name or e.HeroId}</font>`
 	end
 	nextUp.Visible = #names > 0
-	nextUp.Text = "ถัดไป: " .. table.concat(names, " → ")
+	nextUp.Text = "NEXT: " .. table.concat(names, " → ")
 end
 
 local chainText = Instance.new("TextLabel")
@@ -121,7 +121,7 @@ local chainShown = 0
 	local n = d.Chain or 1
 	chainText.Visible = n > 1
 	if n > 1 then
-		chainText.Text = `ต่อเนื่อง x{n}   +{15 * (math.min(n, 4) - 1)}%`
+		chainText.Text = `CHAIN x{n}   +{15 * (math.min(n, 4) - 1)}%`
 		task.delay(d.Duration or 2, function()
 			if mine == chainShown then
 				chainText.Visible = false
@@ -269,7 +269,7 @@ local function showCall(p: any)
 	end
 	local joined = table.find(f.Joined, p.Seat) ~= nil
 	setPulse(not joined)
-	callText.Text = joined and "รอเพื่อนกด F..." or "กด F ร่วมท่าผสาน!"
+	callText.Text = joined and "WAITING FOR TEAM..." or "PRESS F TO FUSE!"
 	callText.TextColor3 = joined and Color3.fromRGB(220, 232, 255) or GOLD
 	fBadge.BackgroundColor3 = joined and Color3.fromRGB(92, 224, 156) or GOLD
 	callEdge.Color = joined and Color3.fromRGB(92, 224, 156) or GOLD
@@ -305,7 +305,7 @@ wish.Parent = hud
 callCorner:Clone().Parent = wish
 callEdge:Clone().Parent = wish
 local wishTitle = label(wish, 0, 3, WISH_W, 21, 15, GOLD)
-wishTitle.Text, wishTitle.TextXAlignment = "ขอพรให้ทีม เลือก 1 อย่าง", Enum.TextXAlignment.Center
+wishTitle.Text, wishTitle.TextXAlignment = "TEAM WISH — PICK ONE", Enum.TextXAlignment.Center
 local wishTime = timeBar:Clone()
 wishTime.Position, wishTime.Size = UDim2.fromOffset(14, 77), UDim2.fromOffset(WISH_W - 28, 4)
 wishTime.Parent = wish
@@ -356,7 +356,7 @@ local function showWish(w: any)
 	for _, choice in CHOICES do
 		local a, mine = answers[choice.id], w.Mine == choice.id
 		local hint = input == Enum.PreferredInput.KeyboardAndMouse and `[{choice.name}] ` or input == Enum.PreferredInput.Gamepad and `[{choice.padName}] ` or ""
-		a.text.Text = `{hint}{choice.icon} ` .. (choice.id == "Heart" and "หัวใจทีม +1" or `พลังงาน +{w.Gain}`)
+		a.text.Text = `{hint}{choice.icon} ` .. (choice.id == "Heart" and "+1 HEART" or `+{w.Gain} ENERGY`)
 		a.votes.Text = w[choice.id] > 0 and `x{w[choice.id]}` or ""
 		a.button.BackgroundTransparency = mine and 0 or 0.82
 		a.text.TextColor3, a.votes.TextColor3 = mine and INK or choice.color, mine and INK or choice.color
@@ -401,7 +401,7 @@ local function showResults(rows: { any }?)
 	resultTable = t
 	overlay.Size = UDim2.fromOffset(WIDE, TOP + t.Size.Y.Offset + 44)
 	overlaySub.Position = UDim2.fromOffset(0, TOP + t.Size.Y.Offset + 10)
-	local columns = { { "ดาเมจ", 300, 80 }, { "รับให้เพื่อน", 380, 90 }, { "เซฟ", 470, 60 } }
+	local columns = { { "DMG", 300, 80 }, { "ASSISTS", 380, 90 }, { "SAVES", 470, 60 } }
 	for _, col in columns do
 		local head = label(t, col[2] :: number, 0, col[3] :: number, 22, 16, MUTED)
 		head.Text, head.TextXAlignment = col[1] :: string, Enum.TextXAlignment.Center
@@ -465,7 +465,7 @@ end
 		if d then
 			local hero = GameConfig.HeroById[d.HeroId]
 			card.name.Text = d.Name
-			card.info.Text = d.BallIn > 0 and `บอลกลับมาใน {math.ceil(d.BallIn)} วิ` or (hero and hero.Name or "")
+			card.info.Text = d.BallIn > 0 and `BALL IN {math.ceil(d.BallIn)}s` or (hero and hero.Name or "")
 			card.fill.Size = UDim2.fromScale(math.clamp(d.Energy / GameConfig.ENERGY_MAX, 0, 1), 1)
 		end
 	end

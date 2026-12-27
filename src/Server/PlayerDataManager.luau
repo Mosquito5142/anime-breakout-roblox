@@ -657,7 +657,7 @@ local function loadProfile(player: Player): PlayerProfile
 	end
 	loading[userId] = nil
 	if player.Parent == Players and not safe and not RunService:IsStudio() then
-		(Remotes.Notice :: RemoteEvent):FireClient(player, "โหลดข้อมูลไม่สำเร็จ เกมรอบนี้จะไม่ถูกบันทึก ของเดิมยังอยู่ครบ ลองเข้าเกมใหม่")
+		(Remotes.Notice :: RemoteEvent):FireClient(player, "Failed to load save data. Progress this session won't be saved (your old data is safe). Please rejoin.")
 	end
 	return profile
 end
@@ -689,23 +689,23 @@ end
 local function withMutationLock(player: Player, action: string, fn: (PlayerProfile) -> { [string]: any }): { [string]: any }
 	local userId = player.UserId
 	if not allowRate(userId, action) then
-		return { Success = false, Busy = true, Message = "ช้าลงหน่อย รอสักครู่" }
+		return { Success = false, Busy = true, Message = "Slow down! Please wait a moment." }
 	end
 	if inFlight[userId] then
-		return { Success = false, Busy = true, Message = "รอสักครู่" }
+		return { Success = false, Busy = true, Message = "Please wait..." }
 	end
 	inFlight[userId] = true
 	local ok, result = pcall(function()
 		local profile = profileOf(player)
 		if away(userId) or player.Parent ~= Players then
-			return { Success = false, Busy = true, Message = "กำลังย้ายสนาม รอสักครู่" }
+			return { Success = false, Busy = true, Message = "Teleporting to arena, please wait..." }
 		end
 		return fn(profile)
 	end)
 	inFlight[userId] = nil
 	if not ok then
 		warn(string.format("[PlayerDataManager] %s failed for %d: %s", action, userId, tostring(result)))
-		return { Success = false, Message = "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง" }
+		return { Success = false, Message = "Something went wrong. Please try again." }
 	end
 	return result
 end
@@ -715,9 +715,9 @@ end
 local function pay(player: Player, profile: PlayerProfile, cost: number): { [string]: any }?
 	local free = restricted[player.UserId] == false
 	if profile.Coins < cost then
-		return { Success = false, Message = string.format("ต้องมี %d เหรียญ", cost), Coins = profile.Coins, Profile = playerView(profile) }
+		return { Success = false, Message = string.format("Need %d Coins", cost), Coins = profile.Coins, Profile = playerView(profile) }
 	elseif not free and profile.Coins - profile.PaidCoins < cost then
-		return { Success = false, Region = true, Message = "ภูมิภาคของคุณสุ่มด้วยของที่ซื้อไม่ได้ ใช้เหรียญจากการเล่นได้ตามปกติ", Coins = profile.Coins, Profile = playerView(profile) }
+		return { Success = false, Region = true, Message = "Paid summons aren't available in your region. You can still use earned Coins!", Coins = profile.Coins, Profile = playerView(profile) }
 	end
 	profile.Coins -= cost
 	if free then
@@ -729,7 +729,7 @@ end
 -- The automatic summon belongs to its pass. The client only repeats single summons, so this is all there is to check.
 local function autoRefused(player: Player, profile: PlayerProfile, auto: any): { [string]: any }?
 	if auto == true and not (perks[player.UserId] or {}).AutoSummon then
-		return { Success = false, NeedPass = true, Message = "ต้องมีพาส 'สุ่มไว / อัตโนมัติ' ก่อน", Coins = profile.Coins, Profile = playerView(profile) }
+		return { Success = false, NeedPass = true, Message = "Requires the 'Fast / Auto Summon' pass", Coins = profile.Coins, Profile = playerView(profile) }
 	end
 	return nil
 end
@@ -911,7 +911,7 @@ function PlayerDataManager.RollGacha(player: Player, count: any, auto: any): { [
 		if not isExactRollCount(count) then
 			return {
 				Success = false,
-				Message = "จำนวนสุ่มไม่ถูกต้อง",
+				Message = "Invalid summon count",
 				Coins = profile.Coins,
 				Profile = playerView(profile),
 			}
@@ -1055,7 +1055,7 @@ function PlayerDataManager.ClaimStarterPull(player: Player): { [string]: any }
 	return withMutationLock(player, "ClaimStarterPull", function(profile)
 		giveStarterGift(player, profile)
 		if not profile.StarterPull or readOnly[player.UserId] then
-			return { Success = false, Message = "ไม่มีการสุ่มของขวัญเหลืออยู่", Coins = profile.Coins, Profile = playerView(profile) }
+			return { Success = false, Message = "No starter gift summon remaining", Coins = profile.Coins, Profile = playerView(profile) }
 		end
 		return useStarterPull(player, profile)
 	end)
@@ -1066,7 +1066,7 @@ function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any, a
 		if not isValidId(bannerId) then
 			return {
 				Success = false,
-				Message = "ไม่พบตู้สุ่มนี้",
+				Message = "Banner not found",
 				Coins = profile.Coins,
 				Profile = playerView(profile),
 			}
@@ -1075,7 +1075,7 @@ function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any, a
 		if not pool then
 			return {
 				Success = false,
-				Message = "ไม่พบตู้สุ่มนี้",
+				Message = "Banner not found",
 				Coins = profile.Coins,
 				Profile = playerView(profile),
 			}
@@ -1083,7 +1083,7 @@ function PlayerDataManager.RollHero(player: Player, bannerId: any, count: any, a
 		if not isExactRollCount(count) then
 			return {
 				Success = false,
-				Message = "จำนวนสุ่มไม่ถูกต้อง",
+				Message = "Invalid summon count",
 				Coins = profile.Coins,
 				Profile = playerView(profile),
 			}
@@ -1121,7 +1121,7 @@ end
 function PlayerDataManager.SetBannerTarget(player: Player, rarity: any, heroId: any): { [string]: any }
 	return withMutationLock(player, "SetBannerTarget", function(profile)
 		if not isValidId(rarity) or not isValidId(heroId) or not BannerTarget.IsValid(rarity, heroId) then
-			return { Success = false, Message = "เลือกตัวนี้เป็นเป้าหมายไม่ได้", Profile = playerView(profile) }
+			return { Success = false, Message = "Cannot target this hero", Profile = playerView(profile) }
 		end
 		if profile.BannerTarget[rarity] ~= heroId then
 			profile.BannerTarget[rarity] = heroId
@@ -1133,17 +1133,17 @@ end
 
 function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [string]: any }
 	if not allowRate(player.UserId, "EquipBallStyle") then
-		return { Success = false, Busy = true, Message = "ช้าลงหน่อย รอสักครู่" }
+		return { Success = false, Busy = true, Message = "Slow down! Please wait a moment." }
 	end
 	local profile = profileOf(player)
 	if away(player.UserId) then
-		return { Success = false, Busy = true, Message = "กำลังย้ายสนาม รอสักครู่" }
+		return { Success = false, Busy = true, Message = "Teleporting to arena, please wait..." }
 	end
 
 	if not isValidId(styleId) then
 		return {
 			Success = false,
-			Message = "ไม่พบพลังบอลนี้",
+			Message = "Ball style not found",
 			Profile = playerView(profile),
 		}
 	end
@@ -1153,7 +1153,7 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 	if not styleCfg then
 		return {
 			Success = false,
-			Message = "ไม่พบพลังบอลนี้",
+			Message = "Ball style not found",
 			Profile = playerView(profile),
 		}
 	end
@@ -1161,7 +1161,7 @@ function PlayerDataManager.EquipBallStyle(player: Player, styleId: any): { [stri
 	if not mayUse(profile.UnlockedStyles, id, GameConfig.GachaPool.ById) then
 		return {
 			Success = false,
-			Message = "ยังไม่มีพลังบอลนี้",
+			Message = "You don't own this ball style",
 			Profile = playerView(profile),
 		}
 	end
@@ -1179,17 +1179,17 @@ end
 
 function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: any }
 	if not allowRate(player.UserId, "EquipHero") then
-		return { Success = false, Busy = true, Message = "ช้าลงหน่อย รอสักครู่" }
+		return { Success = false, Busy = true, Message = "Slow down! Please wait a moment." }
 	end
 	local profile = profileOf(player)
 	if away(player.UserId) then
-		return { Success = false, Busy = true, Message = "กำลังย้ายสนาม รอสักครู่" }
+		return { Success = false, Busy = true, Message = "Teleporting to arena, please wait..." }
 	end
 
 	if not isValidId(heroId) then
 		return {
 			Success = false,
-			Message = "ไม่พบตัวละครนี้",
+			Message = "Hero not found",
 			Profile = playerView(profile),
 		}
 	end
@@ -1199,7 +1199,7 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 	if not heroCfg then
 		return {
 			Success = false,
-			Message = "ไม่พบตัวละครนี้",
+			Message = "Hero not found",
 			Profile = playerView(profile),
 		}
 	end
@@ -1207,7 +1207,7 @@ function PlayerDataManager.EquipHero(player: Player, heroId: any): { [string]: a
 	if not mayUse(profile.UnlockedHeroes, id, GameConfig.HeroById) then
 		return {
 			Success = false,
-			Message = "ยังไม่มีตัวละครนี้",
+			Message = "You don't own this hero",
 			Profile = playerView(profile),
 		}
 	end
@@ -1235,7 +1235,7 @@ local function awakening(player: Player, action: string, change: (PlayerProfile)
 	return withMutationLock(player, action, function(profile)
 		local now = os.clock()
 		if now < (awakenBusy[player.UserId] or 0) then
-			return { Success = false, Busy = true, Message = "รอสักครู่", Profile = playerView(profile) }
+			return { Success = false, Busy = true, Message = "Please wait...", Profile = playerView(profile) }
 		end
 		awakenBusy[player.UserId] = now + AWAKEN_PAUSE
 		local problem, res = change(profile) -- never yields: nothing else can touch the profile in between
@@ -1252,21 +1252,21 @@ end
 function PlayerDataManager.AwakenHero(player: Player, heroId: any): { [string]: any }
 	return awakening(player, "AwakenHero", function(profile)
 		if not isValidId(heroId) then
-			return "ไม่พบตัวละครนี้"
+			return "Hero not found"
 		end
 		local id = heroId :: string
 		local hero = GameConfig.HeroById[id]
 		if not hero then
-			return "ไม่พบตัวละครนี้"
+			return "Hero not found"
 		elseif not Awakening.IsReleased(id) then
-			return "ตัวละครนี้ยังปลุกพลังไม่ได้"
+			return "This hero cannot be awakened yet"
 		elseif not mayUse(profile.UnlockedHeroes, id, GameConfig.HeroById) then
-			return "ยังไม่มีตัวละครนี้"
+			return "You don't own this hero"
 		end
 		local level = profile.Awaken[id] or 0
 		local cost = Awakening.CostForNext(hero.Rarity, level)
 		if level >= Awakening.MAX_LEVEL or not cost or cost <= 0 then
-			return "ปลุกพลังเต็มแล้ว"
+			return "Already max awakened"
 		end
 		-- copies first, then shards. Nothing else pays for it
 		local have = math.max(0, profile.Dupes[id] or 0)
@@ -1274,7 +1274,7 @@ function PlayerDataManager.AwakenHero(player: Player, heroId: any): { [string]: 
 		local shards = cost - copies
 		if shards > 0 and (not Awakening.CanUseShards(profile.ShardTier, hero.Rarity) or profile.Shards < shards) then
 			local usable = Awakening.CanUseShards(profile.ShardTier, hero.Rarity) and profile.Shards or 0
-			return string.format("ขาดอีก %d ชิ้น", shards - usable)
+			return string.format("Need %d more shards", shards - usable)
 		end
 		local remainingDupes = have - copies
 		profile.Dupes[id] = if remainingDupes > 0 then remainingDupes else nil
@@ -1287,33 +1287,33 @@ end
 function PlayerDataManager.ConvertDupeToShards(player: Player, heroId: any, count: any): { [string]: any }
 	return awakening(player, "ConvertDupeToShards", function(profile)
 		if not isValidId(heroId) then
-			return "ไม่พบตัวละครนี้"
+			return "Hero not found"
 		end
 		local id = heroId :: string
 		local hero = GameConfig.HeroById[id]
 		if not hero then
-			return "ไม่พบตัวละครนี้"
+			return "Hero not found"
 		end
 		if not isFiniteNumber(count) or count < 1 or count > 1e9 or count ~= math.floor(count) then
-			return "จำนวนไม่ถูกต้อง"
+			return "Invalid amount"
 		end
 		local n = count :: number
 		if not Awakening.IsReleased(id) then
-			return "ตัวละครนี้ยังปลุกพลังไม่ได้"
+			return "This hero cannot be awakened yet"
 		elseif (profile.Awaken[id] or 0) < Awakening.MAX_LEVEL then
-			return "ปลุกถึง A6 ก่อน ถึงจะแลกสำเนาเป็นเศษได้"
+			return "Reach A6 first to convert dupes into shards"
 		end
 		local have = math.max(0, profile.Dupes[id] or 0)
 		if n > have then
-			return "สำเนาไม่พอ"
+			return "Not enough dupes"
 		end
 		local shardVal = Awakening.ShardValue[hero.Rarity]
 		if type(shardVal) ~= "number" or shardVal <= 0 then
-			return "จำนวนไม่ถูกต้อง"
+			return "Invalid amount"
 		end
 		local shards = n * shardVal
 		if profile.Shards + shards >= MAX_SAFE_COUNT then
-			return "เศษชิ้นส่วนเต็มแล้ว"
+			return "Shard limit reached"
 		end
 		local remainingDupes = have - n
 		profile.Dupes[id] = if remainingDupes > 0 then remainingDupes else nil
@@ -1349,12 +1349,12 @@ local function claimDaily(player: Player)
 	if has.VIP and profile.VipDay < day and restricted[userId] == false then
 		profile.VipDay = day
 		profile.Coins += ShopConfig.VIP_DAILY_COINS
-		table.insert(got, string.format("VIP รายวัน +%d เหรียญ", ShopConfig.VIP_DAILY_COINS))
+		table.insert(got, string.format("VIP Daily +%d Coins", ShopConfig.VIP_DAILY_COINS))
 	end
 	if has.MonthlyHeroPass and profile.HeroTicketDay < day and restricted[userId] == false then
 		profile.HeroTicketDay = day
 		profile.HeroTickets += 1
-		table.insert(got, "Hero Pass รายวัน +1 ตั๋วสุ่มฮีโร่")
+		table.insert(got, "Hero Pass Daily +1 Hero Ticket")
 	end
 	if #got > 0 then
 		requestSave(userId)
@@ -1368,7 +1368,7 @@ local function claimDaily(player: Player)
 		task.delay(3, function()
 			if gifts[userId] == got then
 				gifts[userId] = nil
-				say(player, "รับแล้ว! " .. table.concat(got, " · "))
+				say(player, "Claimed! " .. table.concat(got, " · "))
 			end
 		end)
 	end
@@ -1519,7 +1519,7 @@ function PlayerDataManager.ProcessReceipt(receipt: any): Enum.ProductPurchaseDec
 				if #styles > 0 then
 					local style = GameConfig.GachaPool.ById[styles[math.random(#styles)]]
 					table.insert(profile.UnlockedStyles, style.Id)
-					message = string.format(" + พลังบอล %s (%s)", style.Name, style.Rarity)
+					message = string.format(" + %s Ball (%s)", style.Name, style.Rarity)
 				else
 					coins += ShopConfig.STARTER_BONUS_COINS
 				end
@@ -1530,12 +1530,12 @@ function PlayerDataManager.ProcessReceipt(receipt: any): Enum.ProductPurchaseDec
 			coins *= ShopConfig.FIRST_COIN_MULT
 			profile.FirstCoinBonusUsed = true
 			player:SetAttribute("FirstCoinBonusUsed", true)
-			message = " (ซื้อครั้งแรก x2!)"
+			message = " (First-Time 2x!)"
 		end
 		profile.Coins += coins
 		profile.PaidCoins += coins
 		refresh(player)
-		say(player, string.format("ขอบคุณ! ได้รับ %d เหรียญ%s", coins, message))
+		say(player, string.format("Thank you! Received %d Coins%s", coins, message))
 	end
 	local _, stored = saveProfile(userId)
 	return stored and GRANTED or NOT_YET

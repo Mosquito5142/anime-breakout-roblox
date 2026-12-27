@@ -23,7 +23,7 @@ b.Parent = gui
 
 local on = false
 local function draw()
-	b.Text = on and "พลังเต็มตลอด\nเปิดอยู่" or "พลังเต็มตลอด\nปิดอยู่"
+	b.Text = on and "MAX ENERGY\nON" or "MAX ENERGY\nOFF"
 	b.BackgroundColor3, b.TextColor3 = on and SIGN or INK, on and INK or TEXT
 end
 draw()

@@ -89,9 +89,9 @@ function LobbyDock.new(parent: Instance, heroColor: (string) -> Color3, pick: (n
 	local bar = Instance.new("Frame")
 	bar.Name, bar.BackgroundTransparency, bar.Size = "BottomBar", 1, UDim2.fromOffset(DOCK_W, DOCK_H)
 	bar.Parent = parent
-	local hero = circle(bar, "OpenHeroesBtn", "ฮีโร่", 1)
-	local ball = circle(bar, "OpenLoadoutBtn", "พลังบอล", 2)
-	local gacha = circle(bar, "OpenGachaBtn", "สุ่ม", 3)
+	local hero = circle(bar, "OpenHeroesBtn", "HEROES", 1)
+	local ball = circle(bar, "OpenLoadoutBtn", "STYLES", 2)
+	local gacha = circle(bar, "OpenGachaBtn", "SUMMON", 3)
 	show(gacha, "Gacha", Color3.fromHex("A94BFF"), function(art)
 		HudIcons.Draw(art, "Gacha")
 	end)
@@ -140,8 +140,8 @@ function LobbyDock.new(parent: Instance, heroColor: (string) -> Color3, pick: (n
 	local shown, said = 1, 0
 	local first = false
 	local function tell()
-		sub.TextSize = first and 14 or 11 -- Thai letters come out smaller
-		sub.Text = first and "ตัวละครตัวแรกฟรี" or `LV{shown} · {string.upper(Stages.List[shown].Name)}`
+		sub.TextSize = 11
+		sub.Text = first and "FIRST HERO FREE" or `LV{shown} · {string.upper(Stages.List[shown].Name)}`
 	end
 	local picker = StagePicker.new(playCorner, UDim2.fromOffset(0, 0), PLAY_W, pick, {
 		Height = PILL_H,
@@ -213,7 +213,8 @@ function LobbyDock.new(parent: Instance, heroColor: (string) -> Color3, pick: (n
 		end,
 		ShowFirst = function(isFirst: boolean) -- nobody summoned yet: the button leads to the free summon
 			first = isFirst
-			big.Text = isFirst and "สุ่มฟรี" or "สู้เลย!"
+			big.TextSize = isFirst and 24 or 30
+			big.Text = isFirst and "SUMMON" or "FIGHT!"
 			playArt.Visible, giftArt.Visible = not isFirst, isFirst
 			picker.frame.Visible = not isFirst
 			said += 1

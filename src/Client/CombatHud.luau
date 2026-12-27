@@ -170,7 +170,7 @@ function CombatHud.Combo(parent: Instance): Combo
 		s.BackgroundTransparency = 0.45
 	end
 	local word = words(badge, 16, WHITE)
-	word.Name, word.Position, word.Size, word.Rotation, word.Text, word.ZIndex = "Word", UDim2.fromOffset(12, 14), UDim2.fromOffset(58, 20), -3, "คอมโบ", 3
+	word.Name, word.Position, word.Size, word.Rotation, word.Text, word.ZIndex = "Word", UDim2.fromOffset(12, 14), UDim2.fromOffset(58, 20), -3, "COMBO", 3
 	word.TextXAlignment = Enum.TextXAlignment.Left
 	local count = words(badge, 38, WHITE)
 	count.Name, count.FontFace, count.Position, count.Size, count.Rotation, count.ZIndex = "Count", COMIC, UDim2.fromOffset(68, 0), UDim2.fromOffset(86, 42), -3, 3;
@@ -268,11 +268,11 @@ function CombatHud.Heal(parent: Instance): Heal
 				p.BackgroundColor3 = resting and REST or g.Ready and GOLD or TEAL
 			end
 			if os.clock() - healedAt < 1.6 then
-				name.Text, name.TextColor3, pct.Text = "หัวใจกลับมา!", GOLD, "+1"
+				name.Text, name.TextColor3, pct.Text = "HEART BACK!", GOLD, "+1"
 			elseif resting then
-				name.Text, name.TextColor3, pct.Text = "พักฮีล", Color3.fromHex("C9C4DC"), string.format("%d วิ", math.ceil(g.Rest))
+				name.Text, name.TextColor3, pct.Text = "COOLDOWN", Color3.fromHex("C9C4DC"), string.format("%ds", math.ceil(g.Rest))
 			else
-				name.Text, name.TextColor3, pct.Text = g.Ready and "ฮีลพร้อม" or "ฮีลหัวใจ", g.Ready and GOLD or WHITE, g.Pct .. "%"
+				name.Text, name.TextColor3, pct.Text = g.Ready and "HEAL READY" or "HEART HEAL", g.Ready and GOLD or WHITE, g.Pct .. "%"
 			end
 			pct.TextColor3 = resting and Color3.fromHex("C9C4DC") or g.Ready and GOLD or MINT
 			rim.Color = g.Ready and not resting and Color3.fromHex("8A5A10") or INK

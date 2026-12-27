@@ -96,13 +96,13 @@ end
 
 function on.PerfectDodge(_, pos)
 	FX.Ring(V(pos.X, FLOOR + 0.3, pos.Z), 1, 9, GOLD, 0.45)
-	FX.Text(pos + V(0, 5, 0), "หลบสวย!  +25", GOLD, 38, 1)
+	FX.Text(pos + V(0, 5, 0), "PERFECT DODGE!  +25", GOLD, 38, 1)
 	FX.Sound("chime", 1.2)
 end
 
 function on.PlayerStunned(_, pos)
 	FX.Burst(pos + V(0, 3, 0), "spark", 16, GOLD, RED, 20, 1.2, 0.6)
-	FX.Text(pos + V(0, 5, 0), "ติดสตั้น!", RED, 40, 1)
+	FX.Text(pos + V(0, 5, 0), "STUNNED!", RED, 40, 1)
 	FX.Flash(hex("7A0F1E"), 0.3, 0.35)
 	FX.Shake(1.2)
 end
@@ -119,7 +119,7 @@ end
 function on.AlleyOop(d, pos)
 	local c = d.Color or GOLD
 	FX.Ring(V(pos.X, FLOOR + 0.3, pos.Z), 1, 9, c, 0.5)
-	FX.Text(pos + V(0, 5, 0), "ส่งบอลสวย!", c, 42, 1)
+	FX.Text(pos + V(0, 5, 0), "GREAT PASS!", c, 42, 1)
 	FX.Sound("chime", 1.5)
 	FX.Shake(0.5)
 end
@@ -232,7 +232,7 @@ function on.BossPhase2(d, pos)
 	end
 	FX.ImpactFrame(RED)
 	FX.Ring(V(pos.X, FLOOR + 0.4, pos.Z + 5), 3, 40, RED, 1)
-	FX.Text(pos + V(0, 24, 0), "คำสาปตื่นขึ้นแล้ว!", RED, 54, 2)
+	FX.Text(pos + V(0, 24, 0), "THE CURSE AWAKENS!", RED, 54, 2)
 	FX.Sound("blastBig", 0.6, 1.6)
 	FX.Shake(2.4)
 end

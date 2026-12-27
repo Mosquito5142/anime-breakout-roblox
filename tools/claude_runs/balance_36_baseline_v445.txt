@@ -1,0 +1,277 @@
+==============================================================================================================================
+36-HERO 4-STRATEGY REAL-PLAY BALANCESIM REPORT | Stage=LV3 Endless | Target=5000 Score | Cap=200s | Trials=3 | Bot=good | Wall=40.2s
+==============================================================================================================================
+
+--- COMMON (9) | Target Best T5k: 115s - 140s ---
+HeroId                 Q_T5k   E_T5k   R_T5k  Mix_T5k |    Best Str |  MaxAF% AFStr  R90 MinHL | Flags
+------------------------------------------------------------------------------------------------------------------------------
+WindProdigy           200.0*  200.0*   74.5    140.7  |   74.5s   R |   82.7%     R   57   0.0 | AF>55(R:82.7%), R90(Q:5,E:1,R:27,Mix:24), FAST(-40.5s)
+GreenHeir              89.1   200.0*   86.4    116.9  |   86.4s   R |   16.2%     Q   25   1.0 | R90(Q:5,E:3,R:6,Mix:11), FAST(-28.6s)
+SnowMaiden            200.0*  192.8*   98.7    142.3  |   98.7s   R |   12.3%     Q   44   3.0 | R90(Q:3,R:17,Mix:24), FAST(-16.3s)
+PolearmFighter        200.0*  180.8*  105.2    121.4  |  105.2s   R |   95.0%     Q  162   0.0 | AF>55(Q:95.0%), R90(Q:125,E:4,R:12,Mix:21), FAST(-9.8s)
+GoldenDancer          158.6*  200.0*  115.6    164.4* |  115.6s   R |   72.8%     R   41   1.7 | AF>55(R:72.8%), R90(Q:5,E:1,R:21,Mix:14)
+PinkBrawler           185.9*  155.0   145.7*   121.1  |  121.1s Mix |   95.3%     Q   98   2.3 | AF>55(Q:95.3%), R90(Q:77,E:2,R:1,Mix:18)
+ShadowSummoner        175.2*  184.6*  128.2    158.8  |  128.2s   R |   14.1%     Q    1   1.7 | R90(E:1)
+FlameChef             178.4*  193.5*  156.9*   145.1  |  145.1s Mix |   11.6%     Q    6   3.0 | R90(Q:1,E:2,R:1,Mix:2), SLOW(+5.1s)
+BlastHothead          189.0*  192.3*  148.6*   173.6* |  148.6s   R |   11.5%     Q   12   2.7 | R90(Q:3,E:3,R:3,Mix:3), SLOW(+8.6s)
+------------------------------------------------------------------------------------------------------------------------------
+AVG Common            175.1   188.8   117.8    142.7  |  113.7s     | range [74.5s .. 148.6s] (target 115..140s)
+
+--- RARE (8) | Target Best T5k: 95s - 115s ---
+HeroId                 Q_T5k   E_T5k   R_T5k  Mix_T5k |    Best Str |  MaxAF% AFStr  R90 MinHL | Flags
+------------------------------------------------------------------------------------------------------------------------------
+BlazingBrother         82.5   101.9    64.0     84.7  |   64.0s   R |   14.2%     Q   22   0.7 | R90(Q:6,E:2,R:7,Mix:7), FAST(-31.0s)
+GoldenNightLord       164.5*  103.0    66.6    124.8* |   66.6s   R |   13.9%     E    5   0.0 | R90(E:1,R:2,Mix:2), FAST(-28.4s)
+SilverAssassin        200.0*  200.0*   69.3    120.7  |   69.3s   R |   96.8%     Q  211   0.0 | AF>55(Q:96.8%), R90(Q:85,E:45,R:27,Mix:54), FAST(-25.7s)
+SleepyThunder         169.2   189.3*   76.5    102.6  |   76.5s   R |   52.1%     R    8   1.3 | R90(Q:1,R:3,Mix:4), FAST(-18.5s)
+AntiMagicBoy          200.0*  200.0*   94.5    143.5  |   94.5s   R |   92.7%     Q   97   1.3 | AF>55(Q:92.7%), R90(Q:84,R:1,Mix:12), FAST(-0.5s)
+RoyalPrince           121.6   200.0*  100.0    129.2  |  100.0s   R |   14.0%     Q    8   1.7 | R90(Q:2,E:2,R:2,Mix:2)
+SpikyAngler           153.2   174.0   104.4    123.1  |  104.4s   R |   93.6%     Q   78   2.0 | AF>55(Q:93.6%), R90(Q:70,E:3,R:1,Mix:4)
+FrostfireProdigy      164.5   139.1   104.9    117.9  |  104.9s   R |   13.7%     Q    9   2.3 | R90(Q:2,E:1,R:2,Mix:4)
+------------------------------------------------------------------------------------------------------------------------------
+AVG Rare              156.9   163.4    85.0    118.3  |   85.0s     | range [64.0s .. 104.9s] (target 95..115s)
+
+--- EPIC (7) | Target Best T5k: 75s - 92s ---
+HeroId                 Q_T5k   E_T5k   R_T5k  Mix_T5k |    Best Str |  MaxAF% AFStr  R90 MinHL | Flags
+------------------------------------------------------------------------------------------------------------------------------
+WallBreaker           102.5   111.6    87.5     53.8  |   53.8s Mix |   95.5%     Q   62   0.0 | AF>55(Q:95.5%), R90(Q:42,E:4,R:3,Mix:13), FAST(-21.2s)
+CheckeredBlade        195.6*  140.9    56.8     69.5  |   56.8s   R |   96.1%     Q  122   0.3 | AF>55(Q:96.1%), R90(Q:92,E:4,R:9,Mix:17), FAST(-18.2s)
+GoldenChampion         67.2   162.0    59.8     70.4  |   59.8s   R |   14.9%     Q   28   0.3 | R90(Q:6,E:3,R:9,Mix:10), FAST(-15.2s)
+SpinningCaptain        73.3    84.5    61.9     65.8  |   61.9s   R |   82.5%     E   80   0.3 | AF>55(E:82.5%), R90(Q:3,E:32,R:23,Mix:22), FAST(-13.1s)
+MaskedNinja            84.4   107.9    79.9     63.7  |   63.7s Mix |   94.7%     Q   99   0.0 | AF>55(Q:94.7%), R90(Q:77,E:10,R:2,Mix:10), FAST(-11.3s)
+CrimsonAvenger         69.7    82.4    97.9     71.8  |   69.7s   Q |   13.1%     Q   13   0.7 | R90(Q:3,E:5,R:1,Mix:4), FAST(-5.3s)
+StarDelinquent        177.7*  169.6    79.9    111.8  |   79.9s   R |   11.8%     Q   12   1.3 | R90(Q:5,E:3,Mix:4)
+------------------------------------------------------------------------------------------------------------------------------
+AVG Epic              110.1   122.7    74.8     72.4  |   63.7s     | range [53.8s .. 79.9s] (target 75..92s)
+
+--- LEGENDARY (6) | Target Best T5k: 58s - 72s ---
+HeroId                 Q_T5k   E_T5k   R_T5k  Mix_T5k |    Best Str |  MaxAF% AFStr  R90 MinHL | Flags
+------------------------------------------------------------------------------------------------------------------------------
+ShadowSovereign       200.0*  106.3    54.3     53.8  |   53.8s Mix |   25.7%     E    9   0.0 | R90(Q:4,E:1,R:1,Mix:3), FAST(-4.2s)
+TriplePirate          107.1    92.2    58.3     66.0  |   58.3s   R |   93.0%     Q  153   0.0 | AF>55(Q:93.0%), R90(Q:80,E:40,R:9,Mix:24)
+FoxRascal              59.5   136.4    82.5     65.7  |   59.5s   Q |    9.7%     Q    9   0.3 | R90(Q:1,E:3,R:3,Mix:2)
+CrimsonCaptain         82.3   118.0    61.4     64.6  |   61.4s   R |   13.2%     Q   12   0.3 | R90(Q:3,E:2,R:3,Mix:4)
+OrangeReaper           98.7   119.0    62.9     92.6  |   62.9s   R |   17.5%     E    4   0.3 | R90(Q:2,E:1,Mix:1)
+CrimsonMoon            89.5   132.6    68.4     90.1  |   68.4s   R |   14.8%     Q    9   1.0 | R90(Q:1,E:2,R:4,Mix:2)
+------------------------------------------------------------------------------------------------------------------------------
+AVG Legendary         106.2   117.4    64.6     72.1  |   60.7s     | range [53.8s .. 68.4s] (target 58..72s)
+
+--- MYTHIC (4) | Target Best T5k: 46s - 56s ---
+HeroId                 Q_T5k   E_T5k   R_T5k  Mix_T5k |    Best Str |  MaxAF% AFStr  R90 MinHL | Flags
+------------------------------------------------------------------------------------------------------------------------------
+OrangeFighter         179.6*  114.8    58.1     65.3  |   58.1s   R |   94.6%     Q   83   0.7 | AF>55(Q:94.6%), R90(Q:70,R:1,Mix:12), SLOW(+2.1s)
+CurseTyrant            83.1   153.7*   59.2    112.7* |   59.2s   R |   12.6%     Q    8   1.0 | R90(E:2,R:2,Mix:4), SLOW(+3.2s)
+BlindfoldMage          77.0    80.4    62.5     59.7  |   59.7s Mix |   14.0%     Q    7   0.3 | R90(Q:3,E:1,R:2,Mix:1), SLOW(+3.7s)
+RubberCaptain         108.0    80.3    60.2     64.3  |   60.2s   R |   90.0%     Q   38   0.0 | AF>55(Q:90.0%), R90(E:29,R:3,Mix:6), SLOW(+4.2s)
+------------------------------------------------------------------------------------------------------------------------------
+AVG Mythic            111.9   107.3    60.0     75.5  |   59.3s     | range [58.1s .. 60.2s] (target 46..56s)
+
+--- PRISM (2) | Target Best T5k: 36s - 44s ---
+HeroId                 Q_T5k   E_T5k   R_T5k  Mix_T5k |    Best Str |  MaxAF% AFStr  R90 MinHL | Flags
+------------------------------------------------------------------------------------------------------------------------------
+HauntedSwordsman       50.0    78.9    28.7     40.4  |   28.7s   R |   79.4%     Q   30   0.0 | AF>55(Q:79.4%), R90(Q:13,E:9,R:2,Mix:6), FAST(-7.3s)
+SpottedSurgeon        134.3   162.4    34.0     42.4  |   34.0s   R |    8.8%     E   14   0.0 | R90(R:7,Mix:7), FAST(-2.0s)
+------------------------------------------------------------------------------------------------------------------------------
+AVG Prism              92.1   120.7    31.4     41.4  |   31.4s     | range [28.7s .. 34.0s] (target 36..44s)
+
+(* = at least 1 trial did not reach 5,000 Score before defeat/cap)
+
+==============================================================================================================================
+RARITY PYRAMID SUMMARY (Best T5k)
+==============================================================================================================================
+Rarity         N   AvgBest   MinBest   MaxBest        Target Overlap/Order
+Common         9    113.7s     74.5s    148.6s   115-140  s  OK | AVG_OUT_OF_TARGET
+Rare           8     85.0s     64.0s    104.9s    95-115  s  OVERLAP with Common (max 104.9s >= Common min 74.5s) | AVG_OUT_OF_TARGET
+Epic           7     63.7s     53.8s     79.9s    75-92   s  OVERLAP with Rare (max 79.9s >= Rare min 64.0s) | AVG_OUT_OF_TARGET
+Legendary      6     60.7s     53.8s     68.4s    58-72   s  OVERLAP with Epic (max 68.4s >= Epic min 53.8s)
+Mythic         4     59.3s     58.1s     60.2s    46-56   s  OVERLAP with Legendary (max 60.2s >= Legendary min 53.8s) | AVG_OUT_OF_TARGET
+Prism          2     31.4s     28.7s     34.0s    36-44   s  OK | AVG_OUT_OF_TARGET
+
+==============================================================================================================================
+FLAGGED LOOPS (ActiveForm% > 55% OR Refill90 > 0)
+==============================================================================================================================
+  [LOOP] RubberCaptain        (Mythic   ) strat=Q   MaxAF= 90.0% AvgAF= 88.0% Refill90=0/0 HeartsLost=0.0 T5k=108.0s
+  [LOOP] RubberCaptain        (Mythic   ) strat=E   MaxAF= 86.1% AvgAF= 83.5% Refill90=29/33 HeartsLost=0.0 T5k=80.3s
+  [LOOP] RubberCaptain        (Mythic   ) strat=R   MaxAF=  7.4% AvgAF=  5.0% Refill90=3/16 HeartsLost=0.3 T5k=60.2s
+  [LOOP] RubberCaptain        (Mythic   ) strat=Mix MaxAF= 80.5% AvgAF= 76.0% Refill90=6/8 HeartsLost=0.7 T5k=64.3s
+  [LOOP] TriplePirate         (Legendary) strat=Q   MaxAF= 93.0% AvgAF= 91.3% Refill90=80/81 HeartsLost=0.0 T5k=107.1s
+  [LOOP] TriplePirate         (Legendary) strat=E   MaxAF= 90.1% AvgAF= 88.1% Refill90=40/43 HeartsLost=0.0 T5k=92.2s
+  [LOOP] TriplePirate         (Legendary) strat=R   MaxAF= 61.9% AvgAF= 57.0% Refill90=9/18 HeartsLost=0.7 T5k=58.3s
+  [LOOP] TriplePirate         (Legendary) strat=Mix MaxAF= 83.1% AvgAF= 77.2% Refill90=24/30 HeartsLost=0.7 T5k=66.0s
+  [LOOP] FlameChef            (Common   ) strat=Q   MaxAF= 11.6% AvgAF= 11.2% Refill90=1/108 HeartsLost=3.3 T5k=178.4s
+  [LOOP] FlameChef            (Common   ) strat=E   MaxAF=  8.7% AvgAF=  8.1% Refill90=2/93 HeartsLost=4.0 T5k=193.5s
+  [LOOP] FlameChef            (Common   ) strat=R   MaxAF=  5.7% AvgAF=  4.9% Refill90=1/42 HeartsLost=3.7 T5k=156.9s
+  [LOOP] FlameChef            (Common   ) strat=Mix MaxAF=  8.3% AvgAF=  7.8% Refill90=2/64 HeartsLost=3.0 T5k=145.1s
+  [LOOP] BlazingBrother       (Rare     ) strat=Q   MaxAF= 14.2% AvgAF= 12.0% Refill90=6/56 HeartsLost=1.3 T5k=82.5s
+  [LOOP] BlazingBrother       (Rare     ) strat=E   MaxAF=  7.6% AvgAF=  6.8% Refill90=2/38 HeartsLost=0.7 T5k=101.9s
+  [LOOP] BlazingBrother       (Rare     ) strat=R   MaxAF= 11.8% AvgAF=  7.8% Refill90=7/25 HeartsLost=1.3 T5k=64.0s
+  [LOOP] BlazingBrother       (Rare     ) strat=Mix MaxAF=  7.0% AvgAF=  6.3% Refill90=7/35 HeartsLost=1.3 T5k=84.7s
+  [LOOP] MaskedNinja          (Epic     ) strat=Q   MaxAF= 94.7% AvgAF= 92.5% Refill90=77/88 HeartsLost=0.0 T5k=84.4s
+  [LOOP] MaskedNinja          (Epic     ) strat=E   MaxAF= 10.8% AvgAF=  9.9% Refill90=10/73 HeartsLost=0.0 T5k=107.9s
+  [LOOP] MaskedNinja          (Epic     ) strat=R   MaxAF=  5.4% AvgAF=  5.0% Refill90=2/25 HeartsLost=0.7 T5k=79.9s
+  [LOOP] MaskedNinja          (Epic     ) strat=Mix MaxAF= 28.6% AvgAF= 27.4% Refill90=10/46 HeartsLost=0.3 T5k=63.7s
+  [LOOP] CrimsonAvenger       (Epic     ) strat=Q   MaxAF= 13.1% AvgAF= 11.6% Refill90=3/49 HeartsLost=0.7 T5k=69.7s
+  [LOOP] CrimsonAvenger       (Epic     ) strat=E   MaxAF= 11.3% AvgAF=  9.7% Refill90=5/55 HeartsLost=0.7 T5k=82.4s
+  [LOOP] CrimsonAvenger       (Epic     ) strat=R   MaxAF=  4.5% AvgAF=  3.7% Refill90=1/27 HeartsLost=1.7 T5k=97.9s
+  [LOOP] CrimsonAvenger       (Epic     ) strat=Mix MaxAF=  8.4% AvgAF=  6.2% Refill90=4/35 HeartsLost=1.0 T5k=71.8s
+  [LOOP] FoxRascal            (Legendary) strat=Q   MaxAF=  9.7% AvgAF=  7.6% Refill90=1/31 HeartsLost=1.0 T5k=59.5s
+  [LOOP] FoxRascal            (Legendary) strat=E   MaxAF=  8.9% AvgAF=  7.5% Refill90=3/54 HeartsLost=3.3 T5k=136.4s
+  [LOOP] FoxRascal            (Legendary) strat=R   MaxAF=  6.6% AvgAF=  5.8% Refill90=3/22 HeartsLost=2.0 T5k=82.5s
+  [LOOP] FoxRascal            (Legendary) strat=Mix MaxAF=  9.7% AvgAF=  8.4% Refill90=2/27 HeartsLost=0.3 T5k=65.7s
+  [LOOP] CrimsonMoon          (Legendary) strat=Q   MaxAF= 14.8% AvgAF= 11.9% Refill90=1/63 HeartsLost=1.0 T5k=89.5s
+  [LOOP] CrimsonMoon          (Legendary) strat=E   MaxAF=  9.4% AvgAF=  8.1% Refill90=2/59 HeartsLost=2.7 T5k=132.6s
+  [LOOP] CrimsonMoon          (Legendary) strat=R   MaxAF=  6.1% AvgAF=  5.5% Refill90=4/21 HeartsLost=1.7 T5k=68.4s
+  [LOOP] CrimsonMoon          (Legendary) strat=Mix MaxAF=  8.2% AvgAF=  6.7% Refill90=2/36 HeartsLost=1.7 T5k=90.1s
+  [LOOP] BlindfoldMage        (Mythic   ) strat=Q   MaxAF= 14.0% AvgAF= 12.4% Refill90=3/62 HeartsLost=0.7 T5k=77.0s
+  [LOOP] BlindfoldMage        (Mythic   ) strat=E   MaxAF=  8.5% AvgAF=  7.3% Refill90=1/37 HeartsLost=1.7 T5k=80.4s
+  [LOOP] BlindfoldMage        (Mythic   ) strat=R   MaxAF=  7.8% AvgAF=  4.8% Refill90=2/15 HeartsLost=0.3 T5k=62.5s
+  [LOOP] BlindfoldMage        (Mythic   ) strat=Mix MaxAF=  8.2% AvgAF=  6.9% Refill90=1/25 HeartsLost=0.7 T5k=59.7s
+  [LOOP] PinkBrawler          (Common   ) strat=Q   MaxAF= 95.3% AvgAF= 94.4% Refill90=77/79 HeartsLost=3.0 T5k=185.9s
+  [LOOP] PinkBrawler          (Common   ) strat=E   MaxAF= 10.9% AvgAF=  8.1% Refill90=2/72 HeartsLost=2.7 T5k=155.0s
+  [LOOP] PinkBrawler          (Common   ) strat=R   MaxAF=  5.5% AvgAF=  4.7% Refill90=1/44 HeartsLost=3.7 T5k=145.7s
+  [LOOP] PinkBrawler          (Common   ) strat=Mix MaxAF= 56.7% AvgAF= 48.0% Refill90=18/64 HeartsLost=2.3 T5k=121.1s
+  [LOOP] ShadowSummoner       (Common   ) strat=E   MaxAF=  9.6% AvgAF=  7.3% Refill90=1/79 HeartsLost=4.0 T5k=184.6s
+  [LOOP] CurseTyrant          (Mythic   ) strat=E   MaxAF=  6.9% AvgAF=  6.4% Refill90=2/53 HeartsLost=3.0 T5k=153.7s
+  [LOOP] CurseTyrant          (Mythic   ) strat=R   MaxAF=  5.5% AvgAF=  4.5% Refill90=2/15 HeartsLost=1.0 T5k=59.2s
+  [LOOP] CurseTyrant          (Mythic   ) strat=Mix MaxAF=  7.7% AvgAF=  6.2% Refill90=4/27 HeartsLost=2.3 T5k=112.7s
+  [LOOP] GreenHeir            (Common   ) strat=Q   MaxAF= 16.2% AvgAF= 13.2% Refill90=5/64 HeartsLost=1.7 T5k=89.1s
+  [LOOP] GreenHeir            (Common   ) strat=E   MaxAF=  8.7% AvgAF=  6.9% Refill90=3/83 HeartsLost=4.3 T5k=200.0s
+  [LOOP] GreenHeir            (Common   ) strat=R   MaxAF=  7.9% AvgAF=  7.0% Refill90=6/40 HeartsLost=1.0 T5k=86.4s
+  [LOOP] GreenHeir            (Common   ) strat=Mix MaxAF= 11.3% AvgAF=  8.2% Refill90=11/53 HeartsLost=3.0 T5k=116.9s
+  [LOOP] BlastHothead         (Common   ) strat=Q   MaxAF= 11.5% AvgAF= 10.8% Refill90=3/113 HeartsLost=4.3 T5k=189.0s
+  [LOOP] BlastHothead         (Common   ) strat=E   MaxAF= 10.9% AvgAF=  9.3% Refill90=3/97 HeartsLost=4.3 T5k=192.3s
+  [LOOP] BlastHothead         (Common   ) strat=R   MaxAF=  6.7% AvgAF=  5.8% Refill90=3/41 HeartsLost=2.7 T5k=148.6s
+  [LOOP] BlastHothead         (Common   ) strat=Mix MaxAF=  8.3% AvgAF=  7.3% Refill90=3/71 HeartsLost=3.7 T5k=173.6s
+  [LOOP] FrostfireProdigy     (Rare     ) strat=Q   MaxAF= 13.7% AvgAF= 11.3% Refill90=2/112 HeartsLost=3.3 T5k=164.5s
+  [LOOP] FrostfireProdigy     (Rare     ) strat=E   MaxAF=  9.2% AvgAF=  8.4% Refill90=1/67 HeartsLost=3.3 T5k=139.1s
+  [LOOP] FrostfireProdigy     (Rare     ) strat=R   MaxAF=  6.1% AvgAF=  5.5% Refill90=2/32 HeartsLost=2.3 T5k=104.9s
+  [LOOP] FrostfireProdigy     (Rare     ) strat=Mix MaxAF=  7.2% AvgAF=  6.7% Refill90=4/44 HeartsLost=3.3 T5k=117.9s
+  [LOOP] GoldenChampion       (Epic     ) strat=Q   MaxAF= 14.9% AvgAF= 13.5% Refill90=6/51 HeartsLost=0.3 T5k=67.2s
+  [LOOP] GoldenChampion       (Epic     ) strat=E   MaxAF= 10.5% AvgAF=  9.1% Refill90=3/79 HeartsLost=4.0 T5k=162.0s
+  [LOOP] GoldenChampion       (Epic     ) strat=R   MaxAF=  9.7% AvgAF=  7.9% Refill90=9/24 HeartsLost=1.0 T5k=59.8s
+  [LOOP] GoldenChampion       (Epic     ) strat=Mix MaxAF= 10.2% AvgAF=  9.0% Refill90=10/33 HeartsLost=1.3 T5k=70.4s
+  [LOOP] SpinningCaptain      (Epic     ) strat=Q   MaxAF= 17.5% AvgAF= 17.2% Refill90=3/81 HeartsLost=0.3 T5k=73.3s
+  [LOOP] SpinningCaptain      (Epic     ) strat=E   MaxAF= 82.5% AvgAF= 82.0% Refill90=32/34 HeartsLost=0.3 T5k=84.5s
+  [LOOP] SpinningCaptain      (Epic     ) strat=R   MaxAF= 75.6% AvgAF= 71.5% Refill90=23/24 HeartsLost=0.3 T5k=61.9s
+  [LOOP] SpinningCaptain      (Epic     ) strat=Mix MaxAF= 72.7% AvgAF= 70.3% Refill90=22/33 HeartsLost=0.3 T5k=65.8s
+  [LOOP] WallBreaker          (Epic     ) strat=Q   MaxAF= 95.5% AvgAF= 91.7% Refill90=42/47 HeartsLost=0.0 T5k=102.5s
+  [LOOP] WallBreaker          (Epic     ) strat=E   MaxAF= 12.6% AvgAF= 11.0% Refill90=4/72 HeartsLost=2.0 T5k=111.6s
+  [LOOP] WallBreaker          (Epic     ) strat=R   MaxAF=  7.7% AvgAF=  6.7% Refill90=3/28 HeartsLost=2.7 T5k=87.5s
+  [LOOP] WallBreaker          (Epic     ) strat=Mix MaxAF= 56.3% AvgAF= 55.4% Refill90=13/31 HeartsLost=0.3 T5k=53.8s
+  [LOOP] SpikyAngler          (Rare     ) strat=Q   MaxAF= 93.6% AvgAF= 91.1% Refill90=70/141 HeartsLost=2.7 T5k=153.2s
+  [LOOP] SpikyAngler          (Rare     ) strat=E   MaxAF=  9.3% AvgAF=  8.7% Refill90=3/86 HeartsLost=3.3 T5k=174.0s
+  [LOOP] SpikyAngler          (Rare     ) strat=R   MaxAF=  4.7% AvgAF=  4.2% Refill90=1/30 HeartsLost=2.0 T5k=104.4s
+  [LOOP] SpikyAngler          (Rare     ) strat=Mix MaxAF= 29.2% AvgAF= 25.7% Refill90=4/63 HeartsLost=2.3 T5k=123.1s
+  [LOOP] SilverAssassin       (Rare     ) strat=Q   MaxAF= 96.8% AvgAF= 93.6% Refill90=85/93 HeartsLost=1.0 T5k=200.0s
+  [LOOP] SilverAssassin       (Rare     ) strat=E   MaxAF= 89.4% AvgAF= 84.0% Refill90=45/76 HeartsLost=5.0 T5k=200.0s
+  [LOOP] SilverAssassin       (Rare     ) strat=R   MaxAF= 76.4% AvgAF= 74.9% Refill90=27/30 HeartsLost=0.0 T5k=69.3s
+  [LOOP] SilverAssassin       (Rare     ) strat=Mix MaxAF= 88.6% AvgAF= 87.1% Refill90=54/58 HeartsLost=1.0 T5k=120.7s
+  [LOOP] ShadowSovereign      (Legendary) strat=Q   MaxAF= 12.7% AvgAF= 11.2% Refill90=4/134 HeartsLost=4.3 T5k=200.0s
+  [LOOP] ShadowSovereign      (Legendary) strat=E   MaxAF= 25.7% AvgAF= 24.1% Refill90=1/152 HeartsLost=1.0 T5k=106.3s
+  [LOOP] ShadowSovereign      (Legendary) strat=R   MaxAF=  8.4% AvgAF=  6.7% Refill90=1/27 HeartsLost=1.3 T5k=54.3s
+  [LOOP] ShadowSovereign      (Legendary) strat=Mix MaxAF= 17.5% AvgAF= 15.3% Refill90=3/53 HeartsLost=0.0 T5k=53.8s
+  [LOOP] GoldenDancer         (Common   ) strat=Q   MaxAF= 11.8% AvgAF= 11.0% Refill90=5/90 HeartsLost=3.3 T5k=158.6s
+  [LOOP] GoldenDancer         (Common   ) strat=E   MaxAF=  9.4% AvgAF=  8.0% Refill90=1/97 HeartsLost=4.0 T5k=200.0s
+  [LOOP] GoldenDancer         (Common   ) strat=R   MaxAF= 72.8% AvgAF= 70.6% Refill90=21/41 HeartsLost=1.7 T5k=115.6s
+  [LOOP] GoldenDancer         (Common   ) strat=Mix MaxAF= 38.9% AvgAF= 33.1% Refill90=14/58 HeartsLost=3.7 T5k=164.4s
+  [LOOP] OrangeFighter        (Mythic   ) strat=Q   MaxAF= 94.6% AvgAF= 91.3% Refill90=70/72 HeartsLost=3.3 T5k=179.6s
+  [LOOP] OrangeFighter        (Mythic   ) strat=R   MaxAF=  7.4% AvgAF=  5.0% Refill90=1/17 HeartsLost=0.7 T5k=58.1s
+  [LOOP] OrangeFighter        (Mythic   ) strat=Mix MaxAF= 47.5% AvgAF= 39.2% Refill90=12/37 HeartsLost=1.3 T5k=65.3s
+  [LOOP] CrimsonCaptain       (Legendary) strat=Q   MaxAF= 13.2% AvgAF= 13.0% Refill90=3/66 HeartsLost=0.3 T5k=82.3s
+  [LOOP] CrimsonCaptain       (Legendary) strat=E   MaxAF=  8.8% AvgAF=  8.5% Refill90=2/57 HeartsLost=2.0 T5k=118.0s
+  [LOOP] CrimsonCaptain       (Legendary) strat=R   MaxAF=  4.3% AvgAF=  3.7% Refill90=3/17 HeartsLost=1.0 T5k=61.4s
+  [LOOP] CrimsonCaptain       (Legendary) strat=Mix MaxAF=  7.9% AvgAF=  7.5% Refill90=4/31 HeartsLost=1.0 T5k=64.6s
+  [LOOP] SpottedSurgeon       (Prism    ) strat=R   MaxAF=  6.0% AvgAF=  4.3% Refill90=7/10 HeartsLost=0.0 T5k=34.0s
+  [LOOP] SpottedSurgeon       (Prism    ) strat=Mix MaxAF=  7.8% AvgAF=  4.9% Refill90=7/26 HeartsLost=0.0 T5k=42.4s
+  [LOOP] HauntedSwordsman     (Prism    ) strat=Q   MaxAF= 79.4% AvgAF= 59.9% Refill90=13/46 HeartsLost=0.0 T5k=50.0s
+  [LOOP] HauntedSwordsman     (Prism    ) strat=E   MaxAF= 54.5% AvgAF= 34.9% Refill90=9/64 HeartsLost=0.7 T5k=78.9s
+  [LOOP] HauntedSwordsman     (Prism    ) strat=R   MaxAF= 14.3% AvgAF=  9.4% Refill90=2/12 HeartsLost=0.0 T5k=28.7s
+  [LOOP] HauntedSwordsman     (Prism    ) strat=Mix MaxAF= 33.5% AvgAF= 29.6% Refill90=6/37 HeartsLost=0.3 T5k=40.4s
+  [LOOP] PolearmFighter       (Common   ) strat=Q   MaxAF= 95.0% AvgAF= 93.2% Refill90=125/160 HeartsLost=2.7 T5k=200.0s
+  [LOOP] PolearmFighter       (Common   ) strat=E   MaxAF= 12.4% AvgAF= 11.0% Refill90=4/104 HeartsLost=4.0 T5k=180.8s
+  [LOOP] PolearmFighter       (Common   ) strat=R   MaxAF= 73.8% AvgAF= 67.6% Refill90=12/35 HeartsLost=0.0 T5k=105.2s
+  [LOOP] PolearmFighter       (Common   ) strat=Mix MaxAF= 70.8% AvgAF= 66.0% Refill90=21/57 HeartsLost=0.3 T5k=121.4s
+  [LOOP] StarDelinquent       (Epic     ) strat=Q   MaxAF= 11.8% AvgAF= 10.8% Refill90=5/117 HeartsLost=3.0 T5k=177.7s
+  [LOOP] StarDelinquent       (Epic     ) strat=E   MaxAF=  8.3% AvgAF=  7.3% Refill90=3/74 HeartsLost=3.7 T5k=169.6s
+  [LOOP] StarDelinquent       (Epic     ) strat=Mix MaxAF= 10.0% AvgAF=  7.9% Refill90=4/52 HeartsLost=2.0 T5k=111.8s
+  [LOOP] GoldenNightLord      (Rare     ) strat=E   MaxAF= 13.9% AvgAF= 13.3% Refill90=1/77 HeartsLost=2.0 T5k=103.0s
+  [LOOP] GoldenNightLord      (Rare     ) strat=R   MaxAF= 10.5% AvgAF=  9.0% Refill90=2/39 HeartsLost=0.0 T5k=66.6s
+  [LOOP] GoldenNightLord      (Rare     ) strat=Mix MaxAF= 10.0% AvgAF=  8.0% Refill90=2/48 HeartsLost=2.7 T5k=124.8s
+  [LOOP] RoyalPrince          (Rare     ) strat=Q   MaxAF= 14.0% AvgAF= 12.5% Refill90=2/92 HeartsLost=1.7 T5k=121.6s
+  [LOOP] RoyalPrince          (Rare     ) strat=E   MaxAF=  9.1% AvgAF=  8.5% Refill90=2/105 HeartsLost=5.0 T5k=200.0s
+  [LOOP] RoyalPrince          (Rare     ) strat=R   MaxAF=  7.1% AvgAF=  6.3% Refill90=2/32 HeartsLost=2.0 T5k=100.0s
+  [LOOP] RoyalPrince          (Rare     ) strat=Mix MaxAF= 10.6% AvgAF=  7.8% Refill90=2/61 HeartsLost=3.0 T5k=129.2s
+  [LOOP] CheckeredBlade       (Epic     ) strat=Q   MaxAF= 96.1% AvgAF= 94.1% Refill90=92/93 HeartsLost=2.3 T5k=195.6s
+  [LOOP] CheckeredBlade       (Epic     ) strat=E   MaxAF= 11.2% AvgAF= 10.5% Refill90=4/83 HeartsLost=2.3 T5k=140.9s
+  [LOOP] CheckeredBlade       (Epic     ) strat=R   MaxAF= 70.0% AvgAF= 68.4% Refill90=9/19 HeartsLost=0.3 T5k=56.8s
+  [LOOP] CheckeredBlade       (Epic     ) strat=Mix MaxAF= 77.0% AvgAF= 71.3% Refill90=17/36 HeartsLost=0.3 T5k=69.5s
+  [LOOP] SleepyThunder        (Rare     ) strat=Q   MaxAF=  4.2% AvgAF=  3.8% Refill90=1/63 HeartsLost=3.7 T5k=169.2s
+  [LOOP] SleepyThunder        (Rare     ) strat=R   MaxAF= 52.1% AvgAF= 48.4% Refill90=3/24 HeartsLost=1.3 T5k=76.5s
+  [LOOP] SleepyThunder        (Rare     ) strat=Mix MaxAF= 34.7% AvgAF= 32.3% Refill90=4/34 HeartsLost=1.3 T5k=102.6s
+  [LOOP] OrangeReaper         (Legendary) strat=Q   MaxAF= 13.2% AvgAF= 10.9% Refill90=2/70 HeartsLost=1.3 T5k=98.7s
+  [LOOP] OrangeReaper         (Legendary) strat=E   MaxAF= 17.5% AvgAF= 17.0% Refill90=1/77 HeartsLost=1.7 T5k=119.0s
+  [LOOP] OrangeReaper         (Legendary) strat=Mix MaxAF=  9.9% AvgAF=  8.7% Refill90=1/40 HeartsLost=2.0 T5k=92.6s
+  [LOOP] SnowMaiden           (Common   ) strat=Q   MaxAF= 12.3% AvgAF= 11.3% Refill90=3/137 HeartsLost=3.7 T5k=200.0s
+  [LOOP] SnowMaiden           (Common   ) strat=R   MaxAF=  4.4% AvgAF=  4.1% Refill90=17/22 HeartsLost=3.0 T5k=98.7s
+  [LOOP] SnowMaiden           (Common   ) strat=Mix MaxAF=  6.1% AvgAF=  5.2% Refill90=24/39 HeartsLost=3.7 T5k=142.3s
+  [LOOP] AntiMagicBoy         (Rare     ) strat=Q   MaxAF= 92.7% AvgAF= 91.9% Refill90=84/94 HeartsLost=2.7 T5k=200.0s
+  [LOOP] AntiMagicBoy         (Rare     ) strat=R   MaxAF=  6.3% AvgAF=  5.6% Refill90=1/30 HeartsLost=1.3 T5k=94.5s
+  [LOOP] AntiMagicBoy         (Rare     ) strat=Mix MaxAF= 44.6% AvgAF= 39.2% Refill90=12/73 HeartsLost=2.0 T5k=143.5s
+  [LOOP] WindProdigy          (Common   ) strat=Q   MaxAF= 39.1% AvgAF= 37.3% Refill90=5/151 HeartsLost=3.0 T5k=200.0s
+  [LOOP] WindProdigy          (Common   ) strat=E   MaxAF=  7.1% AvgAF=  6.6% Refill90=1/85 HeartsLost=0.3 T5k=200.0s
+  [LOOP] WindProdigy          (Common   ) strat=R   MaxAF= 82.7% AvgAF= 76.7% Refill90=27/33 HeartsLost=0.0 T5k=74.5s
+  [LOOP] WindProdigy          (Common   ) strat=Mix MaxAF= 50.0% AvgAF= 44.3% Refill90=24/78 HeartsLost=0.7 T5k=140.7s
+
+==============================================================================================================================
+LOW-RISK / ZERO-HEART-LOSS CHECK (Avg HeartsLost == 0 AND MaxAF% >= 35%)
+==============================================================================================================================
+  [0-HL] RubberCaptain        (Mythic   ) strat=Q   MaxAF= 90.0% Refill90=0/0 T5k=108.0s
+  [0-HL] RubberCaptain        (Mythic   ) strat=E   MaxAF= 86.1% Refill90=29/33 T5k=80.3s
+  [0-HL] TriplePirate         (Legendary) strat=Q   MaxAF= 93.0% Refill90=80/81 T5k=107.1s
+  [0-HL] TriplePirate         (Legendary) strat=E   MaxAF= 90.1% Refill90=40/43 T5k=92.2s
+  [0-HL] MaskedNinja          (Epic     ) strat=Q   MaxAF= 94.7% Refill90=77/88 T5k=84.4s
+  [0-HL] WallBreaker          (Epic     ) strat=Q   MaxAF= 95.5% Refill90=42/47 T5k=102.5s
+  [0-HL] SilverAssassin       (Rare     ) strat=R   MaxAF= 76.4% Refill90=27/30 T5k=69.3s
+  [0-HL] HauntedSwordsman     (Prism    ) strat=Q   MaxAF= 79.4% Refill90=13/46 T5k=50.0s
+  [0-HL] PolearmFighter       (Common   ) strat=R   MaxAF= 73.8% Refill90=12/35 T5k=105.2s
+  [0-HL] WindProdigy          (Common   ) strat=R   MaxAF= 82.7% Refill90=27/33 T5k=74.5s
+
+==============================================================================================================================
+DETAILED PER-STRATEGY BREAKDOWN (ActiveForm% / Refill90 / HeartsLost)
+==============================================================================================================================
+  WindProdigy         (Comm) | Q:T=200.0s AF=39.1% R90=5/151 HL=3.0 | E:T=200.0s AF= 7.1% R90=1/85 HL=0.3 | R:T= 74.5s AF=82.7% R90=27/33 HL=0.0 | Mix:T=140.7s AF=50.0% R90=24/78 HL=0.7
+  GreenHeir           (Comm) | Q:T= 89.1s AF=16.2% R90=5/64 HL=1.7 | E:T=200.0s AF= 8.7% R90=3/83 HL=4.3 | R:T= 86.4s AF= 7.9% R90=6/40 HL=1.0 | Mix:T=116.9s AF=11.3% R90=11/53 HL=3.0
+  SnowMaiden          (Comm) | Q:T=200.0s AF=12.3% R90=3/137 HL=3.7 | E:T=192.8s AF= 8.5% R90=0/109 HL=3.3 | R:T= 98.7s AF= 4.4% R90=17/22 HL=3.0 | Mix:T=142.3s AF= 6.1% R90=24/39 HL=3.7
+  PolearmFighter      (Comm) | Q:T=200.0s AF=95.0% R90=125/160 HL=2.7 | E:T=180.8s AF=12.4% R90=4/104 HL=4.0 | R:T=105.2s AF=73.8% R90=12/35 HL=0.0 | Mix:T=121.4s AF=70.8% R90=21/57 HL=0.3
+  GoldenDancer        (Comm) | Q:T=158.6s AF=11.8% R90=5/90 HL=3.3 | E:T=200.0s AF= 9.4% R90=1/97 HL=4.0 | R:T=115.6s AF=72.8% R90=21/41 HL=1.7 | Mix:T=164.4s AF=38.9% R90=14/58 HL=3.7
+  PinkBrawler         (Comm) | Q:T=185.9s AF=95.3% R90=77/79 HL=3.0 | E:T=155.0s AF=10.9% R90=2/72 HL=2.7 | R:T=145.7s AF= 5.5% R90=1/44 HL=3.7 | Mix:T=121.1s AF=56.7% R90=18/64 HL=2.3
+  ShadowSummoner      (Comm) | Q:T=175.2s AF=14.1% R90=0/117 HL=4.3 | E:T=184.6s AF= 9.6% R90=1/79 HL=4.0 | R:T=128.2s AF= 7.9% R90=0/44 HL=1.7 | Mix:T=158.8s AF= 7.4% R90=0/65 HL=3.0
+  FlameChef           (Comm) | Q:T=178.4s AF=11.6% R90=1/108 HL=3.3 | E:T=193.5s AF= 8.7% R90=2/93 HL=4.0 | R:T=156.9s AF= 5.7% R90=1/42 HL=3.7 | Mix:T=145.1s AF= 8.3% R90=2/64 HL=3.0
+  BlastHothead        (Comm) | Q:T=189.0s AF=11.5% R90=3/113 HL=4.3 | E:T=192.3s AF=10.9% R90=3/97 HL=4.3 | R:T=148.6s AF= 6.7% R90=3/41 HL=2.7 | Mix:T=173.6s AF= 8.3% R90=3/71 HL=3.7
+  BlazingBrother      (Rare) | Q:T= 82.5s AF=14.2% R90=6/56 HL=1.3 | E:T=101.9s AF= 7.6% R90=2/38 HL=0.7 | R:T= 64.0s AF=11.8% R90=7/25 HL=1.3 | Mix:T= 84.7s AF= 7.0% R90=7/35 HL=1.3
+  GoldenNightLord     (Rare) | Q:T=164.5s AF=11.8% R90=0/98 HL=3.0 | E:T=103.0s AF=13.9% R90=1/77 HL=2.0 | R:T= 66.6s AF=10.5% R90=2/39 HL=0.0 | Mix:T=124.8s AF=10.0% R90=2/48 HL=2.7
+  SilverAssassin      (Rare) | Q:T=200.0s AF=96.8% R90=85/93 HL=1.0 | E:T=200.0s AF=89.4% R90=45/76 HL=5.0 | R:T= 69.3s AF=76.4% R90=27/30 HL=0.0 | Mix:T=120.7s AF=88.6% R90=54/58 HL=1.0
+  SleepyThunder       (Rare) | Q:T=169.2s AF= 4.2% R90=1/63 HL=3.7 | E:T=189.3s AF=24.6% R90=0/115 HL=2.7 | R:T= 76.5s AF=52.1% R90=3/24 HL=1.3 | Mix:T=102.6s AF=34.7% R90=4/34 HL=1.3
+  AntiMagicBoy        (Rare) | Q:T=200.0s AF=92.7% R90=84/94 HL=2.7 | E:T=200.0s AF= 6.7% R90=0/82 HL=4.3 | R:T= 94.5s AF= 6.3% R90=1/30 HL=1.3 | Mix:T=143.5s AF=44.6% R90=12/73 HL=2.0
+  RoyalPrince         (Rare) | Q:T=121.6s AF=14.0% R90=2/92 HL=1.7 | E:T=200.0s AF= 9.1% R90=2/105 HL=5.0 | R:T=100.0s AF= 7.1% R90=2/32 HL=2.0 | Mix:T=129.2s AF=10.6% R90=2/61 HL=3.0
+  SpikyAngler         (Rare) | Q:T=153.2s AF=93.6% R90=70/141 HL=2.7 | E:T=174.0s AF= 9.3% R90=3/86 HL=3.3 | R:T=104.4s AF= 4.7% R90=1/30 HL=2.0 | Mix:T=123.1s AF=29.2% R90=4/63 HL=2.3
+  FrostfireProdigy    (Rare) | Q:T=164.5s AF=13.7% R90=2/112 HL=3.3 | E:T=139.1s AF= 9.2% R90=1/67 HL=3.3 | R:T=104.9s AF= 6.1% R90=2/32 HL=2.3 | Mix:T=117.9s AF= 7.2% R90=4/44 HL=3.3
+  WallBreaker         (Epic) | Q:T=102.5s AF=95.5% R90=42/47 HL=0.0 | E:T=111.6s AF=12.6% R90=4/72 HL=2.0 | R:T= 87.5s AF= 7.7% R90=3/28 HL=2.7 | Mix:T= 53.8s AF=56.3% R90=13/31 HL=0.3
+  CheckeredBlade      (Epic) | Q:T=195.6s AF=96.1% R90=92/93 HL=2.3 | E:T=140.9s AF=11.2% R90=4/83 HL=2.3 | R:T= 56.8s AF=70.0% R90=9/19 HL=0.3 | Mix:T= 69.5s AF=77.0% R90=17/36 HL=0.3
+  GoldenChampion      (Epic) | Q:T= 67.2s AF=14.9% R90=6/51 HL=0.3 | E:T=162.0s AF=10.5% R90=3/79 HL=4.0 | R:T= 59.8s AF= 9.7% R90=9/24 HL=1.0 | Mix:T= 70.4s AF=10.2% R90=10/33 HL=1.3
+  SpinningCaptain     (Epic) | Q:T= 73.3s AF=17.5% R90=3/81 HL=0.3 | E:T= 84.5s AF=82.5% R90=32/34 HL=0.3 | R:T= 61.9s AF=75.6% R90=23/24 HL=0.3 | Mix:T= 65.8s AF=72.7% R90=22/33 HL=0.3
+  MaskedNinja         (Epic) | Q:T= 84.4s AF=94.7% R90=77/88 HL=0.0 | E:T=107.9s AF=10.8% R90=10/73 HL=0.0 | R:T= 79.9s AF= 5.4% R90=2/25 HL=0.7 | Mix:T= 63.7s AF=28.6% R90=10/46 HL=0.3
+  CrimsonAvenger      (Epic) | Q:T= 69.7s AF=13.1% R90=3/49 HL=0.7 | E:T= 82.4s AF=11.3% R90=5/55 HL=0.7 | R:T= 97.9s AF= 4.5% R90=1/27 HL=1.7 | Mix:T= 71.8s AF= 8.4% R90=4/35 HL=1.0
+  StarDelinquent      (Epic) | Q:T=177.7s AF=11.8% R90=5/117 HL=3.0 | E:T=169.6s AF= 8.3% R90=3/74 HL=3.7 | R:T= 79.9s AF= 6.4% R90=0/29 HL=1.3 | Mix:T=111.8s AF=10.0% R90=4/52 HL=2.0
+  ShadowSovereign     (Lege) | Q:T=200.0s AF=12.7% R90=4/134 HL=4.3 | E:T=106.3s AF=25.7% R90=1/152 HL=1.0 | R:T= 54.3s AF= 8.4% R90=1/27 HL=1.3 | Mix:T= 53.8s AF=17.5% R90=3/53 HL=0.0
+  TriplePirate        (Lege) | Q:T=107.1s AF=93.0% R90=80/81 HL=0.0 | E:T= 92.2s AF=90.1% R90=40/43 HL=0.0 | R:T= 58.3s AF=61.9% R90=9/18 HL=0.7 | Mix:T= 66.0s AF=83.1% R90=24/30 HL=0.7
+  FoxRascal           (Lege) | Q:T= 59.5s AF= 9.7% R90=1/31 HL=1.0 | E:T=136.4s AF= 8.9% R90=3/54 HL=3.3 | R:T= 82.5s AF= 6.6% R90=3/22 HL=2.0 | Mix:T= 65.7s AF= 9.7% R90=2/27 HL=0.3
+  CrimsonCaptain      (Lege) | Q:T= 82.3s AF=13.2% R90=3/66 HL=0.3 | E:T=118.0s AF= 8.8% R90=2/57 HL=2.0 | R:T= 61.4s AF= 4.3% R90=3/17 HL=1.0 | Mix:T= 64.6s AF= 7.9% R90=4/31 HL=1.0
+  OrangeReaper        (Lege) | Q:T= 98.7s AF=13.2% R90=2/70 HL=1.3 | E:T=119.0s AF=17.5% R90=1/77 HL=1.7 | R:T= 62.9s AF= 8.0% R90=0/23 HL=0.3 | Mix:T= 92.6s AF= 9.9% R90=1/40 HL=2.0
+  CrimsonMoon         (Lege) | Q:T= 89.5s AF=14.8% R90=1/63 HL=1.0 | E:T=132.6s AF= 9.4% R90=2/59 HL=2.7 | R:T= 68.4s AF= 6.1% R90=4/21 HL=1.7 | Mix:T= 90.1s AF= 8.2% R90=2/36 HL=1.7
+  OrangeFighter       (Myth) | Q:T=179.6s AF=94.6% R90=70/72 HL=3.3 | E:T=114.8s AF= 0.8% R90=0/62 HL=2.0 | R:T= 58.1s AF= 7.4% R90=1/17 HL=0.7 | Mix:T= 65.3s AF=47.5% R90=12/37 HL=1.3
+  CurseTyrant         (Myth) | Q:T= 83.1s AF=12.6% R90=0/56 HL=1.7 | E:T=153.7s AF= 6.9% R90=2/53 HL=3.0 | R:T= 59.2s AF= 5.5% R90=2/15 HL=1.0 | Mix:T=112.7s AF= 7.7% R90=4/27 HL=2.3
+  BlindfoldMage       (Myth) | Q:T= 77.0s AF=14.0% R90=3/62 HL=0.7 | E:T= 80.4s AF= 8.5% R90=1/37 HL=1.7 | R:T= 62.5s AF= 7.8% R90=2/15 HL=0.3 | Mix:T= 59.7s AF= 8.2% R90=1/25 HL=0.7
+  RubberCaptain       (Myth) | Q:T=108.0s AF=90.0% R90=0/0 HL=0.0 | E:T= 80.3s AF=86.1% R90=29/33 HL=0.0 | R:T= 60.2s AF= 7.4% R90=3/16 HL=0.3 | Mix:T= 64.3s AF=80.5% R90=6/8 HL=0.7
+  HauntedSwordsman    (Pris) | Q:T= 50.0s AF=79.4% R90=13/46 HL=0.0 | E:T= 78.9s AF=54.5% R90=9/64 HL=0.7 | R:T= 28.7s AF=14.3% R90=2/12 HL=0.0 | Mix:T= 40.4s AF=33.5% R90=6/37 HL=0.3
+  SpottedSurgeon      (Pris) | Q:T=134.3s AF= 2.9% R90=0/182 HL=2.7 | E:T=162.4s AF= 8.8% R90=0/79 HL=0.3 | R:T= 34.0s AF= 6.0% R90=7/10 HL=0.0 | Mix:T= 42.4s AF= 7.8% R90=7/26 HL=0.0

@@ -1,54 +1,45 @@
-You are polishing the animations, VFX, and R cutscene for ONE hero in the Roblox game "Anime Breakout": **CrimsonCaptain** (Display Name: Crimson Hair Captain, Crew: Sea Rovers, Rarity: Legendary).
+# [LEAN BRIEF] CrimsonCaptain (Legendary) Q Rework + E & R Emperor Cinema Upgrade (Zero-Neon)
 
-## Split Module Requirement (Keep `AnimeScenes.luau` under 190,000 chars!)
-- Create a clean sibling ModuleScript `StarterPlayer.StarterPlayerScripts.Client.AnimeScenesCrimsonCaptain` (mirrored to `src\Client\AnimeScenesCrimsonCaptain.luau`) following the exact same pattern as `AnimeScenesRoyalPrince`, `AnimeScenesOrangeFighter`, `AnimeScenesGoldenDancer`, `AnimeScenesSilverAssassin`, `AnimeScenesSpikyAngler`, `AnimeScenesWallBreaker`, `AnimeScenesHeir`, and `AnimeScenesShadow`.
-- Move `KingsPressure`, `TwinCrescentSlash`, and `SkySplittingDiagonal` out of `AnimeScenes.luau` (or whichever split module currently holds them) into `AnimeScenesCrimsonCaptain.luau`, and require/merge `AnimeScenesCrimsonCaptain` inside `AnimeScenes.luau`.
+**TOKEN-SAVING LEAN MODE — FOLLOW STRICTLY (Target <= 35 turns):**
+- **DO NOT** read full `PowerFX.client.luau`, `AnimeScenes.luau`, or unrelated hero files.
+- **DO NOT** write custom Python capture scripts — run `tools\claude_runs\capture_hero.py`!
+- **DO NOT** run A2/A4/A6/HauntedSwordsman-copy/team/fusion/practice-street test matrices — only **1** Play Solo run capturing Q, E, R via `capture_hero.py`, max **1** visual refinement pass!
+- **Keep `CameraRig.Preview` guards intact** when hiding/iterating `Workspace.World.Arena.Blocks` so Skill Preview never breaks, and keep all Awakening keys (`PressureTime`, `PressureVuln`, `CenterWave`, `WaveWidth`, `LineBonus`) 100% intact!
 
-## Important Rules
-- Work in Roblox Studio via the `Roblox_Studio` MCP server (place "ทดสอบ", placeId 135855008121793).
-- Mirror EVERY script you create or change in Studio to the matching file under `src\` (do NOT use `studio_sync.py pull` on large scripts).
-- Keep ALL mechanics, damage numbers, cooldowns, energies, and every other hero completely unchanged.
-- **Strict Zero-Neon Cel-Shaded Style:** NEVER use `Enum.Material.Neon` anywhere in your code or newly created parts (and avoid shared `FX.Box` if it forces Neon — build your own SmoothPlastic helpers). Use `Enum.Material.SmoothPlastic`, crisp cel-shaded colors, ink outlines via `Highlight`, and `ParticleEmitter` / shaped meshes for crimson-black pressure shockwaves, jagged dark-red lightning, curved twin crescent sword waves, and the sky-splitting diagonal slash.
-- Do NOT publish the place, do NOT git commit or push, do NOT delete anything outside this repo.
-- Before finishing, playtest CrimsonCaptain's Q, E, and R in Studio (temporary in-memory equip via `Remotes.EquipHero:InvokeServer("CrimsonCaptain")` in Play Solo, never saved), verify `get_console_output` has 0 script errors, confirm zero leftover parts after scenes finish, and call `save_place` (do NOT publish).
+## Exact Files to Edit (Pin to These Only)
+1. `src/Shared/HeroPowers.luau` (**lines 1936–1997 ONLY**):
+   - **Q (`cast.KingsPressure`, lines 1936–1952) — Emperor's Glare & Crimson Shock (Q1):**
+     - Keep existing `_conquerorUntil` (`PressureTime` A1/A5 = `5 -> 5.5 -> 6.5s`), `_pressureVuln` (`PressureVuln` A6), and red block tinting intact!
+     - **ADD:**
+       1. Instant-shatter all weak blocks (`b.hp <= 1` or `b.hp and b.hp <= 1` — check block HP field, damage 1 to blocks with `hp <= 1` across the arena!) so weak blocks collapse immediately from his glare!
+       2. Direct crimson-black conqueror shockwave hit on the Boss: `boss(c, 65 * c.pow)` + `fx(c, "ring", bx, bz, { Radius = 11, Color = Color3.fromHex("C4202A") })`!
+   - **E (`cast.TwinCrescentSlash`, lines 1954–1978):**
+     - Keep existing curved twin crescents + `CenterWave` (A2) + `WaveWidth` (A3) intact!
+     - Buff Boss damage from `80 * c.pow` -> **`95 * c.pow`** + add crisp crimson-black impact ring at `(bx, bz)` where the twin arcs converge!
+   - **R (`cast.SkySplittingDiagonal`, lines 1980–1997):**
+     - Keep exact mechanics & `LineBonus` (`1.2 -> 1.35` at A4) untouched!
+2. `src/Shared/Roster.luau` (**lines 192–196 ONLY**):
+   - Update timings & Thai blurbs:
+     - `Q`: `Cast = 2.0, Hit = 1.4, Blurb = "ปรายตาปล่อยฮาคิราชัน ทำลายบล็อกอ่อนทันที อัดบอสตรง + บล็อกทั้งสนามรับดาเมจ x2"`
+     - `E`: `Cast = 2.1, Hit = 1.45, Blurb = "คลื่นดาบฮาคิสีแดง-ดำสองเส้นตีโอบ ตัดกากบาท X ระเบิดหน้าบอส"`
+     - `R`: `Cast = 5.6, Hit = 4.15, Blurb = "พุ่งฟันแนวทแยงหุ้มสายฟ้าฮาคิราชัน ผ่าท้องฟ้าและทั้งสนามในดาบเดียว"`
+3. `src/Client/AnimeScenesCrimsonCaptain.luau` (**reuse existing sabre/cape/bolt/ribbon helpers lines 1–410; edit ONLY scenes Q lines 448–578, E lines 579–778, R lines 779–1043**):
+   - **Zero-Neon Cel-Shaded SmoothPlastic** everywhere (flat crimson `#C4202A`, ink-black `#12060A`, stark bone-white `#F6F2EA`, amber-gold sparks; **cap ALL `FX.Shake` <= 1.30**!).
+   - **Q (`KingsPressure`, 2.0s) — Emperor's Glare & Crimson-Black Conqueror Shock:**
+     - Tight dramatic close-up on his uncovered eye narrowing sharply → dark-crimson sky shift → **explosive crimson-and-ink-black jagged conqueror lightning rings** erupting radially across the entire street while his cape billows violently → direct crimson-black shockwave slams straight into the Boss (`CameraRig.Hit`, brief crisp Impact Frame) → weak blocks shudder & crack!
+   - **E (`TwinCrescentSlash`, 2.1s) — Crimson-Black Twin Crescent X-Explosion:**
+     - Upgrade the plain white waves: rapid two-stroke sabre draw coated in **ink-black & crimson lightning with stark white blade edges** → launches two bold sweeping curved crimson-black crescents left & right converging straight in front of the Boss → **colossal glowing X-slash detonation + Manga Impact Frame** right on the Boss's chest!
+   - **R (`SkySplittingDiagonal`, 5.6s, Hit 4.15s) — Emperor's Sky-Splitting Leap ("Divine Departure" Cinema!):**
+     1. **Calm Grip & Billowing Cape (`0.0–1.0s`):** Low-angle slow push-in — his hand calmly grips the sabre hilt at his hip as his captain's cape snaps wildly in the wind and crimson-black conqueror sparks crackle across the asphalt.
+     2. **Conqueror Storm Eruption (`1.0–2.1s`):** Massive jagged pillars of **crimson-and-ink-black lightning** surge across the street and coil tightly down the drawn sabre blade!
+     3. **Slow-Mo Emperor Leap (`2.1–3.7s`):** Dramatic **slow-motion** dynamic tracking shot as `CrimsonCaptain` **leaps soaring across the street toward the Boss**, raising the crimson-black lightning-cloaked sabre high overhead with a fierce grin!
+     4. **0.2s Stillness -> Sky-Splitting Manga Impact Frame (`3.7–4.15s`):** Breath-holding stillness → ONE colossal diagonal cleave with a **high-contrast B&W/Crimson Manga Impact Frame** (`CameraRig.Hit(1.5)`, shake <= 1.30) as **painted storm clouds in the sky behind the Boss literally SPLIT APART into two halves!**
+     5. **Street-Wide Crimson Cleave (`4.15–5.6s`):** Giant crimson-black diagonal slash tears across the entire arena & slams the Boss, leaving lingering jagged crimson-black lightning arcs fading in the split sky as gameplay resumes!
 
-## Hero Details & Kit Parts
-- HeroId: `CrimsonCaptain` (SeaRovers, Legendary)
-- Palette: Messy neck-length crimson hair `#B5292A`, Fair tan skin `#EBBB92`, Three parallel scars across left eye `#8C4A4A`, Open-collar white shirt `#F1EEE6`, Flowing black captain's cape `#1C1C1F` over shoulders, Sabre sword (long steel blade, curved gold/red guard, red-wrapped hilt), Dark crimson-black pressure lightning `#7A0F14` / `#1A0A0C`, Radiant slash red `#C4202A` with crisp white core `#F1EEE6`.
-- Inspect `ReplicatedStorage.Kit` for all `CrimsonCaptain_*` parts and inspect `OrbHero.luau` to verify facing orientation (fix 180° backwards orientation if needed, check cape/sword/sleeve placement, and check lighting so white shirt doesn't wash out).
-
-## Build Proper Cel-Shaded Props & Effects (NO Neon!)
-Build dedicated helper effects/props in `AnimeScenesCrimsonCaptain.luau` (using `SmoothPlastic` + ink `Highlight`, Zero-Neon, all tracked via `keep(c, ...)` so zero parts leak):
-- **Crimson-Black Pressure Wave & Jagged Lightning:** Expanding dark-crimson and ink-black concentric shock rings (`#7A0F14` / `#1A0A0C`) with jagged cel-shaded crimson-black lightning bolts crackling outward across the street!
-- **Twin Crescent Sword Waves:** Sculpted arched cel-shaded crescent blades (`#F1EEE6` white core edged with `#C4202A` crimson + ink outline) that curve left and right down the road and converge in front of the boss.
-- **Sky-Splitting Diagonal Slash:** A monumental cel-shaded crimson-and-white diagonal cleave (10 studs wide!) ripping across the entire street from lower-left to upper-right, splitting the air with dark-red lightning bolts, billowing street dust, and crimson shock rings!
-
-## What to Polish (Read the current code first, then upgrade!)
-
-### 1. Q — `KingsPressure` (王者の威圧 · Cast 1.7s, Hit 1.3s, Color `#7A0F14`)
-- **Motion:**
-  1. Wind-Up (0.0–0.5s): Stands tall, tilts head up slightly, eyes narrowing under crimson bangs as the black cape begins to billow and dark crimson pressure gathers at his feet.
-  2. Pressure Release (0.5–1.3s Hit): Eyes snap wide, chest opens, black cape whips violently backward as concentric crimson-black shockwaves and jagged dark-red lightning erupt across the entire street (hit-stop + comic impact frame + camera shake at Hit!).
-  3. Recovery (1.3–1.7s): Settles back into a calm, commanding smirk as the crimson pressure tint fades cleanly and camera returns smoothly.
-
-### 2. E — `TwinCrescentSlash` (双月牙斬 · Cast 1.8s, Hit 1.4s, Color `#F1EEE6`)
-- **Motion:**
-  1. Wind-Up (0.0–0.45s): Right hand grips the sabre hilt at his hip, crouching slightly as crimson-white glint flashes along the scabbard.
-  2. Double Crescent Slash (0.45–1.4s Hit): Draws and slashes diagonally upward (lower-left to upper-right at ~0.5s) launching the first curving crescent wave, then whips back diagonally downward (upper-right to lower-left at ~1.0s) launching the second curving crescent wave so both curve down the street and converge at the boss (hit-stop + comic impact frame + camera shake at Hit!).
-  3. Recovery (1.4–1.8s): Sheathes or lowers the sabre cleanly as residual crimson sparks dissipate and camera returns smoothly.
-
-### 3. R — `SkySplittingDiagonal` (裂天斜斬 · Cast 5.0s, Hit 3.8s, Color `#C4202A`)
-Rebuild the R cutscene shot by shot in `AnimeScenesCrimsonCaptain.luau`:
-- **Shot 1 (0.0–1.0s):** Tight dramatic close-up on CrimsonCaptain's scarred eye and crimson hair whipping in dark wind; atmosphere darkens with crimson rim tension + kanji/title beat.
-- **Shot 2 (1.0–2.0s):** Mid-shot as his right hand grips the sabre hilt and slowly begins drawing the steel blade; massive jagged crimson-black lightning bolts strike the darkened sky behind him!
-- **Shot 3 (2.0–3.0s):** Full unsheathe — CrimsonCaptain leaps high into the air, raising his crimson-charged sabre high above his right shoulder as black cape streams behind him and red-black lightning coils along the blade!
-- **Shot 4 (3.0–3.8s Hit):** Dynamic over-the-shoulder / wide action shot as he rotates his torso 60° and cleaves diagonally downward across the whole street, unleashing a colossal 10-stud-wide crimson-white diagonal slash that rips from corner to corner (crisp hit-stop + comic impact frame + heavy camera shake at Hit!).
-- **Shot 5 (3.8–5.0s):** The giant diagonal cleave splits the street with crimson shockwaves, shattered debris, and red-black lightning sparks before dissipating cleanly as the camera pulls smoothly back to top-down arena view with zero leftover parts.
-- Also check `PowerFX.client.luau` for CrimsonCaptain's Q/E/R VFX (crimson pressure ring, twin crescent waves, diagonal cleave) so they are crisp Zero-Neon cel-shaded and leave zero leftover parts.
-
-## Finish Checklist
-1. Confirm `AnimeScenes.luau` is cleanly under 190,000 chars and `AnimeScenesCrimsonCaptain.luau` is wired in both Studio and `src\Client\`.
-2. Verify NO `Enum.Material.Neon` was introduced in any modified or new script.
-3. Playtest CrimsonCaptain's Q, E, and R in Studio and verify `get_console_output` has 0 script errors and zero leftover parts.
-4. Call `save_place` (do NOT publish).
-5. Summarize every file/function changed, playtest results, and saved place version.
+## Fast Lean Verification Checklist
+- Use ONLY original in-game hero/skill names (`CrimsonCaptain`, never copyrighted names).
+- Keep `GameConfig.TEST_MODE = false`, `0` new `Enum.Material.Neon`, `0` script errors, `Studio == src` byte-for-byte via `python tools\claude_runs\aw_sync_all.py --check`.
+- Run **1 single command** to capture & check errors:
+  `python tools\claude_runs\capture_hero.py --hero CrimsonCaptain --slots Q,E,R --out tools\claude_runs\crimson_captain_rework`
+- Inspect `1_Q.jpg`, `2_E.jpg`, `3_R.jpg` (at most **1** visual refinement pass if needed).
+- Call `save_place` (NEVER publish, NEVER git commit/push), and append 1 concise line to `tools/claude_runs/progress.md`.

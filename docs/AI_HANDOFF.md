@@ -1,21 +1,44 @@
-## สถานะปัจจุบัน (27 ธ.ค. 2026 · Save **v431** · `Studio == src` 117/117 · `TEST_MODE = false`)
+## สถานะปัจจุบัน (27 ธ.ค. 2026 · Save **v445** · `Studio == src` 118/118 · `TEST_MODE = false`)
 > **เริ่มที่ [`docs/GAME_GUIDE.md`](GAME_GUIDE.md)** — แผนที่โค้ดสำหรับปรับสมดุลสกิล แก้แอนิเมชัน/คัตซีน และงานดูแลเกมอื่น ๆ
-> **โหมดสั่งงาน Claude Code 5.6 เริ่มต้น = `Lean Brief` (`tools/claude_runs/LEAN_BRIEF_TEMPLATE.md` + `tools/claude_runs/capture_hero.py`)** เว้นแต่บอสจะสั่งขอ Full Brief เป็นพิเศษ (ประหยัดโทเคน ~71–76%: เหลือ ~24 เทิร์น / ~5.4 นาที / ~\$2.01 ต่อตัว จากเดิม 95 เทิร์น / ~\$7–\$8.5)
+> **โหมดสั่งงาน Claude Code 5.6 เริ่มต้น = `Lean Brief` (`tools/claude_runs/LEAN_BRIEF_TEMPLATE.md` + `tools/claude_runs/capture_hero.py`)** เว้นแต่บอสจะสั่งขอ Full Brief เป็นพิเศษ (ประหยัดโทเคน ~71–80%: เหลือ ~20–31 เทิร์น / ~4.3–6.6 นาที / ~\$1.66–\$2.68 ต่อตัว จากเดิม 95 เทิร์น / ~\$7–\$8.5)
+> **ภาษาในเกม = English-First (0 ข้อความไทยใน `src/`, คงคันจิตกแต่งพร้อม `AutoLocalize = false`)** — บอสจะเปิด Roblox Cloud Automatic Translation ใน Creator Dashboard ตอน Publish
 
-- **งานรีเวิร์กฮีโร่ที่เสร็จและตรวจภาพผ่านแล้ว (v382 → v431, ยังไม่ Publish / ยังไม่ commit):**
+- **งานรีเวิร์กฮีโร่ & แปลภาษาที่เสร็จและตรวจผ่านแล้ว (v382 → v445, เซฟใน Studio แล้ว, ยังไม่ Publish):**
   - `RubberCaptain` Q (v385, Gear-2 steam crouch + 4s blink-warp) · `BossHP` & `FusionCall` HUD redesign (v386–v387)
   - `OrangeFighter` Q/E/R (v393) · `BlindfoldMage` R 5-shot merge (v396) · `FoxRascal` Q/E/R + 3D Nine-Tailed Fox & Fusion (v400) · `CrimsonMoon` Q/E/R (v408)
-  - `OrangeReaper` Q/E/R (v422: แก้คลื่นดาบกลับด้าน 180°, Flash-Step E + จังหวะวาร์ปสุดท้ายฟันเข้าบอสทำดาเมจตรง `85 * pow`, R สวมหน้ากากครึ่งหน้าตาทอง + ค้างบนบอล 6 วิ)
+  - `OrangeReaper` Q/E/R (v422: แก้คลื่นดาบกลับด้าน 180°, Flash-Step E + จังหวะวาร์ปสุดท้ายฟันเข้าบอส `85 * pow`, R สวมหน้ากากครึ่งหน้าตาทอง + ค้างบนบอล 6 วิ)
   - `MaskedNinja` Q/E/R (v429: Q ตัดสายฟ้าโดนบอสก่อนพุ่งทะลุ, E 4 หลุมดำคามุยวนขาว-ดำแกนตาแดงหลังแป้น `Z=37.5` กันตก 20 วิ วาร์ปขึ้นอัดหน้าบอส `HeroPowers.CheckVoidSave` + `Client/MaskedVoidNetFX.luau`, R ไททันซามูไรปีกฟ้าแขนไขว้ X จับดาวกระจายคู่ `Client/WingedTitanRig.luau`)
-  - `WallBreaker` Q/E (v431, **Lean Brief รอบแรก 24 เทิร์น / \$2.01**: ใช้โมเดล `giant()` ของ R เดิม, Q แปลงร่างไททันต่อยบอส `65 * pow`, E แปลงร่างไททันยกหินยักษ์เหนือหัวทุ่มบอส `85 * pow` + บล็อกรัศมี 9)
+  - `WallBreaker` Q/E/R (v431–v434, Lean Brief): Q ไททันต่อยบอส `65 * pow` ทิ้งบอลยักษ์หน้าบอส (`EndStrike` + `frontZ`), E ไททันยกหินยักษ์ทุ่มบอส `85 * pow` + บล็อกรัศมี 9, R ขบวนไททันกำแพงสโลว์โมชัน (`Cast 4.55 / Hit 2.98`, บอสโดน 34% ทันทีที่ Impact Frame + 66% ระหว่างเดิน)
+  - `CrimsonCaptain` Q/E/R (v436, Lean Brief): Q จ้องราชันทำลายบล็อก 1-HP + `65 * pow` + ดีบัฟบล็อก `x2`, E คลื่นดาบคู่แดง-ดำระเบิดกากบาท X (`95 * pow`), R ผ่าฟ้าทแยง 5.6 วิ สโลว์โมชันแหวกเมฆพายุ
+  - `CheckeredBlade` E/R (v437, Lean Brief): E ฟันวงไฟสุริยัน 360° ทันที (`75 * pow` + รัศมี 8.5 + วงไฟหน้าบอส + กล้องหมุน 360°), R 50% BossDamage ทันทีที่ Impact Frame + กล้องตามหัวมังกรไฟ
+  - **English-First Global Localization (v438):** แปลข้อความผู้เล่นครบ 31 ไฟล์ / 1,134 จุด (`TOTAL_STRINGS: 0` ภาษาไทย, 0 compile/runtime errors)
+  - `SpinningCaptain` ODM Grapple-Wire Q/E/R (v439, Lean Brief): แยกโมดูลใหม่ `src/Client/AnimeScenesSpinningCaptain.luau`; Q ยิงสลิงคู่ควงสว่านพุ่งอัดบอส (`60 * pow`), E โหนสลิงชิ่งกำแพงซิกแซกพร้อมยิงเส้นสลิงสดทุกครั้งที่เด้งกำแพง (`75 * pow`), R โหนสลิงข้ามตึกปักไหล่บอส + Impact Frame มังงะขาว-ดำ/เงิน
+  - **Read-Only Balance & Anti-Immortality Audit (v445):** ย้อนโค้ดจากการลองแก้ v444 กลับมาตรง v439 เป๊ะ 100% (`BreakoutEngine`, `HeroPowers`, `Roster`) แล้วรันซิมเทส Read-Only ครบ 36 ตัว × 4 แผนจริง (`Q / E / R / Mix` = 432 แมตช์ บน LV3 Endless) บันทึกผลจริงที่ `tools/claude_runs/balance_36_baseline_v445.txt` (สคริปต์: `tools/claude_runs/bench_36_strategies.py`)
+
+- **สิ่งที่ต้องทำต่อที่บ้าน (Next Steps — เรียงลำดับความสำคัญ):**
+  1. **[บอสอนุมัติแนวทางแล้ว] แก้ลูปอมตะ `SpinningCaptain` (Epic) แบบตรงธีม ODM (ทั้ง E และ R):**
+     - ให้ทั้ง **E (`SpinningSlash`) และ R (`SpinningSlashBarrage`)** โหนสลิง **ข้ามบล็อก** พุ่งตรงไปเชือดบอสเลย (ไม่ไถชนบล็อกระหว่างทาง)
+     - **สำคัญ (บอสย้ำ):** หลังจากกดสกิลและจบคัตซีนแล้ว **ช่วงดีบัพ/บัพติดตัวหลังใช้สกิล ลูกบอลยังคงลอยและเคลื่อนที่ด้วยเส้นสลิง (ODM wire) อยู่เหมือนเดิม** — แค่ไม่ไถฟาร์มมานาจากบล็อกระหว่างทาง + คุมมานาระหว่างร่างไม่ให้กดวนอมตะซ้ำได้ทันที
+  2. **[รอบอสเลือกข้อที่จะทำที่บ้าน] แก้ลูปอมตะตัวที่เหลือ & ปรับสมดุลพลังตามระดับ (อ้างอิงผลจริง v445 ใน `tools/claude_runs/balance_36_baseline_v445.txt` — ห้ามแก้เหมารวมโดยบอสยังไม่สั่ง):**
+     - **กติกาแกนกลางที่เสนอไว้:** (ก) ระหว่างบอลอยู่ในร่างสกิล / หยุดเวลา ไม่เก็บมานาเพิ่ม (`0%` หรือ `20–25%`) + บล็อกแตกจากสกิลระเบิดทั้งจอโดยตรงให้มานา `25–30%` (แก้ `SnowMaiden` R และสกิลเคลียร์จอ), (ข) เอา `homing = 2.5` เหมารวมออกจากท่าบัฟบอลธรรมดา (`PinkBrawler` Q, `AntiMagicBoy` Q, `SpikyAngler` Q, `OrangeFighter` Q, `CheckeredBlade` Q, `WallBreaker` Q, `SilverAssassin` Q/E, `GoldenDancer` R) ให้บอลบัฟตกลงมาหาไม้ตีปกติ
+     - **ไอเดียตามธีมรายตัว (รอบอสเคาะทีละตัว):**
+       - `TriplePirate` (Q พุ่งฟันครบ 3 เป้าแล้วตก / E พายุหมุนตกตามฟิสิกส์ / R 0% มานาระหว่าง 6 จังหวะ)
+       - `RubberCaptain` (Q เกียร์ 2 แก้ล้าง `blinkAt` ตอนจบ + พักหอบ 2 วิ / E บอลยักษ์หนักตกลงมาตีเอง)
+       - `MaskedNinja` & `WindProdigy` (E ม่านกันตก CD 22 วิ vs อยู่นาน 20 วิ; `MaskedNinja` Q ซิกแซก 2–3 จังหวะแล้วตก; `WindProdigy` R ยิงธนูตรงไม่ลอยค้าง)
+       - `WallBreaker` Q (ไททันต่อยเสร็จบอลยักษ์ตกลงมาหาไม้ตีปกติ) · `PolearmFighter` Q/R · `CheckeredBlade` Q/R · `SilverAssassin` Q/E/R
+       - `HauntedSwordsman` E (CD ทุ่งดาบ ~20 วิ + ดาบสุ่มเฉพาะสกิลโจมตีไม่สุ่มม่านกันตก/วาร์ป)
+       - `SpottedSurgeon` (คงโดมพินบอล+ฮีล+Q ล้างสตั๊นไว้ แค่ลด/ถอดโบนัสมานา `+30%` ในโดม)
+       - `GoldenNightLord` / `StarDelinquent` R (ไม่เก็บมานาเพิ่มระหว่างเวลาหยุด)
+     - **สมดุลระดับพลัง (ทำหลังแก้ลูป):** บนโค้ด v445 ตอนนี้ `Mythic` เฉลี่ย `59.3s` ช้าพอๆ กับ `Legendary` (`60.7s`) และช้ากว่าตัวท็อป `Epic` (`53.8–56.8s`) ส่วน `Prism` (`31.4s`) เร็วเกือบ 2 เท่าของ Mythic
+  3. **งานก่อน Publish อื่น ๆ:**
+     - แก้บั๊กคัตซีน `PolearmFighter` ค้างถ้าบอลถูกทำลายกลางคัตซีน
+     - รัน Batch Regression ตรวจหน้าดูตัวอย่างสกิล (`SkillPreview`) + `HauntedSwordsman` ก๊อปสกิล (0 โทเคน Claude)
+     - เทสต์มือถือและโหมดทีม 3–4 คน · ตรวจเช็กลิสต์ก่อนเปิดขาย (`MONETIZATION_PLAN.md` ข้อ 8)
+     - เปิด Roblox Cloud Automatic Translation (ไทย + ภาษาอื่น) ใน Creator Dashboard ตอนบอสกด Publish · อัปคลิปหน้าเกม & ทำคลิปโปรโมต
 - เกมจริง: "[🆕RELEASE] Hero Brick Breaker" · https://www.roblox.com/games/135855008121793/Hero-Brick-Breaker · universe `10793132297` · place `135855008121793`
-- Publish ล่าสุด **v365** (26 ธ.ค. 2026 23:28 น. เวลาไทย) · commit โค้ดล่าสุด `6551980` (v363) · `TEST_MODE = false`
-- อยู่ในเวอร์ชันนี้แล้ว: โหมดทีมเทาจางเฉพาะไม้กับตัวผู้เล่นของเพื่อน (ลูกบอลและเอฟเฟกต์ของเพื่อนสีเต็ม) · ของขวัญผู้เล่นใหม่ (สุ่มการันตี Legendary ขึ้นไป + ตั๋ว 10 ใบ ให้ย้อนหลังครั้งเดียวด้วยธง `StarterGiftV1`) · แก้ผมฮีโร่ (`610b996`)
-- ชื่อ/คำอธิบายเกมล็อกถึง 25 ม.ค. 2027 · เกมเปิดให้ 16+ เท่านั้น
-- **MobileUX (27 ธ.ค. 2026, save v375 ยังไม่ Publish):** ฉากของฝั่งบอสไม่มีแถบ/กล่องดำแล้ว · HUD มือถือแบบย่อ + ปุ่มซ้าย/ขวาของเราเอง (`Client/MobileHud`) · จอยของ Roblox ซ่อนเฉพาะในแมตช์ · จอคอมเหมือนเดิม · ภาพอยู่ใน `tools/claude_runs/mobile_ux/`
-- **ปัญหาที่ยังค้าง:** คัตซีน PolearmFighter ค้างถ้าบอลถูกทำลายกลางคัตซีน · ยังไม่เทสต์มือถือและ 3–4 คน · เช็กลิสต์ก่อนเปิดขาย (`MONETIZATION_PLAN.md` ข้อ 8) ยังตรวจไม่ครบ
-- **งานถัดไป:** แก้บั๊ก PolearmFighter · ตรวจเช็กลิสต์ระบบขาย · เทสต์มือถือ/3–4 คน · อัปคลิปหน้าเกม (บอสอัปเอง) · ทำคลิปโปรโมตดึงผู้เล่นเพื่อเงื่อนไขเปิดต่ำกว่า 16 ปี
-- commit/push ขึ้น main ทำได้เมื่อเป็นงานปิดโปรเจกต์ตามที่บอสสั่ง (27 ธ.ค. 2026) แต่ **Publish บอสกดเองเสมอ**
+- Publish ล่าสุด **v365** (26 ธ.ค. 2026 23:28 น. เวลาไทย) · `TEST_MODE = false` · ชื่อ/คำอธิบายเกมล็อกถึง 25 ม.ค. 2027 · เกมเปิดให้ 16+ เท่านั้น
+- **MobileUX (v375 ยังไม่ Publish):** ฉากฝั่งบอสไม่มีแถบ/กล่องดำแล้ว · HUD มือถือแบบย่อ + ปุ่มซ้าย/ขวา (`Client/MobileHud`) · จอย Roblox ซ่อนเฉพาะในแมตช์ · ภาพอยู่ใน `tools/claude_runs/mobile_ux/`
+- commit/push ขึ้น `main` ทำได้เมื่อบอสสั่ง แต่ **Publish บอสกดเองเสมอ**
 
 ---
 

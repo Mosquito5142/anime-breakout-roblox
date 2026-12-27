@@ -1,0 +1,39 @@
+# [LEAN BRIEF] WallBreaker Q Seamless Boss-Front Transition + R Slow-Mo Rumbling Cinema (Zero-Neon)
+
+**TOKEN-SAVING LEAN MODE — FOLLOW STRICTLY (Target <= 35 turns):**
+- **DO NOT** touch E (`Hardening`, boulder throw) — Boss already approved E!
+- **DO NOT** read full `PowerFX.client.luau`, `AnimeScenes.luau`, or unrelated hero files.
+- **DO NOT** write custom Python capture scripts — use `tools\claude_runs\capture_hero.py`!
+- **DO NOT** run A2/A4/A6/copy/team/fusion/practice-street tests — only **1** Play Solo run capturing Q & R (`capture_hero.py`), max **1** visual refinement pass!
+
+## 1. Fix Q (`LightningGiantForm`) Spatial Continuity — Ball Stays at Boss Front!
+Boss noted: right now in Q, the Titan punches right in front of the Boss, then when the cutscene ends the ball awkwardly snaps back to its old spot far down the street and flies at the Boss again.
+- **In `src/Shared/HeroPowers.luau` (lines 1592–1606 ONLY):**
+  - Keep `GiantTime` (A1), `GiantSize` (A5), and `boss(c, 65 * c.pow)` intact.
+  - Move `c.ball` cleanly to right in front of the Boss (same official pattern as `cast.BlinkStep` lines 1892–1901):
+    - `HeroPowers.EndStrike(b)`
+    - Compute `bx = BOSS.X - c.e.arenaOrigin.X`, `frontZ = (BOSS.Z - c.e.arenaOrigin.Z) + HALF.Z + b.radius + 1.5`
+    - Set `b.x`, `b.z` (clamped inside arena), update `b.part.Position`, and call `aimBallToward(b, bx, bz, 1.0)` so the enlarged Giant Ball spawns right where the Titan punched and immediately slams/ricochets off the Boss naturally!
+- **In `src/Client/AnimeScenesWallBreaker.luau` (`scenes.LightningGiantForm`, lines 556–700 ONLY):**
+  - Keep the v431 Titan transformation & straight haymaker punch into the Boss!
+  - Fix the ending `watch()` beat: instead of returning the hero to `home` far down the street, dissolve the Titan into steam **right in front of the Boss (`BOSS.Z + 11`)** and place the hero ball emerging out of the steam **at that exact Boss-front position**, smoothly settling the camera back up into play! Zero teleport-back jarringness!
+
+## 2. Upgrade R (`ColossusMarch`) — Slow-Motion Apocalyptic Rumbling Cinema (`Cast = 6.0, Hit = 4.45`)
+Boss wants R to feel just as breathtaking, slow-motion, and cinematic as our reworked ultimates (`BlindfoldMage R`, `CrimsonMoon R`, `OrangeReaper R`, `MaskedNinja R`).
+- **In `src/Shared/Roster.luau` (line 161 ONLY):**
+  - Update R timing to `Cast = 6.0, Hit = 4.45` (keep `Id = "ColossusMarch"`, `Name`, `Kanji`, `Color`, `Blurb`, and all Awakening keys untouched!).
+- **In `src/Client/AnimeScenesWallBreaker.luau` (`scenes.ColossusMarch`, lines ~1060–1335 ONLY):**
+  - **Reuse the existing `wall()`, `assaultGiant()`, and `wallColossus()` rigs already in this file** (do NOT waste turns rebuilding them from scratch — polish their drama, lighting mood, slow-mo pacing, camera angles, and impact frames!).
+  - **5-Beat Slow-Mo Epic Storyboard (`6.0s` total, `HitAt = 4.45s`):**
+    1. **Tight Hand-Bite & Dead-Stillness Spark (`0.0–0.85s`):** Crisp close-up + golden arc glint.
+    2. **Golden Lightning & Wall-Shattering Roar (`0.85–2.05s`):** Golden sky pillar + Manga Impact Frame (`GOLD`) → Attack Titan rises from steam and unleashes a fierce roar with shockwave rings that **cracks and blasts the Great Wall apart in dramatic slow-mo**!
+    3. **THE SLOW-MO RUMBLING REVEAL (`2.05–3.95s`):** Shift mood to a dramatic **apocalyptic ember-crimson & golden-ash Rumbling sky** (`FX.Mood`, zero Neon!) with billowing steam clouds rolling across the street → **SLOW-MOTION low-angle heroic upward sweep** from street level looking UP at the **3 colossal glowing-eyed Wall Colossi** looming gigantic over the buildings, raising their massive feet **in heavy, terrifying slow-motion** while ash & steam drift across the camera!
+    4. **0.25s Dead Stillness -> Crushing Impact Frame (`3.95–4.45s`):** Brief breath-holding stillness at the peak of their raised feet → **all 3 Colossi stomp down together** with a crisp high-contrast **B&W/Amber Manga Impact Frame** (`CameraRig.Hit(1.5)`, **cap ALL `FX.Shake` calls in R to `<= 1.30`** — remove the old chaotic `FX.Shake(3)`!).
+    5. **Thunderous March & Steam Dissolve (`4.45–6.0s`):** Sweeping high cinema angle as the Colossi march down the street crushing everything into the Boss with synced foot-stomp shockwaves, then dissolve cleanly into billowing steam as gameplay resumes!
+
+## Fast Lean Verification Checklist
+- Keep `GameConfig.TEST_MODE = false` in saved scripts, `0` new `Enum.Material.Neon`, `0` script errors, `Studio == src` byte-for-byte via `python tools\claude_runs\aw_sync_all.py --check`.
+- Run **1 single command** to capture & check errors:
+  `python tools\claude_runs\capture_hero.py --hero WallBreaker --slots Q,R --out tools\claude_runs\wallbreaker_qr`
+- Inspect `tools/claude_runs/wallbreaker_qr/1_Q.jpg` (confirm ball stays at Boss front after punch!) and `2_R.jpg` (confirm epic slow-mo Rumbling reveal + clean impact frame + shake <= 1.30!). Max **1** refinement pass if needed.
+- Call `save_place` (NEVER publish, NEVER git commit/push), and append 1 concise line to `tools/claude_runs/progress.md`.

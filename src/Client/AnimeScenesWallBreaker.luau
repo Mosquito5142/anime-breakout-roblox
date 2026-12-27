@@ -854,7 +854,10 @@ return function(kit: any): { [string]: (any) -> () }
 		hoop(V(0, FLOOR + 0.35, fist.Z), 3, 21, PALE, 0.5)
 		spark(fist + V(2.5, 0.5, 1), 5, PALE)
 		chunks(fist, 9, 15, TAN); FX.Puffs(V(0, FLOOR + 0.4, -27), 7, 11, 1.2, DUST, 0.5, 0.8)
-		local grown = S * (c.data.RadiusMult or 1.35)
+		local mult = c.data.RadiusMult or 1.35
+		local grown = S * mult
+		-- where HeroPowers leaves the ball: in front of the boss, under the fist
+		local front = V(BOSS.X, home.Y, BOSS.Z + GameConfig.Boss.ShadowShogun.HitboxSize.Z / 2 + GameConfig.BALL_RADIUS * mult + 1.5)
 		watch(c, function(k, t)
 			local gone = smooth(seg(t, hit + 0.24, hit + 0.46))
 			titan.Set(lane(-21.4 - 0.7 * out(k * 5)), BLOW)
@@ -862,14 +865,16 @@ return function(kit: any): { [string]: (any) -> () }
 				titan.Fade(gone)
 				if c.once("steam") then
 					for y = 0, 2 do FX.Puffs(V(0, FLOOR + 2 + y * 5, -19), 5, 6, 2.1, STEAM, 0.45, 3) end
-					hoop(home + V(0, 0.35, 0), 1, 8, GOLD, 0.4)
+					hoop(front + V(0, 0.35, 0), 1, 9, GOLD, 0.4)
 				end
 				if c.once("unpark") then hide() end
 			end
 			vent(0.6 * (1 - gone))
 			lightA.Brightness, lightB.Brightness = 0.6 * (1 - gone), 0.4 * (1 - gone)
-			returned(c, p, home, lerp(S, grown, out(k * 1.6)))
-			if gone < 0.5 then p.cf = CFrame.new(home.X, -120, home.Z) end
+			-- he steps out of the steam right there
+			local e = out(seg(t, hit + 0.3, hit + 0.55))
+			returned(c, p, front + V(0, 1.4 * (1 - e), 2.2 * (1 - e)), lerp(S, grown, e))
+			if gone < 0.3 then p.cf = CFrame.new(front.X, -120, front.Z) end
 			settle(seg(t, hit + 0.24, c.data.Duration - 0.03), eyeB, lookB, 58, -5)
 		end)
 	end
@@ -1092,24 +1097,26 @@ return function(kit: any): { [string]: (any) -> () }
 		local beast = assaultGiant(c)
 		local walkers = {}
 		local stone: any
-		FX.Mood(hex("C8A080"), -0.2, 0.3, -0.15)
+		FX.Mood(hex("C8A080"), -0.2, 0.25, -0.15)
 		local mid = V(0, 1.645 * S, 0)
 
-		-- 1. the bite. He looks down the street, the lens looks back at him
-		run(c, 1.0, function(k, dt, t)
-			-- the big bodies are built while nobody is looking, one a beat
+		-- 1. snappy hand-bite -> crisp golden glint -> instant lightning!
+		run(c, 0.45, function(k, dt, t)
 			for i = 1, 3 do
-				if k > i * 0.13 and c.once("walker" .. i) then walkers[i] = wallColossus(c, i) end
+				if t > 0.08 * i and c.once("walker" .. i) then walkers[i] = wallColossus(c, i) end
 			end
-			if k > 0.5 and c.once("wall") then stone = wall(c, 32) end
-			local e, shut = smooth(seg(k, 0.05, 0.52)), out(seg(k, 0.6, 0.7))
+			if t > 0.30 and c.once("wall") then stone = wall(c, 32) end
+			local e, shut = smooth(seg(t, 0, 0.19)), out(seg(t, 0.19, 0.25))
 			local lean = rad(-7 * e - 4 * shut)
 			face(p, "Open", shut > 0 and "Grin" or e > 0.7 and "Open" or "Smirk")
 			p.cf = body(pos, side * 0.14, S, -0.06 * S * shut, lean)
 			plant(p, 0.45, 0, 0.06 * shut, lean)
 			bite(p, e + shut); p.rh = reach(1.2, -0.6, 0)
 			if shut > 0 and c.once("bite") then
-				bitten(c, p, 3); CameraRig.Hit(1.2); FX.Sound("sub", 0.9, 1.2)
+				bitten(c, p, 3); CameraRig.Hit(0.9); FX.Sound("sub", 0.9, 1.2)
+			end
+			if t > 0.33 and c.once("glint") then
+				spark(c.rig:HandWorld(true).Position + V(0, 0.2, -1.2), 2.6, GOLD); FX.Sound("tick", 1.1, 1.3); FX.Sound("zap", 0.7, 1)
 			end
 			local h = c.rig:HandWorld(true).Position
 			zap(t, 0.2 + 0.2 * e + 0.6 * shut, 0.12 + 0.05 * shut, function(i)
@@ -1148,16 +1155,16 @@ return function(kit: any): { [string]: (any) -> () }
 			end
 		end
 		local low = G + V(side * 7, 1.7, -17.5)
-		run(c, 2.2, function(k, dt, t)
-			local down = seg(k, 0, 0.09)
+		run(c, 1.02, function(k, dt, t)
+			local down = seg(t, 0.45, 0.54)
 			stone(G.X, 0, -1); clear(true)
-			local up = smooth(seg(k, 0.16, 0.82))
+			local up = smooth(seg(t, 0.60, 0.98))
 			if down < 1 then
 				face(p, "Shut", "Open")
 				p.cf = body(pos, 0, S, 0, rad(16)); p.rh, p.lh = reach(1.6, 0.5, 0.2), reach(-1.6, 0.5, 0.2)
 			else
 				if c.once("strike") then
-					CameraRig.Hit(1.3); FX.ImpactFrame(GOLD); FX.Shake(3); FX.Flash(GOLD, 0.2, 0.22)
+					CameraRig.Hit(1.3); FX.ImpactFrame(GOLD, 0.3); FX.Shake(1.3); FX.Flash(GOLD, 0.2, 0.22)
 					FX.Sound("thunder", 0.6, 1.8); FX.Sound("blastBig", 0.8, 1.2)
 					hoop(G + V(0, 0.35, 0), 2, 24, GOLD, 0.6); hoop(G + V(0, 0.6, 0), 1.5, 15, WHITE, 0.5)
 					FX.Puffs(G + V(0, 1, 5), 9, 9, 2.6, STEAM, 1, 3); FX.Puffs(G + V(0, 6, 9), 7, 9, 2.8, STEAM, 0.9, 7) -- behind him: the lens is close
@@ -1168,7 +1175,7 @@ return function(kit: any): { [string]: (any) -> () }
 					p.cf = CFrame.new(G.X, -120, G.Z) -- the hero is inside from here on
 					local q = mix(CURL, TALL, up)
 					q.nod += rad(10) * sin(up * pi)
-					beast.Set(base * CFrame.new(sin(t * 60) * 0.05 * (1 - up), -5 * (1 - out(seg(k, 0.09, 0.5), 2)), 0), q)
+					beast.Set(base * CFrame.new(sin(t * 60) * 0.05 * (1 - up), -5 * (1 - out(seg(t, 0.54, 0.80), 2)), 0), q)
 				end
 				vent(1)
 			end
@@ -1187,50 +1194,9 @@ return function(kit: any): { [string]: (any) -> () }
 			cam(low + V(side * -2 * k, 0, 0.5 * k), G + V(0, lerp(3.4, 9.6, tilt), 0), lerp(52, 60, tilt), side * lerp(-9, 5, k))
 		end)
 
-		-- 3. the voice that brings the wall down
-		zap(0, 0, 0); bolt(G, G, 0, 0, 0)
-		local ringInk = inked(c, "Roar", EDGE)
-		local rings = {}
-		for i = 1, 6 do rings[i] = solid(ringInk, "ring", i % 3 == 0 and GOLD or i % 3 == 1 and PALE or BONE) end
-		local ringBase = (Kit:WaitForChild("FX_Ring") :: BasePart).Size
-		local eye3 = G + V(side * -5, 7, -20)
-		local burst = 2.72
-		run(c, 3.2, function(k, dt, t)
-			local breath, yell = smooth(seg(k, 0, 0.16)), out(seg(k, 0.17, 0.32), 2.4)
-			local q = mix(mix(TALL, INHALE, breath), ROAR, yell)
-			q.nod += sin(t * 48) * 0.012 * yell
-			q.jaw += sin(t * 61) * 0.03 * yell
-			beast.Set(base * CFrame.new(sin(t * 55) * 0.05 * yell, 0, 0), q)
-			stone(G.X, seg(t, 2.36, burst - 0.02), t - burst)
-			vent(1)
-			if yell > 0 and c.once("roar") then
-				FX.Sound("blastBig", 0.6, 1.5); FX.Sound("void", 0.6, 1.8, 0.9); FX.SpeedLines(0.75, PALE); FX.Shake(2.2)
-				hoop(G + V(0, 0.4, 0), 3, 22, PALE, 0.5)
-			end
-			if t > burst and c.once("burst") then
-				CameraRig.Hit(0.9); FX.Shake(3); FX.Sound("rock", 0.5, 1.8); FX.Sound("blastBig", 0.6, 1.6)
-				for x = -3, 3 do FX.Puffs(V(x * 9, FLOOR + 3 + abs(x) % 2 * 5, 29), 4, 8, 2.6, DUST, 0.7, 4) end
-			end
-			if yell > 0 and every(t, dt, 10) then FX.Shake(1.1) end
-			local J = beast.joints
-			local mouth = J.head and J.head * V(0, 0.3, -1.3) or G + V(0, 12, 0)
-			local across = CFrame.lookAt(mouth, eye3 + V(0, -1, 0)) * A(pi / 2, 0, 0)
-			for i, r in rings do
-				local w = (t - 2.38 - i * 0.075) / 0.42
-				local z = w > 0 and w % 1 or 0
-				if w <= 0 or t + (1 - z) * 0.42 > 3.32 then r.CFrame = AWAY continue end
-				local d = lerp(2.6, 14, out(z, 1.5))
-				r.Size, r.Transparency = V(ringBase.X * d, 0.5 * (1 - z) + 0.04, ringBase.Z * d), clamp(z * 1.3 - 0.3, 0, 1)
-				r.CFrame = across * CFrame.new(0, -1 - z * 5, 0) -- off his face, towards the lens
-			end
-			lampA.CFrame, lightA.Brightness = CFrame.new(G + V(side * -9, 13, -14)), 0.5
-			lampB.CFrame, lightB.Brightness = CFrame.new(G + V(side * 13, 11, -8)), 0.35
-			cam(eye3 + V(0, 0, -2.5 * out(seg(k, 0.17, 0.5))), G + V(0, 8.6, 2), lerp(52, 60, out(seg(k, 0.17, 0.4))), side * lerp(3, -3, k))
-		end)
-		for _, r in rings do r.CFrame = AWAY end
-
-		-- 4 and 5. they were in there all along. Feet land where and when HeroPowers says: every 0.45 s
-		beast.Away(); still()
+		-- The first step: punchy ~0.95s dramatic slow-mo lift -> brief 0.14s stillness -> crushing triple stomp!
+		local LIFTED, FALLS = 2.60, 2.74
+		local PEAK = 0.5 ^ (1 / 1.25) -- where a foot is highest on its way
 		local GAP, FIRST = 0.45, GameConfig.PADDLE_Z - 12
 		local STRIDE = (FIRST - (BOSS.Z + 6)) / 3
 		local function landing(n: number): number -- z of step n; before the first they stand in the wall
@@ -1238,20 +1204,20 @@ return function(kit: any): { [string]: (any) -> () }
 		end
 		local function march(i: number, T: number, t: number) -- T = seconds since the first foot came down
 			if T > 0 then T = math.max(0, T - (i - 1) * 0.08) end -- the first step together, then they fall out of step
-			local n = floor(T / GAP) + 1 -- the last foot that landed (0 before the first)
+			local n = T < 0 and 0 or floor(T / GAP) + 1 -- the last foot that landed (0 before the first)
+			local first = t < FALLS and PEAK * smooth(seg(t, 1.65, LIFTED)) or lerp(PEAK, 1, inn(seg(t, FALLS, hit), 2))
 			local feet = { [0] = 0, [1] = 0 }
 			local highs = { [0] = 0, [1] = 0 }
 			for which = 0, 1 do -- odd steps are the right foot
 				local step = (n + 1) % 2 == which and n + 1 or n + 2 -- where this foot is off to next
 				local from, to = (step - 2) * GAP - 0.2, (step - 1) * GAP
-				if step == 1 then from = -0.52 end
-				local k = seg(T, from, to)
+				local k = step == 1 and first or seg(T, from, to)
 				feet[which] = lerp(landing(step - 2), landing(step), smooth(k ^ 1.25))
-				highs[which] = sin(k ^ 1.25 * pi)
+				highs[which] = sin(k ^ 1.25 * pi) * (step == 1 and 1.45 or 1)
 			end
 			local a = landing(n) + (n <= 0 and 1.5 or 5.2)
 			local b = landing(n + 1) + 5.2
-			local k = n <= 0 and seg(T, -0.5, 0) or T / GAP - (n - 1)
+			local k = n <= 0 and first or T / GAP - (n - 1)
 			local z = lerp(a, b, k * k * (3 - 2 * k) * 0.6 + k * 0.4)
 			local x = LANES[i]
 			local g = walkers[i]
@@ -1260,7 +1226,7 @@ return function(kit: any): { [string]: (any) -> () }
 			local arms = clamp((feet[1] - feet[0]) / 12, -1, 1)
 			g.Set(CFrame.new(x, FLOOR, z), pose({
 				drop = 0.62 - 0.3 * bump, lean = rad(-13 - 3 * bump), nod = rad(-6 + 5 * sin(t * 3 + i)), turn = (i - 2) * 0.1 + sin(t * 2 + i * 2) * 0.05,
-				twist = arms * 0.22, jaw = rad(9 + 6 * bump), curl = 0.42,
+				twist = arms * 0.22, jaw = rad(9 + (n <= 0 and 16 or 6) * bump), curl = 0.42,
 				rh = V(2.0, 3.6 + 0.6 * abs(arms), -0.6 + arms * 2.1), lh = V(-2.0, 3.6 + 0.6 * abs(arms), -0.6 - arms * 2.1),
 				rf = CFrame.new(0.6, highs[1] * 2.5, (feet[1] - z) / s) * A(rad(-14 * highs[1]), 0, 0),
 				lf = CFrame.new(-0.6, highs[0] * 2.5, (feet[0] - z) / s) * A(rad(-14 * highs[0]), 0, 0),
@@ -1278,28 +1244,136 @@ return function(kit: any): { [string]: (any) -> () }
 			hoop(at + V(0, 0.35, 0), 1.6, 9 * power, DUST, 0.45)
 			FX.Puffs(at + V(0, 0.6, 0), 6, 7 * power, 1.7, STEAM, 0.65, 2.2); chunks(at + V(0, 0.4, 0), 5, 11, STONE2)
 		end
-		local eye4, look4 = V(7 * side, FLOOR + 3.4, -1), V(0, FLOOR + 10.6, 26)
-		for x = -2, 2 do FX.Puffs(V(x * 13, FLOOR + 2, 25), 4, 9, 2.6, STEAM, 0.7, 4) end
-		FX.Sound("sub", 0.6, 1.6)
-		run(c, hit, function(k, _, t)
-			stone(G.X, 1, t - burst)
-			for i = 1, 3 do march(i, t - hit, t) end
-			billow(0.8)
-			lampA.CFrame, lightA.Brightness = CFrame.new(-17, FLOOR + 15, 6), 0.6
-			lampB.CFrame, lightB.Brightness = CFrame.new(17, FLOOR + 15, 6), 0.6
-			if k > 0.3 and c.once("groan") then FX.Sound("void", 0.6, 1.4, 0.7) end
-			cam(eye4 + V(0, 0, -2 * k), look4, 58, side * lerp(4, 1, k))
+		-- the stone falls cleanly out of the way during the punchier slow-mo reveal
+		local burst = 1.30
+		local function fallen(t: number): number
+			return t < burst and t - burst or t < hit and (t - burst) * 1.15 or (hit - burst) * 1.15 + (t - hit) * 1.8
+		end
+
+		-- 3. the voice that brings the wall down
+		zap(0, 0, 0); bolt(G, G, 0, 0, 0)
+		local ringInk = inked(c, "Roar", EDGE)
+		local rings = {}
+		for i = 1, 6 do rings[i] = solid(ringInk, "ring", i % 3 == 0 and GOLD or i % 3 == 1 and PALE or BONE) end
+		local ringBase = (Kit:WaitForChild("FX_Ring") :: BasePart).Size
+		local eye3 = G + V(side * -5, 7, -20)
+		run(c, 1.65, function(k, dt, t)
+			local breath, yell = smooth(seg(t, 1.02, 1.13)), out(seg(t, 1.14, 1.24), 2.4)
+			local q = mix(mix(TALL, INHALE, breath), ROAR, yell)
+			q.nod += sin(t * 48) * 0.012 * yell
+			q.jaw += sin(t * 61) * 0.03 * yell
+			beast.Set(base * CFrame.new(sin(t * 55) * 0.05 * yell, 0, 0), q)
+			stone(G.X, seg(t, 1.14, burst - 0.01), fallen(t))
+			if t > burst then
+				for i = 1, 3 do march(i, t - hit, t) end -- shapes behind the dust
+			end
+			vent(1)
+			if yell > 0 and c.once("roar") then
+				FX.Sound("blastBig", 0.6, 1.5); FX.Sound("void", 0.6, 1.8, 0.9); FX.SpeedLines(0.45, PALE); FX.Shake(1.2)
+				hoop(G + V(0, 0.4, 0), 3, 22, PALE, 0.5)
+			end
+			if t > burst and c.once("burst") then
+				CameraRig.Hit(0.6); FX.Shake(1.3); FX.Sound("rock", 0.5, 1.8); FX.Sound("blastBig", 0.6, 1.6)
+				for x = -3, 3 do FX.Puffs(V(x * 9, FLOOR + 3 + abs(x) % 2 * 5, 29), 4, 8, 2.6, DUST, 1.1, 4) end
+			end
+			if yell > 0 and every(t, dt, 10) then FX.Shake(1.1) end
+			local J = beast.joints
+			local mouth = J.head and J.head * V(0, 0.3, -1.3) or G + V(0, 12, 0)
+			local across = CFrame.lookAt(mouth, eye3 + V(0, -1, 0)) * A(pi / 2, 0, 0)
+			for i, r in rings do
+				local w = (t - 1.14 - i * 0.06) / 0.36
+				local z = w > 0 and w % 1 or 0
+				if w <= 0 or t + (1 - z) * 0.36 > 1.72 then r.CFrame = AWAY continue end
+				local d = lerp(2.6, 14, out(z, 1.5))
+				r.Size, r.Transparency = V(ringBase.X * d, 0.5 * (1 - z) + 0.04, ringBase.Z * d), clamp(z * 1.3 - 0.3, 0, 1)
+				r.CFrame = across * CFrame.new(0, -1 - z * 5, 0) -- off his face, towards the lens
+			end
+			lampA.CFrame, lightA.Brightness = CFrame.new(G + V(side * -9, 13, -14)), 0.5
+			lampB.CFrame, lightB.Brightness = CFrame.new(G + V(side * 13, 11, -8)), 0.35
+			cam(eye3 + V(0, 0, -2.5 * out(seg(t, 1.14, 1.35))), G + V(0, 8.6, 2), lerp(52, 60, out(seg(t, 1.14, 1.30))), side * lerp(3, -3, k))
 		end)
-		CameraRig.Hit(2); FX.ImpactFrame(hex("D8B39A")); FX.Shake(3)
+		for _, r in rings do r.CFrame = AWAY end
+
+		-- 3. the slow one. Embers for a sky, steam down the street, and the lens climbs from their feet to their eyes
+		beast.Away(); still()
+		FX.Mood(hex("D0502A"), -0.16, 0.12, -0.05)
+		local sky = solid(FX.Folder, "box", hex("6E1F16"))
+		keep(c, sky)
+		sky.Size, sky.CFrame = V(460, 190, 1), CFrame.new(0, FLOOR + 60, 100)
+		local paint = Instance.new("SurfaceGui")
+		paint.Face, paint.LightInfluence, paint.CanvasSize, paint.Parent = Enum.NormalId.Front, 0, Vector2.new(920, 380), sky
+		local air = Instance.new("Frame")
+		air.Size, air.BorderSizePixel, air.BackgroundColor3, air.Parent = UDim2.fromScale(1, 1), 0, WHITE, paint
+		local fade = Instance.new("UIGradient")
+		fade.Rotation, fade.Parent = 90, air
+		fade.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, hex("2A0B0C")), ColorSequenceKeypoint.new(0.4, hex("6E1C14")), ColorSequenceKeypoint.new(0.62, hex("B4431C")),
+			ColorSequenceKeypoint.new(0.78, hex("E08A34")), ColorSequenceKeypoint.new(1, hex("F0C070")),
+		})
+		for i, d in { { 150, hex("C85A22") }, { 118, hex("E59A3E") }, { 92, hex("FBD98A") } } do -- a low sun behind the one in the middle
+			local disc = Instance.new("Frame")
+			disc.AnchorPoint, disc.Position, disc.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.63), UDim2.fromOffset(d[1] :: number, d[1] :: number)
+			disc.BackgroundColor3, disc.BorderSizePixel, disc.ZIndex = d[2] :: Color3, 0, i + 1
+			local round = Instance.new("UICorner")
+			round.CornerRadius, round.Parent, disc.Parent = UDim.new(1, 0), disc, paint
+		end
+		local ashHub = solid(FX.Folder, "box", STEAM)
+		keep(c, ashHub)
+		ashHub.Transparency, ashHub.Size, ashHub.CFrame = 1, V(34, 16, 14), CFrame.new(0, FLOOR + 9, 18)
+		local ash = Instance.new("ParticleEmitter")
+		ash.Texture, ash.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(hex("FFC25A"), hex("7A3A26"))
+		ash.LightEmission, ash.LightInfluence, ash.Rate, ash.TimeScale = 0, 0, 70, 0.6
+		ash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12, 0.05), NumberSequenceKeypoint.new(0.6, 0.3, 0.14), NumberSequenceKeypoint.new(1, 0) })
+		ash.Transparency, ash.Lifetime, ash.Speed = NumberSequence.new(0.1), NumberRange.new(1.6, 2.6), NumberRange.new(1, 3)
+		ash.SpreadAngle, ash.Acceleration, ash.Parent = Vector2.new(180, 180), V(side * -4, 1.2, -2), ashHub
+		ash:Emit(60)
+		for x = -2, 2 do FX.Puffs(V(x * 13, FLOOR + 0.8, 27), 4, 8, 1.4, STEAM, 1, 1.2) end
+		FX.Sound("sub", 0.5, 1.8); FX.Sound("void", 0.45, 1.6, 1.6)
+		local eye4, look4 = V(4 * side, FLOOR + 1.5, 6), V(0, FLOOR + 11.2, 32)
+		local function giants(t: number, power: number)
+			stone(G.X, 1, fallen(t))
+			for i = 1, 3 do march(i, t - hit, t) end
+			billow(power)
+			plume[7](V(-15, FLOOR + 0.8, 25), V(20, 0.6, 8), 9 * power)
+			plume[8](V(15, FLOOR + 0.8, 25), V(20, 0.6, 8), 9 * power)
+			lampA.CFrame, lightA.Brightness = CFrame.new(-17, FLOOR + 14, 8), 0.7
+			lampB.CFrame, lightB.Brightness = CFrame.new(17, FLOOR + 14, 8), 0.7
+		end
+		run(c, LIFTED, function(k, dt, t)
+			giants(t, 0.8)
+			if t > 1.95 and c.once("groan") then FX.Sound("void", 0.35, 1.8, 1); FX.Sound("rock", 0.35, 0.9) end
+			for i = 1, 3 do
+				if t > 2.05 + i * 0.12 and c.once("eyes" .. i) then
+					for x = -1, 1, 2 do spark(walkers[i].joints.head * (V(x * 0.23, 0.77, -0.75) * walkers[i].s), 1.5, PALE) end
+					FX.Sound("tick", 0.6, 1)
+				end
+			end
+			if every(t, dt, 5) then FX.Shake(0.25) end
+			local e = smooth(seg(k, 0.02, 0.8))
+			cam(V(9 * side, FLOOR + 1.1, 10):Lerp(eye4, e), V(3 * side, FLOOR + 3, 32):Lerp(look4, e), lerp(50, 61, e), side * lerp(-7, 2, e))
+		end)
+
+		-- 4. brief stillness -> crushing triple stomp
+		run(c, hit, function(_, _, t)
+			local go = inn(seg(t, FALLS, hit), 2)
+			ash.TimeScale = go > 0 and 1 or 0.08
+			giants(t, go > 0 and 0.8 or 0)
+			if go > 0 and c.once("fall") then FX.Sound("swing", 0.35, 1.8) end
+			cam(eye4 + V(0, 0.3 * go, 0.8 * seg(t, LIFTED, FALLS)), look4 - V(0, 2.4 * go, 0), lerp(61, 64, go), 2 * side)
+		end)
+		local last4 = eye4 + V(0, 0.3, 0.8)
+		CameraRig.Hit(1.5); FX.ImpactFrame(AMBER, 0.4); FX.Shake(1.3)
 		FX.Sound("boom", 0.4, 1.9); FX.Sound("rock", 0.5, 1.4); FX.Sound("sub", 0.6, 1.4)
 		for i = 1, 3 do crash(V(LANES[i] + 1.1, FLOOR, FIRST), 1.8) end
 		for x = -3, 3 do FX.Puffs(V(x * 9, FLOOR + 0.6, FIRST - 5), 4, 7, 1.9, DUST, 0.8, 1.6) end
 		local stepped = { 1, 1, 1 }
-		local cut = hit + 0.34 -- hold on the impact, then up above their shoulders
-		local eye5, look5 = V(34 * side, FLOOR + 31, 41), V(0, FLOOR + 6, 2)
+		-- 5. hold on the impact, then up above their shoulders and along with them, into the boss
+		local cut, home5 = hit + 0.28, 3.92
+		local eyeH, lookH = V(33 * side, FLOOR + 25, 42), V(0, FLOOR + 8, 8)
+		local eye5, look5 = V(23 * side, FLOOR + 36, 40), V(0, FLOOR + 5, -10)
 		watch(c, function(_, t)
-			stone(G.X, 1, t - burst)
-			local gone = smooth(seg(t, 4.86, c.data.Duration - 0.03))
+			stone(G.X, 1, fallen(t))
+			local gone = smooth(seg(t, 4.18, c.data.Duration - 0.03))
 			for i = 1, 3 do
 				local at, z, n = march(i, t - hit, t)
 				if n > stepped[i] then
@@ -1313,7 +1387,9 @@ return function(kit: any): { [string]: (any) -> () }
 					end
 				end
 			end
+			if gone > 0 and c.once("clear") then FX.Mood(nil, 0, 0.35) end
 			billow(0.45 * (1 - gone))
+			plume[7](V(0, -100, 0), Vector3.one, 0); plume[8](V(0, -100, 0), Vector3.one, 0)
 			lampA.CFrame, lampB.CFrame = CFrame.new(-20, FLOOR + 26, 14), CFrame.new(20, FLOOR + 26, 14)
 			lightA.Brightness, lightB.Brightness = 0.6 * (1 - gone), 0.6 * (1 - gone)
 			-- once the lens is up high he is back where the ball is, one arm out: go
@@ -1323,10 +1399,11 @@ return function(kit: any): { [string]: (any) -> () }
 			plant(p, 0.5, 0.25, 0, rad(-9))
 			p.rh, p.lh, p.fist = reach(0.55, 0.25, -1.75, 8), reach(-1.25, -0.4, 0.3), 1
 			if t < cut then
-				cam(eye4 + V(0, 0, -2), look4, 58, side)
+				cam(last4, look4 - V(0, 2.4, 0), 64, 2 * side)
 			else
-				if c.once("unpark") then clear(false) end
-				settle(seg(t, cut + 0.32, c.data.Duration - 0.05), eye5, look5, 58, 3 * side)
+				if c.once("unpark") then clear(false); ash.Rate = 0 end
+				local e = smooth(seg(t, cut, home5 + 0.1))
+				settle(seg(t, home5 - 0.1, c.data.Duration - 0.04), eyeH:Lerp(eye5, e), lookH:Lerp(look5, e), 58, 3 * side)
 			end
 		end)
 	end

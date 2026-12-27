@@ -1546,6 +1546,10 @@ function cast.CableHookLaunch(c)
 		hit = {},
 	}
 	aimBallToward(c.ball, tx, tz, 1.6)
+	-- he rides the wire into the boss himself
+	local bx, bz = along(c, 1.0)
+	boss(c, 60 * c.pow)
+	fx(c, "cut", bx - 5, bz + 2, { To = world(c, bx + 5, bz - 2), Width = 2.0 })
 end
 
 -- awakened: blades of shadow go round the ball for as long as this form lasts, see HeroPowers.Step
@@ -1564,6 +1568,10 @@ function cast.SpinningSlash(c)
 	c.ball.piercing = true
 	twinBlades(c, dur)
 	launch(c, "ring", { Radius = 6 })
+	local bx, bz = along(c, 1.0)
+	launch(c, "wire", { To = world(c, bx, bz), Time = 0.5 })
+	boss(c, 75 * c.pow)
+	fx(c, "cut", bx - 6, bz + 3, { To = world(c, bx + 6, bz - 3), Width = 2.2 })
 end
 
 function cast.SpinningSlashBarrage(c)
@@ -1591,13 +1599,18 @@ end
 ------------------------------------------------------------------ Wall Scouts: WallBreaker
 function cast.LightningGiantForm(c)
 	-- สายฟ้าแปลงร่างสีเหลือง บอลใหญ่ ×1.35 นาน 5 วิ ดาเมจ ×1.8 ความเร็ว ×0.9
-	fx(c, "sky", c.ball.x, c.ball.z, { Radius = 8, Color = Color3.fromHex("F5D64A") })
 	transform(c, aw(c).GiantTime or 5, 0.9, 1.8)
 	local b = c.ball
 	b.radius = b.baseRadius * (aw(c).GiantSize or c.sk.RadiusMult or 1.35)
 	b.part.Size = Vector3.one * b.radius * 2
-	b.x = math.clamp(b.x, -c.e.halfWidth + b.radius + 0.1, c.e.halfWidth - b.radius - 0.1)
-	b.z = math.clamp(b.z, -c.e.halfDepth + b.radius + 0.1, GameConfig.PADDLE_Z - b.radius - 2)
+	-- บอลอยู่หน้าบอสตรงจุดที่ไททันต่อย ไม่กลับไปที่เดิม (แบบเดียวกับ BlinkStep)
+	HeroPowers.EndStrike(b)
+	local bossX, bossZ = BOSS.X - c.e.arenaOrigin.X, BOSS.Z - c.e.arenaOrigin.Z
+	b.x = math.clamp(bossX, -c.e.halfWidth + b.radius + 0.2, c.e.halfWidth - b.radius - 0.2)
+	b.z = math.clamp(bossZ + HALF.Z + b.radius + 1.5, -c.e.halfDepth + b.radius + 0.2, GameConfig.PADDLE_Z - b.radius - 2)
+	b.part.Position = c.e.arenaOrigin + Vector3.new(b.x, b.radius + 0.25, b.z)
+	aimBallToward(b, bossX, bossZ, 1.0)
+	fx(c, "sky", b.x, b.z, { Radius = 8, Color = Color3.fromHex("F5D64A") })
 	-- หมัดไททันเข้าบอสตรงๆ
 	local bx, bz = along(c, 1.0)
 	boss(c, 65 * c.pow)
@@ -1624,6 +1637,8 @@ function cast.ColossusMarch(c)
 	local startZ = GameConfig.PADDLE_Z - 12
 	local endZ = BOSS.Z - c.e.arenaOrigin.Z + 6
 	local blows, n = steps * (fourth and 4 or 3), 0
+	-- แรงสั่นสะเทือนจังหวะกระทืบพร้อมกันครั้งแรกอัดบอสทันที 34% ที่เหลือ 66% แบ่งลงทุกก้าว (รวม BossDamage 100% เท่าเดิม)
+	ultPart(c, 0, 0.34)
 	local function step(t: number, x: number, k: number, giant: boolean)
 		later(c, t, function()
 			local z = startZ + (endZ - startZ) * k
@@ -1635,7 +1650,7 @@ function cast.ColossusMarch(c)
 				return (b.x - x) ^ 2 + (b.z - z) ^ 2 <= 7 * 7
 			end)
 			n += 1
-			ultPart(c, (n - 1) / blows, n / blows)
+			ultPart(c, 0.34 + 0.66 * (n - 1) / blows, 0.34 + 0.66 * n / blows)
 		end)
 	end
 	for i = 1, steps do
@@ -1934,6 +1949,10 @@ function cast.KingsPressure(c)
 		c.e.powers._pressureVuln, c.e.powers._pressureVulnUntil = aw(c).PressureVuln, untilT(c, time)
 		launch(c, "awpressure", { Duration = time, BallId = c.ball.id })
 	end
+	-- his glare alone finishes whatever has one point left
+	if not sweep(c, 1, function(b) return b.hp <= 1 end) then
+		return
+	end
 	c.e.powers._conquerorTinted = true
 	local hakiTint = Color3.fromHex("C4202A")
 	for _, b in c.e.blocks do
@@ -1942,10 +1961,13 @@ function cast.KingsPressure(c)
 		end
 	end
 	fx(c, "pressure", c.ball.x, c.ball.z, { Radius = 42, Color = Color3.fromHex("7A0F14") })
+	local bx, bz = along(c, 1.0)
+	fx(c, "ring", bx, bz, { Radius = 11, Color = Color3.fromHex("C4202A") })
+	boss(c, 65 * c.pow)
 end
 
 function cast.TwinCrescentSlash(c)
-	-- คลื่นดาบกริฟฟอน: สองเส้นโค้งซ้าย/ขวาไปบรรจบหน้าบอส กว้างเส้นละ 3 ดาเมจ 3 + บอส 80*pow
+	-- คลื่นดาบกริฟฟอน: สองเส้นโค้งซ้าย/ขวาไปบรรจบหน้าบอส กว้างเส้นละ 3 ดาเมจ 3 + บอส 95*pow
 	local ax, az = c.x0, c.z0
 	local bx, bz = along(c, 1.0)
 	local mx, mz = (ax + bx) * 0.5, (az + bz) * 0.5
@@ -1967,7 +1989,9 @@ function cast.TwinCrescentSlash(c)
 			px, pz = nx, nz
 		end
 	end
-	boss(c, 80 * c.pow)
+	fx(c, "ring", bx, bz, { Radius = 9, Color = Color3.fromHex("C4202A") })
+	fx(c, "ring", bx, bz, { Radius = 6, Color = Color3.fromHex("12060A") })
+	boss(c, 95 * c.pow)
 end
 
 function cast.SkySplittingDiagonal(c)
@@ -2557,12 +2581,6 @@ function cast.RipplingWaterSlash(c)
 	launch(c, "water", { Radius = 5.5, Color = Color3.fromHex("3FA9F5") })
 end
 
-function cast.SunfireCircleDance(c)
-	-- E: 6 วิ บอลหลักชนบล็อกแล้วทิ้งวงไฟรัศมี 4.5 นาน 3 วิ (สูงสุด 4 วง) เผาทุก 0.5 วิ + บัฟบอลเพื่อน x1.25 2 วิ
-	lasting(c, "sunfire", 6)
-	fx(c, "firering", c.x0, c.z0, { Radius = aw(c).SunRingRadius or 4.5, Duration = 0.8, Color = Color3.fromHex("FF7A2A") })
-end
-
 -- one ring of fire on the street, the oldest goes out when there are too many
 local function dropFireRing(c: C, x: number, z: number, owner: any)
 	local rings = c.e.powers._fireRings or {}
@@ -2575,9 +2593,22 @@ local function dropFireRing(c: C, x: number, z: number, owner: any)
 	fx(c, "firering", x, z, { Radius = r, Duration = stay, Color = Color3.fromHex("FF7A2A") })
 end
 
+function cast.SunfireCircleDance(c)
+	-- E: 6 วิ บอลหลักชนบล็อกแล้วทิ้งวงไฟรัศมี 4.5 นาน 3 วิ (สูงสุด 4 วง) เผาทุก 0.5 วิ + บัฟบอลเพื่อน x1.25 2 วิ
+	-- ลงดาบทันที: ฟันรอบตัว 3 รัศมี 8.5 · บอส 75*pow · ทิ้งวงไฟหน้าบอส 1 วง
+	lasting(c, "sunfire", 6)
+	fx(c, "firering", c.x0, c.z0, { Radius = aw(c).SunRingRadius or 4.5, Duration = 0.8, Color = Color3.fromHex("FF7A2A") })
+	circle(c, c.x0, c.z0, 8.5, 3)
+	local bx, bz = along(c, 1.0)
+	boss(c, 75 * c.pow)
+	fx(c, "boom", bx, bz, { Radius = 8, Color = Color3.fromHex("FF7A2A") })
+	dropFireRing(c, bx, bz + 4, c.pl)
+end
+
 function cast.FigureEightFlameWyrm(c)
 	-- R: มังกรไฟพาบอลบินเป็นเลข 8 ขึ้นหาบอส 4.5 วิ ทะลุบล็อก เร็ว x1.3 ดาเมจ x1.6
-	-- ทุกครึ่งรอบทำดาเมจ 2 รัศมี 6 · บอสได้ BossDamage เต็มครั้งแรก +15% ทุกครึ่งรอบ (รวมไม่เกิน 145%)
+	-- ทุกครึ่งรอบทำดาเมจ 2 รัศมี 6 · บอสได้ BossDamage 50% ทันที + 50% ตอนมังกรถึงตัว +15% ทุกครึ่งรอบ (รวมไม่เกิน 145%)
+	ult(c, 0.5)
 	local dur = aw(c).WyrmTime or 4.5
 	transform(c, dur, 1.3, 1.6)
 	c.ball.piercing = true
@@ -3911,7 +3942,7 @@ function HeroPowers.Step(e: any, now: number, dt: number)
 			if now >= f8.untilT then
 				if not f8.bossHitFirst then
 					f8.bossHitFirst = true
-					ult(f8.c, 1.0)
+					ult(f8.c, 0.5)
 				end
 				ball.figure8 = nil
 			else
@@ -3941,7 +3972,7 @@ function HeroPowers.Step(e: any, now: number, dt: number)
 				end
 				if not f8.bossHitFirst and abs(ball.z - bz) <= 6 then
 					f8.bossHitFirst = true
-					ult(f8.c, 1.0)
+					ult(f8.c, 0.5)
 				end
 			end
 		end
@@ -4419,9 +4450,10 @@ function HeroPowers.WallBounce(e: any, ball: any)
 		local tx, tz = nextTarget(e, ball.x, ball.z)
 		aimBallToward(ball, tx, tz, 1.0)
 		emit(e, "Power", {
-			Kind = "ring", Color = ball.transformColor or Color3.fromHex("DDE3E8"),
+			Kind = "wire", Color = ball.transformColor or Color3.fromHex("DDE3E8"),
 			Position = Vector3.new(e.arenaOrigin.X + ball.x, e.arenaOrigin.Y, e.arenaOrigin.Z + ball.z),
-			Radius = 3.5,
+			To = Vector3.new(e.arenaOrigin.X + tx, e.arenaOrigin.Y, e.arenaOrigin.Z + tz),
+			Time = 0.45,
 		})
 	end
 	if not ball.isClone and active(e, "lightningReflex", ball.owner) then

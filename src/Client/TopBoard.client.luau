@@ -12,7 +12,7 @@ local player = Players.LocalPlayer
 local hex = Color3.fromHex
 local INK, ROW, ROW2, TEXT, MUTED, GOLD = hex("120D1C"), hex("221A36"), hex("1B142C"), hex("F5F8FF"), hex("8F88AC"), hex("FFCD42")
 local MEDAL = { GOLD, hex("D5DEEA"), hex("E0935A") }
-local TITLES: { [string]: { string } } = { Solo = { "TOP 10 เดี่ยว", "38D6FF" }, Team = { "TOP 10 ทีม", "2BE58E" } }
+local TITLES: { [string]: { string } } = { Solo = { "TOP 10 SOLO", "38D6FF" }, Team = { "TOP 10 TEAM", "2BE58E" } }
 local COUNT, HEAD, LINE = 10, 78, 43
 
 local scores = ReplicatedStorage:WaitForChild("TopScores")
@@ -83,7 +83,7 @@ for kind, title in TITLES do
 			l.score.TextColor3 = own and GOLD or TEXT
 		end
 		local best = player:GetAttribute("Best" .. kind) :: number? or 0
-		mine.Text = at and `คุณอยู่อันดับ {at}` or best > 0 and `ดีที่สุดของคุณ {Stages.Points(best)}` or "ยังไม่มีคะแนน ลองเล่นดูสักตา"
+		mine.Text = at and `YOUR RANK: #{at}` or best > 0 and `YOUR BEST: {Stages.Points(best)}` or "No score yet — play a match!"
 		mine.TextColor3 = at and GOLD or MUTED
 	end
 	draw()

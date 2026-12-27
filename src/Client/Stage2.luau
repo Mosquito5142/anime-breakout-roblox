@@ -264,7 +264,7 @@ local function letGo(seconds: number)
 			end
 			FX.ImpactFrame(WHITE)
 			FX.Ring(V(0, FLOOR + 0.5, -28), 4, 46, RED, 0.8)
-			FX.Text(V(0, FLOOR + 21, -32), "ราชาอสูรคลั่งแล้ว!", RED, 54, 1.6)
+			FX.Text(V(0, FLOOR + 21, -32), "DEMON KING ENRAGED!", RED, 54, 1.6)
 			FX.Shake(3)
 		end
 		local k = smooth((t - 2.35) / (seconds - 2.35))
@@ -323,7 +323,7 @@ local function showIce(d: any)
 		local p = FX.Box(CFrame.new(d.X, FLOOR + 0.2, (LINE0 + LINE1) / 2), V(d.Width, 0.16, LINE1 - LINE0), ICE, 1)
 		p.Material, p.Reflectance, p.Parent = Enum.Material.Ice, 0.25, folder
 		FX.Tween(p, 0.3, { Transparency = 0.25 })
-		FX.Text(V(d.X, FLOOR + 6, PADDLE_Z), "พื้นลื่น!", ICE, 34, 1)
+		FX.Text(V(d.X, FLOOR + 6, PADDLE_Z), "ICY FLOOR!", ICE, 34, 1)
 		FX.Burst(V(d.X, FLOOR + 1, PADDLE_Z), "spark", 20, WHITE, ICE, 26, 1.3, 0.6)
 		FX.Sound("iceCrack", 1, 1)
 		ice = p
@@ -424,7 +424,7 @@ local ON: { [string]: (any) -> () } = {
 	ShieldCut = function(d)
 		if typeof(d.Position) == "Vector3" then
 			FX.Slash(CFrame.new(d.Position + V(0, 1, 0)) * TURN, 6, hex("B57BFF"), 0.3)
-			FX.Text(d.Position + V(0, 5, 0), "ไม้สั้นลง!", hex("B57BFF"), 38, 1.1)
+			FX.Text(d.Position + V(0, 5, 0), "PADDLE SHRUNK!", hex("B57BFF"), 38, 1.1)
 		end
 		FX.Sound("slash", 0.8, 1.2)
 		if d.UserId == Players.LocalPlayer.UserId then

@@ -23,11 +23,11 @@ local BOLD, BLACK, COMIC = Font.fromEnum(Enum.Font.GothamBold), Font.fromEnum(En
 local CENTER, LEFT = Enum.TextXAlignment.Center, Enum.TextXAlignment.Left
 
 local KIND: { [string]: { label: string, color: Color3 } } = {
-	ArmorBreak = { label = "เจาะเกราะ", color = hex("FF9A4A") },
-	Refund = { label = "คืนพลัง", color = hex("6FD0FF") },
-	Field = { label = "สนาม", color = hex("D77BFF") },
-	TeamBuff = { label = "บัฟทีม", color = hex("FFD746") },
-	BossDebuff = { label = "ดีบัฟบอส", color = hex("FF6A7C") },
+	ArmorBreak = { label = "Armor Break", color = hex("FF9A4A") },
+	Refund = { label = "Energy Refund", color = hex("6FD0FF") },
+	Field = { label = "Field", color = hex("D77BFF") },
+	TeamBuff = { label = "Team Buff", color = hex("FFD746") },
+	BossDebuff = { label = "Boss Debuff", color = hex("FF6A7C") },
 }
 local NARROW, LOW = 900, 500 -- below either of these the pages come one at a time
 local TOUCH = 44
@@ -204,7 +204,7 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		text(col, hero.Name, 20, WHITE, UDim2.new(), UDim2.new(1, 0, 0, 28), { TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, TextScaled = true })
 		make("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 12 }, col:FindFirstChildOfClass("TextLabel"))
 		LobbyShow.Rarity(text(col, string.upper(hero.Rarity), 16, WHITE, UDim2.fromOffset(0, 28), UDim2.new(1, 0, 0, 20), { TextXAlignment = align, FontFace = COMIC }), hero.Rarity, "TextColor3")
-		local has = text(col, count > 0 and `ท่าคู่ {count} แบบ` or "ยังไม่มีท่าคู่เฉพาะ", 16, count > 0 and GOLD or MUTED, UDim2.fromOffset(0, 52), UDim2.new(1, 0, 0, 30), { TextXAlignment = align })
+		local has = text(col, count > 0 and `{count} Fusion(s)` or "No unique fusion yet", 16, count > 0 and GOLD or MUTED, UDim2.fromOffset(0, 52), UDim2.new(1, 0, 0, 30), { TextXAlignment = align })
 		has.Name = "PairCount"
 
 		local arrowH = phone and 48 or 44
@@ -219,7 +219,7 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			step(1)
 		end)
 		if phone then
-			local open = button(col, count > 0 and `ดูคู่หู ({count})` or "ดูคู่หู", GOLD, UDim2.new(0.5, 0, 0, top), UDim2.new(0.52, -8, 0, arrowH), Vector2.new(0.5, 0))
+			local open = button(col, count > 0 and `Partners ({count})` or "Partners", GOLD, UDim2.new(0.5, 0, 0, top), UDim2.new(0.52, -8, 0, arrowH), Vector2.new(0.5, 0))
 			open.Name = "OpenPartners"
 			open.MouseButton1Click:Connect(function()
 				view.page = "Partners"
@@ -230,7 +230,7 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		-- filters: at the foot of the panel, or right below on a phone
 		local crew = GameConfig.HeroBanner.CrewById[view.filter]
 		local box = make("Frame", { Name = "Filters", BackgroundTransparency = 1, Position = phone and UDim2.fromOffset(0, top + arrowH + 10) or UDim2.new(0, 0, 1, -filterH), Size = UDim2.new(1, 0, 0, filterH) }, col)
-		text(box, crew and `กลุ่ม: {crew.Name}` or view.filter == "Pairs" and "แสดงเฉพาะตัวที่มีท่าคู่" or "แสดงฮีโร่ทุกตัว", 15, MUTED, UDim2.new(), UDim2.new(1, 0, 0, 20), { FontFace = BOLD, TextXAlignment = align })
+		text(box, crew and `Crew: {crew.Name}` or view.filter == "Pairs" and "Showing Fusion Heroes" or "Showing All Heroes", 15, MUTED, UDim2.new(), UDim2.new(1, 0, 0, 20), { FontFace = BOLD, TextXAlignment = align })
 		local function pillBtn(id: string, label: string, color: Color3, pos: UDim2, size: UDim2)
 			local on = view.filter == id
 			local b = button(box, label, on and color:Lerp(WHITE, 0.25) or EDGE, pos, size)
@@ -241,8 +241,8 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 				filter(id)
 			end)
 		end
-		pillBtn("Pairs", "มีท่าคู่", GOLD, UDim2.fromOffset(0, 24), UDim2.new(0.5, -3, 0, pill))
-		pillBtn("All", "ทุกตัว", hex("6FD0FF"), UDim2.new(0.5, 3, 0, 24), UDim2.new(0.5, -3, 0, pill))
+		pillBtn("Pairs", "Fusions", GOLD, UDim2.fromOffset(0, 24), UDim2.new(0.5, -3, 0, pill))
+		pillBtn("All", "All", hex("6FD0FF"), UDim2.new(0.5, 3, 0, 24), UDim2.new(0.5, -3, 0, pill))
 		for i, c in crews do
 			local r = (i - 1) // COLS + 1
 			-- six columns that always fill the row, whatever its width
@@ -253,7 +253,7 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 	-------------------------------------------------------------- 2: the partners
 	local function partnerPanel(parent: Frame, phone: boolean)
 		local hero = heroOf(view.hero)
-		text(parent, phone and `คู่หูของ {hero.Name}` or "คู่หู", 18, WHITE, UDim2.fromOffset(16, 10), UDim2.new(1, -32, 0, 28), { TextTruncate = Enum.TextTruncate.AtEnd })
+		text(parent, phone and `{hero.Name}'s Partners` or "Partners", 18, WHITE, UDim2.fromOffset(16, 10), UDim2.new(1, -32, 0, 28), { TextTruncate = Enum.TextTruncate.AtEnd })
 		local list = scroller(parent, UDim2.fromOffset(10, 44), UDim2.new(1, -20, 1, -54))
 		list.Name = "Partners"
 		flow(list, 10)
@@ -270,7 +270,7 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			LobbyShow.Juice(row)
 			portrait(row, id, UDim2.new(0, 12, 0.5, 0), 82, owns(id), Vector2.new(0, 0.5))
 			text(row, mate.Name, 16, WHITE, UDim2.fromOffset(106, 10), UDim2.new(1, -118, 0, 24), { TextTruncate = Enum.TextTruncate.AtEnd })
-			text(row, `{pair.NameTh}  {pair.Kanji}`, 16, pair.Color, UDim2.fromOffset(106, 36), UDim2.new(1, -118, 0, 26), { FontFace = BOLD, TextTruncate = Enum.TextTruncate.AtEnd })
+			text(row, `{pair.NameEn}  {pair.Kanji}`, 16, pair.Color, UDim2.fromOffset(106, 36), UDim2.new(1, -118, 0, 26), { FontFace = BOLD, TextTruncate = Enum.TextTruncate.AtEnd })
 			local tags = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(106, 72), Size = UDim2.new(1, -118, 0, 20) }, row)
 			flow(tags, 6, Enum.FillDirection.Horizontal)
 			tag(tags, mate.Rarity, GameConfig.Rarities[GameConfig.RarityRank[mate.Rarity]].Color, 1)
@@ -285,8 +285,8 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			round(none, 12, EDGE, 2)
 			make("UIPadding", { PaddingTop = UDim.new(0, 18), PaddingBottom = UDim.new(0, 18), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, none)
 			flow(none, 14)
-			paragraph(none, "ยังไม่มีท่าคู่เฉพาะในเวฟนี้ (ใช้ Duo ทั่วไป 600)", 16, SOFT, 1, { TextXAlignment = CENTER })
-			local jump = button(none, "ดูตัวที่มีท่าคู่", GOLD, UDim2.new(), UDim2.new(1, 0, 0, 46))
+			paragraph(none, "No unique fusion in this wave yet (Standard Duo: 600 DMG)", 16, SOFT, 1, { TextXAlignment = CENTER })
+			local jump = button(none, "View Fusion Heroes", GOLD, UDim2.new(), UDim2.new(1, 0, 0, 46))
 			jump.Name, jump.LayoutOrder = "ShowPairs", 2
 			jump.MouseButton1Click:Connect(function()
 				view.page = "Hero"
@@ -299,13 +299,13 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 	local function cardPanel(parent: Frame, w: number, h: number)
 		local pair = current()
 		if not pair then
-			text(parent, "合", 150, EDGE, UDim2.fromScale(0, 0.18), UDim2.fromScale(1, 0.34), { TextXAlignment = CENTER, TextTransparency = 0.6 })
-			paragraph(parent, `ฮีโร่ตัวไหนก็กด F ร่วมกันได้เสมอ\nDuo ทั่วไปทำดาเมจบอส {Fusion.DUO_BOSS}`, 16, MUTED, 1, { Position = UDim2.fromScale(0.08, 0.58), Size = UDim2.fromScale(0.84, 0), TextXAlignment = CENTER })
+			text(parent, "合", 150, EDGE, UDim2.fromScale(0, 0.18), UDim2.fromScale(1, 0.34), { TextXAlignment = CENTER, TextTransparency = 0.6, AutoLocalize = false })
+			paragraph(parent, `Any two heroes can press F together!\nStandard Duo deals {Fusion.DUO_BOSS} Boss DMG`, 16, MUTED, 1, { Position = UDim2.fromScale(0.08, 0.58), Size = UDim2.fromScale(0.84, 0), TextXAlignment = CENTER })
 			return
 		end
 		parent.ClipsDescendants = true
 		-- the kanji stands behind the title, as on the title card of the scene
-		local seal = text(parent, pair.Kanji, 120, pair.Color, UDim2.new(1, -8, 0, -14), UDim2.new(0.86, 0, 0, 150), { AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.84, TextScaled = true, Rotation = -5 })
+		local seal = text(parent, pair.Kanji, 120, pair.Color, UDim2.new(1, -8, 0, -14), UDim2.new(0.86, 0, 0, 150), { AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.84, TextScaled = true, Rotation = -5, AutoLocalize = false })
 		seal.Name = "Backdrop"
 
 		local body = scroller(parent, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 1, -12))
@@ -317,7 +317,7 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		local head = make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 66), LayoutOrder = 1 }, body)
 		local en = text(head, pair.NameEn, 32, WHITE, UDim2.new(), UDim2.new(1, 0, 0, 36), { FontFace = BLACK, TextScaled = true })
 		make("UITextSizeConstraint", { MaxTextSize = 30 }, en)
-		text(head, pair.NameTh, 19, pair.Color, UDim2.fromOffset(0, 37), UDim2.new(1, 0, 0, 29), { FontFace = BOLD })
+		text(head, pair.Kanji, 19, pair.Color, UDim2.fromOffset(0, 37), UDim2.new(1, 0, 0, 29), { FontFace = BOLD, AutoLocalize = false })
 
 		-- the two of them, with the key that brings them together in between
 		local size = math.clamp(math.min((w - 40 - 84) / 2, 112 + (h - 574) * 0.4), 96, 176)
@@ -340,11 +340,11 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		local box = make("Frame", { Name = "Special", BackgroundColor3 = INK:Lerp(kind.color, 0.1), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, body)
 		round(box, 12, kind.color, 2)
 		make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, box)
-		local icon = text(box, pair.Special.Icon, 28, INK, UDim2.fromOffset(0, 2), UDim2.fromOffset(46, 46), { TextXAlignment = CENTER, BackgroundTransparency = 0, BackgroundColor3 = kind.color })
+		local icon = text(box, pair.Special.Icon, 28, INK, UDim2.fromOffset(0, 2), UDim2.fromOffset(46, 46), { TextXAlignment = CENTER, BackgroundTransparency = 0, BackgroundColor3 = kind.color, AutoLocalize = false })
 		round(icon, 10)
 		local words = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 0), Size = UDim2.new(1, -58, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, box)
 		flow(words, 2)
-		paragraph(words, `ผลพิเศษ · {kind.label}`, 16, kind.color, 1, { FontFace = BLACK })
+		paragraph(words, `SPECIAL · {kind.label}`, 16, kind.color, 1, { FontFace = BLACK })
 		paragraph(words, pair.Special.Text, 16, WHITE, 2)
 
 		-- with the awakening this player has given the two of them
@@ -354,10 +354,10 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 		end
 		local more = Awakening.FusionBonus(levels[1], levels[2])
 		local boss = math.floor((Fusion.PAIR_BOSS + pair.Bonus) * more + 0.5)
-		local extra = more > 1 and ` <font color="#{GOLD:ToHex()}">+{string.format("%.3g", (more - 1) * 100)}% ปลุกพลัง</font>` or ""
+		local extra = more > 1 and ` <font color="#{GOLD:ToHex()}">+{string.format("%.3g", (more - 1) * 100)}% Awaken</font>` or ""
 		local dmg = make("Frame", { Name = "Damage", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 5 }, body)
-		text(dmg, "ดาเมจบอส", 16, MUTED, UDim2.new(), UDim2.fromOffset(84, 30), { FontFace = BOLD })
-		text(dmg, `<font size="24" color="#{pair.Color:Lerp(WHITE, 0.2):ToHex()}">{boss}</font>{extra} (Duo ทั่วไป {Fusion.DUO_BOSS})`, 15, SOFT, UDim2.fromOffset(88, 0), UDim2.new(1, -88, 0, 30), { RichText = true, FontFace = BOLD })
+		text(dmg, "Boss DMG", 16, MUTED, UDim2.new(), UDim2.fromOffset(84, 30), { FontFace = BOLD })
+		text(dmg, `<font size="24" color="#{pair.Color:Lerp(WHITE, 0.2):ToHex()}">{boss}</font>{extra} (Std Duo {Fusion.DUO_BOSS})`, 15, SOFT, UDim2.fromOffset(88, 0), UDim2.new(1, -88, 0, 30), { RichText = true, FontFace = BOLD })
 		-- how much more that is, drawn: 1000 fills the bar
 		local bar = make("Frame", { BackgroundColor3 = SHADE, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 35), Size = UDim2.new(1, 0, 0, 10) }, dmg)
 		round(bar, 5)
@@ -365,9 +365,9 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			round(make("Frame", { BackgroundColor3 = i == 1 and pair.Color or GREY, BorderSizePixel = 0, Size = UDim2.fromScale(share, 1), ZIndex = i + 1 }, bar), 5)
 		end
 
-		paragraph(body, "โหมดทีม · เกจทีมเต็ม · สองคนกด F ภายใน 3 วิ", 16, MUTED, 6, { Name = "Rule" })
+		paragraph(body, "Team Mode · Full Team Gauge · Both press F within 3s", 16, MUTED, 6, { Name = "Rule" })
 		if GameConfig.TEST_MODE then
-			local watch = button(body, "▶ ดูท่าผสาน (DEV)", pair.Color, UDim2.new(), UDim2.new(1, 0, 0, 44))
+			local watch = button(body, "▶ Preview Fusion (DEV)", pair.Color, UDim2.new(), UDim2.new(1, 0, 0, 44))
 			watch.Name = "PreviewFusionDev"
 			watch.LayoutOrder = 7
 			watch.MouseButton1Click:Connect(function()
@@ -376,12 +376,12 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 				end)
 			end)
 		else
-			paragraph(body, "ชวนเพื่อนจัดทีมแล้วกด F พร้อมกัน เพื่อชมฉากท่าคู่จริงในสนาม!", 15, pair.Color:Lerp(WHITE, 0.35), 7, { Name = "DiscoverHint" })
+			paragraph(body, "Team up with a friend and press F together in battle to unleash this fusion!", 15, pair.Color:Lerp(WHITE, 0.35), 7, { Name = "DiscoverHint" })
 		end
 		if #missing > 0 then
 			local lack = make("Frame", { Name = "Missing", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 8 }, body)
 			padlock(lack, UDim2.fromOffset(0, 1), 18)
-			paragraph(lack, `ยังไม่มี {table.concat(missing, " และ ")}`, 16, GOLD, 1, { Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -26, 0, 0) })
+			paragraph(lack, `Missing: {table.concat(missing, " & ")}`, 16, GOLD, 1, { Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -26, 0, 0) })
 		end
 	end
 
@@ -413,14 +413,14 @@ function FusionCodex.Open(heroId: string, unlocked: { [string]: boolean }, onClo
 			make("Frame", { BackgroundColor3 = WOOD, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top + headH + 5), Size = UDim2.new(1, 0, 0, 7) }, s)
 			make("Frame", { BackgroundColor3 = TORII, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top + headH + 5), Size = UDim2.new(1, 0, 0, 4) }, s)
 		end
-		local exit = button(s, "กลับ", GREY, UDim2.fromOffset(left, top), UDim2.fromOffset(phone and 84 or 116, headH))
+		local exit = button(s, "Back", GREY, UDim2.fromOffset(left, top), UDim2.fromOffset(phone and 84 or 116, headH))
 		exit.Name = "CodexBack"
 		exit.MouseButton1Click:Connect(back)
 		LobbyShow.Select(exit)
 		local tx = left + (phone and 98 or 134)
-		text(s, "ท่าคู่", phone and 21 or 26, GOLD, UDim2.fromOffset(tx, top), UDim2.new(0, 100, 0, headH), {})
+		text(s, "DUO", phone and 21 or 26, GOLD, UDim2.fromOffset(tx, top), UDim2.new(0, 100, 0, headH), {})
 		if not phone then
-			text(s, "สองฮีโร่ หนึ่งท่า กด F พร้อมกันในโหมดทีม", 17, MUTED, UDim2.fromOffset(tx + 60, top + 1), UDim2.new(1, -tx - 130, 0, headH), { FontFace = BOLD, TextTruncate = Enum.TextTruncate.AtEnd })
+			text(s, "Two heroes, one ultimate — press F together in Team Mode", 17, MUTED, UDim2.fromOffset(tx + 60, top + 1), UDim2.new(1, -tx - 130, 0, headH), { FontFace = BOLD, TextTruncate = Enum.TextTruncate.AtEnd })
 		end
 
 		local color = heroOf(view.hero).Color

@@ -285,7 +285,7 @@ local function buildIconBox(parent: Instance, itemId: string, themeColor: Color3
 end
 
 -- The shop's picture button in the row along the top right, see HudIcons
-local openHolder, openBtn = HudIcons.Button(gui, "OpenShopBtn", GOLD, "ร้านค้า")
+local openHolder, openBtn = HudIcons.Button(gui, "OpenShopBtn", GOLD, "Shop")
 HudIcons.Draw(openBtn, "Shop")
 LobbyShow.Juice(openBtn)
 HudIcons.OnResize(function()
@@ -329,7 +329,7 @@ title.BackgroundTransparency = 1
 title.Position = UDim2.fromOffset(22, 14)
 title.Size = UDim2.fromOffset(260, 34)
 title.Font = Enum.Font.GothamBlack
-title.Text = "ร้านค้า & เติมเหรียญ"
+title.Text = "SHOP & COINS"
 title.TextColor3 = GOLD
 title.TextSize = 22
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -364,7 +364,7 @@ local tabPasses = Instance.new("TextButton")
 tabPasses.Position = UDim2.fromOffset(22, 58)
 tabPasses.Size = UDim2.fromOffset(156, 34)
 tabPasses.Font = Enum.Font.GothamBlack
-tabPasses.Text = "เกมพาส (ถาวร)"
+tabPasses.Text = "Game Passes"
 tabPasses.TextSize = 15
 tabPasses.Parent = modal
 corner(tabPasses, 10)
@@ -373,7 +373,7 @@ local tabCoins = Instance.new("TextButton")
 tabCoins.Position = UDim2.fromOffset(188, 58)
 tabCoins.Size = UDim2.fromOffset(156, 34)
 tabCoins.Font = Enum.Font.GothamBlack
-tabCoins.Text = "เติมเหรียญ & แพ็ก"
+tabCoins.Text = "Coins & Packs"
 tabCoins.TextSize = 15
 tabCoins.Parent = modal
 corner(tabCoins, 10)
@@ -442,7 +442,7 @@ local function showStarterOdds()
 	body.TextWrapped = true
 	body.TextXAlignment = Enum.TextXAlignment.Left
 	body.TextYAlignment = Enum.TextYAlignment.Top
-	body.Text = "กำลังโหลด..."
+	body.Text = "Loading..."
 	body.Parent = pageFrame
 	local back = Instance.new("TextButton")
 	back.AnchorPoint = Vector2.new(0.5, 1)
@@ -450,7 +450,7 @@ local function showStarterOdds()
 	back.Size = UDim2.fromOffset(200, 36)
 	back.BackgroundColor3 = GOLD
 	back.Font = Enum.Font.GothamBlack
-	back.Text = "ปิด"
+	back.Text = "Close"
 	back.TextColor3 = INK
 	back.TextSize = 15
 	back.Parent = pageFrame
@@ -465,15 +465,15 @@ local function showStarterOdds()
 		return
 	end
 	if not ok or type(profile) ~= "table" or type(profile.StarterStyles) ~= "table" then
-		body.Text = "โหลดไม่สำเร็จ ปิดแล้วลองใหม่อีกครั้ง"
+		body.Text = "Failed to load. Close and try again."
 		return
 	end
-	local lines = { "แพ็กเริ่มต้น: รายละเอียดโอกาส", "", "ได้แน่นอน: 1,500 เหรียญ" }
+	local lines = { "Starter Pack: Drop Rates", "", "Guaranteed: 1,500 Coins" }
 	local styles = profile.StarterStyles :: { string }
 	if #styles == 0 then
-		table.insert(lines, string.format("คุณมีพลังบอล Rare/Epic ครบแล้ว จึงได้แน่นอน +%d เหรียญแทน", ShopConfig.STARTER_BONUS_COINS))
+		table.insert(lines, string.format("You already own all Rare/Epic Ball Powers — guaranteed +%d bonus Coins instead!", ShopConfig.STARTER_BONUS_COINS))
 	else
-		table.insert(lines, string.format("และพลังบอลที่ยังไม่มี 1 แบบ โอกาสของแต่ละแบบด้านล่าง: %.6g%%", 100 / #styles))
+		table.insert(lines, string.format("Plus 1 unowned Ball Power — equal rate per style below: %.6g%%", 100 / #styles))
 		table.insert(lines, "")
 		for _, id in styles do
 			local style = GameConfig.GachaPool.ById[id]
@@ -493,8 +493,8 @@ local function render()
 	local allowed = mayBuyRandom()
 	regionNote.Visible = activeTab == "Coins" and not allowed
 	regionNote.Text = if player:GetAttribute("PaidRandomRestricted") == nil
-		then "กำลังตรวจสอบสินค้าที่ขายได้ในภูมิภาคของคุณ..."
-		else "แพ็กเหรียญ แพ็กเริ่มต้น และ Hero Pass รายเดือน ไม่เปิดขายในภูมิภาคของคุณ เพราะใช้สุ่มของได้\n\nคุณยังเก็บเหรียญจากการเล่นและภารกิจมาสุ่มได้ตามปกติ และซื้อเกมพาสที่ไม่เกี่ยวกับการสุ่มได้"
+		then "Checking available items in your region..."
+		else "Coin Packs, Starter Pack, and Monthly Hero Pass are unavailable in your region due to paid random item rules.\n\nYou can still earn Coins from matches and quests to summon as normal, and purchase non-random Game Passes."
 	for _, c in list:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
@@ -507,7 +507,7 @@ local function render()
 
 	if activeTab == "Passes" then
 		if not allowed and player:GetAttribute("PaidRandomRestricted") == true then
-			notice.Text = "สินค้าที่ใช้สุ่มของได้ไม่เปิดขายในภูมิภาคของคุณ"
+			notice.Text = "Paid random items are unavailable in your region."
 		end
 		for i, p in ipairs(ShopConfig.GamePasses) do
 			local owned = player:GetAttribute("Pass_" .. p.Id) == true
@@ -572,7 +572,7 @@ local function render()
 			buy.Size = UDim2.new(1, -20, 0, 32)
 			buy.BackgroundColor3 = owned and GREEN or GOLD
 			buy.Font = Enum.Font.GothamBlack
-			buy.Text = owned and "มีแล้ว" or string.format("R$ %d", p.PriceHint)
+			buy.Text = owned and "Owned" or string.format("R$ %d", p.PriceHint)
 			buy.TextColor3 = INK
 			buy.TextSize = 14
 			buy.Active = not owned
@@ -592,7 +592,7 @@ local function render()
 				if p.PassId > 0 then
 					MarketplaceService:PromptGamePassPurchase(player, p.PassId)
 				else
-					notice.Text = string.format("ยังไม่ใส่ Game Pass ID ของ '%s' ใน Shared/ShopConfig", p.Name)
+					notice.Text = string.format("Missing Game Pass ID for '%s' in Shared/ShopConfig", p.Name)
 				end
 			end)
 		end
@@ -614,7 +614,7 @@ local function render()
 			b.Size = UDim2.fromOffset(54, 18)
 			b.BackgroundColor3 = sub.Color
 			b.Font = Enum.Font.GothamBlack
-			b.Text = "รายเดือน"
+			b.Text = "MONTHLY"
 			b.TextColor3 = INK
 			b.TextSize = 10
 			b.ZIndex = 5
@@ -657,7 +657,7 @@ local function render()
 			buy.Size = UDim2.new(1, -20, 0, 32)
 			buy.BackgroundColor3 = subActive and GREEN or sub.Color
 			buy.Font = Enum.Font.GothamBlack
-			buy.Text = subActive and "ใช้งานอยู่" or string.format("R$ %d / เดือน", sub.PriceHint)
+			buy.Text = subActive and "ACTIVE" or string.format("R$ %d / mo", sub.PriceHint)
 			buy.TextColor3 = subActive and INK or WHITE
 			buy.TextSize = 14
 			buy.Active = not subActive
@@ -684,7 +684,7 @@ local function render()
 			corner(card, 12)
 			stroke(card, p.Color, 2, 0.12)
 
-			local badge = if doubled then "ครั้งแรก x2!" else p.Badge
+			local badge = if doubled then "1ST BUY x2!" else p.Badge
 			if badge then
 				local b = Instance.new("TextLabel")
 				b.AnchorPoint = Vector2.new(1, 0)
@@ -719,7 +719,7 @@ local function render()
 			ds.Position = UDim2.fromOffset(10, 80)
 			ds.Size = UDim2.new(1, -20, 0, 42)
 			ds.Font = Enum.Font.GothamBold
-			ds.Text = if doubled then string.format("ซื้อครั้งแรกรับ %d เหรียญ (ปกติ %d) ใช้ได้ครั้งเดียวกับแพ็กเหรียญใดก็ได้", (p.Coins or 0) * ShopConfig.FIRST_COIN_MULT, p.Coins or 0) else p.Desc
+			ds.Text = if doubled then string.format("First purchase grants %d Coins (normally %d)! One-time bonus on any Coin Pack.", (p.Coins or 0) * ShopConfig.FIRST_COIN_MULT, p.Coins or 0) else p.Desc
 			ds.TextColor3 = MUTED
 			ds.TextSize = 11
 			ds.TextWrapped = true
@@ -734,7 +734,7 @@ local function render()
 			buy.Size = UDim2.new(1, -20, 0, 32)
 			buy.BackgroundColor3 = bought and GREEN or GOLD
 			buy.Font = Enum.Font.GothamBlack
-			buy.Text = bought and "ซื้อแล้ว" or string.format("R$ %d", p.PriceHint)
+			buy.Text = bought and "Owned" or string.format("R$ %d", p.PriceHint)
 			buy.Active = not bought
 			buy.TextColor3 = INK
 			buy.TextSize = 14
@@ -758,7 +758,7 @@ local function render()
 				info.Size = UDim2.fromOffset(96, 32)
 				info.BackgroundColor3 = CARD
 				info.Font = Enum.Font.GothamBlack
-				info.Text = "ดูโอกาส"
+				info.Text = "Drop Rates"
 				info.TextColor3 = GOLD
 				info.TextSize = 13
 				info.Parent = card
@@ -774,7 +774,7 @@ local function render()
 				if p.ProductId > 0 then
 					MarketplaceService:PromptProductPurchase(player, p.ProductId)
 				else
-					notice.Text = string.format("ยังไม่ใส่ Product ID ของ '%s' ใน Shared/ShopConfig", p.Name)
+					notice.Text = string.format("Missing Product ID for '%s' in Shared/ShopConfig", p.Name)
 				end
 			end)
 		end

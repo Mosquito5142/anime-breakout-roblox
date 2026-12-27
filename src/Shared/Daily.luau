@@ -13,18 +13,18 @@ Daily.LOSS_SHARE = 0.35 -- a lost match pays at most this share of a win, by how
 Daily.TOOK_PART = 0.1 -- share of a player's part of the boss they must have dealt for a match to count
 
 local ALWAYS: { Quest } = {
-	{ Id = "Play", Text = "สู้บอส 3 ตา", Goal = 3, Coins = 45 },
-	{ Id = "Win", Text = "ชนะบอส 1 ตา", Goal = 1, Coins = 45 },
+	{ Id = "Play", Text = "Battle the boss 3 times", Goal = 3, Coins = 45 },
+	{ Id = "Win", Text = "Defeat the boss 1 time", Goal = 1, Coins = 45 },
 }
 -- one of each pair a day; the four combinations take turns
 local TURNS: { { Quest } } = {
 	{
-		{ Id = "Damage", Text = "ทำดาเมจบอสรวม 6,000", Goal = 6000, Coins = 40 },
-		{ Id = "Casts", Text = "ใช้ท่า R 8 ครั้ง", Goal = 8, Coins = 40 },
+		{ Id = "Damage", Text = "Deal 6,000 total boss damage", Goal = 6000, Coins = 40 },
+		{ Id = "Casts", Text = "Use R Ultimate 8 times", Goal = 8, Coins = 40 },
 	},
 	{
-		{ Id = "Dodges", Text = "กดพุ่งหลบท่าบอส 5 ครั้ง", Goal = 5, Coins = 40 },
-		{ Id = "Blocks", Text = "ทำลายสิ่งกีดขวาง 80 ชิ้น", Goal = 80, Coins = 40 },
+		{ Id = "Dodges", Text = "Dash-dodge boss attacks 5 times", Goal = 5, Coins = 40 },
+		{ Id = "Blocks", Text = "Destroy 80 blocks", Goal = 80, Coins = 40 },
 	},
 }
 

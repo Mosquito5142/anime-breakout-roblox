@@ -53,7 +53,7 @@ local function ask(on: boolean)
 end
 
 ------------------------------------------------------------------ the button in the lobby, below the quests
-local openHolder, open = HudIcons.Button(gui, "Watch", Color3.fromHex("38B6FF"), "ดูการแข่ง")
+local openHolder, open = HudIcons.Button(gui, "Watch", Color3.fromHex("38B6FF"), "SPECTATE")
 HudIcons.Draw(open, "Watch")
 LobbyShow.Juice(open)
 openHolder.Visible = false
@@ -107,7 +107,7 @@ edge(badge, INK, 3)
 local live = Instance.new("Frame")
 live.AnchorPoint, live.Position, live.Size, live.BackgroundColor3, live.Parent = V2(0, 0.5), UDim2.new(0, 13, 0.5, 0), UDim2.fromOffset(10, 10), WHITE, badge
 corner(live, 5)
-local badgeText = words(badge, "กำลังรับชมการแข่ง", 15, WHITE)
+local badgeText = words(badge, "SPECTATING", 15, WHITE)
 badgeText.Position, badgeText.Size = UDim2.fromOffset(26, 0), UDim2.new(1, -36, 1, 0)
 
 local left = Instance.new("Frame")
@@ -133,7 +133,7 @@ back.Parent = backHolder
 corner(back, 29)
 edge(back, INK, 3)
 HudIcons.Bands(back, GOLD, Color3.fromHex("E79A1C"), 0.86)
-words(back, "กลับล็อบบี้", 24, INK).Size = UDim2.new(1, 0, 1, -6)
+words(back, "TO LOBBY", 24, INK).Size = UDim2.new(1, 0, 1, -6)
 LobbyShow.Juice(back)
 back.Activated:Connect(function()
 	ask(false)
@@ -220,16 +220,16 @@ local function draw(p: any)
 	local endless = p.Endless
 	if endless then
 		fill.Size = UDim2.fromScale(math.clamp(endless.Shield or endless.Share, 0, 1), 1)
-		hp.Text, phase.Text = `{Stages.Points(endless.Dealt)} คะแนน`, `เลเวล {endless.Level}`
+		hp.Text, phase.Text = `{Stages.Points(endless.Dealt)} PTS`, `LV {endless.Level}`
 	else
 		fill.Size = UDim2.fromScale(math.clamp(p.BossHP / math.max(1, p.BossMaxHP), 0, 1), 1)
-		hp.Text = string.format("เลือด %d / %d", math.max(0, p.BossHP), p.BossMaxHP)
-		phase.Text = p.Phase >= 2 and "ช่วงที่ 2 คลั่ง" or "ช่วงที่ 1"
+		hp.Text = string.format("HP %d / %d", math.max(0, p.BossHP), p.BossMaxHP)
+		phase.Text = p.Phase >= 2 and "PHASE 2 · RAGE" or "PHASE 1"
 	end
 	live.BackgroundTransparency = os.clock() % 1 < 0.5 and 0 or 0.7
 	scene.Visible = p.Scene ~= nil
 	if p.Scene then
-		sceneText.Text = "กำลังใช้ท่า " .. p.Scene.Name
+		sceneText.Text = "CASTING: " .. p.Scene.Name
 		sceneText.TextColor3 = (typeof(p.Scene.Color) == "Color3" and p.Scene.Color or GOLD):Lerp(WHITE, 0.35)
 	end
 end

@@ -42,7 +42,7 @@ local function button(parent: Instance, name: string, text: string, size: UDim2,
 	return b
 end
 
-local openHolder, open = HudIcons.Button(gui, "Open", Color3.fromHex("6A4C93"), "เสียง") -- in the row along the top right, see HudIcons
+local openHolder, open = HudIcons.Button(gui, "Open", Color3.fromHex("6A4C93"), "AUDIO") -- in the row along the top right, see HudIcons
 local setSpeaker = HudIcons.Speaker(open)
 LobbyShow.Juice(open)
 
@@ -64,7 +64,7 @@ local function label(text: string, x: number, y: number, w: number, size: number
 	l.Parent = panel
 	return l
 end
-label("ตั้งค่าเสียง", 22, 16, 250, 22, TEXT)
+label("AUDIO SETTINGS", 22, 16, 250, 22, TEXT)
 local close = button(panel, "Close", "X", UDim2.fromOffset(40, 40), UDim2.new(1, -12, 0, 10), Vector2.new(1, 0))
 
 local saveAt: number? = nil
@@ -79,7 +79,7 @@ end
 
 local levels = Audio.Levels :: any
 local usual = table.clone(levels) -- what "on" goes back to
-local ROWS = { { "Master", "เสียงรวม" }, { "Music", "เพลง" }, { "Effects", "เอฟเฟกต์" } }
+local ROWS = { { "Master", "Master" }, { "Music", "Music" }, { "Effects", "SFX" } }
 local dragging: ((number) -> ())? = nil
 
 for i, r in ROWS do
@@ -109,8 +109,8 @@ for i, r in ROWS do
 		local v = levels[name]
 		fill.Size = UDim2.new(v, 0, 0, 8)
 		knob.Position = UDim2.fromScale(v, 0.5)
-		pct.Text = v > 0 and `{math.round(v * 100)}%` or "ปิดอยู่"
-		toggle.Text = v > 0 and "เปิด" or "ปิด"
+		pct.Text = v > 0 and `{math.round(v * 100)}%` or "MUTED"
+		toggle.Text = v > 0 and "ON" or "OFF"
 		toggle.BackgroundColor3 = v > 0 and SIGN or CARD
 		toggle.TextColor3 = v > 0 and INK or MUTED
 	end

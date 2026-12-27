@@ -108,7 +108,7 @@ GameConfig.Boss = {
 	ShadowShogun = {
 		Id = "ShadowShogun",
 		Name = "Yomigura",
-		Title = "คำสาปแห่งสี่แยก",
+		Title = "Curse of the Crossroads",
 		MaxHP = 2500,
 		Phase2Threshold = 0.5,
 		Position = Vector3.new(0, 2, -34),
@@ -134,7 +134,7 @@ GameConfig.Boss = {
 	Shirogane = {
 		Id = "Shirogane",
 		Name = "Shirogane",
-		Title = "ราชาอสูรชุดขาว",
+		Title = "White-Robed Demon King",
 		Phase2Threshold = 0.5,
 		Position = Vector3.new(0, 2, -34),
 		HitboxSize = Vector3.new(16, 18, 10),
@@ -164,7 +164,7 @@ GameConfig.Boss = {
 		IceTime = 7,
 		IcePillars = 3,
 		RageKanji = "鬼王解放", -- the title card when he lets go at half health
-		RageName = "ราชาอสูรปลดปล่อยพลัง",
+		RageName = "Demon King Unleashed",
 		RageColor = Color3.fromRGB(255, 60, 90),
 		-- Street props he calls in with a snap of his fingers; they stay as blocks. By phase where there are two.
 		Summon = {
@@ -184,7 +184,7 @@ GameConfig.Boss = {
 	Verdan = {
 		Id = "Verdan",
 		Name = "Verdan",
-		Title = "จอมเวทใต้เงาไม้",
+		Title = "Shadow Canopy Archmage",
 		Position = Vector3.new(0, 2, -34),
 		HitboxSize = Vector3.new(16, 18, 10),
 		Cadence = 4.6, -- seconds between attacks at the start
@@ -223,7 +223,7 @@ GameConfig.Boss = {
 		Drain = 35,
 		Ghosts = 3,
 		RageKanji = "森羅覚醒",
-		RageName = "ผืนป่าตื่นจากหลับใหล",
+		RageName = "Awakening of the Wilds",
 		RageColor = Color3.fromRGB(92, 255, 158),
 		Summon = { -- what he lets grow out of the floor, see Shirogane.Summon
 			First = 6,
@@ -245,12 +245,12 @@ GameConfig.Boss = {
 
 -- Who bursts in for a boss: the title card of the scene and the colour of what they do
 GameConfig.Helpers = {
-	Utsuro = { Kanji = "月影・抜刀", Name = "อุตสึโระ : ดาบจันทร์เสี้ยว", Color = Color3.fromHex("B57BFF") },
-	Yukihana = { Kanji = "氷華・舞扇", Name = "ยูกิฮานะ : สวนน้ำแข็ง", Color = Color3.fromHex("9FE6FF") },
-	Dondoro = { Kanji = "轟雷・三連鼓", Name = "ดนโดโระ : กลองสะท้านฟ้า", Color = Color3.fromHex("5FC8FF") },
-	Carmine = { Kanji = "紅鏡・反転", Name = "คาร์ไมน์ : กระจกสลับด้าน", Color = Color3.fromHex("FF6A5E") },
-	Mauve = { Kanji = "紫蝶・吸宴", Name = "โมฟ : ฝูงผีเสื้อดูดพลัง", Color = Color3.fromHex("D07BFF") },
-	Fern = { Kanji = "翠蔓・縛鎖", Name = "เฟิร์น : เถาวัลย์พันธนาการ", Color = Color3.fromHex("8BE04A") },
+	Utsuro = { Kanji = "月影・抜刀", Name = "Utsuro: Crescent Blade", Color = Color3.fromHex("B57BFF") },
+	Yukihana = { Kanji = "氷華・舞扇", Name = "Yukihana: Frost Garden", Color = Color3.fromHex("9FE6FF") },
+	Dondoro = { Kanji = "轟雷・三連鼓", Name = "Dondoro: Sky-Shaking Drums", Color = Color3.fromHex("5FC8FF") },
+	Carmine = { Kanji = "紅鏡・反転", Name = "Carmine: Mirror Reversal", Color = Color3.fromHex("FF6A5E") },
+	Mauve = { Kanji = "紫蝶・吸宴", Name = "Mauve: Soul-Drain Swarm", Color = Color3.fromHex("D07BFF") },
+	Fern = { Kanji = "翠蔓・縛鎖", Name = "Fern: Binding Vines", Color = Color3.fromHex("8BE04A") },
 }
 
 -- Destructible Block Types
@@ -387,7 +387,7 @@ local ballStyles = {
 		BossDmgMult = 1.0,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.0,
-		BonusText = "ลูกเริ่มต้น สมดุลทุกด้าน",
+		BonusText = "Balanced starter orb",
 	},
 	-- Common (46% total = 4 x 11.5%)
 	{
@@ -402,7 +402,7 @@ local ballStyles = {
 		BossDmgMult = 1.0,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.0,
-		BonusText = "แรงใส่บล็อก +15%",
+		BonusText = "Block DMG +15%",
 	},
 	{
 		Id = "GaleBreezeOrb",
@@ -416,7 +416,7 @@ local ballStyles = {
 		BossDmgMult = 1.0,
 		SpeedMult = 1.08,
 		EnergyGainMult = 1.05,
-		BonusText = "บอลเร็ว +8% · พลังงาน +5%",
+		BonusText = "Ball Speed +8% · Energy +5%",
 	},
 	{
 		Id = "IronGuardOrb",
@@ -430,7 +430,7 @@ local ballStyles = {
 		BossDmgMult = 1.10,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.0,
-		BonusText = "แรงใส่บอส +10% · บล็อก +5%",
+		BonusText = "Boss DMG +10% · Block +5%",
 	},
 	{
 		Id = "AquaFlowOrb",
@@ -444,7 +444,7 @@ local ballStyles = {
 		BossDmgMult = 1.0,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.12,
-		BonusText = "ได้พลังงาน +12%",
+		BonusText = "Energy Gain +12%",
 	},
 	-- Rare (30% total = 4 x 7.5%)
 	{
@@ -459,7 +459,7 @@ local ballStyles = {
 		BossDmgMult = 1.08,
 		SpeedMult = 1.15,
 		EnergyGainMult = 1.0,
-		BonusText = "บอลเร็ว +15% · บอส +8%",
+		BonusText = "Ball Speed +15% · Boss +8%",
 	},
 	{
 		Id = "EmeraldPulseOrb",
@@ -473,7 +473,7 @@ local ballStyles = {
 		BossDmgMult = 1.05,
 		SpeedMult = 1.04,
 		EnergyGainMult = 1.18,
-		BonusText = "พลังงาน +18% · บอส +5%",
+		BonusText = "Energy +18% · Boss +5%",
 	},
 	{
 		Id = "MagmaCoreOrb",
@@ -487,7 +487,7 @@ local ballStyles = {
 		BossDmgMult = 1.12,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.0,
-		BonusText = "บล็อก +25% · บอส +12%",
+		BonusText = "Block +25% · Boss +12%",
 	},
 	{
 		Id = "FrostShardOrb",
@@ -502,7 +502,7 @@ local ballStyles = {
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.05,
 		RadiusMult = 1.06,
-		BonusText = "ลูกใหญ่ +6% · บอส +12% · บล็อก +10%",
+		BonusText = "Orb Size +6% · Boss +12% · Block +10%",
 	},
 	-- Epic (15% total = 4 x 3.75%)
 	{
@@ -517,7 +517,7 @@ local ballStyles = {
 		BossDmgMult = 1.25,
 		SpeedMult = 1.0,
 		EnergyGainMult = 1.05,
-		BonusText = "แรงใส่บอส +25% · บล็อก +15%",
+		BonusText = "Boss DMG +25% · Block +15%",
 	},
 	{
 		Id = "SolarFlareOrb",
@@ -531,7 +531,7 @@ local ballStyles = {
 		BossDmgMult = 1.20,
 		SpeedMult = 1.05,
 		EnergyGainMult = 1.0,
-		BonusText = "บล็อก +35% · บอส +20% · เร็ว +5%",
+		BonusText = "Block +35% · Boss +20% · Speed +5%",
 	},
 	{
 		Id = "PlasmaVoltOrb",
@@ -545,7 +545,7 @@ local ballStyles = {
 		BossDmgMult = 1.12,
 		SpeedMult = 1.18,
 		EnergyGainMult = 1.22,
-		BonusText = "เร็ว +18% · พลังงาน +22% · บอส +12%",
+		BonusText = "Speed +18% · Energy +22% · Boss +12%",
 	},
 	{
 		Id = "ShadowVortexOrb",
@@ -560,7 +560,7 @@ local ballStyles = {
 		SpeedMult = 1.04,
 		EnergyGainMult = 1.08,
 		CritChance = 0.15,
-		BonusText = "บอส +20% · คริติคอลบอส 15% (x1.5)",
+		BonusText = "Boss +20% · Boss Crit 15% (x1.5)",
 	},
 	-- Legendary (6% total = 3 x 2%)
 	{
@@ -576,7 +576,7 @@ local ballStyles = {
 		SpeedMult = 1.06,
 		EnergyGainMult = 1.10,
 		SkillDmgMult = 1.10,
-		BonusText = "บอส +30% · สกิล +10% · บล็อก +30%",
+		BonusText = "Boss +30% · Skill +10% · Block +30%",
 	},
 	{
 		Id = "TempestCrownOrb",
@@ -591,7 +591,7 @@ local ballStyles = {
 		SpeedMult = 1.20,
 		EnergyGainMult = 1.28,
 		TeamSyncMult = 1.20,
-		BonusText = "เร็ว +20% · พลังงาน +28% · ท่ารวม +20%",
+		BonusText = "Speed +20% · Energy +28% · Fusion +20%",
 	},
 	{
 		Id = "StarlightAegisOrb",
@@ -607,7 +607,7 @@ local ballStyles = {
 		EnergyGainMult = 1.15,
 		RadiusMult = 1.10,
 		CritChance = 0.20,
-		BonusText = "ลูกใหญ่ +10% · บอส +28% · คริ 20%",
+		BonusText = "Orb Size +10% · Boss +28% · Crit 20%",
 	},
 	-- Mythic (2.5% total = 2 x 1.25%)
 	{
@@ -624,7 +624,7 @@ local ballStyles = {
 		EnergyGainMult = 1.25,
 		TeamSyncMult = 1.22,
 		SkillDmgMult = 1.12,
-		BonusText = "แรง +35% · สกิล +12% · พลังงาน +25% · ท่ารวม +22%",
+		BonusText = "DMG +35% · Skill +12% · Energy +25% · Fusion +22%",
 	},
 	{
 		Id = "EclipseNovaOrb",
@@ -640,7 +640,7 @@ local ballStyles = {
 		EnergyGainMult = 1.18,
 		SkillDmgMult = 1.15,
 		CritChance = 0.25,
-		BonusText = "บอส +42% · สกิล +15% · คริ 25% (x1.5)",
+		BonusText = "Boss +42% · Skill +15% · Crit 25% (x1.5)",
 	},
 	-- Prism (0.5% total = 1 x 0.5%)
 	{
@@ -659,7 +659,7 @@ local ballStyles = {
 		TeamSyncMult = 1.30,
 		RadiusMult = 1.10,
 		CritChance = 0.25,
-		BonusText = "บอส/บล็อก +50% · สกิล +20% · พลัง/ท่ารวม +30% · คริ 25%",
+		BonusText = "Boss/Block +50% · Skill +20% · Energy/Fusion +30% · Crit 25%",
 	},
 }
 
@@ -735,11 +735,11 @@ local function odds(tiers: { [string]: number }, featured: string?, featuredChan
 end
 GameConfig.Banners = {
 	{
-		Id = "Event", Name = "ตัวใหม่", Featured = EVENT_HERO, Pity = 120, PityText = "ได้แน่นอน",
+		Id = "Event", Name = "Featured", Featured = EVENT_HERO, Pity = 120, PityText = "Guaranteed",
 		Odds = odds({ Common = 55.0, Rare = 32.0, Epic = 10.0, Legendary = 2.0, Mythic = 0.5, Prism = 0.1 }, EVENT_HERO, 0.4),
 	},
 	{
-		Id = "Standard", Name = "ทุกตัว", Pity = 40, PityRank = 4, PityText = "ได้ Legendary ขึ้นไปแน่นอน",
+		Id = "Standard", Name = "Standard", Pity = 40, PityRank = 4, PityText = "Guaranteed Legendary+",
 		Odds = odds({ Common = 55.0, Rare = 32.0, Epic = 10.0, Legendary = 2.2, Mythic = 0.65, Prism = 0.15 }),
 	},
 }

@@ -79,8 +79,8 @@ function StagePicker.new(parent: Instance, position: UDim2, width: number, pick:
 			c.stroke.Color = low and INK or on and SIGN or EDGE
 			c.big.TextColor3 = on and INK or open and TEXT or MUTED
 			c.small.TextColor3 = on and INK or MUTED
-			c.small.TextSize = open and 11 or 15 -- Thai letters come out smaller
-			c.small.Text = access == "Soon" and "เร็วๆ นี้" or access == "Locked" and `ชนะ LV{i - 1} ก่อน` or c.name
+			c.small.TextSize = 11
+			c.small.Text = access == "Soon" and "SOON" or access == "Locked" and `BEAT LV{i - 1}` or c.name
 		end
 	end
 	show(1, 0)
