@@ -1,0 +1,54 @@
+# Balance Rework — Phase 1 (4 System-Level Rules)
+
+Read ONLY:
+- `docs/BALANCE_REWORK_PLAN.md` (Sections 0 & 1 — your authoritative spec!)
+- `src/Server/BreakoutEngine.luau` (around lines 415–455, 845–960, 1030–1290, 1510–1555, 1690–1900)
+- `src/Shared/HeroPowers.luau` (around lines 780–830, 2990–3035, 3465–3590)
+
+**DO NOT read `tools/claude_runs/balance_audit.md` (explicitly forbidden in Section 0 — outdated). DO NOT read giant client cutscene files or unrelated hero code.**
+
+## Guardrails (Zero Violations)
+- **DO NOT touch `HauntedSwordsman`** (799 Robux hero — keep Q/E/R and sword mimic pool 100% untouched).
+- **DO NOT remove `SpottedSurgeon` core mechanics** (Phase 2 handles heal tuning; do not touch Surgeon in Phase 1).
+- Comments in Thai (`-- ...`), original hero names ONLY, keep `GameConfig.TEST_MODE = false`, `0` new `Enum.Material.Neon`, NO Publish, NO git commit/push yet (Phase 3 finishes and commits).
+- Studio is source of truth; mirror EVERY edited script to `src/` byte-for-byte.
+
+## Phase 1 Exact Tasks (from `docs/BALANCE_REWORK_PLAN.md` §1.1–§1.4)
+
+### 1.1 Remove blanket `homing = 2.5` + shorten `BeginStrike` bonus + drop ball downward on form end + clear `blinkAt`
+- `src/Server/BreakoutEngine.luau`:
+  1. Around line 1524: remove `or ball.transformBehavior and 2.5` so homing only applies to skills that explicitly define homing by theme (`BandanaDashSlash`, `SwordTornado`, `PhantomNineBlades`, `StretchPunchChain`, etc., already listed directly above it).
+  2. In `ClearBallTransform(ball)` (around line 420):
+     - Clear `ball.blinkAt = nil` (and any blink state fields like `blinkTo`, `blinkRound` if present — fixes `RubberCaptain` AF% stuck at 90% in `bench_36_strategies.py`).
+     - When a real active form/auto-flight state ends naturally (NOT when `ClearBallTransform` is called right before starting a new cast/transform — pass a boolean flag or handle at duration-expiry site!), gently redirect the ball downward toward the player paddle (`vz > 0`, e.g. `math.abs(ball.vz)` with a minimum downward component so it actually descends toward `PADDLE_Z = 34` instead of hovering forever near the boss!).
+- `src/Shared/HeroPowers.luau`:
+  3. In `HeroPowers.BeginStrike` (around line 3471–3510): reduce the extra `ball.transformUntil` bonus from `+1.0` to `+0.3`.
+
+### 1.2 Reduce energy gain ONLY while ball is floating in an auto-flight / non-paddle-catch skill form
+- `src/Server/BreakoutEngine.luau` (`AddEnergy` ~line 847 and `AddTeamGauge` ~line 863):
+  - Normal ball play (paddle catches, normal bounces, normal blocks, normal boss hits, and buff-ball skills that still require the player to catch the ball with the paddle) MUST keep **100% full energy gain**!
+  - While the player's ball is in an auto-flight / boss-hovering / locked-path skill form where the player doesn't need to catch with the paddle (e.g. `ball.strike`, `ball.wire`, `ball.orbitLoop`, `ball.figure8`, `ball.ricochet`, `ball.zigzag`, `ball.homingUntil > now`, or explicit homing transforms like `BandanaDashSlash`, `SwordTornado`, `PhantomNineBlades`, `StretchPunchChain`), multiply both `AddEnergy` and `AddTeamGauge` gains for that player to **`0.25`** (25% — within spec `0.25–0.30`).
+  - Also scale direct skill-block hits cleanly if appropriate while keeping normal play 100% responsive and fun! (Remember: never break `HauntedSwordsman`!)
+
+### 1.3 Forbid non-rescue skills from saving a ball already past the paddle (`Z > 35` and `vz > 0`)
+- `src/Server/BreakoutEngine.luau` (`LandSkill` / `BeginTransform`) and `src/Shared/HeroPowers.luau` (`BeginStrike`):
+  - When the player's primary ball is already past the paddle (`ball.z > 35` and `ball.vz > 0`), normal skills MUST NOT pull the ball back up or flip `vz` upward (i.e. skip `BeginStrike` upward launch & skip upward velocity override on non-rescue skills; still let non-rescue AoE/visuals happen OR guard cleanly so the falling ball finishes falling to `LOSE_Z = 40`!).
+  - **Explicit rescue exceptions (ALWAYS allowed to save):** `WindProdigy` E (`TailwindRescue`), `MaskedNinja` E (`SpiralVoidPull`), `SpottedSurgeon` Q (`PositionSwap`).
+
+### 1.4 Non-stacking rescue barriers (`WindProdigy` E & `MaskedNinja` E)
+- `src/Shared/HeroPowers.luau`:
+  - `TailwindRescue` (~line 2996) and `SpiralVoidPull` (~line 790):
+    - Each caster may have at most **1 active rescue barrier** at a time (do NOT `table.insert` duplicates!).
+    - Recasting while that caster already has an active barrier refreshes its duration (`untilT`) cleanly WITHOUT stacking extra save charges!
+    - Preserve Awakening save count (`WindProdigy` base 1 save, A4 max 2 saves — refreshed, never stacked above cap; `MaskedNinja` 1 save).
+
+## Verification (Fast & Thorough)
+1. Push edited scripts to Studio and verify `python tools\claude_runs\aw_sync_all.py --check` -> **0 diffs**!
+2. Write/run a fast automated verification script checking:
+   - Non-stacking barrier test for `WindProdigy` E (cast 3× → still 1 barrier, capped saves, duration refreshed) & `MaskedNinja` E (cast 3× → still 1 barrier, 1 save, duration refreshed).
+   - Past-paddle no-save test (`ball.z = 36.5, vz = 28`): normal Q does NOT flip `vz < 0` or pull `z <= 35`, whereas `SpottedSurgeon` Q still rescues!
+   - `RubberCaptain` Q `blinkAt` clears cleanly in `ClearBallTransform`.
+   - `HauntedSwordsman` untouched.
+   - Quick Play Solo smoke test (0 script errors, `GameConfig.TEST_MODE == false`).
+3. Run `python tools\claude_runs\bench_36_strategies.py` (or targeted check) and report Phase 1 before-vs-after highlights (`AF%`, `R90`, `HL`) concisely!
+4. Call `save_place` (NEVER publish, NEVER commit/push) and append 1 concise line to `tools/claude_runs/progress.md`.

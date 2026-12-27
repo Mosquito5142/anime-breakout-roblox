@@ -64,6 +64,11 @@ end
 function kinds.ring(at, color, d)
 	FX.Ring(up(at, 0.5), 1, d.Radius, color, 0.25 + d.Radius * 0.014)
 	FX.Ring(up(at, 0.8), 0.5, d.Radius * 0.8, WHITE, 0.25 + d.Radius * 0.01, "FX_Ring")
+	if d.Catch then -- รับบอลบัฟเสี่ยงสูงทัน: เสียงกระแทกคมและสะเก็ด
+		FX.Burst(up(at, 1.5), "spark", 12, WHITE, color, 32, 1.1, 0.3)
+		FX.Sound("hit", 1.15, 1)
+		FX.Shake(0.5)
+	end
 	if d.Radius > 6 then
 		FX.Sound("sub", 1, 0.5)
 		FX.Shake(0.4 + d.Radius * 0.02)

@@ -46,7 +46,7 @@ local inTeam = false -- several players in this raid: rings then tell whose ball
 	end
 end)
 
-type View = { aura: BasePart?, mark: BasePart?, tag: BillboardGui?, seen: Vector3?, landX: number?, part: BasePart, comet: any?, halo: BasePart?, rig: any?, blade: BasePart?, pos: Vector3, trail: any, tornado: { any }? }
+type View = { last: Vector3?, aura: BasePart?, mark: BasePart?, tag: BillboardGui?, seen: Vector3?, landX: number?, part: BasePart, comet: any?, halo: BasePart?, rig: any?, blade: BasePart?, pos: Vector3, trail: any, tornado: { any }? }
 local HALO_BASE = (Kit:WaitForChild("FX_Ring") :: BasePart).Size
 local views: { [BasePart]: View } = {}
 
@@ -258,16 +258,22 @@ end
 RunService:BindToRenderStep("BallView", Enum.RenderPriority.Camera.Value - 5, function(dt: number)
 	for part, v in views do
 		local target = part.Position
+		-- บอลยักษ์ก็วาร์ป: ก้าวไกลในทีเดียวให้โผล่ที่ใหม่เลย ช่วงกลิ้งยังลื่นเหมือนเดิม
+		local leapt = part:GetAttribute("Mode") == "InflatedGiantForm" and v.last ~= nil and (target - v.last).Magnitude > 3.4
+		v.last = target
 		if part:GetAttribute("Mode") == SteamForm.Mode then -- the steam form blinks: nothing in between, and no ribbon across the gap
 			v.pos = target
 			v.trail.Trail.Enabled = false
 			v.trail.Trail:Clear()
-		elseif (target - v.pos).Magnitude > 14 then
+		elseif leapt or (target - v.pos).Magnitude > 14 then
 			v.pos = target
 		else
 			v.pos = v.pos:Lerp(target, 1 - math.exp(-dt * 22))
 		end
 		v.trail.CFrame = CFrame.new(v.pos)
+		if leapt then
+			v.trail.Trail:Clear() -- ไม่ลากริบบิ้นข้ามช่วงวาร์ป
+		end
 		if v.rig then
 			-- while the practice street is open only its own ball is on stage
 			local off = CameraRig.Preview and not part:GetAttribute("Practice")

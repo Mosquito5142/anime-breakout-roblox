@@ -88,8 +88,8 @@ Awakening.Heroes = {
 	MaskedNinja = {
 		Wave = 1, Color = hex("2E9BE6"), Core = hex("F2FBFF"), Style = "spark",
 		Levels = {
-			stat("DMG +5% · Longer Q", "Total Skill DMG +5% · Q duration 5 → 5.5s", 0.05, { DashTime = 5.5 }),
-			ability("Q +2 Pierces", "Q pierces 6 → 8 times", { DashHits = 8 }),
+			stat("DMG +5% · Longer Q", "Total Skill DMG +5% · Q duration 2.5 → 2.8s", 0.05, { DashTime = 2.8 }),
+			ability("Q +1 Strike", "Q strikes 3 → 4 times", { DashHits = 4 }),
 			stat("DMG +11% · Stronger E Pull", "Total Skill DMG +11% · E pulls 9 → 11 blocks", 0.11, { VoidPull = 11 }),
 			ability("R +2 Shurikens", "R shurikens 8 → 10", { Shuriken = 10 }),
 			stat("DMG +16% · Bigger R", "Total Skill DMG +16% · R radius 6 → 7", 0.16, { ShurikenRadius = 7 }),
@@ -124,8 +124,8 @@ Awakening.Heroes = {
 	TriplePirate = {
 		Wave = 2, Color = hex("A6F5B8"), Core = hex("F1FFF4"), Style = "spark",
 		Levels = {
-			stat("DMG +5% · Longer Q", "Total Skill DMG +5% · Q duration 5 → 5.5s", 0.05, { SlashTime = 5.5 }),
-			ability("Q +3 Pierces", "Q pierces 9 → 12 times", { SlashHits = 12 }),
+			stat("DMG +5% · Longer Q", "Total Skill DMG +5% · Q duration 2.5 → 2.8s", 0.05, { SlashTime = 2.8 }),
+			ability("Q +1 Slash", "Q slashes 3 → 4 targets", { SlashHits = 4 }),
 			stat("DMG +11% · Wider E", "Total Skill DMG +11% · E cyclone radius 6 → 7", 0.11, { CycloneRadius = 7 }),
 			ability("R +2 Blade Clones", "R blade clones 6 → 8", { BladeClones = 8 }),
 			stat("DMG +16% · Longer R", "Total Skill DMG +16% · R clone duration 4.5 → 5s", 0.16, { BladeTime = 5 }),
@@ -139,7 +139,7 @@ Awakening.Heroes = {
 			ability("Faster Q · More Energy", "Q swapped ball speed ×1.25 → ×1.35 · Energy refund 10 → 14", { SwapSpeed = 1.35, SwapEnergy = 14 }),
 			stat("R DMG +12% · Longer E", "Total Skill DMG +12% · E dome 8.5 → 9.5s", 0.12, { DomeTime = 9.5 }),
 			ability("E +1 Bounce · Faster Heal", "E dome rebounds 4 → 5 · Heal gauge fills 15% faster", { DomeBounces = 5, HealGain = 1.15 }),
-			stat("R DMG +18% · Faster Heart CD", "Total Skill DMG +18% · Heart heal cooldown 35 → 28s", 0.18, { HealCooldown = 28 }),
+			stat("R DMG +18% · Faster Heart CD", "Total Skill DMG +18% · Heart heal cooldown 30 → 24s", 0.18, { HealCooldown = 24 }),
 			awakened("Unbreakable Operating Room", "When E heals +1 Heart, whole team gains +20 Energy and 3s stun immunity", { HealEnergy = 20, HealImmune = 3 }),
 		},
 	},
@@ -324,9 +324,9 @@ Awakening.Heroes = {
 	WindProdigy = {
 		Wave = 4, Color = hex("7FF0BE"), Core = hex("F6FFFA"), Style = "spirit",
 		Levels = {
-			stat("DMG +5% · Longer R", "Total Skill DMG +5% · R arrow trail lasts 4 → 4.5s", 0.05, { FollowTime = 4.5 }),
+			stat("DMG +5% · Longer R", "Total Skill DMG +5% · R arrow trail lasts 2.4 → 2.7s", 0.05, { FollowTime = 2.7 }),
 			ability("Wider Q Orbit", "Q tornado orbit radius 8 → 9.5", { OrbitRadius = 9.5 }),
-			stat("DMG +10% · Longer E", "Total Skill DMG +10% · E wind barrier lasts 20 → 24s", 0.10, { GuardTime = 24 }),
+			stat("DMG +10% · Longer E", "Total Skill DMG +10% · E wind barrier lasts 13 → 16s", 0.10, { GuardTime = 16 }),
 			ability("E +1 Ball Save", "E saves 1 → 2 falling balls per cast (one per drop)", { GuardSaves = 2 }),
 			stat("DMG +15% · Lower E Cost", "Total Skill DMG +15% · E Energy cost 75 → 68", 0.15, { CostE = 68 }),
 			awakened("Guardian Wind Spirit", "Balls saved by E's wind barrier gain ×1.3 speed for 2s", { GuardSpeed = 1.3, GuardSpeedTime = 2 }),

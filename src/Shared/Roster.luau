@@ -72,7 +72,7 @@ local HEROES = {
 		R = { Id = "SkyfallGiantFist", Behavior = "SkyfallGiantFist", Name = "Skyfall Giant Fist", Kanji = "天降巨拳", Cast = 5.2, Hit = 4.35, Color = "FF4137", Blurb = "A colossal fist crashes down from the sky" },
 	}),
 	hero("TriplePirate", "SeaRovers", "Legendary", "Triple Blade Pirate", "三剣海賊", "Three blades, zero hesitation", "2DE173", "106E3A", {
-		Q = { Id = "BandanaTripleSlash", Behavior = "BandanaDashSlash", Name = "Bandana Triple Slash", Kanji = "鉢巻三連斬", Cast = 1.7, Hit = 1.7, Color = "2DE173", Blurb = "Draws three blades and dashes through targets nonstop" },
+		Q = { Id = "BandanaTripleSlash", Behavior = "BandanaDashSlash", Name = "Bandana Triple Slash", Kanji = "鉢巻三連斬", Cast = 1.7, Hit = 1.7, Color = "2DE173", Blurb = "Draws three blades, slashes three targets, then drops back to your paddle" },
 		E = { Id = "BladeCyclone", Behavior = "SwordTornado", Name = "Blade Cyclone", Kanji = "剣旋風", Cast = 2.1, Hit = 2.1, Color = "3CFFA5", Blurb = "Spins into a razor cyclone shredding everything" },
 		R = { Id = "PhantomNineBlade", Behavior = "PhantomNineBlades", Name = "Phantom Nine-Blade", Kanji = "幻影九剣", Cast = 5.0, Hit = 4.25, Color = "9B4BFF", Blurb = "Nine phantom blades unleashing six relentless slashes" },
 	}),
@@ -88,7 +88,7 @@ local HEROES = {
 	}),
 	------------------------------------------------------------------ Leaf Village
 	hero("MaskedNinja", "LeafVillage", "Epic", "Masked Book Ninja", "仮面読者", "A thousand arts in one hand", "4BBEFF", "C8E1F5", {
-		Q = { Id = "LightningBladeDash", Name = "Lightning Blade Dash", Kanji = "雷刃疾走", Cast = 1.9, Hit = 1.35, Color = "5AD7FF", Blurb = "Dashes with a lightning blade into the boss, then zigzags through blocks" },
+		Q = { Id = "LightningBladeDash", Name = "Lightning Blade Dash", Kanji = "雷刃疾走", Cast = 1.9, Hit = 1.35, Color = "5AD7FF", Blurb = "Dashes with a lightning blade into the boss, then lands three zigzag strikes" },
 		E = { Id = "SpiralVoidPull", Name = "Spiral Void Pull", Kanji = "螺旋虚空", Cost = 75, Cast = 2.0, Hit = 1.4, Color = "7D55DC", Blurb = "Pulls blocks + sets a 20s warp rift behind paddles; 1 dropped ball warps into the boss" },
 		R = { Id = "WarpingGiantShuriken", Name = "Warping Giant Shuriken", Kanji = "歪曲大手裏剣", Cast = 5.2, Hit = 3.8, Color = "55BEFF", Blurb = "A winged azure warrior hurls eight giant warping shurikens" },
 	}),
@@ -257,7 +257,7 @@ local HEROES = {
 	}),
 	hero("WindProdigy", "GrimoireKnights", "Common", "Wind Spirit Prodigy", "風精霊", "I will become the Magic Emperor", "CFE3F0", "A8E0B0", {
 		Q = { Id = "ToweringTornado", Name = "Towering Tornado", Kanji = "昇塔竜巻", Cast = 1.7, Hit = 1.3, Color = "DFF5E1", Blurb = "A tornado spirals the ball around, then flings it up at the boss" },
-		E = { Id = "TailwindRescue", Name = "Tailwind Rescue", Kanji = "追い風救助", Cost = 75, Cast = 1.7, Hit = 1.2, Color = "A8E0B0", Blurb = "Sets a 20s wind barrier that gusts 1 falling ball safely back upward" },
+		E = { Id = "TailwindRescue", Name = "Tailwind Rescue", Kanji = "追い風救助", Cost = 75, Cast = 1.7, Hit = 1.2, Color = "A8E0B0", Blurb = "Sets a 13s wind barrier that gusts 1 falling ball safely back upward" },
 		R = { Id = "GaleArrowDive", Name = "Gale Arrow Dive", Kanji = "烈風矢", Cast = 4.7, Hit = 3.5, Color = "7FBF8A", Blurb = "A straight gale arrow that the ball trails to pierce blocks" },
 	}),
 }

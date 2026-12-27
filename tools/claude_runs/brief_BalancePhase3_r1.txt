@@ -1,0 +1,73 @@
+# Balance Rework — Phase 3 (ULTRA-LEAN BRIEF: Target <= 28 turns)
+
+Read ONLY:
+- `docs/BALANCE_REWORK_PLAN.md` (§0 & §3 only)
+- `src/Shared/HeroPowers.luau` ONLY around these exact lines:
+  - `525–545` (`TriplePirate` Q `BandanaTripleSlash`, E `BladeCyclone`, R `PhantomNineBlade`)
+  - `825–850` (`MaskedNinja` Q `LightningBladeDash`)
+  - `1615–1675` (`SpinningCaptain` E `SpinningSlash`, R `SpinningSlashBarrage`; `WallBreaker` Q `LightningGiantForm`)
+  - `2330–2375` (`PolearmFighter` R `RicochetBladeDance`), `2670–2720` (`CheckeredBlade` R `FigureEightFlameWyrm`), `2790–2840` (`SleepyThunder` R `ThunderWyrmZigzag`)
+  - `3055–3095` (`WindProdigy` E `TailwindRescue` & R `GaleArrowDive`)
+  - `4540–4590` (`HeroPowers.WallBounce` for `SpinningSlash`)
+  - Auto-path end hooks (`stepFigure8` / `stepRicochet` / `stepZigzag` in `HeroPowers.Step`)
+- `src/Server/BreakoutEngine.luau` ONLY around these exact lines:
+  - `295–305` (`IsTimeStopped`), `860–900` (`AddEnergy`, `AddTeamGauge`)
+  - `1235–1280` (`BeginTransform`, `BALL_KIND`), `1535–1560` (`homing`), `1740–1810` & `1940–1965` (`BandanaDashSlash` hit/bounce handling)
+
+**STRICT LEAN RULES:**
+- **DO NOT** read `balance_audit.md`, giant client cutscene files, or unrelated hero code.
+- **DO NOT** run `bench_36_strategies.py` (the orchestrator runs the full 36-hero sim at 0 Claude tokens right after you finish!).
+- **DO NOT** touch `HauntedSwordsman` or `SpottedSurgeon`.
+- Thai comments, original hero names ONLY, Zero-Neon (`0` new `Material.Neon`), `GameConfig.TEST_MODE = false`, NO publish, NO git commit/push.
+
+## Phase 3 Exact Tasks (`docs/BALANCE_REWORK_PLAN.md` §3)
+
+### 3.1 `TriplePirate` (Q, E, R — Keep theme, stop 5s boss-gluing)
+- **Q (`BandanaTripleSlash`, ~line 529 & `BandanaDashSlash` in `BreakoutEngine.luau` ~1540, 1784, 1947):**
+  - Change Q so it slashes **3 targets** (e.g. `transformHitsLeft = 3`, or `4` at A2 Awakening — wait: check `Awakening.luau` for `TriplePirate` A2 `Q` hits if needed, keep A2 bonus +1!) and once those 3 slashes finish (or short cap ~2.5s), **end the form immediately and drop the ball downward toward the paddle (`vz > 0`)**! Do NOT stay glued to the boss for 5s with `homing = 11`! (Lower `BandanaDashSlash` homing from `11 -> 3.5` as well.)
+- **E (`BladeCyclone` / `SwordTornado`, ~line 533 & `BreakoutEngine` ~1542):**
+  - Remove/reduce `SwordTornado` upward boss-homing (`4 -> 0` or gentle `1.2` only while moving up) so when the cyclone finishes (or during normal bounces), the ball drops downward toward the paddle by real physics!
+- **R (`PhantomNineBlade` / `PhantomNineBlades`, ~line 537 & `BreakoutEngine` ~1543):**
+  - Reduce `PhantomNineBlades` homing (`4 -> 1.8`, only gently guiding while moving up `vz < 0`) so it doesn't glue itself permanently on the boss for the entire duration, and dives toward the paddle on end!
+
+### 3.2 `MaskedNinja` (Q & E)
+- **Q (`LightningBladeDash`, ~line 827):**
+  - Warp-slash **2–3 zigzag strikes** (e.g. `transformHitsLeft = 3`, +1 if Awakened A2) then **immediately end form and drop the ball downward toward the paddle (`vz > 0`)**! (Note: `BALL_KIND` maps `LightningBladeDash` → `BandanaDashSlash`, so giving `BandanaDashSlash` clean hit-count completion + downward drop fixes both `TriplePirate` Q and `MaskedNinja` Q cleanly without breaking visuals!)
+- **E (`SpiralVoidPull`):** already non-stacking 1-save from Phase 1.4 — verify untouched & clean!
+
+### 3.3 `WindProdigy` (E & R)
+- **E (`TailwindRescue`, ~line 3062):**
+  - Reduce barrier duration from `20s` to **`13s`** (and proportional Awakening A3 bonus, e.g. `13 -> 16s`; still non-stacking 1-save / A4 max 2 from Phase 1.4). Update brief/blurb if needed.
+- **R (`GaleArrowDive`, ~line 3068):**
+  - Fire the straight wind arrow into the boss and let the ball follow through & **drop naturally back toward the paddle** (do NOT keep it hovering/glued at the boss — shorten follow transform duration from `4.0s -> 2.4s` and ensure no upward homing!).
+
+### 3.4 `WallBreaker` (Q)
+- **Q (`LightningGiantForm`, ~line 1655):**
+  - After the titan punch lands, leave the giant ball descending normally toward the paddle (`vz > 0` after boss punch / no boss-gluing hover — check why Phase 1 still saw `WallBreaker` Q `R90 54/64`: ensure the giant ball doesn't bounce endlessly in the boss pocket or farm full energy on auto-flight, and ensure after hitting boss it rebounds briskly downward toward the paddle!).
+
+### 3.5 `SpinningCaptain` (E & R — Boss-Approved ODM Grapple-Wire Theme!)
+- Read `docs/AI_HANDOFF.md` Next Step #1 + `docs/BALANCE_REWORK_PLAN.md` §3:
+  - **E (`SpinningSlash`, ~line 1619 & `WallBounce` ~line 4561) & R (`SpinningSlashBarrage`, ~line 1632):**
+    - On BOTH E and R, the ball **grapples on ODM wires OVER/SKIPPING blocks** straight toward the boss (do NOT plow through blocks along the path farming energy from blocks! i.e. add a flag like `ball.skipBlocks = true` during `SpinningSlash` / `SpinningSlashBarrage` so block collisions are skipped while zipping on ODM wires, while still keeping E's wall-bounce live ODM wire aiming at the boss and R's ODM wire slashes on the boss!).
+    - **CRITICAL (Boss specifically emphasized):** During the post-cutscene active buff/debuff duration of E and R, the ball **STILL floats & zips around on ODM grapple wires** (keep the cool ODM wire visuals & wall-bounce wire!), just skipping block collisions AND receiving the Phase 1.2 reduced energy rate (`0.25x`) while zipping in ODM form, then dropping cleanly downward to the paddle when the form ends!
+
+### 3.6 Time-Stop Heroes (`StarDelinquent` R `FrozenMoment` & `GoldenNightLord` R `StoppedTimeRoadRoller`)
+- In `BreakoutEngine.luau` `AddEnergy` (~line 863) & `AddTeamGauge` (~line 879):
+  - While `self:IsTimeStopped()` is true, multiply energy & team gauge gain to **`0.05` (5%, within spec 0–10%)** so players cannot farm a full refill during stopped time!
+
+### 3.7 Locked-Path Ultimates (`CheckeredBlade` R `FigureEightFlameWyrm`, `PolearmFighter` R `RicochetBladeDance`, `SleepyThunder` R `ThunderWyrmZigzag`)
+- Verify all 3 locked-path ultimates:
+  1. Are covered by Phase 1.2's `0.25x` energy reduction while in auto-flight (`figure8`, `ricochet`, `zigzag`).
+  2. When their auto-path finishes, explicitly send the ball **downward toward the player paddle (`vz > 0`)** so the player must catch it!
+
+## Fast Lean Verification (NO full 36-hero sim!)
+1. Push edited scripts to Studio and verify `python tools\claude_runs\aw_sync_all.py --check` -> **0 diffs**.
+2. Run 1 fast unit test script (`tools/claude_runs/bp3_unit.py`) verifying:
+   - `TriplePirate` Q & `MaskedNinja` Q end cleanly after 3 hits and send `vz > 0`.
+   - `WindProdigy` E duration = `13s` (non-stacking).
+   - `SpinningCaptain` E & R skip block collisions (`skipBlocks`), emit ODM wires, earn 0.25x energy during ODM form, and send `vz > 0` on end.
+   - `StarDelinquent` R & `GoldenNightLord` R earn <= 10% energy while `IsTimeStopped()`.
+   - `CheckeredBlade` R, `PolearmFighter` R, `SleepyThunder` R send `vz > 0` when auto-path finishes.
+   - `bp1_unit.py` (43/43) and `bp2_unit.py` (71/71) STILL PASS!
+   - Quick Play Solo smoke test (0 script errors, `TEST_MODE == false`, `HauntedSwordsman` untouched, 0 new Neon).
+3. Call `save_place` (NEVER publish, NEVER commit/push) and append 1 concise line to `tools/claude_runs/progress.md`.

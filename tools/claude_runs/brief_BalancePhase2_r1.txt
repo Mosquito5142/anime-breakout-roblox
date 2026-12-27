@@ -1,0 +1,61 @@
+# Balance Rework — Phase 2 (ULTRA-LEAN BRIEF: Target <= 25 turns)
+
+Read ONLY:
+- `docs/BALANCE_REWORK_PLAN.md` (§0 & §2 only)
+- `src/Shared/HeroPowers.luau` ONLY around these exact lines:
+  - `535–570` (`RubberCaptain` Q `StretchPunchChain` & E `InflatedGiantForm`)
+  - `3428–3545` (`BLINK_*` warp system)
+  - `2016–2095` & `2185–2215` (`SpottedSurgeon` heal gauge ONLY)
+  - Buff-ball casts: `1095–1115` (`PinkBrawler` Q), `1705–1760` (`SpikyAngler` Q, `SilverAssassin` Q/E), `1850–1865` (`GoldenDancer` R), `1925–1940` (`CrimsonPowerSurge`), `2260–2285` (`PolearmFighter` Q), `2605–2625` (`CheckeredBlade` Q), `2965–2980` (`AntiMagicBoy` Q)
+- `src/Server/BreakoutEngine.luau` ONLY around paddle bounce (~lines `1660–1730`), ball movement/blink step (~lines `1495–1580`), and damage multiplier sites (`transformDamageMult` / boss/block hit).
+
+**STRICT LEAN RULES:**
+- **DO NOT** read `balance_audit.md`, giant client cutscene files, or unrelated hero code.
+- **DO NOT** run `bench_36_strategies.py` (the orchestrator runs the 36-hero sim at 0 tokens right after you finish!).
+- **DO NOT** touch `HauntedSwordsman` or `SpottedSurgeon` dome/Q mechanics.
+- Thai comments, original hero names ONLY, Zero-Neon (`0` new `Material.Neon`), `GameConfig.TEST_MODE = false`, NO publish, NO git commit/push.
+
+## Phase 2 Exact Tasks (`docs/BALANCE_REWORK_PLAN.md` §2.1–§2.3)
+
+### 2.1 `RubberCaptain` Q & E (Fast Dragon-Ball Warp + Fast Downward Descent)
+- **Q (`StretchPunchChain`, ~lines 537–553 & 3430–3510):**
+  - Keep his snappy Dragon-Ball blink-warp speed & visuals.
+  - Remove the `BLINK_CATCH = 0.16` pause in front of the paddle AND remove the `BLINK_CALM_Z` slowdown so the ball descends straight toward the paddle at full high speed (`vz > 0`), requiring real player catch timing!
+- **E (`InflatedGiantForm`, ~lines 554–570 & `BLINK_FORM` check ~3441):**
+  - Blend Q's fast warp-blink rhythm into E's giant ball form (`ball.transformBehavior == "StretchPunchChain" or ball.transformBehavior == "InflatedGiantForm"` — keep E's giant radius `RadiusMult = 2.4` and shockwave intact!) so the giant ball also warps briskly and dives down toward the paddle at the same brisk speed (bigger ball = easier/rewarding to catch than Q, still drops if missed!).
+  - Make sure `HeroPowers.Step` / `BreakoutEngine` blink checks support both `StretchPunchChain` and `InflatedGiantForm` cleanly (and `ClearBallTransform` clears blink state for both).
+
+### 2.2 `SpottedSurgeon` — Heal Tuning ONLY (~lines 2016–2095, 2185–2215)
+- **DO NOT touch** E/R dome, dome pinball bounces, or Q `PositionSwap` cleanse/rescue.
+- **Update heal system ONLY:**
+  1. `surgeonTargetCharge(e)`: change base **`240 -> 360`**, per-extra-player **`90 -> 120`** (i.e. `360 + 120 * math.max(0, n - 1)`).
+  2. Heal cooldown: **`18s -> 30s`** (keep A5 awakening discount proportional if present, e.g. `30 -> 24s`).
+  3. **Max `3` heals per match** (`heal.used = (heal.used or 0) + 1`, cap at `3` — once `heal.used >= 3`, no more heal charge or auto-heal!).
+  4. **No heal charge while team hearts are already full** (`if e.hearts >= e.maxHearts then return end` inside `AddHealCharge`!).
+
+### 2.3 High-Risk High-Reward Buff-Ball System (8 Heroes)
+- **8 Heroes' buff-ball casts** (the ones that lost blanket `homing = 2.5` in Phase 1):
+  - `SilverAssassin` (`AssassinsClaw` Q, `LightningReflex` E)
+  - `PinkBrawler` (`DelayedEchoPunch` Q)
+  - `CheckeredBlade` (`RipplingWaterSlash` Q)
+  - `OrangeFighter` (`CrimsonPowerSurge` Q)
+  - `AntiMagicBoy` (`ArmorBreakingBlackBlade` Q)
+  - `SpikyAngler` (`FistGameRock` Q)
+  - `PolearmFighter` (`ThreeSectionStaff` Q)
+  - `GoldenDancer` (`DanceOfLight` R)
+- **Clean shared flag on `ball` (e.g. `ball.highRiskBuff = true`, cleared in `ClearBallTransform`):**
+  1. While `ball.highRiskBuff` is true and ball is moving downward (`ball.vz > 0`), apply a **+25% downward speed boost** (clamped safely to stage `BallMax * 1.15`) so catching requires sharp reflexes!
+  2. **Paddle-Catch Reward:** When the player catches a `ball.highRiskBuff` ball with their paddle in `BreakoutEngine.luau`:
+     - Grant a **+45% damage bonus** (`ball.catchBoostMult = 1.45`, cleared when form ends in `ClearBallTransform` or applied to block & boss damage while the buff is active!)
+     - Fire crisp Zero-Neon feedback (`VFXEvent` `"Power"` with `"ring"` + `"hit"` sound / high-impact pop at paddle position — NO new `Material.Neon`, do NOT bloat `PowerFX.client.luau`!).
+  3. If the player misses the catch -> falls to `LOSE_Z` and deducts a heart normally!
+
+## Fast Lean Verification (NO full 36-hero sim!)
+1. Push ONLY edited scripts (`BreakoutEngine`, `HeroPowers`, plus any small client/shared file if touched) to Studio and run `python tools\claude_runs\aw_sync_all.py --check` -> **0 diffs**.
+2. Run 1 fast unit test script (`tools/claude_runs/bp2_unit.py`) verifying:
+   - `SpottedSurgeon` heal: target=360 (+120/ally), 0 charge when hearts full, 30s cooldown, hard cap at 3 heals/match!
+   - `RubberCaptain` Q & E: both blink-warp and descend fast without 0.16s pause!
+   - High-Risk buff-ball: downward speed +25%, paddle catch sets `catchBoostMult = 1.45` and boosts actual boss/block damage by +45%!
+   - `bp1_unit.py` still 43/43 PASS!
+   - `HauntedSwordsman` untouched.
+3. Call `save_place` (NEVER publish, NEVER commit/push) and append 1 concise line to `tools/claude_runs/progress.md`.

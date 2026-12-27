@@ -124,6 +124,11 @@ type BallObj = {
 	blinkAt: number?, -- the steam form: when it blinks on, see HeroPowers.BlinkReach
 	blinkTo: any?, -- the block it goes for next, nil: the boss
 	blinkRound: number?,
+	blinkDive: boolean?, -- ต่อยบอสแล้วกำลังดิ่งลงหาไม้ ไม่เลี้ยวกลับจนกว่าจะรับทัน
+	skipBlocks: boolean?, -- SpinningCaptain E/R: โหนสลิงข้ามบล็อก ไม่ชนบล็อกเลย
+	giantFall: boolean?, -- WallBreaker Q: ต่อยบอสแล้วกำลังร่วงบดบล็อกลงหาไม้
+	highRiskBuff: boolean?, -- ร่างบัฟเสี่ยงสูง: ขาลงเร็วขึ้น ดู HeroPowers.RiskSpeed
+	catchBoostMult: number?, -- รับบอลบัฟทันแล้ว: ดาเมจบอลคูณเท่านี้จนจบร่าง
 	heldUntil: number?, -- waiting inside a gate (LV3)
 	gateAt: number?, -- when it last went through one
 	fireBuffUntil: number?,
@@ -417,7 +422,8 @@ function BreakoutEngine:Stop()
 	self:ClearArenaObjects()
 end
 
-function BreakoutEngine:ClearBallTransform(ball: BallObj)
+-- `ended`: ร่างจบเองตามเวลา/ครบจำนวนฟัน (HeroPowers.EndForm) ไม่ใช่ล้างเพื่อเริ่มท่าใหม่ -> ส่งบอลลงมาหาไม้
+function BreakoutEngine:ClearBallTransform(ball: BallObj, ended: boolean?)
 	ball.transformBehavior = nil
 	ball.transformVfx = nil
 	ball.transformUntil = 0
@@ -431,6 +437,10 @@ function BreakoutEngine:ClearBallTransform(ball: BallObj)
 	ball.figure8 = nil
 	ball.thunderVertical = nil
 	ball.bladeDance = nil
+	ball.highRiskBuff, ball.catchBoostMult, ball.blinkDive = nil, nil, nil
+	ball.giantFall = nil
+	ball.skipBlocks = ended and ball.skipBlocks or nil -- สลิงหมดกลางดงบล็อก: ร่วงพ้นลงมาถึงไม้ก่อนค่อยชนบล็อกได้อีก
+	ball.blinkAt, ball.blinkTo, ball.blinkRound = nil, nil, nil -- ร่างไอน้ำจบแล้วต้องไม่เหลือสถานะวาร์ปค้าง
 	ball.skillMult, ball.awWarp, ball.awPush, ball.awLaugh, ball.awShock = nil, nil, nil, nil, nil
 	ball.radius = ball.baseRadius
 	ball.part:SetAttribute("Mode", "")
@@ -444,6 +454,9 @@ function BreakoutEngine:ClearBallTransform(ball: BallObj)
 			ball.light.Range = ball.isClone and 12 or 20
 			ball.light.Brightness = ball.isClone and 1.6 or 2.8
 		end
+	end
+	if ended then
+		HeroPowers.DropToPaddle(ball)
 	end
 end
 
@@ -843,6 +856,19 @@ function BreakoutEngine:SnapBallTowardBoss(ball: BallObj, speedScale: number)
 	end
 end
 
+-- บอลหลักของผู้เล่นกำลังบินเองในร่างสกิล (ไม่ต้องรับด้วยไม้): เกจผู้เล่นและเกจทีมได้แค่ 25% · เล่นปกติได้เต็ม 100%
+-- ระหว่างหยุดเวลา (StarDelinquent R / GoldenNightLord R) ทุกคนได้แค่ 5% กันใช้เวลาหยุดฟาร์มเกจวน
+local FLIGHT_GAIN, TIME_STOP_GAIN = 0.25, 0.05
+function BreakoutEngine:FlightGain(player: Player?): number
+	if self:IsTimeStopped() then
+		return TIME_STOP_GAIN
+	elseif not player then
+		return 1
+	end
+	local ball = self:GetPrimaryBall(player)
+	return ball and HeroPowers.AutoFlight(ball, self.clock:Now()) and FLIGHT_GAIN or 1
+end
+
 -- Balls a skill has thrown in never fill the gauges: they would pay for the next cast on their own.
 function BreakoutEngine:AddEnergy(player: Player?, amount: number)
 	if amount <= 0 or self.helperTurn then
@@ -850,11 +876,11 @@ function BreakoutEngine:AddEnergy(player: Player?, amount: number)
 	end
 	if player and self.playerStates[player] then
 		local st = self.playerStates[player]
-		local mult = (st.style and st.style.EnergyGainMult) or 1.0
+		local mult = ((st.style and st.style.EnergyGainMult) or 1.0) * self:FlightGain(player)
 		st.energy = math.min(GameConfig.ENERGY_MAX, st.energy + amount * mult)
 	else
-		for _, st in pairs(self.playerStates) do
-			local mult = (st.style and st.style.EnergyGainMult) or 1.0
+		for other, st in pairs(self.playerStates) do
+			local mult = ((st.style and st.style.EnergyGainMult) or 1.0) * self:FlightGain(other)
 			st.energy = math.min(GameConfig.ENERGY_MAX, st.energy + amount * mult)
 		end
 	end
@@ -868,6 +894,7 @@ function BreakoutEngine:AddTeamGauge(amount: number, player: Player?)
 	if player and self.playerStates[player] and self.playerStates[player].style then
 		styleMult = self.playerStates[player].style.TeamSyncMult or 1.0
 	end
+	styleMult *= self:FlightGain(player)
 	self.teamGauge = math.clamp(self.teamGauge + amount * self.rules.GaugeMult * styleMult, 0, GameConfig.TEAM_SYNC_MAX)
 end
 
@@ -1237,7 +1264,7 @@ function BreakoutEngine:BeginTransform(ball: BallObj, player: Player, skill: any
 		ball.light.Range = 26
 		ball.light.Brightness = 2.4
 	end
-	if ball.vz > 0 then
+	if ball.vz > 0 and not HeroPowers.PastPaddle(ball) then -- เลยไม้ไปแล้ว ร่างสกิลห้ามพลิกบอลกลับขึ้น
 		ball.vz = -ball.vz -- never hand the ball back already falling
 	end
 end
@@ -1469,6 +1496,13 @@ function BreakoutEngine:Step(dt: number)
 			continue
 		end
 
+		if ball.vz <= 0 then -- รับด้วยไม้แล้ว (หรือกลับเป็นขาขึ้น) จบช่วงร่วงพิเศษ
+			ball.giantFall = nil
+			if not ball.transformBehavior then
+				ball.skipBlocks = nil
+			end
+		end
+
 		-- A cast sends the ball straight at the boss before normal play resumes
 		if HeroPowers.StepStrike(self, ball, now, simDt) then
 			if not self.running then
@@ -1493,6 +1527,7 @@ function BreakoutEngine:Step(dt: number)
 		local teamDmg = FusionSpecials.GetTeamBallDmgMult(self, boosts)
 		local targetSpeed = math.min(ball.speed + self.pace, self.rules.BallMax) * (isSupercharged and GameConfig.ALLEY_OOP_SPEED_MULT or 1.0) * ball.transformSpeedMult * swapSpeedMult * domeSpeedMult * FusionSpecials.GetBallSpeedMult(self, ball)
 		targetSpeed = math.min(targetSpeed, self.rules.BallMax * (inSurgeonDome and 1.45 or math.max(1.25, swapSpeedMult)))
+		targetSpeed = HeroPowers.RiskSpeed(ball, targetSpeed, self.rules.BallMax)
 
 		local curMag = math.sqrt(ball.vx * ball.vx + ball.vz * ball.vz)
 		if curMag > 0.001 then
@@ -1508,7 +1543,7 @@ function BreakoutEngine:Step(dt: number)
 			ball.part.Color = ball.boostColor or ball.customColor or ball.style.Color
 		end
 
-		-- The steam form goes from place to place instead of rolling. Standing at the shields it can be caught all the time
+		-- The steam form and the giant go from place to place instead of rolling. Only the last stretch to the shields is rolled
 		local blink = HeroPowers.BlinkReach(ball, now, targetSpeed)
 		if blink == 0 and not (ball.vz > 0 and self:FindReceiver(ball)) then
 			continue
@@ -1516,13 +1551,12 @@ function BreakoutEngine:Step(dt: number)
 		local fromX, fromZ = ball.x, ball.z
 		local met: string?, strong = nil, false
 
-		-- Transformed balls keep coming back at the boss for as long as the form lasts
-		local homing = ball.transformBehavior == "BandanaDashSlash" and 11
+		-- เลี้ยวหาบอสเฉพาะท่าที่ตั้ง homing ไว้ตามธีมเท่านั้น ร่างอื่นเป็นบอลปกติที่ต้องรับด้วยไม้
+		-- พายุดาบกับเก้าดาบช่วยเลี้ยวเบา ๆ เฉพาะขาขึ้น ขาลงตกตามฟิสิกส์จริง
+		local homing = ball.transformBehavior == "BandanaDashSlash" and 3.5
 			or blink and 1
-			or ball.transformBehavior == "SwordTornado" and 4
-			or ball.transformBehavior == "PhantomNineBlades" and 4
-			or ball.transformBehavior and 2.5
-		if homing and now >= ball.steerAt and blink ~= 0 then
+			or ball.vz < 0 and (ball.transformBehavior == "SwordTornado" and 1.2 or ball.transformBehavior == "PhantomNineBlades" and 1.8)
+		if homing and now >= ball.steerAt and blink ~= 0 and not ball.blinkDive and not HeroPowers.PastPaddle(ball) then -- เลยไม้แล้วไม่เลี้ยวกลับ
 			local tx, tz, turn = bossLocalX, bossLocalZ, nil
 			if blink then
 				tx, tz, turn = HeroPowers.BlinkAim(self, ball)
@@ -1689,8 +1723,19 @@ function BreakoutEngine:Step(dt: number)
 							if not self.running then
 								return
 							end
-						elseif blink then
+						end
+						if blink then
 							met = "paddle"
+						end
+						if ball.highRiskBuff then -- รับบอลบัฟทัน: ดาเมจแรงขึ้นจนจบร่าง
+							ball.catchBoostMult = HeroPowers.CATCH_BOOST
+							self:FireMatch(vfxEvent, "Power", {
+								Kind = "ring",
+								Catch = true, -- เสียงรับแรง ๆ ดู PowerFX
+								Position = hitWorldPos,
+								Radius = 6,
+								Color = ball.transformColor or seatColor,
+							})
 						end
 
 						ball.lastHitBy = player
@@ -1705,7 +1750,7 @@ function BreakoutEngine:Step(dt: number)
 
 			-- Destructible Blocks
 			for _, block in ipairs(self.blocks) do
-				if not block.destroyed then
+				if not block.destroyed and not ball.skipBlocks then
 					local hit, dx, dz = circleIntersectsAABB(
 						ball.x,
 						ball.z,
@@ -1720,7 +1765,7 @@ function BreakoutEngine:Step(dt: number)
 						local inRoom = HeroPowers.InRoom and HeroPowers.InRoom(self, ball) or false
 						local fusionPierce = ball.fusionPierceUntil ~= nil and now < ball.fusionPierceUntil
 						local fusionArmor = FusionSpecials.PiercesArmor(self, ball, block)
-						if ball.piercing or timeStopHit or inRoom or fusionPierce or fusionArmor then
+						if ball.piercing or ball.giantFall or timeStopHit or inRoom or fusionPierce or fusionArmor then
 							local lastHit = ball.pierceCooldowns[block.id] or 0
 							if now - lastHit >= PIERCE_BLOCK_COOLDOWN then
 								ball.pierceCooldowns[block.id] = now
@@ -1728,11 +1773,11 @@ function BreakoutEngine:Step(dt: number)
 								local baseBlock = (isSupercharged or ball.transformDamageMult >= 1.5) and 2 or 1
 								local rawStyle = baseBlock * styleMult
 								local normalDmg = math.floor(rawStyle) + ((math.random() < (rawStyle - math.floor(rawStyle))) and 1 or 0)
-								local pierceDmg = (timeStopHit or fusionArmor) and 99 or (inRoom and not ball.piercing) and math.max(2, normalDmg * 2) or (fusionPierce and not ball.piercing) and normalDmg or (ball.transformBehavior == "BandanaDashSlash" and 2 or 3)
+								local pierceDmg = (timeStopHit or fusionArmor) and 99 or (inRoom and not ball.piercing) and math.max(2, normalDmg * 2) or (fusionPierce and not ball.piercing) and normalDmg or ((ball.giantFall or ball.transformBehavior == "BandanaDashSlash") and 2 or 3)
 								if ball.fireBuffUntil and now < ball.fireBuffUntil then
 									pierceDmg = pierceDmg * 1.25
 								end
-								pierceDmg = pierceDmg * teamDmg * HeroPowers.BallHitMult(self, ball) + FusionSpecials.GetBallDamageBonus(self, block, ball)
+								pierceDmg = HeroPowers.Share(pierceDmg * teamDmg * HeroPowers.BallHitMult(self, ball), ball.catchBoostMult or 1) + FusionSpecials.GetBallDamageBonus(self, block, ball)
 								self._antiMagicHit = ball.antiMagicUntil ~= nil and now < ball.antiMagicUntil
 								self.slicing = ball.transformBehavior ~= nil
 								if not FusionSpecials.KeepHit(self, block, pierceDmg, ball.lastHitBy) then
@@ -1763,6 +1808,7 @@ function BreakoutEngine:Step(dt: number)
 										self:SnapBallTowardBoss(ball, 1.75)
 									else
 										HeroPowers.EndForm(self, ball)
+										break -- ฟันครบแล้ว เฟรมนี้ไม่ชนบล็อกอื่นต่อ บอลลงหาไม้
 									end
 								end
 							end
@@ -1787,7 +1833,7 @@ function BreakoutEngine:Step(dt: number)
 							if ball.fireBuffUntil and now < ball.fireBuffUntil then
 								dmg = dmg * 1.25
 							end
-							dmg = dmg * teamDmg * HeroPowers.BallHitMult(self, ball) + FusionSpecials.GetBallDamageBonus(self, block, ball)
+							dmg = HeroPowers.Share(dmg * teamDmg * HeroPowers.BallHitMult(self, ball), ball.catchBoostMult or 1) + FusionSpecials.GetBallDamageBonus(self, block, ball)
 							self._antiMagicHit = ball.antiMagicUntil ~= nil and now < ball.antiMagicUntil
 							if not FusionSpecials.KeepHit(self, block, dmg, ball.lastHitBy) then
 								self:DamageBlock(block, dmg, ball.lastHitBy, false)
@@ -1803,7 +1849,8 @@ function BreakoutEngine:Step(dt: number)
 								if not self.running then
 									return
 								end
-							elseif blink then
+							end
+							if blink then
 								met, strong = "block", HeroPowers.BlinkBlow(ball)
 							end
 							break
@@ -1827,7 +1874,7 @@ function BreakoutEngine:Step(dt: number)
 					met = "boss"
 				end
 				-- piercing goes through blocks, not through him: inside, it would hit again and again
-				if not ball.piercing or ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "PhantomNineBlades" or ball.transformBehavior == "CrimsonPowerSurge" then
+				if not ball.piercing or ball.skipBlocks or ball.transformBehavior == "BandanaDashSlash" or ball.transformBehavior == "PhantomNineBlades" or ball.transformBehavior == "CrimsonPowerSurge" then
 					ball.steerAt = now + 0.4 -- let the rebound breathe before homing again
 					local overlapX = (bossHalfW + ball.radius) - math.abs(ball.x - bossLocalX)
 					local overlapZ = (bossHalfD + ball.radius) - math.abs(ball.z - bossLocalZ)
@@ -1838,6 +1885,10 @@ function BreakoutEngine:Step(dt: number)
 						ball.vz = (bdz >= 0) and math.abs(ball.vz) or -math.abs(ball.vz)
 						ball.z += (ball.z >= bossLocalZ) and overlapZ or -overlapZ
 					end
+				end
+
+				if ball.z >= bossLocalZ then
+					HeroPowers.GiantFall(ball)
 				end
 
 				local timeStopBoss = self.powers._timeStopPierceUntil ~= nil and now < self.powers._timeStopPierceUntil
@@ -1871,7 +1922,7 @@ function BreakoutEngine:Step(dt: number)
 						ball.polearmBossBonus = math.floor((ball.polearmBossBonus or 0) * 0.6)
 					end
 					local vulnMult = HeroPowers.GetBossVulnMult and HeroPowers.GetBossVulnMult(self) or 1.0
-					dmg *= teamDmg * FusionSpecials.GetBossDamageMult(self, false) * vulnMult * HeroPowers.BallHitMult(self, ball)
+					dmg *= teamDmg * FusionSpecials.GetBossDamageMult(self, false) * vulnMult * HeroPowers.BallHitMult(self, ball) * (ball.catchBoostMult or 1)
 					dmg = math.max(8, math.floor(dmg + 0.5))
 
 					self.combo += 1
@@ -1910,7 +1961,8 @@ function BreakoutEngine:Step(dt: number)
 						if not self.running then
 							return
 						end
-					elseif blink then
+					end
+					if blink then
 						strong = HeroPowers.BlinkBlow(ball)
 					elseif ball.transformBehavior == "BandanaDashSlash" then
 						ball.transformHitsLeft -= 1

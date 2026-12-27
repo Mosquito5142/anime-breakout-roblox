@@ -191,6 +191,8 @@ function Engine:ClearBallTransform(ball: any)
 	ball.transformBehavior, ball.transformUntil, ball.bladeDance = nil, 0, nil
 	ball.skillMult, ball.awWarp, ball.awPush, ball.awLaugh, ball.awShock = nil, nil, nil, nil, nil
 	ball.transformSpeedMult, ball.transformDamageMult, ball.piercing = 1, 1, false
+	ball.skipBlocks, ball.giantFall = nil, nil
+	ball.blinkAt, ball.blinkTo, ball.blinkRound, ball.blinkDive, ball.highRiskBuff = nil, nil, nil, nil, nil
 	ball.part:SetAttribute("Mode", "")
 end
 function Engine:BeginTransform(ball: any, _, skill: any, _, speed: number, dmg: number)
@@ -207,7 +209,7 @@ function Engine:Blink(ball: any, now: number, reach: number)
 	local fromX, fromZ = ball.x, ball.z
 	local met: string?, strong = nil, false
 	local m = math.max(0.01, math.sqrt(ball.vx ^ 2 + ball.vz ^ 2))
-	if now >= (ball.steerAt or 0) then
+	if now >= (ball.steerAt or 0) and not ball.blinkDive then
 		local tx, tz, turn = HeroPowers.BlinkAim(self, ball)
 		local dx, dz = tx - ball.x, tz - ball.z
 		local d = math.max(0.01, math.sqrt(dx * dx + dz * dz))
@@ -245,6 +247,9 @@ function Engine:Blink(ball: any, now: number, reach: number)
 					met, strong = "block", HeroPowers.BlinkBlow(ball)
 					self:DamageBlock(b, (strong and 2 or 1) * HeroPowers.BallHitMult(self, ball), Players.LocalPlayer)
 					HeroPowers.BlockHit(self, ball, b)
+					if ball.transformBehavior == "InflatedGiantForm" then
+						self:TriggerBalloonShockwave(ball)
+					end
 					break
 				end
 			end
@@ -356,7 +361,7 @@ function Engine:Step(dt: number)
 			ball.z, ball.vz = TURN_Z, -math.abs(ball.vz)
 		end
 		for _, b in self.blocks do
-			if not b.destroyed and now >= ball.hitAt then
+			if not b.destroyed and not ball.skipBlocks and now >= ball.hitAt then
 				local nx, nz = math.clamp(ball.x, b.x - b.halfW, b.x + b.halfW), math.clamp(ball.z, b.z - b.halfD, b.z + b.halfD)
 				if (ball.x - nx) ^ 2 + (ball.z - nz) ^ 2 <= ball.radius ^ 2 then
 					ball.hitAt = now + 0.05
